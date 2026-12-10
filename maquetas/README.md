@@ -4,6 +4,8 @@ Aquí se guardan las **maquetas visuales** (diseños de pantalla) de la app. No 
 
 Por ahora solo está el área **Música**, con la **paleta A · Musgo y mostaza** (elegida el 10-12-2026), en modo claro y oscuro.
 
+Desde el 10-12-2026 las maquetas llevan la **identidad gráfica de Martin** (repo privado `DrazerCode/Identidad`): sus colores, sus tipografías, el logo del chucao y sus íconos. La identidad ya era musgo y mostaza, así que la paleta elegida no cambió de idea: solo se ajustó cada color al tono exacto de la identidad (diferencias casi invisibles).
+
 ## Qué hay en cada carpeta
 
 ```
@@ -13,6 +15,7 @@ maquetas/musica/
 │   ├── claro/
 │   └── oscuro/
 ├── fuente/     Los archivos originales del lienzo de diseño de Claude (.dc.html + canvas.json).
+├── logos/      Logo del chucao en blanco y negro (copiado sin cambios de la identidad): blanco para la barra oscura, negro para fondo claro.
 ├── paleta.css  Los colores y fuentes como variables CSS, para copiar a otro proyecto.
 └── temas.json  Los mismos colores en JSON (los usa el script de exportación).
 ```
@@ -35,16 +38,16 @@ maquetas/musica/
 
 | Uso | Modo claro | Modo oscuro |
 |---|---|---|
-| Fondo | `#F3EEE2` | `#1D1C16` |
-| Paneles | `#FBF8F0` | `#27261E` |
-| Fondo suave (chips, filas) | `#EAE3D2` | `#302E25` |
-| Barra lateral | `#3F4A2D` | `#15150F` |
-| Texto | `#27251C` | `#EEE8D6` |
-| Texto secundario | `#5F5A4A` | `#ABA48D` |
-| Bordes y líneas | `#DDD4C0` | `#3A382D` |
-| Principal (botones verdes) | `#566A36` | `#A3B572` |
-| Acento de Música | `#C8901E` | `#E2A83A` |
-| Acento suave | `#F1E2BE` | `#3A3120` |
+| Fondo | `#F2ECE0` | `#181712` |
+| Paneles | `#FAF7EF` | `#22211A` |
+| Fondo suave (chips, filas) | `#E9E2D4` | `#2C2A22` |
+| Barra lateral | `#37461C` | `#151E05` |
+| Texto | `#24221A` | `#ECE8D9` |
+| Texto secundario | `#5F5B4E` | `#ADA896` |
+| Bordes y líneas | `#D9D2C3` | `#39372E` |
+| Principal (botones verdes) | `#4C5E2B` | `#A3B77B` |
+| Acento de Música | `#B5820A` | `#DAA339` |
+| Acento suave | `#F4E5C5` | `#3B2E18` |
 
 La lista completa (16 colores por modo) está en [`musica/paleta.css`](musica/paleta.css).
 
@@ -54,16 +57,35 @@ Cada área usa la misma base y cambia solo su color de acento (el punto de la ba
 
 | Área | Contenido | Acento |
 |---|---|---|
-| **Música** | Colección, reproductor, afinador… | Mostaza `#D19A2A` |
-| **Videojuegos** | Juegos, partidas, logros | Ciruela `#8C5A86` |
-| **Biblioteca** | Libros, cómics, mangas, documentos | Grafito `#76716A` |
-| **Cartelera** | Series, películas, documentales | Rojo telón `#B4553F` |
+| **Música** | Colección, reproductor, afinador… | Mostaza `#B5820A` |
+| **Videojuegos** | Juegos, partidas, logros | Ciruela `#865988` |
+| **Biblioteca** | Libros, cómics, mangas, documentos | Grafito `#89867D` |
+| **Cartelera** | Series, películas, documentales | Rojo telón `#A74D39` |
 
-### Tipografías (Google Fonts, gratuitas)
+### Tipografías de la identidad (Google Fonts, gratuitas)
 
 - **Bricolage Grotesque**: títulos.
-- **Inter**: texto general.
-- **JetBrains Mono**: números, tiempos y acordes.
+- **IBM Plex Sans**: texto general (antes Inter).
+- **IBM Plex Mono**: números, tiempos y acordes (antes JetBrains Mono).
+
+### Logo e íconos
+
+- Arriba de la barra lateral va el **chucao en blanco** (`martin-chucao-oscuro-pequeno.svg`, a una tinta, porque la barra es oscura) en lugar de la "M" cuadrada. En la pantalla Paleta va el **chucao en negro** (`martin-chucao-claro.svg`) sobre el fondo claro. La identidad usa el logo en blanco y negro; las versiones a color quedan solo como respaldo.
+- Los íconos que tienen equivalente en la identidad (inicio, reproducir, buscar, ajustes, listo, archivo, escribir) se cambiaron por los de la identidad. Los demás (afinador, cancionero, karaoke, etc.) se mantienen, pero con el mismo trazo de 2 px, puntas redondas y `currentColor`.
+
+### Cambios de color respecto a la primera versión
+
+| Uso | Antes (claro / oscuro) | Ahora (claro / oscuro) | Token de la identidad |
+|---|---|---|---|
+| Fondo | `#F3EEE2` / `#1D1C16` | `#F2ECE0` / `#181712` | fondo |
+| Barra lateral | `#3F4A2D` / `#15150F` | `#37461C` / `#151E05` | musgo-800 / musgo-950 |
+| Principal | `#566A36` / `#A3B572` | `#4C5E2B` / `#A3B77B` | primario |
+| Acento Música | `#C8901E` / `#E2A83A` | `#B5820A` / `#DAA339` | acento |
+| Ciruela (Videojuegos) | `#8C5A86` | `#865988` | morado-600 |
+| Grafito (Biblioteca) | `#76716A` | `#89867D` | piedra-500 |
+| Rojo telón (Cartelera) | `#B4553F` | `#A74D39` | teja-600 |
+
+Las portadas de ejemplo (los cuadrados con círculos) también usan ahora solo colores de la identidad.
 
 ## Cómo abrirlas
 
@@ -78,10 +100,10 @@ Cada área usa la misma base y cambia solo su color de acento (el punto de la ba
 
 ## Si cambias una maqueta en `fuente/`
 
-El script [`herramientas/exportar_maquetas.py`](../herramientas/exportar_maquetas.py) vuelve a generar `musica/html/`. Rellena los huecos de color (por ejemplo `{{t.acc}}`) con los valores de `temas.json` y quita lo que solo usa el lienzo. Desde la raíz del repo:
+El script [`herramientas/exportar_maquetas.py`](../herramientas/exportar_maquetas.py) vuelve a generar `musica/html/`. Rellena los huecos de color (por ejemplo `{{t.acc}}`) con los valores de `temas.json`, cambia los logos subidos al lienzo por los archivos de `musica/logos/` y quita lo que solo usa el lienzo. Desde la raíz del repo:
 
 ```
 python herramientas/exportar_maquetas.py
 ```
 
-Las capturas PNG no se regeneran solas: se hacen abriendo el HTML y guardando una captura de pantalla.
+Las capturas PNG no se regeneran solas: se hacen abriendo el HTML y guardando una captura de pantalla (a doble resolución, 2560 px de ancho).

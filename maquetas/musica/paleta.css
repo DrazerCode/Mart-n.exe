@@ -1,56 +1,58 @@
-/* Paleta A · Musgo y mostaza (Martín.exe)
-   Variables CSS listas para copiar a otro proyecto.
+/* Paleta A · Musgo y mostaza con la identidad de Martin (Martín.exe)
+   Todos los colores salen de la identidad gráfica de Martin (repo DrazerCode/Identidad,
+   tokens/tokens.json). Al lado de cada variable va el token de la identidad del que sale.
    Uso: <html data-modo="oscuro"> cambia a modo oscuro. */
 
 :root, [data-modo="claro"] {
-  --bg: #F3EEE2; /* Fondo */
-  --panel: #FBF8F0; /* Paneles */
-  --soft: #EAE3D2; /* Fondo suave (chips, filas) */
-  --side: #3F4A2D; /* Barra lateral */
-  --sideTx: #EEE9D8; /* Texto de la barra lateral */
-  --sideMut: #C3C6A6; /* Texto apagado de la barra */
-  --sideAct: #56633E; /* Elemento activo de la barra */
-  --tx: #27251C; /* Texto */
-  --mut: #5F5A4A; /* Texto secundario */
-  --line: #DDD4C0; /* Bordes y líneas */
-  --pri: #566A36; /* Principal (botones verdes) */
-  --onPri: #FFFFFF; /* Texto sobre principal */
-  --acc: #C8901E; /* Acento del área (Música: mostaza) */
-  --onAcc: #24190A; /* Texto sobre acento */
-  --accSoft: #F1E2BE; /* Acento suave (fondos resaltados) */
-  --accTx: #7A5410; /* Texto en color acento */
+  --bg: #F2ECE0;      /* Fondo                       · fondo */
+  --panel: #FAF7EF;   /* Paneles                     · superficie */
+  --soft: #E9E2D4;    /* Fondo suave (chips, filas)  · suave */
+  --side: #37461C;    /* Barra lateral               · musgo-800 */
+  --sideTx: #ECE8D9;  /* Texto de la barra lateral   · texto (oscuro) */
+  --sideMut: #B7C3A6; /* Texto apagado de la barra   · musgo-300 */
+  --sideAct: #4C5E2B; /* Elemento activo de la barra · musgo-700 */
+  --tx: #24221A;      /* Texto                       · texto */
+  --mut: #5F5B4E;     /* Texto secundario            · texto2 */
+  --line: #D9D2C3;    /* Bordes y líneas             · linea */
+  --pri: #4C5E2B;     /* Principal (botones verdes)  · primario */
+  --onPri: #FFFFFF;   /* Texto sobre principal       · sobre-primario */
+  --acc: #B5820A;     /* Acento de Música (mostaza)  · acento */
+  --onAcc: #23190A;   /* Texto sobre acento          · sobre-acento */
+  --accSoft: #F4E5C5; /* Acento suave                · acento-suave */
+  --accTx: #745415;   /* Texto en color acento       · acento-texto */
 }
 
 [data-modo="oscuro"] {
-  --bg: #1D1C16;
-  --panel: #27261E;
-  --soft: #302E25;
-  --side: #15150F;
-  --sideTx: #E8E2CF;
-  --sideMut: #A5A28A;
-  --sideAct: #2C2B21;
-  --tx: #EEE8D6;
-  --mut: #ABA48D;
-  --line: #3A382D;
-  --pri: #A3B572;
-  --onPri: #1A1C10;
-  --acc: #E2A83A;
-  --onAcc: #24190A;
-  --accSoft: #3A3120;
-  --accTx: #EDBA55;
+  --bg: #181712;
+  --panel: #22211A;
+  --soft: #2C2A22;
+  --side: #151E05;    /* musgo-950 */
+  --sideTx: #ECE8D9;
+  --sideMut: #ADA896;
+  --sideAct: #24300F; /* musgo-900 */
+  --tx: #ECE8D9;
+  --mut: #ADA896;
+  --line: #39372E;
+  --pri: #A3B77B;
+  --onPri: #151B0B;
+  --acc: #DAA339;
+  --onAcc: #23190A;
+  --accSoft: #3B2E18;
+  --accTx: #E4B65C;
 }
 
-/* Acentos de cada área (se ven en el punto de la barra lateral y el banner) */
+/* Acentos de cada área (punto de la barra lateral y banner de su Inicio) */
 :root {
-  --area-musica: #D19A2A;      /* Mostaza */
-  --area-videojuegos: #8C5A86; /* Ciruela */
-  --area-biblioteca: #76716A;  /* Grafito */
-  --area-cartelera: #B4553F;   /* Rojo telón */
+  --area-musica: #B5820A;      /* Mostaza      · mostaza-500 */
+  --area-videojuegos: #865988; /* Ciruela      · morado-600 */
+  --area-biblioteca: #89867D;  /* Grafito      · piedra-500 */
+  --area-cartelera: #A74D39;   /* Rojo telón   · teja-600 */
 }
 
-/* Tipografías (Google Fonts): títulos Bricolage Grotesque, texto Inter, números/acordes JetBrains Mono */
+/* Tipografías de la identidad (Google Fonts):
+   títulos Bricolage Grotesque, texto IBM Plex Sans, números/acordes IBM Plex Mono */
 :root {
-  --fuente-titulos: 'Bricolage Grotesque', Inter, sans-serif;
-  --fuente-texto: Inter, system-ui, sans-serif;
-  --fuente-mono: 'JetBrains Mono', monospace;
+  --fuente-titulos: 'Bricolage Grotesque', 'IBM Plex Sans', sans-serif;
+  --fuente-texto: 'IBM Plex Sans', system-ui, sans-serif;
+  --fuente-mono: 'IBM Plex Mono', ui-monospace, monospace;
 }
