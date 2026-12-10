@@ -15,7 +15,7 @@ maquetas/musica/
 │   ├── claro/
 │   └── oscuro/
 ├── fuente/     Los archivos originales del lienzo de diseño de Claude (.dc.html + canvas.json).
-├── logos/      Logo del chucao (copiado sin cambios de la identidad): versión para barra oscura y para fondo claro.
+├── logos/      Logo del chucao en blanco y negro (copiado sin cambios de la identidad): blanco para la barra oscura, negro para fondo claro.
 ├── paleta.css  Los colores y fuentes como variables CSS, para copiar a otro proyecto.
 └── temas.json  Los mismos colores en JSON (los usa el script de exportación).
 ```
@@ -70,7 +70,7 @@ Cada área usa la misma base y cambia solo su color de acento (el punto de la ba
 
 ### Logo e íconos
 
-- Arriba de la barra lateral va el **chucao** (`martin-chucao-oscuro-musgo-pequeno.svg`: contorno musgo claro con ala mostaza, pensado para fondos oscuros) en lugar de la "M" cuadrada. En la pantalla Paleta va el chucao para fondo claro.
+- Arriba de la barra lateral va el **chucao en blanco** (`martin-chucao-oscuro-pequeno.svg`, a una tinta, porque la barra es oscura) en lugar de la "M" cuadrada. En la pantalla Paleta va el **chucao en negro** (`martin-chucao-claro.svg`) sobre el fondo claro. La identidad usa el logo en blanco y negro; las versiones a color quedan solo como respaldo.
 - Los íconos que tienen equivalente en la identidad (inicio, reproducir, buscar, ajustes, listo, archivo, escribir) se cambiaron por los de la identidad. Los demás (afinador, cancionero, karaoke, etc.) se mantienen, pero con el mismo trazo de 2 px, puntas redondas y `currentColor`.
 
 ### Cambios de color respecto a la primera versión

@@ -22,8 +22,8 @@ TEMAS = json.loads((RAIZ / "temas.json").read_text(encoding="utf-8"))
 # Imágenes subidas al lienzo (/_blob/...) y su copia en maquetas/musica/logos/.
 # Si subes un logo nuevo al lienzo, añade aquí su id y el archivo.
 IMAGENES = {
-    "/_blob/ad18bca488f5e624cfce62f0b8a5462b": "martin-chucao-oscuro-musgo-pequeno.svg",
-    "/_blob/fab419d53cee63775b418cb78f7b60bc": "martin-chucao-claro.svg",
+    "/_blob/d516c5ccb2fbb4c549b7a4a80dc915ca": "martin-chucao-oscuro-pequeno.svg",
+    "/_blob/8f6c121737ba1e9da2d2fd9006b031b5": "martin-chucao-claro.svg",
 }
 
 
