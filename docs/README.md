@@ -39,14 +39,21 @@ Mart-n.exe/
     js/rutas.js           direcciones tipo #/musica/coleccion
     js/modo.js            claro / oscuro / como Windows
     js/go.js              puente para llamar a Go
+    js/package.json       permite correr las pruebas de JavaScript con node --test
     js/motor-audio/       todo lo que suena (ver «Cómo suena la música»)
       cola.js             la cola: siguiente, anterior, aleatorio, repetir… (sin audio: se prueba sola)
-      cola.test.js        pruebas de la cola (node --test)
+      cola.test.js        pruebas de la cola
       motor.js            Web Audio: dos reproductores, precarga y volumen
       reproductor.js      une cola + motor; escuchas, teclas multimedia, recordar ajustes
     js/barra-reproduccion.js  la barra de abajo y el panel de la cola (botón ↑)
     js/orden-columnas.js  encabezados que ordenan con 3 toques (verde ↑, rojo ↓, original)
-    js/paginas/           una página por archivo (coleccion.js: grilla de discos provisional)
+    js/coleccion/         piezas de Colección › Discos (ver «La Colección»)
+      cover-flow.js       el carrusel 3D
+      ordenes.js          las 9 formas de ordenar
+      filtros.js          filtros, valores y accesos rápidos fijados
+      canciones.js        la tabla de canciones de un disco
+      coleccion.test.js   pruebas de órdenes y filtros
+    js/paginas/           una página por archivo (coleccion.js arma la Colección)
   build/windows/          ícono (chucao) y manifiesto del .exe
   maquetas/               diseños de referencia
   .github/workflows/      compilación automática en GitHub
@@ -125,10 +132,26 @@ motor.js:  <audio> A ─┐
 - «Anterior» vuelve al inicio de la canción si ya pasaron 3 s; si no, va a la de antes.
 - Si un archivo no se puede leer (USB desconectado), se salta; si fallan 5 seguidas, se detiene.
 
+## La Colección
+
+- **Cover Flow 3D clásico:** escenario negro, la portada del centro de frente y las demás
+  inclinadas 72° a los lados, con reflejo. Solo se dibujan las 25 portadas cercanas al centro,
+  así anda igual con 100 o 2.000 discos.
+  Se mueve con clic, flechas ← →, Inicio/Fin, Re Pág/Av Pág (5 discos), rueda, arrastre y la barra de abajo.
+  Clic (o Enter) en la portada del centro abre «Ver canciones».
+- **Ordenar:** artista (sin «Los/The»), título, año ↑/↓, agregados, más escuchados, calificación,
+  género y al azar. Al cambiar el orden, el disco del centro se mantiene. Se recuerda.
+- **Filtros:** Artista, Año, Década, Género, Calificación y las listas rápidas (agregados en los
+  últimos 30 días, top 50 más escuchados, metadatos incompletos = sin año, género o portada).
+  Se pueden fijar hasta 3 como accesos rápidos (chincheta en el menú); por defecto Artista, Año y Género.
+- **Buscador:** busca en título del disco, artista y títulos de canciones (en Go, con SQL).
+- Con filtro o búsqueda, el Cover Flow pasa a **lista con portada**; clic en un disco despliega sus canciones.
+- **Ver canciones:** columnas #, Canción, Letra, Acordes, Escuchas, Dur.; Letra y Acordes tenues si faltan.
+
 ## Pruebas
 
 - `go test ./...` corre las pruebas de Go.
-- `cd frontend/js/motor-audio && node --test` corre las de la cola (necesita [Node](https://nodejs.org) 22).
+- `cd frontend/js && node --test` corre las de JavaScript: cola, órdenes y filtros (necesita [Node](https://nodejs.org) 22).
 
 Las dos corren también en GitHub en cada cambio.
 

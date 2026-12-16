@@ -227,3 +227,31 @@ func TestVelocidad(t *testing.T) {
 	res, _ = b.Leer(nil)
 	t.Logf("segunda lectura (sin cambios): %.3f s", res.Segundos)
 }
+
+func TestBuscarYTodas(t *testing.T) {
+	b := abrir(t)
+	if _, err := b.AgregarCarpeta(copiarMusica(t)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.Leer(func(Progreso) {}); err != nil {
+		t.Fatal(err)
+	}
+	ids, err := b.BuscarDiscos("voz de los")
+	if err != nil || len(ids) != 1 {
+		t.Fatalf("buscar por disco: %v %v", ids, err)
+	}
+	ids, _ = b.BuscarDiscos("100%")
+	if len(ids) != 0 {
+		t.Fatalf("el %% debe buscarse literal: %v", ids)
+	}
+	todas, err := b.TodasLasCanciones()
+	if err != nil || len(todas) != 5 || todas[0].Disco == "" {
+		t.Fatalf("todas: %d %v", len(todas), err)
+	}
+	discos, _ := b.Discos()
+	for _, d := range discos {
+		if d.DuracionMs <= 0 || d.ArtistaOrden == "" {
+			t.Fatalf("disco sin duración u orden: %+v", d)
+		}
+	}
+}

@@ -24,5 +24,12 @@ export const iconos = {
   aContinuacion: svg('<path d="M4 6h10M4 12h10M4 18h6"/><path d="M16 15l4 3-4 3z" fill="currentColor"/>'),
   alFinal: svg('<path d="M4 6h16M4 12h16M4 18h9M18 15v6M15 18h6"/>'),
   quitar: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  letra: svg('<path d="M4 6h16M4 11h16M4 16h10"/><path d="M17 15v5l3-1.5"/>'),
+  acordes: svg('<path d="M6 3v18M10 3v18M14 3v18M18 3v18M6 7h12M6 11h12"/><circle cx="10" cy="9" r="1.4" fill="currentColor"/><circle cx="14" cy="13" r="1.4" fill="currentColor"/>'),
+  filtro: svg('<path d="M3 5h18l-7 8v6l-4-2v-4z"/>'),
+  ordenar: svg('<path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/>'),
+  buscar: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
+  chincheta: svg('<path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/>'),
+  abajo: svg('<path d="M6 9l6 6 6-6"/>'),
   nota: svg('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
 };

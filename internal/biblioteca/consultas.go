@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -33,13 +34,19 @@ type Disco struct {
 	Canciones int    `json:"canciones"`
 	Escuchas  int    `json:"escuchas"`
 	Agregado  int64  `json:"agregado"`
+	// Para ordenar por artista sin los artículos ("Prisioneros, Los").
+	ArtistaOrden string `json:"artistaOrden"`
+	// Promedio de las canciones calificadas (0 = ninguna calificada), de 1 a 5.
+	Calificacion int   `json:"calificacion"`
+	DuracionMs   int64 `json:"duracionMs"`
 }
 
 // Discos devuelve todos los discos ordenados por artista y año.
-// (Los filtros y otros órdenes llegan con la Colección, Etapa 4.)
+// La interfaz los reordena y filtra (son pocos cientos: es instantáneo).
 func (b *Biblioteca) Discos() ([]Disco, error) {
 	filas, err := b.bd.Query(`SELECT d.id, d.titulo, a.nombre, d.anio, d.genero, d.portada, d.color, d.agregado,
-		count(c.id), coalesce(sum(c.escuchas), 0)
+		count(c.id), coalesce(sum(c.escuchas), 0), a.nombre_orden,
+		coalesce(round(avg(nullif(c.calificacion, 0))), 0), coalesce(sum(c.duracion_ms), 0)
 		FROM discos d JOIN artistas a ON a.id = d.artista_id JOIN canciones c ON c.disco_id = d.id
 		GROUP BY d.id ORDER BY a.nombre_orden COLLATE NOCASE, d.anio, d.titulo`)
 	if err != nil {
@@ -49,10 +56,12 @@ func (b *Biblioteca) Discos() ([]Disco, error) {
 	var lista []Disco
 	for filas.Next() {
 		var d Disco
+		var cal float64
 		if err := filas.Scan(&d.ID, &d.Titulo, &d.Artista, &d.Anio, &d.Genero, &d.Portada, &d.Color, &d.Agregado,
-			&d.Canciones, &d.Escuchas); err != nil {
+			&d.Canciones, &d.Escuchas, &d.ArtistaOrden, &cal, &d.DuracionMs); err != nil {
 			return nil, err
 		}
+		d.Calificacion = int(cal)
 		lista = append(lista, d)
 	}
 	return lista, filas.Err()
@@ -70,12 +79,63 @@ type Cancion struct {
 	Calificacion int    `json:"calificacion"`
 	TieneLetra   bool   `json:"tieneLetra"`
 	TieneAcordes bool   `json:"tieneAcordes"`
+	// Solo en TodasLasCanciones: a qué disco pertenece.
+	DiscoID int64  `json:"discoId,omitempty"`
+	Disco   string `json:"disco,omitempty"`
+	Portada string `json:"portada,omitempty"`
+}
+
+const columnasCancion = `c.id, c.titulo, c.artista, c.pista, c.num_disco, c.duracion_ms, c.escuchas, c.calificacion,
+	c.tiene_letra, c.tiene_acordes`
+
+// TodasLasCanciones sirve para "Aleatorio en toda la colección".
+func (b *Biblioteca) TodasLasCanciones() ([]Cancion, error) {
+	filas, err := b.bd.Query(`SELECT ` + columnasCancion + `, d.id, d.titulo, d.portada
+		FROM canciones c JOIN discos d ON d.id = c.disco_id`)
+	if err != nil {
+		return nil, err
+	}
+	defer filas.Close()
+	var lista []Cancion
+	for filas.Next() {
+		var c Cancion
+		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
+			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.DiscoID, &c.Disco, &c.Portada); err != nil {
+			return nil, err
+		}
+		lista = append(lista, c)
+	}
+	return lista, filas.Err()
+}
+
+// BuscarDiscos devuelve los discos cuyo título, artista o alguna canción
+// contiene el texto (sin importar mayúsculas).
+func (b *Biblioteca) BuscarDiscos(texto string) ([]int64, error) {
+	patron := "%" + strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(strings.TrimSpace(texto)) + "%"
+	filas, err := b.bd.Query(`SELECT DISTINCT d.id FROM discos d
+		JOIN artistas a ON a.id = d.artista_id
+		JOIN canciones c ON c.disco_id = d.id
+		WHERE d.titulo LIKE ?1 ESCAPE '\' OR a.nombre LIKE ?1 ESCAPE '\'
+		   OR c.titulo LIKE ?1 ESCAPE '\' OR c.artista LIKE ?1 ESCAPE '\'`, patron)
+	if err != nil {
+		return nil, err
+	}
+	defer filas.Close()
+	ids := []int64{}
+	for filas.Next() {
+		var id int64
+		if err := filas.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, filas.Err()
 }
 
 // Canciones de un disco, en el orden del disco.
 func (b *Biblioteca) Canciones(disco int64) ([]Cancion, error) {
-	filas, err := b.bd.Query(`SELECT id, titulo, artista, pista, num_disco, duracion_ms, escuchas, calificacion,
-		tiene_letra, tiene_acordes FROM canciones WHERE disco_id = ? ORDER BY num_disco, pista, titulo`, disco)
+	filas, err := b.bd.Query(`SELECT `+columnasCancion+` FROM canciones c
+		WHERE c.disco_id = ? ORDER BY c.num_disco, c.pista, c.titulo`, disco)
 	if err != nil {
 		return nil, err
 	}

@@ -149,7 +149,7 @@ export function montarBarraReproduccion() {
   // Esc cierra el panel de la cola.
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !panel.hidden) return $("br-cola").click();
-    if (e.target.closest("input, textarea, button, a, select")) return;
+    if (e.target.closest?.("input, textarea, button, a, select")) return;
     if (e.code === "Space") { e.preventDefault(); reproductor.alternar(); }
     else if (e.ctrlKey && e.key === "ArrowRight") reproductor.siguiente();
     else if (e.ctrlKey && e.key === "ArrowLeft") reproductor.anterior();

@@ -1,0 +1,9 @@
+{
+  "name": "martin-exe-interfaz",
+  "private": true,
+  "type": "module",
+  "description": "Interfaz de Martín.exe. Pruebas de la lógica sin pantalla: node --test",
+  "scripts": {
+    "test": "node --test"
+  }
+}
