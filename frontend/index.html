@@ -12,7 +12,13 @@
   <!-- Barra lateral: logo, áreas (desplegables) y Ajustes abajo. La arma js/barra-lateral.js -->
   <aside id="barra-lateral"></aside>
 
-  <!-- Aquí se dibuja la página actual. La elige js/rutas.js según la dirección (#/musica/coleccion…) -->
-  <main id="pagina"></main>
+  <div class="columna">
+    <!-- Aquí se dibuja la página actual. La elige js/rutas.js según la dirección (#/musica/coleccion…) -->
+    <main id="pagina"></main>
+    <!-- Cola de reproducción: se abre con el botón ↑ de la barra -->
+    <section id="panel-cola" hidden></section>
+    <!-- Barra de reproducción. La arma js/barra-reproduccion.js -->
+    <footer id="barra-reproduccion"></footer>
+  </div>
 </body>
 </html>

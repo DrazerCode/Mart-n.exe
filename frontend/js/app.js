@@ -8,8 +8,13 @@ import { llamar } from "./go.js";
 import { paginaInicioArea, activarInicioArea } from "./paginas/inicio-area.js";
 import { paginaSeccion, activarPestanas } from "./paginas/seccion.js";
 import { paginaAjustes, activarAjustes } from "./paginas/ajustes.js";
+import { paginaColeccion, activarColeccion } from "./paginas/coleccion.js";
+import { montarBarraReproduccion } from "./barra-reproduccion.js";
+import { reproductor } from "./motor-audio/reproductor.js";
 
 aplicarModo();
+montarBarraReproduccion();
+reproductor.registrar = (id) => llamar("musica.Servicio.RegistrarEscucha", id);
 
 let version = "";
 llamar("app.Servicio.InfoVersion")
@@ -32,9 +37,14 @@ function mostrar() {
     ruta.area = area.id;
     abrirArea(area.id);
     const seccion = area.secciones.find((s) => s.id === ruta.seccion);
-    pagina.innerHTML = seccion ? paginaSeccion(area, seccion) : paginaInicioArea(area);
-    activarPestanas(pagina);
-    if (!seccion) salirDePagina = activarInicioArea(pagina, area);
+    if (area.id === "musica" && seccion?.id === "coleccion") {
+      pagina.innerHTML = paginaColeccion(seccion);
+      salirDePagina = activarColeccion(pagina, ruta);
+    } else {
+      pagina.innerHTML = seccion ? paginaSeccion(area, seccion) : paginaInicioArea(area);
+      activarPestanas(pagina);
+      if (!seccion) salirDePagina = activarInicioArea(pagina, area);
+    }
   }
   dibujarBarraLateral(ruta, version);
   pagina.scrollTop = 0;
