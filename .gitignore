@@ -1,0 +1,4 @@
+# Generados al compilar
+*.syso
+*.exe
+/salida/
