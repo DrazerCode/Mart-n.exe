@@ -56,6 +56,12 @@ func main() {
 		MinHeight:        600,
 		BackgroundColour: application.NewRGB(0x18, 0x17, 0x12), // fondo oscuro de la paleta, evita un destello blanco al abrir
 		URL:              "/",
+		// Martin la quiere siempre grande: abre maximizada (con la barra de Windows visible).
+		StartState: application.WindowStateMaximised,
+		// F11 = pantalla completa de verdad (y F11 otra vez para volver).
+		KeyBindings: map[string]func(application.Window){
+			"F11": func(w application.Window) { w.ToggleFullscreen() },
+		},
 	})
 
 	if err := aplicacion.Run(); err != nil {

@@ -14,6 +14,7 @@ import { crearCoverFlow } from "../coleccion/cover-flow.js";
 import { ORDENES, ordenar, olvidarAzar } from "../coleccion/ordenes.js";
 import { FILTROS, FIJADOS_POR_DEFECTO, filtrar, alternarFijado, MAX_FIJADOS } from "../coleccion/filtros.js";
 import { tablaCanciones, paraReproducir, reloj } from "../coleccion/canciones.js";
+import { confirmar, menuContextual } from "../aviso.js";
 
 // Se recuerdan mientras la app está abierta (al volver a Colección queda donde estaba).
 const memoria = { centroId: null, detalle: false, activo: null, busqueda: "" };
@@ -163,9 +164,20 @@ export function activarColeccion(raiz, ruta) {
     const en = (accion, fn) => { const b = caja.querySelector(`[data-accion="${accion}"]`); if (b) b.onclick = fn; };
     en("reproducir", () => { if (reproductor.aleatorio) reproductor.alternarAleatorio(); reproductor.reproducir(filas(), 0); });
     en("aleatorio", () => { if (!reproductor.aleatorio) reproductor.alternarAleatorio(); const l = filas(); reproductor.reproducir(l, Math.floor(Math.random() * l.length)); });
-    en("continuacion", () => reproductor.reproducirAContinuacion(filas()));
-    en("final", () => reproductor.agregarAlFinal(filas()));
+    en("continuacion", (e) => { reproductor.reproducirAContinuacion(filas()); confirmar(e.currentTarget, `«${d.titulo}» sonará a continuación`); });
+    en("final", (e) => { reproductor.agregarAlFinal(filas()); confirmar(e.currentTarget, `«${d.titulo}» agregado al final de la cola`); });
   }
+
+  // Clic derecho sobre un disco (portada del centro o fila de la lista).
+  function menuDisco(e, d) {
+    const conCanciones = async (fn) => fn(paraReproducir(await llamar("musica.Servicio.Canciones", d.id).catch(() => []), d));
+    menuContextual(e, [
+      { texto: "Reproducir disco", icono: iconos.reproducir, accion: () => reproducirDisco(d) },
+      { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: () => conCanciones((l) => { reproductor.reproducirAContinuacion(l); confirmar(null, `«${d.titulo}» sonará a continuación`); }) },
+      { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => conCanciones((l) => { reproductor.agregarAlFinal(l); confirmar(null, `«${d.titulo}» agregado al final de la cola`); }) },
+    ]);
+  }
+  $("escenario").addEventListener("contextmenu", (e) => { if (flujo.actual) menuDisco(e, flujo.actual); });
 
   async function reproducirDisco(d) {
     const canciones = await llamar("musica.Servicio.Canciones", d.id).catch(() => []);
@@ -355,6 +367,7 @@ export function activarColeccion(raiz, ruta) {
       : `<p class="apagado vacio">Nada coincide.</p>`;
 
     caja.querySelectorAll("[data-abrir]").forEach((f) => {
+      f.oncontextmenu = (e) => menuDisco(e, vista.find((x) => x.id === Number(f.dataset.abrir)));
       f.onclick = (e) => {
         const d = vista.find((x) => x.id === Number(f.dataset.abrir));
         if (e.target.closest("[data-tocar]")) return reproducirDisco(d);

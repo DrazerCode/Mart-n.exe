@@ -375,3 +375,43 @@ h2.titulo-pagina { font-family: var(--fuente-titulos); font-weight: 700; font-si
 .indicador.verde .punto { background: #8FB35A; }
 .indicador.ambar .punto { background: #DAA339; box-shadow: 0 0 0 3px rgb(218 163 57 / .25); }
 .indicador.ambar { color: #E4B65C; font-weight: 600; }
+
+/* ---------- Respuesta visual en TODOS los botones (pedido de Martin) ---------- */
+button, a.seccion, a.volver, .tarjeta-disco { transition: transform .08s ease, background-color .15s, color .15s, border-color .15s, filter .15s, box-shadow .15s; }
+button:not(:disabled):active, a.seccion:active { transform: scale(.94); }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.boton:not(:disabled):hover, .boton-herramienta:hover, .chip:hover { border-color: var(--acc); }
+.boton.principal:not(:disabled):hover { filter: brightness(1.08); }
+.fila[data-i]:active { background: color-mix(in srgb, var(--acc) 16%, var(--soft)); }
+
+/* Destello de "hecho" (agregar a la cola, etc.) */
+@keyframes hecho {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--acc) 70%, transparent); }
+  35% { transform: scale(1.18); background: var(--acc); color: var(--onAcc); }
+  100% { transform: scale(1); box-shadow: 0 0 0 12px transparent; }
+}
+.hecho { animation: hecho .6s ease-out; }
+.fila.hecho { animation: none; background: color-mix(in srgb, var(--acc) 22%, transparent); }
+
+/* Aviso corto sobre la barra de reproducción */
+.aviso {
+  position: absolute; left: 50%; bottom: 100px; transform: translate(-50%, 12px); z-index: 60;
+  padding: 10px 16px; border-radius: 10px; background: var(--tx); color: var(--bg); font-size: 13px; font-weight: 500;
+  box-shadow: 0 8px 24px rgb(0 0 0 / .3); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+  max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.aviso.visible { opacity: 1; transform: translate(-50%, 0); }
+
+/* Menú de clic derecho */
+.menu-contextual { position: fixed; width: 260px; z-index: 100; }
+.menu-contextual button svg { width: 16px; height: 16px; flex: 0 0 16px; color: var(--mut); }
+
+/* ---------- Barra de reproducción teñida con el tono de la portada ---------- */
+@property --tono { syntax: "<color>"; inherits: true; initial-value: transparent; }
+#barra-reproduccion {
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--tono) 34%, transparent) 0%, color-mix(in srgb, var(--tono) 12%, transparent) 45%, transparent 75%),
+    var(--panel);
+  transition: --tono .8s ease;
+}
+#barra-reproduccion .br-portada { box-shadow: 0 0 0 1px rgb(0 0 0 / .1), 0 4px 18px color-mix(in srgb, var(--tono) 55%, transparent); }
