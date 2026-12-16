@@ -1,0 +1,136 @@
+// Paquete biblioteca: la colección de música guardada en una base de datos SQLite.
+//
+// No sabe nada de ventanas ni de Wails: solo lee carpetas y guarda datos.
+// Así puede convertirse más adelante en la herramienta independiente
+// "biblioteca-musical" con su propio repo.
+package biblioteca
+
+import (
+	"database/sql"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sync"
+
+	_ "modernc.org/sqlite" // SQLite escrito en Go puro: compila igual en Windows y Linux
+)
+
+// Biblioteca es la colección: la base de datos más la carpeta donde se guardan las portadas.
+type Biblioteca struct {
+	bd       *sql.DB
+	portadas string     // carpeta de miniaturas de portadas
+	escritor sync.Mutex // una sola lectura de carpetas a la vez
+	colores  sync.Map   // portadas procesadas en esta sesión: huella → *tareaPortada
+}
+
+// Abrir abre (o crea) la base de datos dentro de la carpeta de datos indicada.
+// Estructura de esa carpeta:
+//
+//	martin.db    la base de datos
+//	portadas/    miniaturas de 300 y 600 px
+func Abrir(carpetaDatos string) (*Biblioteca, error) {
+	portadas := filepath.Join(carpetaDatos, "portadas")
+	if err := os.MkdirAll(portadas, 0o755); err != nil {
+		return nil, err
+	}
+	// _pragma: claves foráneas activas, modo WAL (lecturas mientras se escribe), espera si está ocupada.
+	dsn := "file:" + filepath.ToSlash(filepath.Join(carpetaDatos, "martin.db")) +
+		"?_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
+	bd, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		return nil, err
+	}
+	b := &Biblioteca{bd: bd, portadas: portadas}
+	if err := b.migrar(); err != nil {
+		bd.Close()
+		return nil, fmt.Errorf("preparando la base de datos: %w", err)
+	}
+	return b, nil
+}
+
+func (b *Biblioteca) Cerrar() error { return b.bd.Close() }
+
+// migraciones: cada elemento lleva la base de una versión a la siguiente.
+// NUNCA se cambia una que ya existe: para modificar la estructura se agrega una nueva al final.
+var migraciones = []string{
+	// 1: estructura inicial (v0.1)
+	`
+	CREATE TABLE carpetas (
+		id             INTEGER PRIMARY KEY,
+		volumen        TEXT NOT NULL,          -- número de serie de la unidad ("" si no aplica)
+		ruta           TEXT NOT NULL,          -- ruta dentro de la unidad, sin la letra (E:)
+		ultima_ruta    TEXT NOT NULL,          -- ruta completa donde se vio por última vez
+		agregada       INTEGER NOT NULL,       -- fecha (Unix)
+		ultima_lectura INTEGER NOT NULL DEFAULT 0,
+		UNIQUE (volumen, ruta)
+	);
+	CREATE TABLE artistas (
+		id           INTEGER PRIMARY KEY,
+		nombre       TEXT NOT NULL UNIQUE COLLATE NOCASE,
+		nombre_orden TEXT NOT NULL             -- "Beatles, The" para ordenar
+	);
+	CREATE TABLE discos (
+		id         INTEGER PRIMARY KEY,
+		artista_id INTEGER NOT NULL REFERENCES artistas(id),
+		titulo     TEXT NOT NULL COLLATE NOCASE,
+		anio       INTEGER NOT NULL DEFAULT 0,
+		genero     TEXT NOT NULL DEFAULT '',
+		portada    TEXT NOT NULL DEFAULT '',   -- huella de la imagen; archivos en portadas/
+		color      TEXT NOT NULL DEFAULT '',   -- color promedio de la portada (#RRGGBB)
+		agregado   INTEGER NOT NULL,
+		UNIQUE (artista_id, titulo)
+	);
+	CREATE TABLE canciones (
+		id            INTEGER PRIMARY KEY,
+		carpeta_id    INTEGER NOT NULL REFERENCES carpetas(id) ON DELETE CASCADE,
+		ruta          TEXT NOT NULL,           -- relativa a la carpeta
+		disco_id      INTEGER NOT NULL REFERENCES discos(id),
+		titulo        TEXT NOT NULL,
+		artista       TEXT NOT NULL DEFAULT '',-- artista de la canción (puede ser un invitado)
+		pista         INTEGER NOT NULL DEFAULT 0,
+		num_disco     INTEGER NOT NULL DEFAULT 0,
+		duracion_ms   INTEGER NOT NULL DEFAULT 0,
+		tamano        INTEGER NOT NULL,
+		modificada    INTEGER NOT NULL,        -- fecha del archivo: si cambia, se vuelve a leer
+		agregada      INTEGER NOT NULL,
+		escuchas      INTEGER NOT NULL DEFAULT 0,
+		calificacion  INTEGER NOT NULL DEFAULT 0,
+		tiene_letra   INTEGER NOT NULL DEFAULT 0,
+		tiene_acordes INTEGER NOT NULL DEFAULT 0,
+		UNIQUE (carpeta_id, ruta)
+	);
+	CREATE INDEX canciones_disco ON canciones(disco_id);
+	CREATE TABLE escuchas (
+		id         INTEGER PRIMARY KEY,
+		cancion_id INTEGER NOT NULL REFERENCES canciones(id) ON DELETE CASCADE,
+		fecha      INTEGER NOT NULL
+	);
+	CREATE INDEX escuchas_cancion ON escuchas(cancion_id);
+	`,
+}
+
+// migrar aplica las migraciones que falten. SQLite guarda el número en "user_version".
+func (b *Biblioteca) migrar() error {
+	var version int
+	if err := b.bd.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
+		return err
+	}
+	for i := version; i < len(migraciones); i++ {
+		tx, err := b.bd.Begin()
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(migraciones[i]); err != nil {
+			tx.Rollback()
+			return fmt.Errorf("migración %d: %w", i+1, err)
+		}
+		if _, err := tx.Exec(fmt.Sprintf("PRAGMA user_version = %d", i+1)); err != nil {
+			tx.Rollback()
+			return err
+		}
+		if err := tx.Commit(); err != nil {
+			return err
+		}
+	}
+	return nil
+}

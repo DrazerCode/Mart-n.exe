@@ -4,10 +4,16 @@
 //   "<paquete de Go>.<Tipo>.<Método>"
 // Ejemplo: llamar("app.Servicio.InfoVersion") ejecuta InfoVersion() en
 // internal/app/servicio.go y devuelve una Promise con su resultado.
-import { Call } from "/wails/runtime.js";
+import { Call, Events } from "/wails/runtime.js";
 
 const MODULO = "github.com/DrazerCode/Mart-n.exe/internal/";
 
 export function llamar(metodo, ...argumentos) {
   return Call.ByName(MODULO + metodo, ...argumentos);
+}
+
+// escuchar("musica:cambio", (datos) => ...) recibe los avisos que manda Go con Event.Emit.
+// Devuelve una función para dejar de escuchar.
+export function escuchar(evento, funcion) {
+  return Events.On(evento, (e) => funcion(e.data));
 }

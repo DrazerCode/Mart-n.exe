@@ -36,5 +36,7 @@ jobs:
           go-version-file: go.mod
       - name: Instalar GTK4 y WebKitGTK
         run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev
+      - name: Pruebas
+        run: go test ./...
       - name: Compilar para Linux
         run: go build -o salida/martin .

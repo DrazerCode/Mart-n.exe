@@ -16,6 +16,18 @@ Mart-n.exe/
   go.mod / go.sum         dependencias de Go (Wails y las que vengan)
   internal/
     app/servicio.go       datos generales: versión de la app
+    biblioteca/           la colección de música en SQLite (no depende de Wails: futura herramienta aparte)
+      bd.go               abre la base y crea/actualiza sus tablas (migraciones)
+      carpetas.go         agregar, quitar y listar carpetas de música
+      volumen*.go         reconocer un USB o disco externo aunque cambie de letra
+      escaner.go          leer las carpetas (solo lo nuevo o cambiado)
+      lector.go           etiquetas de cada archivo
+      duracion.go         duración de MP3 y FLAC sin decodificar el audio
+      portadas.go         miniaturas de 300 y 600 px y color promedio
+      vigilante.go        detectar cambios en las carpetas y unidades que se conectan
+      consultas.go        lo que pide la interfaz: resumen, discos, canciones, escuchas
+      testdata/           MP3 y FLAC de prueba (diminutos)
+    musica/servicio.go    conecta la biblioteca con la interfaz (métodos, eventos, /medios)
   frontend/               la interfaz (va metida dentro del .exe)
     index.html            esqueleto: barra lateral + página
     css/paleta.css        colores de la identidad, claro y oscuro (la misma de las maquetas)
@@ -45,6 +57,47 @@ Mart-n.exe/
    const v = await llamar("app.Servicio.InfoVersion");
    ```
    `"app.Servicio.InfoVersion"` = paquete `app` (carpeta `internal/app`), tipo `Servicio`, método `InfoVersion`.
+3. Go también puede avisar a la interfaz: `Event.Emit("musica:cambio", resumen)` en Go y
+   `escuchar("musica:cambio", (r) => ...)` en JavaScript.
+
+## Dónde se guardan los datos
+
+En Windows: `%AppData%\Martin.exe\` (en Linux: `~/.config/Martin.exe/`).
+
+- `martin.db`: la base de datos. Se puede abrir con [DB Browser for SQLite](https://sqlitebrowser.org) para mirarla.
+- `portadas/`: miniaturas de las portadas.
+
+Borrar esa carpeta deja la app como nueva (tus archivos de música no se tocan nunca).
+
+## La base de datos
+
+| Tabla | Guarda |
+| --- | --- |
+| `carpetas` | Cada carpeta de música: número de serie de la unidad + ruta dentro de ella. |
+| `artistas` | Nombre y nombre para ordenar («Prisioneros, Los»). |
+| `discos` | Título, artista, año, género, portada y su color promedio. |
+| `canciones` | Ruta (relativa a su carpeta), título, pista, duración, tamaño y fecha del archivo, escuchas, calificación, si tiene letra o acordes. |
+| `escuchas` | Cada vez que se escuchó una canción (servirá al Descubridor). |
+
+Para cambiar la estructura **no se edita** la migración 1 de `bd.go`: se agrega una nueva al final de la lista.
+Así la base de quien ya usa la app se actualiza sola.
+
+## Cómo se leen las carpetas
+
+1. Se recorre la carpeta y se compara cada archivo con la base por **tamaño y fecha**. Si no cambió, no se abre.
+2. Los archivos nuevos o cambiados se abren en paralelo (uno por núcleo del procesador).
+3. Todo se guarda de una vez (una transacción): si algo falla, no queda nada a medias.
+4. Lo que ya no está se borra de la base, **salvo** que la unidad esté desconectada: entonces se conserva.
+
+Con 1.500 MP3 de prueba (150 discos con portada): primera lectura 1,6 s; las siguientes, 5 ms.
+Para medir con tu música: `MARTIN_CARPETA_PRUEBA="D:\Música" go test -run Velocidad -v ./internal/biblioteca/`
+
+Mientras la app está abierta, el vigilante relee 3 s después del último cambio en una carpeta
+y revisa cada 20 s si se conectó una unidad que faltaba.
+
+## Pruebas
+
+`go test ./...` corre las pruebas (también en GitHub en cada cambio).
 
 ## Normas de diseño que ya están en el código
 
