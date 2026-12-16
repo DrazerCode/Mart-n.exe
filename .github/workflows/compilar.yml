@@ -1,0 +1,40 @@
+# Compila Martín.exe en cada cambio:
+# - Windows: genera Martin.exe y lo deja descargable en la pestaña Actions (artefacto).
+# - Linux: comprueba que también compila, para que la migración siga siendo posible.
+name: Compilar
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: ubuntu-latest  # Wails compila para Windows desde Linux, sin cgo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Revisar el código (go vet)
+        run: GOOS=windows CGO_ENABLED=0 go vet ./...
+      - name: Ícono, manifiesto y datos de versión del .exe
+        run: go run github.com/tc-hib/go-winres@v0.3.3 make --in build/windows/winres.json --arch amd64
+      - name: Compilar Martin.exe
+        run: GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-H windowsgui -s -w" -o salida/Martin.exe .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Martin-windows
+          path: salida/Martin.exe
+
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Instalar GTK4 y WebKitGTK
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev
+      - name: Compilar para Linux
+        run: go build -o salida/martin .

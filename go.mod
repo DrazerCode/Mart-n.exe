@@ -1,11 +1,8 @@
-module github.com/DrazerCode/Mart-n.exe/prototipos/wails
+module github.com/DrazerCode/Mart-n.exe
 
 go 1.26.0
 
-require (
-	github.com/dhowden/tag v0.0.0-20240417053706-3d75831295e8
-	github.com/wailsapp/wails/v3 v3.1.0
-)
+require github.com/wailsapp/wails/v3 v3.1.0
 
 require (
 	github.com/coder/websocket v1.8.14 // indirect
