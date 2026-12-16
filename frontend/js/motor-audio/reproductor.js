@@ -1,0 +1,170 @@
+// reproductor.js: une la cola (cola.js) con el motor de audio (motor.js).
+//
+// Es el único lugar que la interfaz usa para reproducir:
+//   import { reproductor } from "./motor-audio/reproductor.js";
+//   reproductor.reproducir(canciones, 0);
+//
+// Además:
+// - cuenta una escucha cuando se oyó más de la mitad de la canción (de verdad
+//   oída: adelantar con la barra no cuenta);
+// - conecta las teclas multimedia del teclado y la ventanita de Windows
+//   (navigator.mediaSession);
+// - recuerda volumen, aleatorio y repetir entre sesiones (localStorage).
+//
+// Cada canción es un objeto { id, titulo, artista, disco, portada, duracionMs }.
+// Avisa con eventos: "cambio" (otra canción o la cola cambió), "tiempo" y "estado".
+import { Cola } from "./cola.js";
+import { Motor } from "./motor.js";
+
+const urlAudio = (c) => (c ? `/medios/audio/${c.id}` : null);
+export const urlPortada = (c, lado = 300) => (c?.portada ? `/medios/portada/${c.portada}/${lado}` : null);
+
+class Reproductor extends EventTarget {
+  constructor() {
+    super();
+    this.cola = new Cola();
+    this.motor = new Motor();
+    this.oido = 0;           // segundos realmente escuchados de la canción actual
+    this.ultimoTiempo = 0;
+    this.contada = false;    // ¿ya se registró la escucha de esta vez?
+    this.erroresSeguidos = 0;
+    this.registrar = null;   // función que guarda la escucha en Go (la pone app.js)
+
+    this.cola.ponerAleatorio(localStorage.getItem("rep.aleatorio") === "1");
+    this.cola.ponerRepetir(localStorage.getItem("rep.repetir") || "no");
+    this.motor.ponerVolumen(Number(localStorage.getItem("rep.volumen") ?? 0.8));
+
+    this.motor.addEventListener("tiempo", (e) => {
+      if (e.detail.actual > 0) this.erroresSeguidos = 0; // está sonando de verdad
+      this.#alAvanzar(e.detail);
+    });
+    this.motor.addEventListener("estado", (e) => {
+      if ("mediaSession" in navigator) navigator.mediaSession.playbackState = e.detail.sonando ? "playing" : "paused";
+      this.#avisar("estado", e.detail);
+    });
+    this.motor.addEventListener("fin", () => this.#pasar(this.cola.siguiente({ automatico: true })));
+    this.motor.addEventListener("error", () => {
+      // Archivo que no se puede leer (unidad desconectada, archivo borrado): se salta,
+      // pero si fallan todas seguidas se detiene para no quedar en un bucle.
+      if (++this.erroresSeguidos >= Math.min(this.cola.orden.length, 5)) return this.motor.detener();
+      this.#pasar(this.cola.siguiente());
+    });
+    this.#teclasMultimedia();
+  }
+
+  // ---------- Lo que usa la interfaz ----------
+  get actual() { return this.cola.actual(); }
+  get sonando() { return this.motor.sonando; }
+  get volumen() { return this.motor.nivel; }
+  get aleatorio() { return this.cola.aleatorio; }
+  get repetir() { return this.cola.repetir; }
+
+  reproducir(canciones, inicio = 0) { this.#pasar(this.cola.reemplazar(canciones, inicio)); }
+  alternar() { return this.motor.alternar(); }
+  siguiente() { this.#pasar(this.cola.siguiente()); }
+  irA(posicion) { this.#pasar(this.cola.irA(posicion)); }
+
+  // "Anterior" como en todos los reproductores: si ya pasaron 3 segundos, vuelve al
+  // comienzo de la misma canción; si no, va a la de antes.
+  anterior() {
+    if (this.motor.actual > 3) return this.motor.buscar(0);
+    this.#pasar(this.cola.anterior());
+  }
+
+  buscar(segundos) {
+    this.motor.buscar(segundos);
+    this.ultimoTiempo = segundos;
+  }
+
+  ponerVolumen(nivel) {
+    this.motor.ponerVolumen(nivel);
+    localStorage.setItem("rep.volumen", String(this.motor.nivel));
+  }
+
+  agregarAlFinal(canciones) {
+    const vacia = this.cola.vacia;
+    this.cola.agregarAlFinal(canciones);
+    vacia ? this.#pasar(this.cola.actual(), { reproducir: false }) : this.#colaCambio();
+  }
+
+  reproducirAContinuacion(canciones) {
+    const vacia = this.cola.vacia;
+    this.cola.reproducirAContinuacion(canciones);
+    vacia ? this.#pasar(this.cola.actual()) : this.#colaCambio();
+  }
+
+  quitar(posicion) { if (this.cola.quitar(posicion)) this.#colaCambio(); }
+
+  alternarAleatorio() {
+    this.cola.ponerAleatorio(!this.cola.aleatorio);
+    localStorage.setItem("rep.aleatorio", this.cola.aleatorio ? "1" : "0");
+    this.#colaCambio();
+  }
+
+  cambiarRepetir() {
+    localStorage.setItem("rep.repetir", this.cola.cambiarRepetir());
+    this.#colaCambio();
+  }
+
+  // ---------- Por dentro ----------
+  #pasar(cancion, { reproducir = true } = {}) {
+    if (!cancion) {
+      // Se acabó la cola: queda la última canción pausada al comienzo.
+      this.motor.pausar();
+      this.motor.buscar(0);
+      return;
+    }
+    this.oido = 0;
+    this.ultimoTiempo = 0;
+    this.contada = false;
+    this.motor.cargar(urlAudio(cancion), { reproducir });
+    this.motor.precargar(urlAudio(this.cola.verSiguiente()));
+    this.#mostrarEnWindows(cancion);
+    this.#avisar("cambio", { cancion });
+  }
+
+  #colaCambio() {
+    this.motor.precargar(urlAudio(this.cola.verSiguiente()));
+    this.#avisar("cambio", { cancion: this.actual });
+  }
+
+  #alAvanzar({ actual, total }) {
+    const salto = actual - this.ultimoTiempo;
+    if (salto > 0 && salto < 1.5) this.oido += salto; // los saltos grandes son "adelantar"
+    this.ultimoTiempo = actual;
+    if (!this.contada && total > 0 && this.oido > total / 2) {
+      this.contada = true;
+      const c = this.actual;
+      if (c && this.registrar) this.registrar(c.id).catch(() => {});
+    }
+    if ("mediaSession" in navigator && total > 0 && actual <= total) {
+      try { navigator.mediaSession.setPositionState({ duration: total, position: actual, playbackRate: 1 }); } catch {}
+    }
+    this.#avisar("tiempo", { actual, total });
+  }
+
+  #teclasMultimedia() {
+    if (!("mediaSession" in navigator)) return;
+    const s = navigator.mediaSession;
+    s.setActionHandler("play", () => this.motor.reproducir());
+    s.setActionHandler("pause", () => this.motor.pausar());
+    s.setActionHandler("previoustrack", () => this.anterior());
+    s.setActionHandler("nexttrack", () => this.siguiente());
+    s.setActionHandler("seekto", (d) => this.buscar(d.seekTime));
+  }
+
+  #mostrarEnWindows(c) {
+    if (!("mediaSession" in navigator)) return;
+    const portada = urlPortada(c);
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: c.titulo,
+      artist: c.artista,
+      album: c.disco || "",
+      artwork: portada ? [{ src: new URL(portada, location.href).href, sizes: "300x300", type: "image/jpeg" }] : [],
+    });
+  }
+
+  #avisar(nombre, detalle) { this.dispatchEvent(new CustomEvent(nombre, { detail: detalle })); }
+}
+
+export const reproductor = new Reproductor();

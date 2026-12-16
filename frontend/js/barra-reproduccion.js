@@ -1,0 +1,161 @@
+// barra-reproduccion.js: la barra de abajo (qué suena, controles, avance y volumen)
+// y el panel de la cola, que se abre con el botón ↑.
+//
+// Solo muestra y manda órdenes: todo lo que suena lo decide motor-audio/reproductor.js.
+import { reproductor, urlPortada } from "./motor-audio/reproductor.js";
+import { iconos } from "./iconos.js";
+import { texto } from "./formato.js";
+
+const reloj = (s) => {
+  s = Math.max(0, Math.floor(s || 0));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+
+const portadaHTML = (c, clase) => {
+  const url = urlPortada(c);
+  return url
+    ? `<img class="${clase}" src="${url}" alt="">`
+    : `<div class="${clase} sin-portada">${iconos.nota}</div>`;
+};
+
+export function montarBarraReproduccion() {
+  const barra = document.getElementById("barra-reproduccion");
+  barra.innerHTML = `
+    <div class="br-cancion" id="br-cancion"></div>
+    <div class="br-centro">
+      <div class="br-controles">
+        <button class="br-boton" id="br-aleatorio" title="Aleatorio">${iconos.aleatorio}</button>
+        <button class="br-boton" id="br-anterior" title="Anterior">${iconos.anterior}</button>
+        <button class="br-boton br-play" id="br-play" title="Reproducir">${iconos.reproducir}</button>
+        <button class="br-boton" id="br-siguiente" title="Siguiente">${iconos.siguiente}</button>
+        <button class="br-boton" id="br-repetir" title="Repetir">${iconos.repetir}</button>
+      </div>
+      <div class="br-progreso">
+        <span id="br-tiempo">0:00</span>
+        <input type="range" class="deslizador" id="br-avance" min="0" max="1000" value="0" aria-label="Avance">
+        <span id="br-total">0:00</span>
+      </div>
+    </div>
+    <div class="br-derecha">
+      <button class="br-boton" id="br-silencio" title="Volumen">${iconos.volumen}</button>
+      <input type="range" class="deslizador br-volumen" id="br-volumen" min="0" max="100" aria-label="Volumen">
+      <button class="br-boton" id="br-cola" title="Cola" aria-expanded="false">${iconos.subir}</button>
+    </div>`;
+
+  const $ = (id) => barra.querySelector("#" + id);
+  const avance = $("br-avance");
+  const volumen = $("br-volumen");
+  const panel = document.getElementById("panel-cola");
+  let arrastrando = false;
+  let volumenAntes = 0.8;
+
+  const pintarRelleno = (input) => input.style.setProperty("--relleno", `${(input.value / input.max) * 100}%`);
+
+  // ----- Órdenes -----
+  $("br-play").onclick = () => reproductor.alternar();
+  $("br-anterior").onclick = () => reproductor.anterior();
+  $("br-siguiente").onclick = () => reproductor.siguiente();
+  $("br-aleatorio").onclick = () => reproductor.alternarAleatorio();
+  $("br-repetir").onclick = () => reproductor.cambiarRepetir();
+  avance.oninput = () => {
+    arrastrando = true;
+    pintarRelleno(avance);
+    $("br-tiempo").textContent = reloj((avance.value / 1000) * reproductor.motor.total);
+  };
+  avance.onchange = () => {
+    reproductor.buscar((avance.value / 1000) * reproductor.motor.total);
+    arrastrando = false;
+  };
+  volumen.oninput = () => {
+    reproductor.ponerVolumen(volumen.value / 100);
+    pintarVolumen();
+  };
+  $("br-silencio").onclick = () => {
+    if (reproductor.volumen > 0) {
+      volumenAntes = reproductor.volumen;
+      reproductor.ponerVolumen(0);
+    } else reproductor.ponerVolumen(volumenAntes || 0.8);
+    pintarVolumen();
+  };
+  $("br-cola").onclick = () => {
+    const abrir = panel.hidden;
+    panel.hidden = !abrir;
+    $("br-cola").setAttribute("aria-expanded", String(abrir));
+    $("br-cola").innerHTML = abrir ? iconos.bajar : iconos.subir;
+    if (abrir) pintarCola();
+  };
+
+  // ----- Lo que se ve -----
+  function pintarVolumen() {
+    volumen.value = Math.round(reproductor.volumen * 100);
+    pintarRelleno(volumen);
+    $("br-silencio").innerHTML = reproductor.volumen > 0 ? iconos.volumen : iconos.silencio;
+  }
+
+  function pintarCancion() {
+    const c = reproductor.actual;
+    barra.classList.toggle("vacia", !c);
+    $("br-cancion").innerHTML = c
+      ? `${portadaHTML(c, "br-portada")}
+         <div class="br-textos"><div class="br-titulo">${texto(c.titulo)}</div>
+         <div class="br-artista">${texto(c.artista)}${c.disco ? " · " + texto(c.disco) : ""}</div></div>`
+      : `<div class="br-portada sin-portada">${iconos.nota}</div><div class="br-textos"><div class="br-artista">Nada sonando</div></div>`;
+    $("br-aleatorio").classList.toggle("encendido", reproductor.aleatorio);
+    $("br-repetir").classList.toggle("encendido", reproductor.repetir !== "no");
+    $("br-repetir").innerHTML = reproductor.repetir === "una" ? iconos.repetirUna : iconos.repetir;
+    $("br-repetir").title = { no: "Repetir", todas: "Repetir todas", una: "Repetir una" }[reproductor.repetir];
+    if (!panel.hidden) pintarCola();
+  }
+
+  function pintarCola() {
+    const lista = reproductor.cola.lista();
+    const pos = reproductor.cola.pos;
+    const fila = (c, i) => `
+      <li class="${i === pos ? "sonando" : ""}" data-pos="${i}">
+        ${portadaHTML(c, "cola-portada")}
+        <div class="cola-textos"><div>${texto(c.titulo)}</div><div class="apagado">${texto(c.artista)}</div></div>
+        <span class="apagado mono">${reloj(c.duracionMs / 1000)}</span>
+        ${i === pos ? "" : `<button class="br-boton chico" data-quitar="${i}" title="Quitar">${iconos.quitar}</button>`}
+      </li>`;
+    panel.innerHTML = lista.length
+      ? `<h3>Sonando</h3><ul class="lista-cola">${fila(lista[pos], pos)}</ul>
+         <h3>A continuación</h3>
+         <ul class="lista-cola">${lista.map((c, i) => (i > pos ? fila(c, i) : "")).join("") || `<li class="apagado">—</li>`}</ul>
+         ${pos > 0 ? `<h3>Ya sonaron</h3><ul class="lista-cola pasadas">${lista.map((c, i) => (i < pos ? fila(c, i) : "")).join("")}</ul>` : ""}`
+      : `<p class="apagado">La cola está vacía.</p>`;
+    panel.querySelectorAll("li[data-pos]").forEach((li) => {
+      li.onclick = (e) => {
+        const quitar = e.target.closest("[data-quitar]");
+        if (quitar) reproductor.quitar(Number(quitar.dataset.quitar));
+        else reproductor.irA(Number(li.dataset.pos));
+      };
+    });
+  }
+
+  reproductor.addEventListener("cambio", pintarCancion);
+  reproductor.addEventListener("estado", (e) => {
+    $("br-play").innerHTML = e.detail.sonando ? iconos.pausa : iconos.reproducir;
+    $("br-play").title = e.detail.sonando ? "Pausa" : "Reproducir";
+  });
+  reproductor.addEventListener("tiempo", ({ detail: { actual, total } }) => {
+    $("br-total").textContent = reloj(total);
+    if (arrastrando) return;
+    $("br-tiempo").textContent = reloj(actual);
+    avance.value = total ? Math.round((actual / total) * 1000) : 0;
+    pintarRelleno(avance);
+  });
+
+  // Atajos: espacio = reproducir/pausa; Ctrl + ← / → = anterior / siguiente;
+  // Esc cierra el panel de la cola.
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !panel.hidden) return $("br-cola").click();
+    if (e.target.closest("input, textarea, button, a, select")) return;
+    if (e.code === "Space") { e.preventDefault(); reproductor.alternar(); }
+    else if (e.ctrlKey && e.key === "ArrowRight") reproductor.siguiente();
+    else if (e.ctrlKey && e.key === "ArrowLeft") reproductor.anterior();
+  });
+
+  pintarCancion();
+  pintarVolumen();
+  pintarRelleno(avance);
+}

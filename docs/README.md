@@ -29,7 +29,7 @@ Mart-n.exe/
       testdata/           MP3 y FLAC de prueba (diminutos)
     musica/servicio.go    conecta la biblioteca con la interfaz (métodos, eventos, /medios)
   frontend/               la interfaz (va metida dentro del .exe)
-    index.html            esqueleto: barra lateral + página
+    index.html            esqueleto: barra lateral + página + barra de reproducción
     css/paleta.css        colores de la identidad, claro y oscuro (la misma de las maquetas)
     css/app.css           estilos de la barra lateral, banners, paneles
     css/fuentes.css       IBM Plex Sans/Mono y Bricolage Grotesque, guardadas en fuentes/
@@ -39,7 +39,14 @@ Mart-n.exe/
     js/rutas.js           direcciones tipo #/musica/coleccion
     js/modo.js            claro / oscuro / como Windows
     js/go.js              puente para llamar a Go
-    js/paginas/           una página por archivo
+    js/motor-audio/       todo lo que suena (ver «Cómo suena la música»)
+      cola.js             la cola: siguiente, anterior, aleatorio, repetir… (sin audio: se prueba sola)
+      cola.test.js        pruebas de la cola (node --test)
+      motor.js            Web Audio: dos reproductores, precarga y volumen
+      reproductor.js      une cola + motor; escuchas, teclas multimedia, recordar ajustes
+    js/barra-reproduccion.js  la barra de abajo y el panel de la cola (botón ↑)
+    js/orden-columnas.js  encabezados que ordenan con 3 toques (verde ↑, rojo ↓, original)
+    js/paginas/           una página por archivo (coleccion.js: grilla de discos provisional)
   build/windows/          ícono (chucao) y manifiesto del .exe
   maquetas/               diseños de referencia
   .github/workflows/      compilación automática en GitHub
@@ -95,9 +102,35 @@ Para medir con tu música: `MARTIN_CARPETA_PRUEBA="D:\Música" go test -run Velo
 Mientras la app está abierta, el vigilante relee 3 s después del último cambio en una carpeta
 y revisa cada 20 s si se conectó una unidad que faltaba.
 
+## Cómo suena la música
+
+```
+Colección / barra ──► reproductor.js ──► cola.js    (qué canción toca)
+                                    └──► motor.js   (cómo suena)
+motor.js:  <audio> A ─┐
+                      ├─► entrada ─► [ecualizador en la v0.3] ─► volumen ─► parlantes
+           <audio> B ─┘
+```
+
+- Mientras una canción suena, el otro `<audio>` ya carga la siguiente; al terminar se
+  intercambian, así el salto es casi inmediato.
+- El audio lo entrega Go en `/medios/audio/<id>` (con soporte para adelantar).
+  En Linux, WebKitGTK no puede leer audio desde la dirección `wails://` (error conocido de
+  WebKit, bug 146351): ahí el archivo se baja entero a memoria antes de sonar. En Windows no hace falta.
+- **Escuchas:** se cuenta una cuando se oyó más de la mitad de la canción. Adelantar con la
+  barra no suma; repetir una canción sí cuenta otra vez.
+- **Teclas multimedia** del teclado y el recuadro de Windows usan `navigator.mediaSession`.
+- Volumen, aleatorio y repetir se recuerdan entre sesiones (`localStorage`).
+- Atajos: espacio = reproducir/pausa, Ctrl + ← / → = anterior / siguiente, Esc cierra la cola.
+- «Anterior» vuelve al inicio de la canción si ya pasaron 3 s; si no, va a la de antes.
+- Si un archivo no se puede leer (USB desconectado), se salta; si fallan 5 seguidas, se detiene.
+
 ## Pruebas
 
-`go test ./...` corre las pruebas (también en GitHub en cada cambio).
+- `go test ./...` corre las pruebas de Go.
+- `cd frontend/js/motor-audio && node --test` corre las de la cola (necesita [Node](https://nodejs.org) 22).
+
+Las dos corren también en GitHub en cada cambio.
 
 ## Normas de diseño que ya están en el código
 
@@ -105,6 +138,8 @@ y revisa cada 20 s si se conectó una unidad que faltaba.
 - Cada área es un desplegable contraído por defecto; toda la fila lo despliega.
   Si ya estás dentro del área, pulsarla de nuevo la contrae.
 - Sin textos de ayuda en la app.
+- Encabezados de columna ordenables: 1er toque verde ↑, 2º rojo ↓, 3º orden original
+  (`js/orden-columnas.js`). La cola sigue el orden que se ve en pantalla.
 
 ## Compilar
 
@@ -130,6 +165,8 @@ El primer comando pone el ícono del chucao y el nombre en el .exe; sin él, el 
 | JavaScript sin framework | Menos capas que aprender. Cada página es una función que devuelve HTML. Si crece mucho, se puede pasar a Svelte. |
 | Fuentes dentro del .exe | La app funciona sin internet y se ve igual siempre. |
 | Direcciones con `#/…` | Permite volver atrás y abrir una sección directo sin recargar nada. |
+| Web Audio API (no un reproductor en Go) | WebView2 ya trae decodificadores de MP3, FLAC, AAC y Ogg, y la Web Audio API permite enchufar después ecualizador, crossfade, quitar voz (karaoke) y analizar acordes, sin programar audio a bajo nivel. |
+| La cola separada del motor | La lógica que más se equivoca (aleatorio, repetir, insertar) se prueba sola, sin sonido ni pantalla. |
 | Compilar para Windows desde Linux | Wails no necesita cgo en Windows: GitHub compila más rápido y gratis. |
 
 ## Hoja de ruta
