@@ -8,6 +8,7 @@ import { texto, numero } from "../formato.js";
 import { iconos } from "../iconos.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 import { crearOrden } from "../orden-columnas.js";
+import { confirmar, menuContextual } from "../aviso.js";
 
 export const reloj = (ms) => {
   const s = Math.round((ms || 0) / 1000);
@@ -16,7 +17,7 @@ export const reloj = (ms) => {
 };
 
 // Cada canción lleva los datos del disco que necesita el reproductor.
-export const paraReproducir = (canciones, disco) => canciones.map((c) => ({ ...c, disco: disco.titulo, portada: disco.portada }));
+export const paraReproducir = (canciones, disco) => canciones.map((c) => ({ ...c, disco: disco.titulo, portada: disco.portada, color: disco.color }));
 
 // Dibuja la tabla en `caja`. Devuelve una función para limpiar al salir.
 export function tablaCanciones(caja, disco, canciones) {
@@ -52,13 +53,21 @@ export function tablaCanciones(caja, disco, canciones) {
         </div>`).join("")}`;
     orden.activar(caja, pintar);
     caja.querySelectorAll(".fila[data-i]").forEach((f) => {
+      const c = filas[Number(f.dataset.i)];
+      const aContinuacion = (boton) => { reproductor.reproducirAContinuacion([c]); confirmar(boton || f, `«${c.titulo}» sonará a continuación`); };
+      const alFinal = (boton) => { reproductor.agregarAlFinal([c]); confirmar(boton || f, `«${c.titulo}» agregada al final de la cola`); };
       f.onclick = (e) => {
-        const c = filas[Number(f.dataset.i)];
-        const accion = e.target.closest("[data-accion]")?.dataset.accion;
-        if (accion === "siguiente") reproductor.reproducirAContinuacion([c]);
-        else if (accion === "final") reproductor.agregarAlFinal([c]);
+        const boton = e.target.closest("[data-accion]");
+        if (boton?.dataset.accion === "siguiente") aContinuacion(boton);
+        else if (boton?.dataset.accion === "final") alFinal(boton);
         else reproductor.reproducir(filas, Number(f.dataset.i));
       };
+      // Clic derecho: las mismas opciones en un menú.
+      f.oncontextmenu = (e) => menuContextual(e, [
+        { texto: "Reproducir ahora", icono: iconos.reproducir, accion: () => reproductor.reproducir(filas, Number(f.dataset.i)) },
+        { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: () => aContinuacion() },
+        { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => alFinal() },
+      ]);
     });
   };
   pintar();

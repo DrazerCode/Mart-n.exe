@@ -1,11 +1,16 @@
 {
   "RT_GROUP_ICON": {
-    "APP": { "0000": "icono.png" }
+    "APP": {
+      "0000": "icono.png"
+    }
   },
   "RT_MANIFEST": {
     "#1": {
       "0409": {
-        "identity": { "name": "MartinExe", "version": "0.0.4.0" },
+        "identity": {
+          "name": "MartinExe",
+          "version": "0.0.5.0"
+        },
         "description": "Martín.exe",
         "minimum-os": "win10",
         "execution-level": "as invoker",
@@ -17,13 +22,17 @@
   "RT_VERSION": {
     "#1": {
       "0000": {
-        "fixed": { "file_version": "0.0.4.0", "product_version": "0.0.4.0" },
+        "fixed": {
+          "file_version": "0.0.5.0",
+          "product_version": "0.0.5.0"
+        },
         "info": {
           "0409": {
             "FileDescription": "Martín.exe",
             "ProductName": "Martín.exe",
-            "ProductVersion": "0.0.4",
-            "OriginalFilename": "Martin.exe"
+            "ProductVersion": "0.0.5 · Etapa 5",
+            "OriginalFilename": "Martin.exe",
+            "FileVersion": "0.0.5.0"
           }
         }
       }

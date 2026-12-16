@@ -6,6 +6,7 @@
 import { areas } from "./areas.js";
 import { iconos } from "./iconos.js";
 import { ir } from "./rutas.js";
+import { pintarIndicador } from "./actualizador.js";
 
 const abiertas = new Set(); // áreas desplegadas
 
@@ -19,8 +20,11 @@ export function dibujarBarraLateral(ruta, version) {
     </nav>
     <div class="pie-lateral">
       <a class="seccion ${ruta.area === "ajustes" ? "actual" : ""}" href="#/ajustes">${iconos.ajustes}Ajustes</a>
+      <button class="indicador" id="indicador-actualizacion" hidden></button>
       <div class="version">${version}</div>
     </div>`;
+
+  pintarIndicador();
 
   barra.querySelectorAll(".area").forEach((boton) => {
     boton.onclick = () => {

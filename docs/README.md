@@ -15,7 +15,9 @@ Mart-n.exe/
   main.go                 arranque: crea la ventana, carga la interfaz y registra los servicios
   go.mod / go.sum         dependencias de Go (Wails y las que vengan)
   internal/
-    app/servicio.go       datos generales: versión de la app
+    app/version.go        LA versión de la app (versionNum y version): se sube aquí antes de publicar
+    app/servicio.go       datos generales para la interfaz
+    app/actualizador.go   actualización automática (módulo DrazerCode/Actualizador)
     biblioteca/           la colección de música en SQLite (no depende de Wails: futura herramienta aparte)
       bd.go               abre la base y crea/actualiza sus tablas (migraciones)
       carpetas.go         agregar, quitar y listar carpetas de música
@@ -36,6 +38,7 @@ Mart-n.exe/
     js/app.js             arranque: lee la dirección y dibuja la página
     js/areas.js           las 4 áreas y sus secciones  ← aquí se agregan secciones nuevas
     js/barra-lateral.js   desplegables de cada área
+    js/actualizador.js    indicador de versión (verde «Actualizado» / ámbar «Actualizar a…»)
     js/rutas.js           direcciones tipo #/musica/coleccion
     js/modo.js            claro / oscuro / como Windows
     js/go.js              puente para llamar a Go
@@ -54,7 +57,8 @@ Mart-n.exe/
       canciones.js        la tabla de canciones de un disco
       coleccion.test.js   pruebas de órdenes y filtros
     js/paginas/           una página por archivo (coleccion.js arma la Colección)
-  build/windows/          ícono (chucao) y manifiesto del .exe
+  build/windows/          ícono (chucao) y manifiesto del .exe (la versión la pone herramientas/poner_version.py)
+  descarga/version.json   la última versión publicada (lo escribe el flujo «Publicar»; no tocar a mano)
   maquetas/               diseños de referencia
   .github/workflows/      compilación automática en GitHub
 ```
@@ -190,7 +194,22 @@ El primer comando pone el ícono del chucao y el nombre en el .exe; sin él, el 
 | Direcciones con `#/…` | Permite volver atrás y abrir una sección directo sin recargar nada. |
 | Web Audio API (no un reproductor en Go) | WebView2 ya trae decodificadores de MP3, FLAC, AAC y Ogg, y la Web Audio API permite enchufar después ecualizador, crossfade, quitar voz (karaoke) y analizar acordes, sin programar audio a bajo nivel. |
 | La cola separada del motor | La lógica que más se equivoca (aleatorio, repetir, insertar) se prueba sola, sin sonido ni pantalla. |
+| Actualizador: núcleo del módulo, indicador en HTML | El núcleo (descargar, verificar SHA-256, reemplazar, reiniciar) es el mismo de Unir PDF; su indicador walkui es para apps walk, así que aquí se dibuja en la barra lateral. |
+| Publicar con un flujo de GitHub y releases | Martin publica con un botón, sin instalar nada. El .exe va en una release (no en el historial de git, que crecería 7 MB por versión); `version.json` sigue el protocolo del Actualizador. |
 | Compilar para Windows desde Linux | Wails no necesita cgo en Windows: GitHub compila más rápido y gratis. |
+
+## Publicar una versión (Actualizador)
+
+1. Sube `versionNum` y `version` en `internal/app/version.go` (por ejemplo `"0.1.0"` y `"Beta 0.1"`) y une el PR.
+2. En GitHub: **Actions → Publicar → Run workflow** (rama `main`).
+3. El flujo prueba, compila, crea la release `v0.1.0` con `Martin.exe` y **después** escribe
+   `descarga/version.json` apuntando a ese .exe con su huella SHA-256.
+4. Las apps instaladas lo ven al abrirse o cada 6 h: el indicador de la barra lateral se pone ámbar.
+   Un clic descarga, comprueba la huella, reemplaza el .exe y reinicia en la misma página.
+
+- La primera versión con Actualizador (0.0.5) se instala a mano; desde ahí, el indicador.
+- No instales la app en `C:\Program Files`: ahí Windows no deja reemplazarla y el indicador abre la descarga en el navegador.
+- En Linux el indicador avisa, pero el clic abre la página de releases (aún no hay versión Linux publicada).
 
 ## Hoja de ruta
 

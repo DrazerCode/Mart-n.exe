@@ -95,6 +95,9 @@ export function montarBarraReproduccion() {
   function pintarCancion() {
     const c = reproductor.actual;
     barra.classList.toggle("vacia", !c);
+    // Tono de la portada en la barra (el color promedio que calculó Go al leer la carpeta).
+    if (c?.color) barra.style.setProperty("--tono", c.color);
+    else barra.style.removeProperty("--tono");
     $("br-cancion").innerHTML = c
       ? `${portadaHTML(c, "br-portada")}
          <div class="br-textos"><div class="br-titulo">${texto(c.titulo)}</div>
@@ -143,6 +146,12 @@ export function montarBarraReproduccion() {
     $("br-tiempo").textContent = reloj(actual);
     avance.value = total ? Math.round((actual / total) * 1000) : 0;
     pintarRelleno(avance);
+  });
+
+  // La cola se cierra al hacer clic fuera de ella.
+  document.addEventListener("click", (e) => {
+    if (!e.target.isConnected) return; // clic dentro de la cola que la redibujó (p. ej. quitar)
+    if (!panel.hidden && !e.target.closest("#panel-cola, #br-cola, .menu-contextual")) $("br-cola").click();
   });
 
   // Atajos: espacio = reproducir/pausa; Ctrl + ← / → = anterior / siguiente;
