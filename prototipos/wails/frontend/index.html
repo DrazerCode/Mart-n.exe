@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es" data-modo="oscuro">
+<head>
+  <meta charset="UTF-8">
+  <title>Prueba Wails · Martín.exe</title>
+  <link rel="stylesheet" href="/estilo.css">
+  <script type="module" src="/wails/runtime.js"></script>
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <strong>Colección</strong>
+    <button id="elegir">Elegir carpeta</button>
+    <span id="estado">Elige tu carpeta de música para empezar.</span>
+    <span id="fps" title="Cuadros por segundo mientras se mueve el Cover Flow">— fps</span>
+  </header>
+
+  <main>
+    <section id="escenario" tabindex="0">
+      <div id="carrusel"></div>
+      <div id="rotulo"><div id="rotulo-titulo"></div><div id="rotulo-artista"></div></div>
+    </section>
+    <section id="canciones">
+      <table>
+        <thead><tr><th>#</th><th>Canción</th></tr></thead>
+        <tbody id="lista"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer id="barra">
+    <button id="anterior" title="Anterior">⏮</button>
+    <button id="reproducir" title="Reproducir / pausa">▶</button>
+    <button id="siguiente" title="Siguiente">⏭</button>
+    <img id="mini-portada" alt="">
+    <div id="sonando"><div id="sonando-titulo">—</div><div id="sonando-artista"></div></div>
+    <span id="tiempo">0:00</span>
+    <input id="progreso" type="range" min="0" max="1000" value="0">
+    <span id="duracion">0:00</span>
+    <input id="volumen" type="range" min="0" max="100" value="80" title="Volumen">
+  </footer>
+</body>
+</html>

@@ -1,0 +1,47 @@
+# Compila las dos mini apps de la prueba de tecnología (Etapa 1 de la hoja de ruta)
+# y deja los .exe de Windows como "artefactos" descargables en la pestaña Actions.
+name: Prueba de tecnología
+
+on:
+  push:
+    paths:
+      - "prototipos/**"
+      - ".github/workflows/prueba-tecnologia.yml"
+  workflow_dispatch:
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    env:
+      AVALONIA_TELEMETRY_OPTOUT: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      # ---- Wails (Go) ----
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: prototipos/wails/go.mod
+          cache-dependency-path: prototipos/wails/go.sum
+      - name: Compilar PruebaWails.exe
+        working-directory: prototipos/wails
+        run: |
+          go run github.com/tc-hib/go-winres@v0.3.3 make --arch amd64
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-H windowsgui -s -w" -o ../../salida/PruebaWails.exe .
+
+      # ---- Avalonia (C#) ----
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Compilar PruebaAvalonia.exe
+        working-directory: prototipos/avalonia
+        run: dotnet publish -c Release -r win-x64 -o ../../salida
+
+      - name: Tamaños
+        run: ls -la salida
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prueba-tecnologia-windows
+          path: |
+            salida/PruebaWails.exe
+            salida/PruebaAvalonia.exe

@@ -1,0 +1,5 @@
+# Archivos generados al compilar
+avalonia/bin/
+avalonia/obj/
+wails/*.syso
+*.exe

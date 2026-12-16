@@ -1,0 +1,58 @@
+/* Paleta A · Musgo y mostaza con la identidad de Martin (Martín.exe)
+   Todos los colores salen de la identidad gráfica de Martin (repo DrazerCode/Identidad,
+   tokens/tokens.json). Al lado de cada variable va el token de la identidad del que sale.
+   Uso: <html data-modo="oscuro"> cambia a modo oscuro. */
+
+:root, [data-modo="claro"] {
+  --bg: #F2ECE0;      /* Fondo                       · fondo */
+  --panel: #FAF7EF;   /* Paneles                     · superficie */
+  --soft: #E9E2D4;    /* Fondo suave (chips, filas)  · suave */
+  --side: #37461C;    /* Barra lateral               · musgo-800 */
+  --sideTx: #ECE8D9;  /* Texto de la barra lateral   · texto (oscuro) */
+  --sideMut: #B7C3A6; /* Texto apagado de la barra   · musgo-300 */
+  --sideAct: #4C5E2B; /* Elemento activo de la barra · musgo-700 */
+  --tx: #24221A;      /* Texto                       · texto */
+  --mut: #5F5B4E;     /* Texto secundario            · texto2 */
+  --line: #D9D2C3;    /* Bordes y líneas             · linea */
+  --pri: #4C5E2B;     /* Principal (botones verdes)  · primario */
+  --onPri: #FFFFFF;   /* Texto sobre principal       · sobre-primario */
+  --acc: #B5820A;     /* Acento de Música (mostaza)  · acento */
+  --onAcc: #23190A;   /* Texto sobre acento          · sobre-acento */
+  --accSoft: #F4E5C5; /* Acento suave                · acento-suave */
+  --accTx: #745415;   /* Texto en color acento       · acento-texto */
+}
+
+[data-modo="oscuro"] {
+  --bg: #181712;
+  --panel: #22211A;
+  --soft: #2C2A22;
+  --side: #151E05;    /* musgo-950 */
+  --sideTx: #ECE8D9;
+  --sideMut: #ADA896;
+  --sideAct: #24300F; /* musgo-900 */
+  --tx: #ECE8D9;
+  --mut: #ADA896;
+  --line: #39372E;
+  --pri: #A3B77B;
+  --onPri: #151B0B;
+  --acc: #DAA339;
+  --onAcc: #23190A;
+  --accSoft: #3B2E18;
+  --accTx: #E4B65C;
+}
+
+/* Acentos de cada área (punto de la barra lateral y banner de su Inicio) */
+:root {
+  --area-musica: #B5820A;      /* Mostaza      · mostaza-500 */
+  --area-videojuegos: #865988; /* Ciruela      · morado-600 */
+  --area-biblioteca: #89867D;  /* Grafito      · piedra-500 */
+  --area-cartelera: #A74D39;   /* Rojo telón   · teja-600 */
+}
+
+/* Tipografías de la identidad (Google Fonts):
+   títulos Bricolage Grotesque, texto IBM Plex Sans, números/acordes IBM Plex Mono */
+:root {
+  --fuente-titulos: 'Bricolage Grotesque', 'IBM Plex Sans', sans-serif;
+  --fuente-texto: 'IBM Plex Sans', system-ui, sans-serif;
+  --fuente-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
