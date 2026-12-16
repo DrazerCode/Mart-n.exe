@@ -1,0 +1,91 @@
+# Publica una versión nueva de Martín.exe para que el Actualizador la ofrezca.
+#
+# Cómo usarlo (lo hace Martin):
+#   1. Subir versionNum / version en internal/app/version.go y unir el PR.
+#   2. GitHub → Actions → «Publicar» → Run workflow (en main).
+#
+# Qué hace, en este orden (protocolo del módulo Actualizador):
+#   1. Pruebas y compilación de Martin.exe.
+#   2. Crea la release vX.Y.Z con Martin.exe (página de descarga manual).
+#   3. DESPUÉS sube descarga/version.json apuntando a ese .exe, con su huella
+#      SHA-256. Las apps instaladas leen este archivo cada 6 horas; ir en este
+#      orden evita anunciar un .exe que aún no existe.
+name: Publicar
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: publicar
+
+jobs:
+  publicar:
+    runs-on: ubuntu-24.04
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Leer la versión
+        id: v
+        run: |
+          read -r NUM NOMBRE <<< "$(python3 herramientas/poner_version.py)"
+          echo "num=$NUM" >> "$GITHUB_OUTPUT"
+          echo "nombre=$NOMBRE" >> "$GITHUB_OUTPUT"
+          if gh release view "v$NUM" > /dev/null 2>&1; then
+            echo "::error::La versión $NUM ya está publicada: súbela en internal/app/version.go"
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Pruebas
+        run: |
+          go test ./internal/biblioteca/
+          cd frontend/js && node --test
+
+      - name: Compilar Martin.exe
+        run: |
+          GOOS=windows CGO_ENABLED=0 go vet ./...
+          go run github.com/tc-hib/go-winres@v0.3.3 make --in build/windows/winres.json --arch amd64
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-H windowsgui -s -w" -o salida/Martin.exe .
+
+      - name: Crear la release con el .exe
+        run: |
+          gh release create "v${{ steps.v.outputs.num }}" salida/Martin.exe \
+            --target "$GITHUB_SHA" \
+            --title "Martín.exe ${{ steps.v.outputs.num }} · ${{ steps.v.outputs.nombre }}" \
+            --notes "Se instala sola desde el indicador de la app. Para instalar a mano: descarga Martin.exe y reemplaza el anterior."
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Anunciar la versión (descarga/version.json)
+        run: |
+          NUM="${{ steps.v.outputs.num }}"
+          URL="https://github.com/${{ github.repository }}/releases/download/v$NUM/Martin.exe"
+          # Comprobar que el .exe ya se puede descargar y es el mismo que se compiló.
+          curl -fsSL --retry 5 --retry-delay 3 -o /tmp/descargado.exe "$URL"
+          SHA=$(sha256sum salida/Martin.exe | cut -d' ' -f1)
+          [ "$SHA" = "$(sha256sum /tmp/descargado.exe | cut -d' ' -f1)" ] || { echo "::error::El .exe publicado no coincide"; exit 1; }
+          mkdir -p descarga
+          cat > descarga/version.json <<JSON
+          {
+            "version": "$NUM",
+            "nombre": "${{ steps.v.outputs.nombre }}",
+            "url": "$URL",
+            "sha256": "$SHA",
+            "tamano": $(stat -c %s salida/Martin.exe)
+          }
+          JSON
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add descarga/version.json
+          git commit -m "Anunciar ${{ steps.v.outputs.nombre }} (${NUM})"
+          git push origin HEAD:main

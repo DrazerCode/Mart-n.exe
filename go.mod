@@ -3,6 +3,7 @@ module github.com/DrazerCode/Mart-n.exe
 go 1.26.0
 
 require (
+	github.com/DrazerCode/Actualizador v0.0.0-20261129010604-d4fb20719469
 	github.com/dhowden/tag v0.0.0-20240417053706-3d75831295e8
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/wailsapp/wails/v3 v3.1.0

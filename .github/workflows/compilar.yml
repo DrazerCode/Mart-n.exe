@@ -19,7 +19,7 @@ jobs:
       - name: Revisar el código (go vet)
         run: GOOS=windows CGO_ENABLED=0 go vet ./...
       - name: Ícono, manifiesto y datos de versión del .exe
-        run: go run github.com/tc-hib/go-winres@v0.3.3 make --in build/windows/winres.json --arch amd64
+        run: python3 herramientas/poner_version.py && go run github.com/tc-hib/go-winres@v0.3.3 make --in build/windows/winres.json --arch amd64
       - name: Compilar Martin.exe
         run: GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-H windowsgui -s -w" -o salida/Martin.exe .
       - uses: actions/upload-artifact@v4

@@ -1,20 +1,52 @@
-// Paquete app: datos generales de Martín.exe que la interfaz necesita
-// (por ahora, la versión). Aquí se irán sumando ajustes generales.
+// Paquete app: lo general de Martín.exe que la interfaz necesita:
+// la versión y la actualización automática (actualizador.go).
 package app
 
-// Version es la versión de la app. Se cambia aquí antes de publicar.
-// El Actualizador (Etapa 5) la comparará con la publicada en GitHub.
-const Version = "0.0.4"
+import (
+	"context"
+	"strings"
+	"sync"
 
-// NombreVersion es lo que se muestra en pantalla.
-const NombreVersion = "Etapa 4"
+	act "github.com/DrazerCode/Actualizador"
+	"github.com/wailsapp/wails/v3/pkg/application"
+)
 
 // Servicio agrupa los métodos generales que JavaScript puede llamar.
-type Servicio struct{}
+type Servicio struct {
+	cfg        act.Config
+	mu         sync.Mutex
+	estado     EstadoActualizacion
+	nueva      *act.Info
+	rutaInicio string // la página donde estaba la versión anterior antes de actualizarse
+}
 
-func NuevoServicio() *Servicio { return &Servicio{} }
+func NuevoServicio() *Servicio {
+	s := &Servicio{cfg: act.Config{Repo: "DrazerCode/Mart-n.exe", Version: versionNum, App: "MartinExe"}}
+	// Si venimos de una actualización, la versión anterior dejó la página abierta.
+	for _, arg := range act.ArgumentosIniciales(s.cfg.App) {
+		if strings.HasPrefix(arg, "#/") {
+			s.rutaInicio = arg
+		}
+	}
+	return s
+}
+
+// ServiceStartup lo llama Wails al abrir la app.
+func (s *Servicio) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {
+	go s.vigilarVersiones(ctx)
+	return nil
+}
 
 // InfoVersion devuelve la versión para mostrarla en la interfaz.
 func (s *Servicio) InfoVersion() map[string]string {
-	return map[string]string{"version": Version, "nombre": NombreVersion}
+	return map[string]string{"version": versionNum, "nombre": version}
+}
+
+// RutaInicial devuelve (una sola vez) la página que hay que reabrir tras actualizarse.
+func (s *Servicio) RutaInicial() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r := s.rutaInicio
+	s.rutaInicio = ""
+	return r
 }
