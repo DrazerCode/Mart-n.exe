@@ -1,0 +1,280 @@
+package biblioteca
+
+// Lectura de carpetas (el "escaneo").
+//
+// Es incremental: un archivo que ya está en la base con el mismo tamaño y la
+// misma fecha de modificación no se vuelve a abrir. Por eso la primera lectura
+// tarda unos segundos y las siguientes son casi instantáneas.
+
+import (
+	"database/sql"
+	"io/fs"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Resultado resume una lectura.
+type Resultado struct {
+	Nuevas        int     `json:"nuevas"`
+	Actualizadas  int     `json:"actualizadas"`
+	Borradas      int     `json:"borradas"`
+	SinCambios    int     `json:"sinCambios"`
+	Desconectadas int     `json:"desconectadas"` // carpetas cuya unidad no está
+	Segundos      float64 `json:"segundos"`
+}
+
+// Progreso se informa mientras se leen archivos.
+type Progreso struct {
+	Leidos int `json:"leidos"`
+	Total  int `json:"total"`
+}
+
+// Leer lee todas las carpetas conectadas.
+func (b *Biblioteca) Leer(avisar func(Progreso)) (Resultado, error) {
+	carpetas, err := b.Carpetas()
+	if err != nil {
+		return Resultado{}, err
+	}
+	return b.leerCarpetas(carpetas, avisar)
+}
+
+// LeerCarpeta lee una sola carpeta.
+func (b *Biblioteca) LeerCarpeta(id int64, avisar func(Progreso)) (Resultado, error) {
+	carpetas, err := b.Carpetas()
+	if err != nil {
+		return Resultado{}, err
+	}
+	for _, c := range carpetas {
+		if c.ID == id {
+			return b.leerCarpetas([]Carpeta{c}, avisar)
+		}
+	}
+	return Resultado{}, nil
+}
+
+// pendiente es un archivo que hay que abrir (nuevo o modificado).
+type pendiente struct {
+	carpeta    int64
+	rel, abs   string
+	tamano     int64
+	modificada int64
+	existente  int64 // id si ya estaba en la base (modificado), 0 si es nuevo
+	ficha      ficha
+}
+
+func (b *Biblioteca) leerCarpetas(carpetas []Carpeta, avisar func(Progreso)) (Resultado, error) {
+	b.escritor.Lock()
+	defer b.escritor.Unlock()
+	inicio := time.Now()
+	var res Resultado
+	if avisar == nil {
+		avisar = func(Progreso) {}
+	}
+
+	var pendientes []*pendiente
+	vistas := map[int64]map[string]bool{} // carpeta → rutas encontradas
+	conocidas := map[int64]map[string][3]int64{}
+
+	// 1. Recorrer cada carpeta y decidir qué archivos hay que abrir.
+	for _, c := range carpetas {
+		if !c.Conectada {
+			res.Desconectadas++
+			continue // sus canciones se conservan: solo no se pueden reproducir
+		}
+		previas, err := b.cancionesDeCarpeta(c.ID)
+		if err != nil {
+			return res, err
+		}
+		conocidas[c.ID] = previas
+		vistas[c.ID] = map[string]bool{}
+		filepath.WalkDir(c.Ruta, func(ruta string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() || !esAudio(ruta) {
+				return nil // una carpeta sin permiso no detiene la lectura
+			}
+			info, err := d.Info()
+			if err != nil {
+				return nil
+			}
+			rel, _ := filepath.Rel(c.Ruta, ruta)
+			rel = filepath.ToSlash(rel)
+			vistas[c.ID][rel] = true
+			antes, ok := previas[rel]
+			if ok && antes[1] == info.Size() && antes[2] == info.ModTime().Unix() {
+				res.SinCambios++
+				return nil
+			}
+			p := &pendiente{carpeta: c.ID, rel: rel, abs: ruta, tamano: info.Size(), modificada: info.ModTime().Unix()}
+			if ok {
+				p.existente = antes[0]
+			}
+			pendientes = append(pendientes, p)
+			return nil
+		})
+	}
+
+	// 2. Abrir los archivos pendientes en paralelo (un trabajador por núcleo).
+	total := len(pendientes)
+	avisar(Progreso{0, total})
+	var hechos int
+	var mu sync.Mutex
+	trabajos := make(chan *pendiente)
+	var wg sync.WaitGroup
+	for w := 0; w < runtime.NumCPU(); w++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for p := range trabajos {
+				p.ficha = leerFicha(p.abs)
+				if p.ficha.imagen != nil {
+					p.ficha.portada = b.procesarPortada(p.ficha.imagen)
+					p.ficha.imagen = nil // no guardar 1.500 imágenes en memoria
+				}
+				mu.Lock()
+				hechos++
+				if hechos%25 == 0 || hechos == total {
+					avisar(Progreso{hechos, total})
+				}
+				mu.Unlock()
+			}
+		}()
+	}
+	for _, p := range pendientes {
+		trabajos <- p
+	}
+	close(trabajos)
+	wg.Wait()
+
+	// 3. Guardar todo en una sola transacción (rápido y sin estados a medias).
+	tx, err := b.bd.Begin()
+	if err != nil {
+		return res, err
+	}
+	defer tx.Rollback()
+	g := guardador{b: b, tx: tx, artistas: map[string]int64{}, discos: map[string]int64{}}
+	ahora := time.Now().Unix()
+	for _, p := range pendientes {
+		if err := g.guardar(p, ahora); err != nil {
+			return res, err
+		}
+		if p.existente != 0 {
+			res.Actualizadas++
+		} else {
+			res.Nuevas++
+		}
+	}
+	// 4. Borrar de la base lo que ya no está en la carpeta.
+	for carpeta, previas := range conocidas {
+		for rel, datos := range previas {
+			if !vistas[carpeta][rel] {
+				if _, err := tx.Exec(`DELETE FROM canciones WHERE id = ?`, datos[0]); err != nil {
+					return res, err
+				}
+				res.Borradas++
+			}
+		}
+		if _, err := tx.Exec(`UPDATE carpetas SET ultima_lectura = ? WHERE id = ?`, ahora, carpeta); err != nil {
+			return res, err
+		}
+	}
+	for _, c := range carpetas {
+		if c.Conectada {
+			tx.Exec(`UPDATE carpetas SET ultima_ruta = ? WHERE id = ?`, c.Ruta, c.ID)
+		}
+	}
+	if err := limpiarHuerfanos(tx); err != nil {
+		return res, err
+	}
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	res.Segundos = time.Since(inicio).Seconds()
+	return res, nil
+}
+
+// cancionesDeCarpeta: ruta relativa → [id, tamaño, fecha].
+func (b *Biblioteca) cancionesDeCarpeta(carpeta int64) (map[string][3]int64, error) {
+	filas, err := b.bd.Query(`SELECT id, ruta, tamano, modificada FROM canciones WHERE carpeta_id = ?`, carpeta)
+	if err != nil {
+		return nil, err
+	}
+	defer filas.Close()
+	m := map[string][3]int64{}
+	for filas.Next() {
+		var id, tam, mod int64
+		var ruta string
+		if err := filas.Scan(&id, &ruta, &tam, &mod); err != nil {
+			return nil, err
+		}
+		m[ruta] = [3]int64{id, tam, mod}
+	}
+	return m, filas.Err()
+}
+
+// guardador escribe canciones, creando artistas y discos cuando hace falta.
+type guardador struct {
+	b        *Biblioteca
+	tx       *sql.Tx
+	artistas map[string]int64 // nombre en minúsculas → id
+	discos   map[string]int64 // "artista|disco" → id
+}
+
+func (g *guardador) artista(nombre string) (int64, error) {
+	clave := strings.ToLower(nombre)
+	if id, ok := g.artistas[clave]; ok {
+		return id, nil
+	}
+	var id int64
+	err := g.tx.QueryRow(`INSERT INTO artistas (nombre, nombre_orden) VALUES (?, ?)
+		ON CONFLICT (nombre) DO UPDATE SET nombre = nombre RETURNING id`, nombre, nombreOrden(nombre)).Scan(&id)
+	g.artistas[clave] = id
+	return id, err
+}
+
+func (g *guardador) disco(p *pendiente, ahora int64) (int64, error) {
+	f := p.ficha
+	artista, err := g.artista(f.artistaDisco)
+	if err != nil {
+		return 0, err
+	}
+	clave := strings.ToLower(f.artistaDisco + "|" + f.album)
+	id, ok := g.discos[clave]
+	if !ok {
+		err = g.tx.QueryRow(`INSERT INTO discos (artista_id, titulo, anio, genero, agregado) VALUES (?, ?, ?, ?, ?)
+			ON CONFLICT (artista_id, titulo) DO UPDATE SET titulo = titulo RETURNING id`,
+			artista, f.album, f.anio, f.genero, ahora).Scan(&id)
+		if err != nil {
+			return 0, err
+		}
+		g.discos[clave] = id
+	}
+	// Completar año, género y portada si el disco aún no los tiene.
+	if f.anio != 0 || f.genero != "" {
+		g.tx.Exec(`UPDATE discos SET anio = CASE WHEN anio = 0 THEN ? ELSE anio END,
+			genero = CASE WHEN genero = '' THEN ? ELSE genero END WHERE id = ?`, f.anio, f.genero, id)
+	}
+	if color, ok := g.b.colorDe(f.portada); ok {
+		g.tx.Exec(`UPDATE discos SET portada = ?, color = ? WHERE id = ? AND portada = ''`, f.portada, color, id)
+	}
+	return id, nil
+}
+
+func (g *guardador) guardar(p *pendiente, ahora int64) error {
+	disco, err := g.disco(p, ahora)
+	if err != nil {
+		return err
+	}
+	f := p.ficha
+	_, err = g.tx.Exec(`INSERT INTO canciones
+		(carpeta_id, ruta, disco_id, titulo, artista, pista, num_disco, duracion_ms, tamano, modificada, agregada, tiene_letra)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (carpeta_id, ruta) DO UPDATE SET
+			disco_id = excluded.disco_id, titulo = excluded.titulo, artista = excluded.artista,
+			pista = excluded.pista, num_disco = excluded.num_disco, duracion_ms = excluded.duracion_ms,
+			tamano = excluded.tamano, modificada = excluded.modificada, tiene_letra = excluded.tiene_letra`,
+		p.carpeta, p.rel, disco, f.titulo, f.artista, f.pista, f.numDisco, f.duracionMs,
+		p.tamano, p.modificada, ahora, f.tieneLetra)
+	return err
+}

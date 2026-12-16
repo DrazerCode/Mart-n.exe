@@ -75,3 +75,31 @@ h2.titulo-pagina { font-family: var(--fuente-titulos); font-weight: 700; font-si
 .opciones button { border: 0; background: transparent; padding: 7px 14px; border-radius: 8px; cursor: pointer; color: var(--mut); }
 .opciones button[aria-pressed="true"] { background: var(--panel); color: var(--tx); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / .15); }
 .fila-ajuste { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; }
+
+/* ---------- Botones ---------- */
+.boton {
+  border: 1px solid var(--line); background: var(--soft); color: var(--tx);
+  padding: 7px 14px; border-radius: 9px; cursor: pointer; font-weight: 500;
+}
+.boton:hover { border-color: var(--acc); }
+.boton.principal { background: var(--pri); color: var(--onPri); border-color: var(--pri); }
+.boton:disabled { opacity: .5; cursor: default; }
+.botones { display: flex; gap: 8px; }
+.panel + .panel { margin-top: 16px; }
+
+/* ---------- Carpetas de música (Ajustes) ---------- */
+.lista-carpetas { list-style: none; margin: 6px 0 0; padding: 0; }
+.lista-carpetas li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.punto-estado { width: 9px; height: 9px; border-radius: 50%; background: var(--mut); flex: 0 0 9px; }
+.punto-estado.conectada { background: var(--pri); }
+.carpeta-datos { flex: 1; min-width: 0; }
+.carpeta-ruta { font-family: var(--fuente-mono); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.carpeta-detalle { color: var(--mut); font-size: 12px; margin-top: 2px; }
+.estado { color: var(--mut); font-size: 13px; min-height: 18px; padding-top: 8px; }
+
+/* ---------- Cifras del banner de Música ---------- */
+.cifras { position: absolute; right: 30px; bottom: 30px; display: flex; gap: 10px; }
+.cifras:empty { display: none; }
+.cifra { background: rgb(0 0 0 / .72); color: #ECE8D9; border-radius: 12px; padding: 12px 14px; min-width: 112px; }
+.cifra strong { display: block; font-family: var(--fuente-titulos); font-size: 26px; line-height: 1.1; color: var(--acc); }
+.cifra span { font-size: 12px; }

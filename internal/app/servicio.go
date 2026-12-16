@@ -4,10 +4,10 @@ package app
 
 // Version es la versión de la app. Se cambia aquí antes de publicar.
 // El Actualizador (Etapa 5) la comparará con la publicada en GitHub.
-const Version = "0.0.1"
+const Version = "0.0.2"
 
 // NombreVersion es lo que se muestra en pantalla.
-const NombreVersion = "Etapa 0"
+const NombreVersion = "Etapa 2"
 
 // Servicio agrupa los métodos generales que JavaScript puede llamar.
 type Servicio struct{}

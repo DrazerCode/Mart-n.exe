@@ -9,8 +9,11 @@ import (
 	"embed"
 	"io/fs"
 	"log"
+	"os"
+	"path/filepath"
 
 	"github.com/DrazerCode/Mart-n.exe/internal/app"
+	"github.com/DrazerCode/Mart-n.exe/internal/musica"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
@@ -25,12 +28,20 @@ func main() {
 		log.Fatal(err)
 	}
 
+	// Datos de la app (base de datos, portadas): en Windows, %AppData%\Martin.exe
+	carpetaDatos, err := carpetaDeDatos()
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	aplicacion := application.New(application.Options{
 		Name:        "Martín.exe",
 		Description: "Herramientas para mis aficiones",
 		Services: []application.Service{
 			// Métodos de Go que JavaScript puede llamar (ver frontend/js/go.js).
 			application.NewService(app.NuevoServicio()),
+			// Música: colección, carpetas, portadas y audio (estos dos últimos bajo /medios).
+			application.NewServiceWithOptions(musica.NuevoServicio(carpetaDatos), application.ServiceOptions{Route: "/medios"}),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.BundledAssetFileServer(interfaz),
@@ -50,4 +61,14 @@ func main() {
 	if err := aplicacion.Run(); err != nil {
 		log.Fatal(err)
 	}
+}
+
+// carpetaDeDatos devuelve (y crea) la carpeta donde se guardan los datos de la app.
+func carpetaDeDatos() (string, error) {
+	base, err := os.UserConfigDir()
+	if err != nil {
+		return "", err
+	}
+	carpeta := filepath.Join(base, "Martin.exe")
+	return carpeta, os.MkdirAll(carpeta, 0o755)
 }
