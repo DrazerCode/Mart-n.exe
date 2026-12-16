@@ -1,147 +1,429 @@
-// Colección › Discos (versión provisional de la Etapa 3).
+// Colección › Discos: Cover Flow, filtros, Ordenar y «Ver canciones».
 //
-// Muestra los discos en una grilla de portadas; al pulsar uno se ven sus
-// canciones y se pueden reproducir. En la Etapa 4 la grilla se reemplaza por el
-// Cover Flow, con filtros, "Ordenar" y "Ver canciones" como en las maquetas.
+// Piezas (en js/coleccion/):
+//   cover-flow.js  el carrusel 3D
+//   ordenes.js     las formas de ordenar (menú «Ordenar»)
+//   filtros.js     los filtros (menú «Filtros» y los 3 accesos rápidos fijados)
+//   canciones.js   la tabla de canciones de un disco
+// Cuando hay un filtro o una búsqueda, el Cover Flow pasa a lista con portada.
 import { llamar, escuchar } from "../go.js";
 import { texto, numero } from "../formato.js";
 import { iconos } from "../iconos.js";
 import { reproductor } from "../motor-audio/reproductor.js";
-import { crearOrden } from "../orden-columnas.js";
+import { crearCoverFlow } from "../coleccion/cover-flow.js";
+import { ORDENES, ordenar, olvidarAzar } from "../coleccion/ordenes.js";
+import { FILTROS, FIJADOS_POR_DEFECTO, filtrar, alternarFijado, MAX_FIJADOS } from "../coleccion/filtros.js";
+import { tablaCanciones, paraReproducir, reloj } from "../coleccion/canciones.js";
 
-const reloj = (ms) => {
-  const s = Math.round((ms || 0) / 1000);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-};
+// Se recuerdan mientras la app está abierta (al volver a Colección queda donde estaba).
+const memoria = { centroId: null, detalle: false, activo: null, busqueda: "" };
 
-const portada = (d, lado = 300) =>
-  d.portada
-    ? `<img src="/medios/portada/${d.portada}/${lado}" alt="" loading="lazy">`
-    : `<div class="sin-portada" style="background:${d.color || "var(--soft)"}">${iconos.nota}</div>`;
+const guardado = (clave, porDefecto) => { try { return JSON.parse(localStorage.getItem(clave)) ?? porDefecto; } catch { return porDefecto; } };
+const guardar = (clave, valor) => localStorage.setItem(clave, JSON.stringify(valor));
 
 export function paginaColeccion(seccion) {
   return `
-    <h2 class="titulo-pagina">${seccion.nombre}</h2>
-    <div class="opciones" role="tablist">
-      ${seccion.pestanas.map((p, i) => `<button role="tab" aria-pressed="${i === 0}" data-pestana="${i}">${p}</button>`).join("")}
+    <nav class="pestanas" role="tablist">
+      ${seccion.pestanas.map((p, i) => `<button role="tab" aria-selected="${i === 0}" data-pestana="${i}">${p}</button>`).join("")}
+    </nav>
+    <div id="pestana-discos" class="coleccion">
+      <header class="cabecera-coleccion">
+        <div><h2 class="titulo-pagina">Colección</h2><p class="apagado" id="resumen">&nbsp;</p></div>
+        <button class="boton principal con-icono" id="aleatorio-todo">${iconos.aleatorio}Aleatorio en toda la colección</button>
+      </header>
+      <div class="herramientas">
+        <label class="buscador">${iconos.buscar}<input id="buscar" type="search" placeholder="Buscar disco, artista o canción…" aria-label="Buscar"></label>
+        <div class="desplegable">
+          <button class="boton-herramienta" id="btn-filtros" aria-haspopup="menu" aria-expanded="false">${iconos.filtro}Filtros${iconos.abajo}</button>
+          <div class="menu" id="menu-filtros" role="menu" hidden></div>
+        </div>
+        <span class="separador" aria-hidden="true"></span>
+        <div class="chips" id="chips"></div>
+        <span class="espacio"></span>
+        <div class="desplegable">
+          <button class="boton-herramienta" id="btn-ordenar" aria-haspopup="menu" aria-expanded="false">${iconos.ordenar}<span class="apagado">Ordenar:</span><b id="orden-nombre"></b>${iconos.abajo}</button>
+          <div class="menu derecha" id="menu-ordenar" role="menu" hidden></div>
+        </div>
+      </div>
+      <div class="barra-lista" id="barra-lista" hidden></div>
+      <section class="cf-escenario" id="escenario" aria-label="Portadas"></section>
+      <section class="lista-discos" id="lista" hidden></section>
+      <div class="bajo-flow" id="bajo-flow"></div>
+      <section class="panel detalle-disco" id="detalle" hidden></section>
     </div>
-    <div id="coleccion" class="coleccion"></div>`;
+    <div id="pestana-listas" hidden></div>`;
 }
 
 export function activarColeccion(raiz, ruta) {
-  const caja = raiz.querySelector("#coleccion");
-  let pestana = 0;
-  let quitarMarca = null; // deja de marcar "la que suena" al salir del disco
+  const $ = (id) => raiz.querySelector("#" + id);
+  const limpiezas = [];
+  let todos = [];        // todos los discos, como llegan de Go
+  let vista = [];        // los que se ven (ordenados y filtrados)
+  let orden = guardado("col.orden", "artista");
+  let fijados = guardado("col.fijados", FIJADOS_POR_DEFECTO);
+  let encontrados = null; // ids que encontró el buscador (o null)
+  let tabla = null;       // tabla de canciones abierta (para limpiarla)
+  let abierto = null;     // en la lista filtrada: disco desplegado
 
+  // ---------- Pestañas Discos | Listas ----------
   raiz.querySelectorAll("[data-pestana]").forEach((b) => {
     b.onclick = () => {
-      pestana = Number(b.dataset.pestana);
-      raiz.querySelectorAll("[data-pestana]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
-      dibujar();
+      raiz.querySelectorAll("[data-pestana]").forEach((o) => o.setAttribute("aria-selected", String(o === b)));
+      $("pestana-discos").hidden = b.dataset.pestana !== "0";
+      $("pestana-listas").hidden = b.dataset.pestana !== "1";
     };
   });
 
-  async function dibujar() {
-    if (pestana !== 0) { caja.innerHTML = ""; return; } // Listas: v0.2
-    if (ruta.detalle) return dibujarDisco(Number(ruta.detalle));
-    const discos = await llamar("musica.Servicio.Discos").catch(() => []);
-    caja.innerHTML = `<div class="grilla-discos">${discos
-      .map((d) => `
-        <a class="tarjeta-disco" href="#/musica/coleccion/${d.id}" title="${texto(d.titulo)}">
-          <div class="tarjeta-portada">${portada(d)}</div>
-          <div class="tarjeta-titulo">${texto(d.titulo)}</div>
-          <div class="tarjeta-artista">${texto(d.artista)}${d.anio ? " · " + d.anio : ""}</div>
-        </a>`)
-      .join("")}</div>`;
-  }
+  // ---------- Cover Flow ----------
+  const flujo = crearCoverFlow($("escenario"), {
+    alCambiar: (d) => {
+      memoria.centroId = d.id;
+      pintarBajoFlow();
+      if (memoria.detalle) abrirDetalle();
+    },
+    alPulsarCentro: () => alternarDetalle(),
+  });
+  limpiezas.push(() => flujo.destruir());
 
-  async function dibujarDisco(id) {
-    const [discos, canciones] = await Promise.all([
-      llamar("musica.Servicio.Discos").catch(() => []),
-      llamar("musica.Servicio.Canciones", id).catch(() => []),
-    ]);
-    const d = discos.find((x) => x.id === id);
+  function pintarBajoFlow() {
+    const d = flujo.actual;
+    const caja = $("bajo-flow");
     if (!d) { caja.innerHTML = ""; return; }
-
-    // Cada canción lleva los datos del disco que necesita el reproductor.
-    const lista = canciones.map((c) => ({ ...c, disco: d.titulo, portada: d.portada }));
-    const orden = crearOrden(lista, {
-      pista: (c) => c.numDisco * 1000 + c.pista,
-      titulo: (c) => c.titulo,
-      escuchas: (c) => c.escuchas,
-      duracion: (c) => c.duracionMs,
-    });
-    const total = lista.reduce((s, c) => s + c.duracionMs, 0);
-
+    const marca = ORDENES[orden].marca;
     caja.innerHTML = `
-      <a class="volver" href="#/musica/coleccion">${iconos.volver}Discos</a>
-      <div class="cabeza-disco">
-        <div class="disco-portada">${portada(d, 600)}</div>
-        <div class="disco-datos">
-          <h3>${texto(d.titulo)}</h3>
-          <div class="apagado">${texto(d.artista)}${d.anio ? " · " + d.anio : ""}${d.genero ? " · " + texto(d.genero) : ""}</div>
-          <div class="apagado">${numero(lista.length)} canciones · ${reloj(total)}</div>
-          <div class="botones">
-            <button class="boton principal con-icono" id="disco-reproducir">${iconos.reproducir}Reproducir</button>
-            <button class="boton con-icono" id="disco-aleatorio">${iconos.aleatorio}Aleatorio</button>
-            <button class="boton con-icono" id="disco-continuacion" title="Reproducir a continuación">${iconos.aContinuacion}</button>
-            <button class="boton con-icono" id="disco-final" title="Agregar al final de la cola">${iconos.alFinal}</button>
-          </div>
-        </div>
+      <div class="cf-titulo">${texto(d.titulo)}</div>
+      <div class="apagado">${datosDisco(d)}</div>
+      <div class="cf-controles">
+        <button class="boton-redondo" id="cf-anterior" title="Disco anterior">${iconos.volver}</button>
+        <button class="boton-pildora acento" id="cf-reproducir">${iconos.reproducir}Reproducir disco</button>
+        <button class="boton-pildora" id="cf-canciones" aria-expanded="${memoria.detalle}">${iconos.letra}${memoria.detalle ? "Ocultar canciones" : "Ver canciones"}</button>
+        <button class="boton-redondo" id="cf-siguiente" title="Disco siguiente">${iconos.flecha}</button>
       </div>
-      <div class="tabla-canciones" id="tabla"></div>`;
-
-    const tabla = caja.querySelector("#tabla");
-    const pintar = () => {
-      const filas = orden.filas();
-      const sonando = reproductor.actual?.id;
-      tabla.innerHTML = `
-        <div class="fila encabezados">
-          ${orden.encabezado("pista", "#", "num")}${orden.encabezado("titulo", "Canción")}
-          ${orden.encabezado("escuchas", "Escuchas", "der")}${orden.encabezado("duracion", "Dur.", "der")}<span></span>
-        </div>
-        ${filas.map((c, i) => `
-          <div class="fila ${c.id === sonando ? "sonando" : ""}" data-i="${i}">
-            <span class="num">${c.id === sonando ? iconos.volumen : c.pista || "·"}</span>
-            <span class="titulo-cancion">${texto(c.titulo)}${c.artista !== d.artista ? `<small>${texto(c.artista)}</small>` : ""}</span>
-            <span class="der apagado">${numero(c.escuchas)}</span>
-            <span class="der apagado mono">${reloj(c.duracionMs)}</span>
-            <span class="acciones">
-              <button class="br-boton chico" data-accion="siguiente" title="Reproducir a continuación">${iconos.aContinuacion}</button>
-              <button class="br-boton chico" data-accion="final" title="Agregar al final de la cola">${iconos.alFinal}</button>
-            </span>
-          </div>`).join("")}`;
-      orden.activar(tabla, pintar);
-      tabla.querySelectorAll(".fila[data-i]").forEach((f) => {
-        f.onclick = (e) => {
-          const c = filas[Number(f.dataset.i)];
-          const accion = e.target.closest("[data-accion]")?.dataset.accion;
-          if (accion === "siguiente") reproductor.reproducirAContinuacion([c]);
-          else if (accion === "final") reproductor.agregarAlFinal([c]);
-          else reproductor.reproducir(filas, Number(f.dataset.i)); // la cola sigue el orden que se ve
-        };
-      });
-    };
-    pintar();
-
-    caja.querySelector("#disco-reproducir").onclick = () => {
-      if (reproductor.aleatorio) reproductor.alternarAleatorio();
-      reproductor.reproducir(orden.filas(), 0);
-    };
-    caja.querySelector("#disco-aleatorio").onclick = () => {
-      if (!reproductor.aleatorio) reproductor.alternarAleatorio();
-      const filas = orden.filas();
-      reproductor.reproducir(filas, Math.floor(Math.random() * filas.length));
-    };
-    caja.querySelector("#disco-continuacion").onclick = () => reproductor.reproducirAContinuacion(orden.filas());
-    caja.querySelector("#disco-final").onclick = () => reproductor.agregarAlFinal(orden.filas());
-
-    quitarMarca?.();
-    reproductor.addEventListener("cambio", pintar);
-    quitarMarca = () => reproductor.removeEventListener("cambio", pintar);
+      <label class="cf-recorrer">
+        <span class="mono">${texto(marca(vista[0]))}</span>
+        <input type="range" class="deslizador" id="cf-rango" min="0" max="${Math.max(0, vista.length - 1)}" value="${flujo.indice}" aria-label="Recorrer la colección">
+        <span class="mono">${texto(marca(vista[vista.length - 1]))}</span>
+      </label>`;
+    const rango = $("cf-rango");
+    rango.style.setProperty("--relleno", `${(flujo.indice / Math.max(1, vista.length - 1)) * 100}%`);
+    rango.oninput = () => flujo.irA(Number(rango.value));
+    $("cf-anterior").onclick = () => flujo.anterior();
+    $("cf-siguiente").onclick = () => flujo.siguiente();
+    $("cf-reproducir").onclick = () => reproducirDisco(d);
+    $("cf-canciones").onclick = () => alternarDetalle();
   }
 
-  dibujar();
-  const dejarDeEscuchar = escuchar("musica:cambio", () => dibujar());
-  return () => { dejarDeEscuchar(); quitarMarca?.(); };
+  // ---------- Ver canciones ----------
+  function alternarDetalle() {
+    memoria.detalle = !memoria.detalle;
+    if (memoria.detalle) abrirDetalle();
+    else cerrarDetalle();
+    pintarBajoFlow();
+  }
+
+  function cerrarDetalle() {
+    tabla?.quitar(); tabla = null;
+    $("detalle").hidden = true;
+    $("escenario").classList.remove("con-detalle");
+  }
+
+  let pedido = 0; // evita que una respuesta lenta pise a una más nueva
+  async function abrirDetalle() {
+    const d = flujo.actual;
+    if (!d) return;
+    $("escenario").classList.add("con-detalle");
+    const caja = $("detalle");
+    caja.hidden = false;
+    const yo = ++pedido;
+    const canciones = await llamar("musica.Servicio.Canciones", d.id).catch(() => []);
+    if (yo !== pedido || !memoria.detalle) return;
+    tabla?.quitar();
+    caja.innerHTML = `
+      <div class="detalle-info">
+        <div class="detalle-portada">${portada(d, 600)}</div>
+        <div class="detalle-titulo">${texto(d.titulo)}</div>
+        <div>${texto(d.artista)}</div>
+        <div class="apagado">${[d.anio, d.genero, `${numero(d.canciones)} canciones`, reloj(d.duracionMs)].filter(Boolean).map(texto).join(" · ")}</div>
+        <div class="botones">
+          <button class="boton-pildora acento" data-accion="reproducir">${iconos.reproducir}Reproducir</button>
+          <button class="boton-redondo" data-accion="aleatorio" title="Aleatorio">${iconos.aleatorio}</button>
+          <button class="boton-redondo" data-accion="continuacion" title="Reproducir a continuación">${iconos.aContinuacion}</button>
+          <button class="boton-redondo" data-accion="final" title="Agregar al final de la cola">${iconos.alFinal}</button>
+        </div>
+        <div class="botones"><button class="boton" data-accion="volver">${iconos.volver}Volver al Cover Flow</button></div>
+      </div>
+      <div class="tabla-canciones" id="tabla-detalle"></div>`;
+    tabla = tablaCanciones($("tabla-detalle"), d, canciones);
+    accionesDisco(caja, d, () => tabla.filas());
+    caja.querySelector('[data-accion="volver"]').onclick = () => alternarDetalle();
+  }
+
+  // Botones Reproducir / aleatorio / a continuación / al final de un disco.
+  function accionesDisco(caja, d, filas) {
+    const en = (accion, fn) => { const b = caja.querySelector(`[data-accion="${accion}"]`); if (b) b.onclick = fn; };
+    en("reproducir", () => { if (reproductor.aleatorio) reproductor.alternarAleatorio(); reproductor.reproducir(filas(), 0); });
+    en("aleatorio", () => { if (!reproductor.aleatorio) reproductor.alternarAleatorio(); const l = filas(); reproductor.reproducir(l, Math.floor(Math.random() * l.length)); });
+    en("continuacion", () => reproductor.reproducirAContinuacion(filas()));
+    en("final", () => reproductor.agregarAlFinal(filas()));
+  }
+
+  async function reproducirDisco(d) {
+    const canciones = await llamar("musica.Servicio.Canciones", d.id).catch(() => []);
+    if (reproductor.aleatorio) reproductor.alternarAleatorio();
+    reproductor.reproducir(paraReproducir(canciones, d), 0);
+  }
+
+  // ---------- Ordenar ----------
+  function pintarMenuOrdenar() {
+    $("orden-nombre").textContent = ORDENES[orden].nombre;
+    $("menu-ordenar").innerHTML = `
+      <div class="menu-titulo">Ordenar por</div>
+      ${Object.entries(ORDENES).map(([clave, o]) => `
+        <button role="menuitemradio" aria-checked="${clave === orden}" data-orden="${clave}">
+          <span>${o.nombre}</span><span class="marca">${clave === orden ? "✓" : ""}</span>
+        </button>`).join("")}`;
+    $("menu-ordenar").querySelectorAll("[data-orden]").forEach((b) => {
+      b.onclick = () => {
+        if (b.dataset.orden === "azar") olvidarAzar(todos); // elegirlo otra vez = mezclar de nuevo
+        orden = b.dataset.orden;
+        guardar("col.orden", orden);
+        cerrarMenus();
+        actualizar();
+      };
+    });
+  }
+
+  // ---------- Filtros ----------
+  function pintarChips() {
+    const activo = memoria.activo;
+    $("chips").innerHTML = fijados.map((tipo) => {
+      const encendido = activo?.tipo === tipo;
+      return `<div class="desplegable">
+        <button class="chip ${encendido ? "encendido" : ""}" data-chip="${tipo}">${encendido && activo.valor !== undefined ? texto(FILTROS[tipo].etiqueta(activo.valor)) : FILTROS[tipo].nombre}${FILTROS[tipo].grupo === "dato" ? iconos.abajo : ""}</button>
+        <div class="menu" data-menu-chip="${tipo}" role="menu" hidden></div>
+      </div>`;
+    }).join("");
+    $("chips").querySelectorAll("[data-chip]").forEach((b) => {
+      b.onclick = (e) => {
+        e.stopPropagation();
+        const tipo = b.dataset.chip;
+        if (FILTROS[tipo].grupo === "rapida") return aplicarFiltro(memoria.activo?.tipo === tipo ? null : { tipo });
+        const menu = $("chips").querySelector(`[data-menu-chip="${tipo}"]`);
+        const abrir = menu.hidden;
+        cerrarMenus();
+        if (abrir) { pintarValores(menu, tipo, false); menu.hidden = false; }
+      };
+    });
+    const hay = Boolean(memoria.activo);
+    $("btn-filtros").classList.toggle("encendido", hay && !fijados.includes(memoria.activo.tipo));
+  }
+
+  function pintarMenuFiltros() {
+    const menu = $("menu-filtros");
+    const item = (tipo) => {
+      const f = FILTROS[tipo];
+      const fijado = fijados.includes(tipo);
+      const detalle = f.detalle ?? (f.valores ? `${f.valores(todos).length}` : "");
+      return `<div class="menu-fila ${memoria.activo?.tipo === tipo ? "encendido" : ""}">
+        <button role="menuitem" data-filtro="${tipo}"><span>${f.nombre}</span><span class="apagado">${texto(detalle)}</span></button>
+        <button class="fijar ${fijado ? "fijado" : ""}" data-fijar="${tipo}" title="${fijado ? "Quitar de los accesos rápidos" : "Fijar como acceso rápido"}"
+          ${!fijado && fijados.length >= MAX_FIJADOS ? "disabled" : ""}>${iconos.chincheta}</button>
+      </div>`;
+    };
+    const tipos = Object.keys(FILTROS);
+    menu.innerHTML = `
+      <div class="menu-titulo">Por dato</div>${tipos.filter((t) => FILTROS[t].grupo === "dato").map(item).join("")}
+      <div class="menu-titulo">Listas rápidas</div>${tipos.filter((t) => FILTROS[t].grupo === "rapida").map(item).join("")}`;
+    menu.querySelectorAll("[data-filtro]").forEach((b) => {
+      b.onclick = (e) => {
+        e.stopPropagation();
+        const tipo = b.dataset.filtro;
+        if (FILTROS[tipo].grupo === "rapida") aplicarFiltro({ tipo });
+        else pintarValores(menu, tipo, true);
+      };
+    });
+    menu.querySelectorAll("[data-fijar]").forEach((b) => {
+      b.onclick = (e) => {
+        e.stopPropagation();
+        fijados = alternarFijado(fijados, b.dataset.fijar);
+        guardar("col.fijados", fijados);
+        pintarChips();
+        pintarMenuFiltros();
+      };
+    });
+  }
+
+  // Lista de valores de un filtro (artistas, años…), con buscador si son muchos.
+  function pintarValores(menu, tipo, conVolver) {
+    const f = FILTROS[tipo];
+    const valores = f.valores(todos);
+    const activo = memoria.activo?.tipo === tipo ? memoria.activo.valor : undefined;
+    menu.innerHTML = `
+      ${conVolver ? `<button class="menu-volver" data-volver>${iconos.volver}${f.nombre}</button>` : `<div class="menu-titulo">${f.nombre}</div>`}
+      ${valores.length > 12 ? `<input class="menu-buscar" type="search" placeholder="Buscar…" aria-label="Buscar ${f.nombre.toLowerCase()}">` : ""}
+      <div class="menu-valores">
+        ${valores.map((v) => `<button role="menuitemradio" aria-checked="${v.valor === activo}" data-valor="${texto(v.valor)}">
+          <span>${texto(f.mostrar ? f.mostrar(v.valor) : v.valor)}</span><span class="apagado">${numero(v.cuantos)}</span></button>`).join("")}
+      </div>`;
+    menu.querySelector("[data-volver]")?.addEventListener("click", (e) => { e.stopPropagation(); pintarMenuFiltros(); });
+    const buscador = menu.querySelector(".menu-buscar");
+    if (buscador) {
+      buscador.onclick = (e) => e.stopPropagation();
+      buscador.oninput = () => {
+        const q = buscador.value.toLocaleLowerCase("es");
+        menu.querySelectorAll("[data-valor]").forEach((b) => { b.hidden = !b.dataset.valor.toLocaleLowerCase("es").includes(q); });
+      };
+      setTimeout(() => buscador.focus(), 0);
+    }
+    menu.querySelectorAll("[data-valor]").forEach((b, i) => {
+      b.onclick = () => aplicarFiltro(valores[i].valor === activo ? null : { tipo, valor: valores[i].valor });
+    });
+  }
+
+  function aplicarFiltro(activo) {
+    memoria.activo = activo;
+    abierto = null;
+    cerrarMenus();
+    actualizar();
+  }
+
+  function cerrarMenus() {
+    raiz.querySelectorAll(".menu").forEach((m) => { m.hidden = true; });
+    raiz.querySelectorAll("[aria-haspopup]").forEach((b) => b.setAttribute("aria-expanded", "false"));
+  }
+
+  const alternarMenu = (boton, menu, pintar) => (e) => {
+    e.stopPropagation();
+    const abrir = menu.hidden;
+    cerrarMenus();
+    if (abrir) { pintar(); menu.hidden = false; boton.setAttribute("aria-expanded", "true"); }
+  };
+  $("btn-filtros").onclick = alternarMenu($("btn-filtros"), $("menu-filtros"), pintarMenuFiltros);
+  $("btn-ordenar").onclick = alternarMenu($("btn-ordenar"), $("menu-ordenar"), pintarMenuOrdenar);
+  const alClicFuera = (e) => { if (!e.target.closest(".menu")) cerrarMenus(); };
+  const alEscape = (e) => { if (e.key === "Escape") cerrarMenus(); };
+  document.addEventListener("click", alClicFuera);
+  document.addEventListener("keydown", alEscape);
+  limpiezas.push(() => { document.removeEventListener("click", alClicFuera); document.removeEventListener("keydown", alEscape); });
+
+  // ---------- Buscador ----------
+  let esperaBusqueda = null;
+  $("buscar").value = memoria.busqueda;
+  $("buscar").oninput = () => {
+    clearTimeout(esperaBusqueda);
+    esperaBusqueda = setTimeout(buscar, 200); // esperar a que deje de escribir
+  };
+  async function buscar() {
+    memoria.busqueda = $("buscar").value.trim();
+    encontrados = memoria.busqueda ? new Set(await llamar("musica.Servicio.BuscarDiscos", memoria.busqueda).catch(() => [])) : null;
+    abierto = null;
+    actualizar();
+  }
+
+  // ---------- Lista (cuando hay filtro o búsqueda) ----------
+  function pintarLista() {
+    const caja = $("lista");
+    const canciones = vista.reduce((s, d) => s + d.canciones, 0);
+    const etiquetas = [];
+    if (memoria.activo) etiquetas.push(`<span class="chip encendido">${texto(FILTROS[memoria.activo.tipo].etiqueta(memoria.activo.valor))}<button data-quitar="filtro" title="Quitar filtro">${iconos.quitar}</button></span>`);
+    if (memoria.busqueda) etiquetas.push(`<span class="chip encendido">«${texto(memoria.busqueda)}»<button data-quitar="busqueda" title="Quitar búsqueda">${iconos.quitar}</button></span>`);
+    $("barra-lista").innerHTML = `
+      <button class="boton con-icono" id="volver-flow">${iconos.volver}Volver al Cover Flow</button>
+      ${etiquetas.join("")}
+      <span class="apagado">${numero(vista.length)} ${vista.length === 1 ? "disco" : "discos"} · ${numero(canciones)} canciones</span>`;
+    $("volver-flow").onclick = () => { memoria.busqueda = ""; $("buscar").value = ""; encontrados = null; aplicarFiltro(null); };
+    $("barra-lista").querySelectorAll("[data-quitar]").forEach((b) => {
+      b.onclick = () => {
+        if (b.dataset.quitar === "filtro") aplicarFiltro(null);
+        else { $("buscar").value = ""; buscar(); }
+      };
+    });
+
+    caja.innerHTML = vista.length
+      ? vista.map((d, i) => `
+        <div class="disco-fila ${abierto === d.id ? "abierto" : ""}" data-id="${d.id}" style="animation-delay:${Math.min(i, 12) * 25}ms">
+          <div class="fila-disco" data-abrir="${d.id}">
+            <div class="mini-portada">${portada(d, 300)}</div>
+            <div class="fila-textos"><div class="fila-titulo">${texto(d.titulo)}</div><div class="apagado">${datosDisco(d, false)}</div></div>
+            <span class="apagado">${numero(d.canciones)} canciones</span>
+            <span class="estrellas" title="${d.calificacion} de 5">${"★".repeat(d.calificacion)}${"☆".repeat(5 - d.calificacion)}</span>
+            <span class="apagado">${numero(d.escuchas)} ${d.escuchas === 1 ? "escucha" : "escuchas"}</span>
+            <button class="boton-redondo acento" data-tocar="${d.id}" title="Reproducir ${texto(d.titulo)}">${iconos.reproducir}</button>
+          </div>
+          ${abierto === d.id ? `<div class="tabla-canciones" id="tabla-lista"></div>` : ""}
+        </div>`).join("")
+      : `<p class="apagado vacio">Nada coincide.</p>`;
+
+    caja.querySelectorAll("[data-abrir]").forEach((f) => {
+      f.onclick = (e) => {
+        const d = vista.find((x) => x.id === Number(f.dataset.abrir));
+        if (e.target.closest("[data-tocar]")) return reproducirDisco(d);
+        abierto = abierto === d.id ? null : d.id;
+        pintarLista();
+      };
+    });
+    tabla?.quitar(); tabla = null;
+    if (abierto) {
+      const d = vista.find((x) => x.id === abierto);
+      llamar("musica.Servicio.Canciones", d.id).then((c) => {
+        const cajaTabla = $("tabla-lista");
+        if (cajaTabla) tabla = tablaCanciones(cajaTabla, d, c);
+      });
+    }
+  }
+
+  // ---------- Todo junto ----------
+  function actualizar() {
+    pintarChips();
+    $("orden-nombre").textContent = ORDENES[orden].nombre;
+    vista = filtrar(ordenar(todos, orden), memoria.activo, encontrados);
+    const enLista = Boolean(memoria.activo || encontrados);
+    $("escenario").hidden = enLista;
+    $("bajo-flow").hidden = enLista;
+    $("lista").hidden = !enLista;
+    $("barra-lista").hidden = !enLista;
+    if (enLista) {
+      cerrarDetalle();
+      pintarLista();
+    } else {
+      tabla?.quitar(); tabla = null;
+      flujo.poner(vista, memoria.centroId);
+      if (!vista.length) $("bajo-flow").innerHTML = `<p class="apagado">Agrega tu carpeta de música en <a href="#/ajustes">Ajustes</a>.</p>`;
+      if (!memoria.detalle) cerrarDetalle();
+    }
+  }
+
+  async function cargar() {
+    const [discos, resumen] = await Promise.all([
+      llamar("musica.Servicio.Discos").catch(() => []),
+      llamar("musica.Servicio.Resumen").catch(() => null),
+    ]);
+    todos = discos;
+    if (resumen) $("resumen").textContent = `${numero(resumen.canciones)} canciones · ${numero(resumen.discos)} discos · ${numero(resumen.artistas)} artistas`;
+    if (ruta.detalle) { memoria.centroId = Number(ruta.detalle); memoria.detalle = true; }
+    if (memoria.busqueda) encontrados = new Set(await llamar("musica.Servicio.BuscarDiscos", memoria.busqueda).catch(() => []));
+    actualizar();
+  }
+
+  $("aleatorio-todo").onclick = async () => {
+    const todas = await llamar("musica.Servicio.TodasLasCanciones").catch(() => []);
+    if (!todas.length) return;
+    if (!reproductor.aleatorio) reproductor.alternarAleatorio();
+    reproductor.reproducir(todas, Math.floor(Math.random() * todas.length));
+  };
+
+  cargar();
+  limpiezas.push(escuchar("musica:cambio", () => cargar()));
+  return () => { limpiezas.forEach((f) => f()); tabla?.quitar(); };
+}
+
+// ---------- Ayudantes ----------
+function portada(d, lado) {
+  return d.portada
+    ? `<img src="/medios/portada/${d.portada}/${lado}" alt="" loading="lazy">`
+    : `<div class="sin-portada" style="background:${d.color || "var(--soft)"}">${iconos.nota}</div>`;
+}
+
+function datosDisco(d, conCanciones = true) {
+  return [d.artista, d.anio, d.genero, conCanciones ? `${numero(d.canciones)} canciones` : ""].filter(Boolean).map((x) => texto(x)).join(" · ");
 }

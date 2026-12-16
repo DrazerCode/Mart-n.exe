@@ -41,8 +41,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Pruebas de la cola de reproducción (JavaScript)
-        working-directory: frontend/js/motor-audio
+      - name: Pruebas de JavaScript (cola, órdenes y filtros)
+        working-directory: frontend/js
         run: node --test
       - name: Compilar para Linux
         run: go build -o salida/martin .

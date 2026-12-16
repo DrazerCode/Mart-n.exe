@@ -1,7 +1,0 @@
-{
-  "name": "motor-audio",
-  "private": true,
-  "type": "module",
-  "description": "Cola y motor de audio de Martín.exe. Pruebas: node --test",
-  "scripts": { "test": "node --test" }
-}

@@ -113,6 +113,10 @@ func (s *Servicio) Canciones(disco int64) ([]biblioteca.Cancion, error) {
 	return s.bib.Canciones(disco)
 }
 
+func (s *Servicio) TodasLasCanciones() ([]biblioteca.Cancion, error) { return s.bib.TodasLasCanciones() }
+
+func (s *Servicio) BuscarDiscos(texto string) ([]int64, error) { return s.bib.BuscarDiscos(texto) }
+
 func (s *Servicio) RegistrarEscucha(cancion int64) error { return s.bib.RegistrarEscucha(cancion) }
 
 // ---------- Archivos para la interfaz ----------
