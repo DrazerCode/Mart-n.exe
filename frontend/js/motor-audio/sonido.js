@@ -56,18 +56,28 @@ class Sonido extends EventTarget {
   }
 
   // Lista de salidas. El navegador solo da sus nombres si la app tiene permiso de
-  // micrófono: se pide una vez (Wails lo concede sin preguntar, ver main.go) y el
-  // micrófono se suelta al instante: no se graba nada.
+  // micrófono: se pide (Wails lo concede sin preguntar, ver main.go) y el micrófono
+  // se suelta al instante: no se graba nada. Los nombres se guardan, así el
+  // micrófono se abre lo menos posible: abrirlo en Windows puede interrumpir el
+  // sonido un instante y, con un parlante AirPlay, cortar la transmisión. Por eso
+  // nunca se abre mientras suena por AirPlay, y como mucho una vez por sesión.
   async salidas() {
     if (!navigator.mediaDevices?.enumerateDevices) return [];
-    let lista = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audiooutput");
-    if (lista.length && lista.every((d) => !d.label)) {
+    const nombres = JSON.parse(localStorage.getItem("sonido.salidas.nombres") || "{}");
+    const leer = async () => (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audiooutput");
+    let lista = await leer();
+    const faltan = lista.some((d) => !d.label && !nombres[d.deviceId] && d.deviceId !== "default" && d.deviceId !== "communications");
+    if (faltan && !this.parlante && !this.micPedido) {
+      this.micPedido = true;
       try {
         const s = await navigator.mediaDevices.getUserMedia({ audio: true });
         s.getTracks().forEach((t) => t.stop());
-        lista = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audiooutput");
+        lista = await leer();
       } catch { /* sin permiso: quedan sin nombre */ }
     }
+    for (const d of lista) if (d.label) nombres[d.deviceId] = d.label;
+    localStorage.setItem("sonido.salidas.nombres", JSON.stringify(nombres));
+    lista = lista.map((d) => ({ deviceId: d.deviceId, label: d.label || nombres[d.deviceId] || "" }));
     // «default» y «communications» son alias de Windows: se muestran como una sola opción.
     return [
       { id: "", nombre: "La de Windows" },
@@ -92,9 +102,10 @@ class Sonido extends EventTarget {
     this.parlante = conectado;
     let relojVolumen = null;
     await reproductor.motor.ponerRemoto({
+      // Si un envío no vuelve en 3 s se da por perdido (así la fila no se atasca).
       enviar: async (datos) => {
-        const r = await fetch("/medios/salida", { method: "POST", body: datos });
-        if (r.status === 410 && this.parlante === conectado) this.#salidaPerdida();
+        const r = await fetch("/medios/salida", { method: "POST", body: datos, signal: AbortSignal.timeout(3000) });
+        if (r.status === 410 && this.parlante === conectado) this.#reconectar(conectado);
       },
       // El control de volumen de la app mueve el del parlante (sin inundarlo de pedidos).
       volumen: (nivel) => {
@@ -109,6 +120,19 @@ class Sonido extends EventTarget {
     localStorage.setItem("sonido.salida.nombre", this.nombreSalida);
     localStorage.setItem("sonido.parlante", JSON.stringify(conectado));
     this.dispatchEvent(new CustomEvent("cambio"));
+  }
+
+  // El parlante cortó: se intenta volver a conectar una vez; si no, vuelve al PC.
+  async #reconectar(p) {
+    if (this.reconectando) return;
+    this.reconectando = true;
+    try {
+      await this.usarParlante(p);
+    } catch {
+      this.#salidaPerdida();
+    } finally {
+      this.reconectando = false;
+    }
   }
 
   async #soltarParlante() {

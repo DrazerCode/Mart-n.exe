@@ -211,16 +211,33 @@ export class Motor extends EventTarget {
       }
       if (!this.remoto) return; // se soltó mientras cargaba
       this.volumen.connect(this.captura);
+      this.#vigilarCaptura();
     } else {
       this.volumen.connect(this.contexto.destination);
       if (Motor.puedeElegirSalida) await this.contexto.setSinkId(this.salida).catch(() => {});
     }
   }
 
+  // Si Windows interrumpe el audio (otro programa, el micrófono, un cambio de
+  // dispositivo), el contexto puede quedar suspendido y el parlante en silencio
+  // aunque la canción «avance». Se revisa cada segundo y se reanuda.
+  #vigilarCaptura() {
+    clearInterval(this.relojCaptura);
+    this.ultimoTrozo = performance.now();
+    this.relojCaptura = setInterval(() => {
+      if (!this.remoto) return clearInterval(this.relojCaptura);
+      if (this.contexto.state !== "running" || performance.now() - this.ultimoTrozo > 1500) {
+        this.contexto.resume().catch(() => {});
+      }
+    }, 1000);
+  }
+
   // Un envío a la vez y en orden; si Go tarda, los trozos se juntan para el siguiente.
   #mandar(trozo) {
     if (!this.remoto) return;
+    this.ultimoTrozo = performance.now();
     this.pendiente.push(new Int16Array(trozo));
+    if (this.pendiente.length > 20) this.pendiente.splice(0, this.pendiente.length - 10); // Go no responde: no acumular
     if (this.enviando) return;
     this.enviando = true;
     const siguiente = () => {
