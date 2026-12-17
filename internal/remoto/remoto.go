@@ -25,6 +25,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -39,9 +40,12 @@ type Orden struct {
 	Valor  json.RawMessage `json:"valor,omitempty"`
 }
 
-// Fuente: lo que el servidor le pide a la biblioteca.
+// Fuente: lo que el servidor le pide a la biblioteca. Discos y Canciones devuelven
+// cualquier cosa que se pueda pasar a JSON (así este paquete no depende de biblioteca).
 type Fuente interface {
 	RutaPortada(huella string, lado int) string
+	Discos() (any, error)
+	Canciones(disco int64) (any, error)
 }
 
 type Servidor struct {
@@ -221,6 +225,15 @@ func (s *Servidor) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.servirEstado(w, r)
 	case resto == "orden":
 		s.recibirOrden(w, r)
+	case resto == "discos":
+		s.servirJSON(w, s.fuente.Discos)
+	case strings.HasPrefix(resto, "disco/"):
+		id, err := strconv.ParseInt(strings.TrimPrefix(resto, "disco/"), 10, 64)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		s.servirJSON(w, func() (any, error) { return s.fuente.Canciones(id) })
 	case strings.HasPrefix(resto, "portada/"):
 		partes := strings.Split(resto, "/")
 		if len(partes) != 3 {
@@ -325,6 +338,17 @@ func (s *Servidor) recibirOrden(w http.ResponseWriter, r *http.Request) {
 	}
 	s.alOrden(o)
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Servidor) servirJSON(w http.ResponseWriter, leer func() (any, error)) {
+	datos, err := leer()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-cache")
+	json.NewEncoder(w).Encode(datos)
 }
 
 func soloHex(s string) string {

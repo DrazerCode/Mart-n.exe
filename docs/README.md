@@ -376,6 +376,14 @@ frontend/js/remoto-puente.js  en la app de escritorio: manda el estado y ejecuta
 - **Órdenes** (`POST /<clave>/orden`, `{accion, valor}`): alternar, siguiente, anterior, volumen,
   buscar, irA, aleatorio, repetir. Go las reenvía a la interfaz con el evento `musica:remoto` y
   `remoto-puente.js` las ejecuta como si fueran clics.
+- **Discos** (pestaña de abajo): `GET /<clave>/discos` y `GET /<clave>/disco/<id>` leen la biblioteca
+  (a través de la interfaz `Fuente`, así `remoto` no depende de `biblioteca`). Buscador sin acentos;
+  en un disco: Reproducir, Después (a continuación), A la cola; el «⋯» de cada canción hace lo mismo con
+  esa canción. Las órdenes `reproducirDisco`, `aContinuacion`, `alFinal` llevan `{disco, cancion?}`
+  y la app arma las canciones como en la Colección (`paraReproducir`).
+- **Dónde suena** (botón con el nombre de la salida, arriba): la orden `salidas` hace que la app lea
+  sus salidas y busque aparatos en la red (AirPlay, Cast, DLNA, unos segundos); la lista va en el
+  estado (`salidas`, `buscando`) y la orden `salida` con su id (`pc:N` o `red:N`) la cambia.
 - Windows pregunta la primera vez si permite a Martín.exe usar la red: hay que aceptar «redes privadas».
 
 ## Historial

@@ -95,8 +95,19 @@ $("cola").addEventListener("click", (e) => {
 });
 
 // ---------- Pintar ----------
+function pintarMini() {
+  const c = est?.cancion;
+  $("mini").hidden = vista === "sonando" || !c;
+  if (!c) return;
+  $("mini-titulo").textContent = c.titulo || "Sin título";
+  $("mini-artista").textContent = c.artista || "";
+  const url = portadaURL(c);
+  $("mini-portada").style.backgroundImage = url ? `url("${url}")` : "";
+}
+
 function pintarBotones() {
   const sonando = !!est?.sonando;
+  $("mini-alternar").innerHTML = sonando ? iconos.pausa : iconos.reproducir;
   $("alternar").innerHTML = sonando ? iconos.pausa : iconos.reproducir;
   $("alternar").setAttribute("aria-label", sonando ? "Pausa" : "Reproducir");
   $("ahora").classList.toggle("pausado", !sonando);
@@ -162,7 +173,12 @@ function pintar() {
   if (!est) return;
   pintarCancion(est.cancion);
   pintarBotones();
-  $("salida").textContent = est.salida || "";
+  $("salida").innerHTML = `${iconos.volumen}<span>${texto(est.salida || "")}</span>`;
+  pintarMini();
+  if (vista === "disco" && disco) {
+    $("pistas").querySelectorAll("li[data-i]").forEach((li) => li.classList.toggle("sonando", pistas[li.dataset.i]?.id === est.cancion?.id));
+  }
+  if (hojaSalidas && !$("hoja").hidden) pintarHojaSalidas();
   $("aleatorio").setAttribute("aria-pressed", String(!!est.aleatorio));
   const rep = $("repetir");
   rep.innerHTML = est.repetir === "una" ? iconos.repetirUna : iconos.repetir;
@@ -190,6 +206,181 @@ function pintarTiempo() {
   rellenar(barra);
 }
 setInterval(pintarTiempo, 250);
+
+// ---------- Pestañas: Sonando | Discos (y la vista de un disco) ----------
+const puntos = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+$("tab-sonando").innerHTML = `${iconos.nota}<span>Sonando</span>`;
+$("tab-discos").innerHTML = `${iconos.coleccion}<span>Discos</span>`;
+$("volver").innerHTML = `${iconos.volver}<span>Discos</span>`;
+$("disco-reproducir").innerHTML = `${iconos.reproducir}<span>Reproducir</span>`;
+$("disco-siguiente").innerHTML = `${iconos.aContinuacion}<span>Después</span>`;
+$("disco-final").innerHTML = `${iconos.alFinal}<span>A la cola</span>`;
+
+let vista = "sonando";
+const scrolls = {};
+function mostrar(v) {
+  scrolls[vista] = scrollY;
+  vista = v;
+  for (const x of ["sonando", "discos", "disco"]) $(`vista-${x}`).hidden = x !== v;
+  $("tab-sonando").setAttribute("aria-pressed", String(v === "sonando"));
+  $("tab-discos").setAttribute("aria-pressed", String(v !== "sonando"));
+  $("mini").hidden = v === "sonando" || !est?.cancion;
+  scrollTo(0, v === "disco" ? 0 : scrolls[v] || 0);
+  if (v !== "sonando" && !discos) cargarDiscos();
+}
+$("tab-sonando").onclick = () => mostrar("sonando");
+$("tab-discos").onclick = () => mostrar("discos");
+$("volver").onclick = () => mostrar("discos");
+$("mini").addEventListener("click", (e) => { if (!e.target.closest("#mini-alternar")) mostrar("sonando"); });
+$("mini-alternar").onclick = () => $("alternar").click();
+
+// Aviso corto («Agregado a la cola»), como el de la app de escritorio.
+let avisoReloj = null;
+function avisar(t) {
+  const a = $("aviso");
+  a.textContent = t;
+  a.hidden = false;
+  a.style.animation = "none";
+  void a.offsetWidth;
+  a.style.animation = "";
+  clearTimeout(avisoReloj);
+  avisoReloj = setTimeout(() => { a.hidden = true; }, 1800);
+}
+
+// ---------- Discos ----------
+let discos = null;
+const sinAcentos = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+async function cargarDiscos() {
+  $("discos").innerHTML = `<p class="vacio">Cargando…</p>`;
+  try {
+    discos = await (await fetch("discos")).json();
+    discos.sort((a, b) => sinAcentos(a.artistaOrden || a.artista).localeCompare(sinAcentos(b.artistaOrden || b.artista)) || a.anio - b.anio);
+  } catch {
+    discos = null;
+    $("discos").innerHTML = `<p class="vacio">No se pudo leer la colección</p>`;
+    return;
+  }
+  pintarDiscos();
+}
+
+function pintarDiscos() {
+  const q = sinAcentos($("buscar").value.trim());
+  const lista = q ? discos.filter((d) => sinAcentos(`${d.titulo} ${d.artista} ${d.anio || ""} ${d.genero}`).includes(q)) : discos;
+  $("discos").innerHTML = lista.length ? lista.map((d) => {
+    const url = portadaURL(d);
+    return `<button class="tarjeta" data-disco="${d.id}">
+      <div class="tapa" style="${url ? `background-image:url('${url}')` : ""}">${url ? "" : iconos.nota}</div>
+      <b>${texto(d.titulo || "Sin título")}</b><span>${texto(d.artista)}</span>
+    </button>`;
+  }).join("") : `<p class="vacio">Nada con «${texto($("buscar").value.trim())}»</p>`;
+}
+$("buscar").addEventListener("input", () => discos && pintarDiscos());
+$("discos").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-disco]");
+  if (b) abrirDisco(Number(b.dataset.disco));
+});
+
+// ---------- Un disco ----------
+let disco = null;
+let pistas = [];
+async function abrirDisco(id) {
+  disco = discos.find((d) => d.id === id);
+  if (!disco) return;
+  const url = portadaURL(disco, 600);
+  $("disco-portada").style.backgroundImage = url ? `url("${url}")` : "";
+  $("disco-portada").innerHTML = url ? "" : iconos.nota;
+  $("disco-titulo").textContent = disco.titulo || "Sin título";
+  $("disco-datos").textContent = [disco.artista, disco.anio || "", disco.genero].filter(Boolean).join(" · ");
+  $("pistas").innerHTML = "";
+  mostrar("disco");
+  try {
+    pistas = await (await fetch(`disco/${id}`)).json();
+  } catch {
+    pistas = [];
+  }
+  pintarPistas();
+}
+
+function pintarPistas() {
+  const variosCD = new Set(pistas.map((c) => c.numDisco || 1)).size > 1;
+  $("pistas").innerHTML = pistas.map((c, i) => `
+    <li data-i="${i}" class="${est?.cancion?.id === c.id ? "sonando" : ""}">
+      <button class="tocar"><span class="num mono">${variosCD ? `${c.numDisco || 1}.` : ""}${c.pista || i + 1}</span>
+        <span><b>${texto(c.titulo || "Sin título")}</b>${c.artista && c.artista !== disco.artista ? `<small>${texto(c.artista)}</small>` : ""}</span>
+        <small class="mono">${reloj((c.duracionMs || 0) / 1000)}</small></button>
+      <button class="mas" aria-label="Más opciones">${puntos}</button>
+    </li>`).join("");
+}
+
+$("pistas").addEventListener("click", (e) => {
+  const li = e.target.closest("li[data-i]");
+  if (!li) return;
+  const c = pistas[Number(li.dataset.i)];
+  if (e.target.closest(".mas")) {
+    return abrirHoja(c.titulo || "Canción", [
+      { icono: iconos.reproducir, texto: "Reproducir desde aquí", hacer: () => tocarDisco(c.id) },
+      { icono: iconos.aContinuacion, texto: "Reproducir a continuación", hacer: () => { mandar("aContinuacion", { disco: disco.id, cancion: c.id }); avisar("Suena después de la actual"); } },
+      { icono: iconos.alFinal, texto: "Agregar al final de la cola", hacer: () => { mandar("alFinal", { disco: disco.id, cancion: c.id }); avisar("Agregada a la cola"); } },
+    ]);
+  }
+  tocarDisco(c.id);
+});
+
+function tocarDisco(cancion) {
+  mandar("reproducirDisco", { disco: disco.id, cancion });
+  avisar("Sonando");
+}
+$("disco-reproducir").onclick = () => tocarDisco(pistas[0]?.id);
+$("disco-siguiente").onclick = () => { mandar("aContinuacion", { disco: disco.id }); avisar("El disco suena después de la actual"); };
+$("disco-final").onclick = () => { mandar("alFinal", { disco: disco.id }); avisar("Disco agregado a la cola"); };
+
+// ---------- Hojas (menú de una canción, salidas) ----------
+let hojaActual = null;
+function abrirHoja(titulo, opciones, nota = "") {
+  hojaActual = opciones;
+  $("hoja-titulo").textContent = titulo;
+  $("hoja-contenido").innerHTML = opciones.map((o, i) => `
+    <button class="opcion" data-o="${i}" ${o.marcada !== undefined ? `role="radio" aria-checked="${o.marcada}"` : ""}>
+      ${o.icono}<span>${texto(o.texto)}${o.detalle ? `<small>· ${texto(o.detalle)}</small>` : ""}</span>${o.marcada ? `<span class="marca">✓</span>` : ""}
+    </button>`).join("") + (nota ? `<p class="nota">${texto(nota)}</p>` : "");
+  $("hoja").hidden = $("hoja-fondo").hidden = false;
+}
+function cerrarHoja() {
+  hojaActual = null;
+  $("hoja").hidden = $("hoja-fondo").hidden = true;
+}
+$("hoja-fondo").onclick = cerrarHoja;
+$("hoja-contenido").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-o]");
+  if (!b || !hojaActual) return;
+  const o = hojaActual[Number(b.dataset.o)];
+  cerrarHoja();
+  o.hacer();
+});
+
+// Salidas: el PC las busca cuando se abre la hoja (los aparatos de la red tardan unos segundos).
+let hojaSalidas = false;
+$("salida").onclick = () => {
+  hojaSalidas = true;
+  mandar("salidas");
+  pintarHojaSalidas();
+};
+function pintarHojaSalidas() {
+  if (!hojaSalidas) return;
+  const lista = est?.salidas || [];
+  const nota = est?.buscando ? "Buscando aparatos en la red…" : lista.length ? "" : "No apareció ninguna salida";
+  abrirHoja("Dónde suena", lista.map((x) => ({
+    icono: x.tipo === "pc" ? iconos.windows : iconos.volumen,
+    texto: x.nombre,
+    detalle: x.tipo === "pc" ? "" : x.tipo,
+    marcada: !!x.activa,
+    hacer: () => {
+      hojaSalidas = false;
+      if (!x.activa) { mandar("salida", x.id); avisar(`Cambiando a ${x.nombre}…`); }
+    },
+  })), nota);
+}
+$("hoja-fondo").addEventListener("click", () => { hojaSalidas = false; });
 
 // ---------- Conexión ----------
 // «hora» viene del reloj del PC; se reemplaza por la del teléfono al llegar para que
