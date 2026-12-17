@@ -34,6 +34,7 @@ Mart-n.exe/
       inteligentes.go     estrellas y listas inteligentes (reglas → SQL)
       entrada.go          carpeta de entrada: mueve lo que llega a la Colección, ordenado
       metadatos.go        editor de metadatos: ficha del disco y guardar (archivos + base al día)
+      renombrar.go        ordenar y renombrar los archivos de un disco con un patrón
       testdata/           MP3 y FLAC de prueba (diminutos)
     salidas/              mandar audio a aparatos de la red (no depende de Wails)
       buscar.go           buscar todo a la vez: AirPlay y Cast (mDNS) y DLNA (SSDP)
@@ -539,6 +540,28 @@ Cómo reconoce el disco (`metadatos.BuscarDisco`, en `buscar.go`):
   de GitHub, se comprueba su SHA-256 y queda en `%AppData%\Martin.exe\herramientas\`. Si Metadatos MP3
   ya lo tenía preparado, se usa ese.
 - Las pruebas usan un MusicBrainz de mentira (`httptest`), así no dependen de internet.
+
+### Ordenar y renombrar (0.5.3)
+
+Al final del editor: se elige un patrón (botones con los más comunes, o se escribe uno) y se ve
+cada archivo **antes** (tachado) y **después**. «Renombrar N archivos» los mueve.
+
+| Marca | Se reemplaza por |
+| --- | --- |
+| `{artista}` | artista del disco (o de la canción) |
+| `{disco}` | título del disco |
+| `{año}` | año |
+| `{nº}` | número de pista: `01`, o `2-01` si el disco tiene varios CD |
+| `{título}` | título de la canción |
+| `{artista canción}` | artista de la canción (para invitados) |
+
+- De fábrica: `{artista}/{disco}/{nº} {título}`, el mismo orden de la carpeta de entrada. Se recuerda el último usado.
+- Un trozo que queda vacío se limpia: sin año, `{año} - {disco}` queda «Disco». Los nombres se limpian para Windows (`nombreSeguro`).
+- Cada archivo se queda dentro de **su** carpeta de música. Si el destino ya tiene un archivo igual, no se mueve; si es otro, «(2)».
+- La vista previa sale de lo que ya está guardado en los archivos: con cambios sin guardar, el botón pide guardar primero.
+- La base se pone al día en el momento (la canción conserva id, escuchas, estrellas y listas); el gemelo FLAC se mueve junto.
+  Las carpetas que quedan vacías se borran (solo hacia arriba, nunca la carpeta de música).
+- Código: `biblioteca/renombrar.go` (`AplicarPatron`, `PlanRenombrar`, `Renombrar`).
 
 `internal/metadatos` no conoce la base de datos: es el código que compartirá la herramienta
 independiente [Metadatos MP3](https://github.com/DrazerCode/Metadatos-MP3), de donde nació.

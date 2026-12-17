@@ -787,3 +787,10 @@ button.volver svg { width: 18px; height: 18px; }
 }
 .acoustid input:focus { border-color: var(--acc); }
 .acoustid a.boton { text-decoration: none; font-size: 13px; }
+/* Ordenar y renombrar (v0.6, etapa 3) */
+.md-renombrar { display: flex; flex-direction: column; gap: 12px; }
+.md-patrones { flex-wrap: wrap; }
+.md-plan { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
+.md-ruta { display: flex; flex-direction: column; gap: 2px; font-size: 12px; padding: 6px 10px; border-radius: 8px; background: var(--soft); word-break: break-all; }
+.md-ruta s { color: var(--mut); }
+.md-ruta span { color: var(--accTx); }

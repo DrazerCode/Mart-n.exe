@@ -551,6 +551,33 @@ func (s *Servicio) PortadaSugerida(edicion, grupo string) (*PortadaElegida, erro
 	return &PortadaElegida{Datos: lista, Tipo: http.DetectContentType(lista), Ancho: ancho, Alto: alto}, nil
 }
 
+// ---------- Ordenar y renombrar (v0.6, etapa 3) ----------
+
+// InfoPatrones: los patrones que se ofrecen y el elegido la última vez.
+type InfoPatrones struct {
+	Patrones []string `json:"patrones"`
+	Elegido  string   `json:"elegido"`
+}
+
+func (s *Servicio) Patrones() InfoPatrones {
+	return InfoPatrones{Patrones: biblioteca.Patrones, Elegido: s.bib.Patron()}
+}
+
+// PlanRenombrar muestra dónde quedaría cada archivo, sin mover nada.
+func (s *Servicio) PlanRenombrar(disco int64, patron string) ([]biblioteca.Renombre, error) {
+	return s.bib.PlanRenombrar(disco, patron)
+}
+
+// Renombrar mueve los archivos del disco y recuerda el patrón.
+func (s *Servicio) Renombrar(disco int64, patron string) (biblioteca.ResultadoRenombrar, error) {
+	s.bib.PonerPatron(patron)
+	res, err := s.bib.Renombrar(disco, patron)
+	if res.Movidas > 0 {
+		s.avisarCambio()
+	}
+	return res, err
+}
+
 // alImportar: se movió música desde la carpeta de entrada → leerla y avisar.
 func (s *Servicio) alImportar(res biblioteca.Importacion) {
 	s.Releer()

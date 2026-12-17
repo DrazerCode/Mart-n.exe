@@ -15,9 +15,9 @@ import (
 var edicionFalsa = map[string]any{
 	"id": "ed-1", "title": "Hilo de cobre", "status": "Official", "date": "2023-05-02", "country": "CL",
 	"artist-credit": []any{map[string]any{"name": "Marea Lenta", "artist": map[string]any{"id": "art-1", "name": "Marea Lenta"}}},
-	"release-group":  map[string]any{"id": "gr-1", "primary-type": "Album", "first-release-date": "2023-05-02"},
-	"genres":         []any{map[string]any{"name": "alternative rock", "count": 3}},
-	"label-info":     []any{map[string]any{"label": map[string]any{"name": "Discos del Sur"}}},
+	"release-group": map[string]any{"id": "gr-1", "primary-type": "Album", "first-release-date": "2023-05-02"},
+	"genres":        []any{map[string]any{"name": "alternative rock", "count": 3}},
+	"label-info":    []any{map[string]any{"label": map[string]any{"name": "Discos del Sur"}}},
 	"media": []any{map[string]any{"position": 1, "format": "Digital Media", "track-count": 4, "tracks": []any{
 		map[string]any{"position": 1, "title": "Luz de calle", "length": 200000, "recording": map[string]any{"id": "rec-1"}},
 		map[string]any{"position": 2, "title": "Volver a Valdivia", "length": 180000, "recording": map[string]any{"id": "rec-2"}},

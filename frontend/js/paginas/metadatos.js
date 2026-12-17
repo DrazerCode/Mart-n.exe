@@ -109,6 +109,14 @@ export function activarMetadatos(raiz, ruta) {
           <div class="md-campos" id="md-campos-cancion"></div>
           <div class="apagado md-archivo" id="md-archivo"></div>
         </section>
+        <section class="panel md-renombrar">
+          <div class="panel-cabecera"><h3>Ordenar y renombrar</h3></div>
+          <div class="chips md-patrones" id="md-patrones"></div>
+          <label class="md-campo ancho"><span>Patrón</span>
+            <input type="text" class="mono" id="md-patron" spellcheck="false" autocomplete="off"></label>
+          <div class="md-plan" id="md-plan"></div>
+          <div class="botones"><button class="boton principal con-icono" id="md-renombrar" disabled>${iconos.ordenar}Renombrar</button></div>
+        </section>
       </div>`;
     $("#md-todas").onclick = (e) => {
       const ids = editables().map(({ c }) => c.id);
@@ -118,6 +126,7 @@ export function activarMetadatos(raiz, ruta) {
       pintarCancion();
     };
     $("#md-cambiar-portada").onclick = elegirPortada;
+    activarRenombrar();
     pintarLista();
     pintarDisco();
     pintarCancion();
@@ -245,6 +254,7 @@ export function activarMetadatos(raiz, ruta) {
     $("#md-barra").hidden = n === 0;
     $("#md-pendientes").textContent = `${n} ${n === 1 ? "cambio" : "cambios"} sin guardar en «${ficha.titulo}»`;
     $("#md-guardar").disabled = guardando;
+    pintarBotonRenombrar();
   }
 
   async function elegirPortada(e) {
@@ -398,6 +408,85 @@ export function activarMetadatos(raiz, ruta) {
   }
 
   $("#md-autocompletar").onclick = autocompletar;
+
+  // ---------- Ordenar y renombrar (etapa 3) ----------
+  // La vista previa sale de las etiquetas YA guardadas en los archivos: con cambios
+  // pendientes, primero hay que guardar.
+  let patrones = null;
+  let patron = "";
+  let plan = [];
+  let renombrando = false;
+  let relojPlan = null;
+
+  async function activarRenombrar() {
+    if (!patrones) {
+      patrones = await llamar("musica.Servicio.Patrones").catch(() => ({ patrones: [], elegido: "" }));
+      patron = patrones.elegido;
+    }
+    if (!vivo || !$("#md-patrones")) return;
+    const pintarChips = () => {
+      $("#md-patrones").innerHTML = patrones.patrones.map((x) => `<button class="chip ${x === patron ? "encendido" : ""}" data-patron="${texto(x)}">${texto(muestra(x))}</button>`).join("");
+      $("#md-patrones").querySelectorAll("[data-patron]").forEach((b) => {
+        b.onclick = () => { patron = b.dataset.patron; $("#md-patron").value = patron; pintarChips(); pedirPlan(); };
+      });
+    };
+    pintarChips();
+    $("#md-patron").value = patron;
+    $("#md-patron").oninput = () => {
+      patron = $("#md-patron").value;
+      pintarChips();
+      clearTimeout(relojPlan);
+      relojPlan = setTimeout(pedirPlan, 300);
+    };
+    $("#md-renombrar").onclick = renombrar;
+    pedirPlan();
+  }
+
+  // Cómo se ve un patrón: «Artista / Disco / 01 Título».
+  const muestra = (x) => x.replace(/\{artista canción\}/g, "Artista").replace(/\{artista\}/g, "Artista").replace(/\{disco\}/g, "Disco")
+    .replace(/\{año\}/g, "Año").replace(/\{nº\}/g, "01").replace(/\{título\}/g, "Título").replace(/\//g, " / ");
+
+  async function pedirPlan() {
+    const pedido = patron;
+    const r = await llamar("musica.Servicio.PlanRenombrar", disco, patron).catch(() => null);
+    if (!vivo || !$("#md-plan") || pedido !== patron) return;
+    plan = r || [];
+    const mover = plan.filter((x) => !x.igual && !x.nota);
+    $("#md-plan").innerHTML = !plan.length ? "" : !mover.length
+      ? `<p class="apagado">Todo está en orden con este patrón.</p>`
+      : mover.map((x) => `<div class="md-ruta"><s class="mono">${texto(x.antes)}</s><span class="mono">${texto(x.despues)}</span></div>`).join("")
+        + plan.filter((x) => x.nota).map((x) => `<div class="md-ruta"><span class="mono apagado">${texto(x.antes)} · ${texto(x.nota)}</span></div>`).join("");
+    pintarBotonRenombrar();
+  }
+
+  function pintarBotonRenombrar() {
+    const b = $("#md-renombrar");
+    if (!b) return;
+    const n = plan.filter((x) => !x.igual && !x.nota).length;
+    const pendientes = !$("#md-barra").hidden;
+    b.disabled = renombrando || !n || pendientes;
+    b.lastChild.textContent = renombrando ? "Moviendo…" : pendientes && n ? "Guarda los cambios antes de renombrar"
+      : n ? `Renombrar ${n} ${n === 1 ? "archivo" : "archivos"}` : "Renombrar";
+  }
+
+  async function renombrar(e) {
+    if (renombrando) return;
+    renombrando = true;
+    pintarBotonRenombrar();
+    try {
+      const r = await llamar("musica.Servicio.Renombrar", disco, patron);
+      if (!vivo) return;
+      if (r.errores?.length) avisar(r.errores[0]);
+      else confirmar(e.currentTarget, `${r.movidas} ${r.movidas === 1 ? "archivo movido" : "archivos movidos"}`);
+      patrones.elegido = patron;
+      await cargar(disco, true);
+    } catch (err) {
+      avisar(err?.message || "No se pudo renombrar");
+    } finally {
+      renombrando = false;
+      if (vivo) pintarBotonRenombrar();
+    }
+  }
 
   async function guardar() {
     if (guardando || $("#md-barra").hidden) return;
