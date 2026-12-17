@@ -1,6 +1,9 @@
 // Página Ajustes: carpetas de música y modo claro/oscuro.
 import { aplicarModo, modoGuardado } from "../modo.js";
 import { panelCarpetas, activarCarpetas } from "./carpetas.js";
+import { llamar } from "../go.js";
+import { numero, texto } from "../formato.js";
+import { confirmar } from "../aviso.js";
 
 export function paginaAjustes() {
   const modo = modoGuardado();
@@ -13,6 +16,16 @@ export function paginaAjustes() {
         <span>Apariencia</span>
         <div class="opciones" id="modo">${opcion("claro", "Claro")}${opcion("oscuro", "Oscuro")}${opcion("sistema", "Como Windows")}</div>
       </div>
+    </div>
+    <div class="panel">
+      <div class="fila-ajuste">
+        <span>Registro de errores <span class="apagado" id="registro-cuenta"></span></span>
+        <div class="botones">
+          <button class="boton" id="registro-abrir">Mostrar archivo</button>
+          <button class="boton" id="registro-vaciar">Vaciar</button>
+        </div>
+      </div>
+      <ul class="registro-ultimos mono" id="registro-ultimos"></ul>
     </div>`;
 }
 
@@ -24,5 +37,18 @@ export function activarAjustes(raiz) {
       raiz.querySelectorAll("#modo button").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
     };
   });
+  const pintarRegistro = () => llamar("app.Servicio.Registro").then((r) => {
+    raiz.querySelector("#registro-cuenta").textContent = r.cantidad ? `· ${numero(r.cantidad)} anotados` : "· sin errores";
+    raiz.querySelector("#registro-vaciar").disabled = !r.cantidad;
+    raiz.querySelector("#registro-ultimos").innerHTML = r.ultimos.map((l) => `<li>${texto(l)}</li>`).join("");
+  }).catch(() => {});
+  raiz.querySelector("#registro-abrir").onclick = (e) => llamar("app.Servicio.AbrirRegistro").catch((err) => confirmar(e.currentTarget, err?.message || String(err)));
+  raiz.querySelector("#registro-vaciar").onclick = async (e) => {
+    const boton = e.currentTarget;
+    await llamar("app.Servicio.VaciarRegistro").catch(() => {});
+    confirmar(boton, "Registro vaciado");
+    pintarRegistro();
+  };
+  pintarRegistro();
   return salir;
 }

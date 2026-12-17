@@ -52,23 +52,7 @@ export function tablaCanciones(caja, disco, canciones) {
           </span>
         </div>`).join("")}`;
     orden.activar(caja, pintar);
-    caja.querySelectorAll(".fila[data-i]").forEach((f) => {
-      const c = filas[Number(f.dataset.i)];
-      const aContinuacion = (boton) => { reproductor.reproducirAContinuacion([c]); confirmar(boton || f, `«${c.titulo}» sonará a continuación`); };
-      const alFinal = (boton) => { reproductor.agregarAlFinal([c]); confirmar(boton || f, `«${c.titulo}» agregada al final de la cola`); };
-      f.onclick = (e) => {
-        const boton = e.target.closest("[data-accion]");
-        if (boton?.dataset.accion === "siguiente") aContinuacion(boton);
-        else if (boton?.dataset.accion === "final") alFinal(boton);
-        else reproductor.reproducir(filas, Number(f.dataset.i));
-      };
-      // Clic derecho: las mismas opciones en un menú.
-      f.oncontextmenu = (e) => menuContextual(e, [
-        { texto: "Reproducir ahora", icono: iconos.reproducir, accion: () => reproductor.reproducir(filas, Number(f.dataset.i)) },
-        { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: () => aContinuacion() },
-        { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => alFinal() },
-      ]);
-    });
+    conectarFilas(caja, filas);
   };
   pintar();
   reproductor.addEventListener("cambio", pintar);
@@ -76,4 +60,62 @@ export function tablaCanciones(caja, disco, canciones) {
     filas: () => orden.filas(),
     quitar: () => reproductor.removeEventListener("cambio", pintar),
   };
+}
+
+// Lista «Por canción» (Colección filtrada): canciones de varios discos juntas.
+// Columnas: #, Canción (y artista), Disco, Escuchas, Dur. Cada canción trae su disco
+// (viene de TodasLasCanciones).
+export function tablaPorCancion(caja, canciones) {
+  const orden = crearOrden(canciones, {
+    titulo: (c) => c.titulo,
+    disco: (c) => c.disco,
+    escuchas: (c) => c.escuchas,
+    duracion: (c) => c.duracionMs,
+  });
+  const pintar = () => {
+    const filas = orden.filas();
+    const sonando = reproductor.actual?.id;
+    caja.innerHTML = `
+      <div class="fila encabezados por-cancion">
+        <span></span>${orden.encabezado("titulo", "Canción")}${orden.encabezado("disco", "Disco")}
+        ${orden.encabezado("escuchas", "Escuchas", "centro")}${orden.encabezado("duracion", "Dur.", "der")}<span></span>
+      </div>
+      ${filas.length ? filas.map((c, i) => `
+        <div class="fila por-cancion ${c.id === sonando ? "sonando" : ""}" data-i="${i}">
+          <span class="num">${c.id === sonando ? iconos.volumen : `<span class="mini-portada chica">${c.portada ? `<img src="/medios/portada/${c.portada}/300" alt="" loading="lazy">` : ""}</span>`}</span>
+          <span class="titulo-cancion">${texto(c.titulo)}<small>${texto(c.artista)}</small></span>
+          <span class="titulo-cancion apagado">${texto(c.disco)}</span>
+          <span class="centro apagado mono">${numero(c.escuchas)}</span>
+          <span class="der apagado mono">${reloj(c.duracionMs)}</span>
+          <span class="acciones">
+            <button class="br-boton chico" data-accion="siguiente" title="Reproducir a continuación">${iconos.aContinuacion}</button>
+            <button class="br-boton chico" data-accion="final" title="Agregar al final de la cola">${iconos.alFinal}</button>
+          </span>
+        </div>`).join("") : `<p class="apagado vacio">Ninguna canción coincide.</p>`}`;
+    orden.activar(caja, pintar);
+    conectarFilas(caja, filas);
+  };
+  pintar();
+  reproductor.addEventListener("cambio", pintar);
+  return { filas: () => orden.filas(), quitar: () => reproductor.removeEventListener("cambio", pintar) };
+}
+
+// Clic en una fila: suena la lista desde ahí. Botones y clic derecho: a continuación / al final.
+function conectarFilas(caja, filas) {
+  caja.querySelectorAll(".fila[data-i]").forEach((f) => {
+    const c = filas[Number(f.dataset.i)];
+    const aContinuacion = (boton) => { reproductor.reproducirAContinuacion([c]); confirmar(boton || f, `«${c.titulo}» sonará a continuación`); };
+    const alFinal = (boton) => { reproductor.agregarAlFinal([c]); confirmar(boton || f, `«${c.titulo}» agregada al final de la cola`); };
+    f.onclick = (e) => {
+      const boton = e.target.closest("[data-accion]");
+      if (boton?.dataset.accion === "siguiente") aContinuacion(boton);
+      else if (boton?.dataset.accion === "final") alFinal(boton);
+      else reproductor.reproducir(filas, Number(f.dataset.i));
+    };
+    f.oncontextmenu = (e) => menuContextual(e, [
+      { texto: "Reproducir ahora", icono: iconos.reproducir, accion: () => reproductor.reproducir(filas, Number(f.dataset.i)) },
+      { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: () => aContinuacion() },
+      { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => alFinal() },
+    ]);
+  });
 }

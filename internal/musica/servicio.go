@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/DrazerCode/Mart-n.exe/internal/biblioteca"
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -70,6 +71,9 @@ func (s *Servicio) avisarProgreso(p biblioteca.Progreso) {
 
 func (s *Servicio) Resumen() (biblioteca.Resumen, error) { return s.bib.Resumen() }
 
+// Inicio: lo que muestra la página de inicio de Música.
+func (s *Servicio) Inicio() (biblioteca.Inicio, error) { return s.bib.Inicio(time.Now()) }
+
 func (s *Servicio) Carpetas() ([]biblioteca.Carpeta, error) { return s.bib.Carpetas() }
 
 // AgregarCarpeta abre el diálogo de Windows para elegir una carpeta, la agrega y la lee.
@@ -113,7 +117,9 @@ func (s *Servicio) Canciones(disco int64) ([]biblioteca.Cancion, error) {
 	return s.bib.Canciones(disco)
 }
 
-func (s *Servicio) TodasLasCanciones() ([]biblioteca.Cancion, error) { return s.bib.TodasLasCanciones() }
+func (s *Servicio) TodasLasCanciones() ([]biblioteca.Cancion, error) {
+	return s.bib.TodasLasCanciones()
+}
 
 func (s *Servicio) BuscarDiscos(texto string) ([]int64, error) { return s.bib.BuscarDiscos(texto) }
 

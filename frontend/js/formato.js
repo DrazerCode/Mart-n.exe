@@ -11,9 +11,18 @@ export function hace(fechaUnix) {
   if (min < 1) return "recién";
   if (min < 60) return `hace ${min} min`;
   if (min < 60 * 24) return `hace ${Math.round(min / 60)} h`;
+  const dias = Math.floor(min / (60 * 24));
+  if (dias < 2) return "ayer";
+  if (dias < 7) return `hace ${dias} días`;
   return new Date(fechaUnix * 1000).toLocaleDateString("es-CL");
 }
 
 // Escapa texto que viene de archivos (títulos, rutas) antes de meterlo en HTML.
 export const texto = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+// Duración larga en horas o minutos: «14,2 h», «35 min».
+export function horas(segundos) {
+  if (segundos < 3600) return `${Math.round(segundos / 60)} min`;
+  return `${(segundos / 3600).toLocaleString("es-CL", { maximumFractionDigits: 1 })} h`;
+}

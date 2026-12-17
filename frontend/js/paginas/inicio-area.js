@@ -1,27 +1,169 @@
 // Página de inicio de un área: banner con el color y el nombre del área.
-// Música muestra además los totales de la colección.
-// Más adelante tendrá resúmenes y accesos rápidos (últimos agregados, lo más escuchado).
+// Música agrega (datos de musica.Servicio.Inicio):
+//   - en el banner: saludo, «Seguir escuchando», «Aleatorio» y tres cifras
+//   - Escuchado últimamente: los últimos discos que sonaron
+//   - Agregados recientemente: los discos más nuevos de la colección
+//   - Lo más escuchado: las canciones que más sonaron en 30 días
+// Clic en una portada abre el disco en Colección; su botón ▶ lo hace sonar.
 import { llamar, escuchar } from "../go.js";
-import { numero } from "../formato.js";
+import { numero, texto, hace, horas } from "../formato.js";
+import { iconos } from "../iconos.js";
+import { reproductor } from "../motor-audio/reproductor.js";
+import { paraReproducir, reloj } from "../coleccion/canciones.js";
+import { confirmar, menuContextual } from "../aviso.js";
+import { ir } from "../rutas.js";
 
 export function paginaInicioArea(area) {
   const hora = new Date().getHours();
   const saludo = hora < 12 ? "Buenos días" : hora < 20 ? "Buenas tardes" : "Buenas noches";
+  if (area.id !== "musica") {
+    return `
+      <section class="banner" style="--color-area:${area.color};--sobre-area:${area.sobreColor}">
+        <h1>${area.nombre}</h1>
+        <p>${saludo}, Martin.</p>
+      </section>`;
+  }
   return `
-    <section class="banner" style="--color-area:${area.color};--sobre-area:${area.sobreColor}">
-      <h1>${area.nombre}</h1>
-      <p>${saludo}, Martin.</p>
-      ${area.id === "musica" ? `<div class="cifras" id="cifras"></div>` : ""}
-    </section>`;
+    <section class="banner banner-musica" style="--color-area:${area.color};--sobre-area:${area.sobreColor}">
+      <div class="banner-texto">
+        <h1>${area.nombre}</h1>
+        <p id="saludo">${saludo}, Martin.</p>
+        <div class="banner-botones">
+          <button class="boton-banner lleno" id="seguir" hidden>${iconos.reproducir}Seguir escuchando</button>
+          <button class="boton-banner" id="aleatorio" hidden>${iconos.aleatorio}Aleatorio</button>
+        </div>
+      </div>
+      <div class="cifras" id="cifras"></div>
+    </section>
+    <section class="inicio-bloque" id="bloque-recientes" hidden>
+      <h2 class="titulo-bloque">Escuchado últimamente</h2>
+      <div class="fila-portadas" id="recientes"></div>
+    </section>
+    <section class="inicio-bloque" id="bloque-agregados" hidden>
+      <h2 class="titulo-bloque">Agregados recientemente</h2>
+      <div class="fila-portadas" id="agregados"></div>
+    </section>
+    <section class="inicio-bloque panel" id="bloque-top" hidden>
+      <h2 class="titulo-bloque">Lo más escuchado <span class="apagado">últimos 30 días</span></h2>
+      <div class="lista-top" id="top"></div>
+    </section>
+    <p class="apagado vacio" id="sin-musica" hidden>Agrega tu carpeta de música en <a href="#/ajustes"><u>Ajustes</u></a>.</p>`;
 }
 
 export function activarInicioArea(raiz, area) {
   if (area.id !== "musica") return;
-  const dibujar = (r) => {
-    const cifra = (n, nombre) => `<div class="cifra"><strong>${numero(n)}</strong><span>${nombre}</span></div>`;
-    raiz.querySelector("#cifras").innerHTML =
-      cifra(r.canciones, "canciones") + cifra(r.discos, "discos") + cifra(r.artistas, "artistas");
+  const $ = (id) => raiz.querySelector("#" + id);
+  let datos = null;
+
+  const tarjeta = (d, detalle) => `
+    <div class="tarjeta-disco" data-disco="${d.id}" title="${texto(d.titulo)} · ${texto(d.artista)}">
+      <div class="tarjeta-portada">${portada(d)}
+        <button class="boton-redondo acento tocar" data-tocar title="Reproducir ${texto(d.titulo)}">${iconos.reproducir}</button>
+      </div>
+      <div class="tarjeta-titulo">${texto(d.titulo)}</div>
+      <div class="apagado">${texto(detalle)}</div>
+    </div>`;
+
+  function dibujar(r) {
+    datos = r;
+    const hay = r.canciones > 0;
+    $("sin-musica").hidden = hay;
+    $("aleatorio").hidden = !hay;
+    $("seguir").hidden = !r.ultimaCancion;
+    if (r.artistaSemana) $("saludo").textContent = `${$("saludo").textContent.split(".")[0]}. Esta semana sonó mucho ${r.artistaSemana}.`;
+
+    const cifra = (valor, nombre) => `<div class="cifra"><strong>${valor}</strong><span>${nombre}</span></div>`;
+    $("cifras").innerHTML = hay
+      ? cifra(numero(r.canciones), "canciones") + cifra(numero(r.discos), "discos") + cifra(horas(r.segundosSemana), "esta semana")
+      : "";
+
+    const recientes = r.recientes || [], agregados = r.agregados || [], top = r.masEscuchadas || [];
+    $("bloque-recientes").hidden = !recientes.length;
+    $("recientes").innerHTML = recientes.map((d) => tarjeta(d, hace(d.cuando))).join("");
+    $("bloque-agregados").hidden = !agregados.length;
+    $("agregados").innerHTML = agregados.map((d) => tarjeta(d, d.artista)).join("");
+    $("bloque-top").hidden = !top.length;
+    pintarTop();
+    activarTarjetas([...recientes, ...agregados]);
+  }
+
+  function pintarTop() {
+    const top = datos?.masEscuchadas || [];
+    const sonando = reproductor.actual?.id;
+    $("top").innerHTML = top.map((c, i) => `
+      <div class="fila-top ${c.id === sonando ? "sonando" : ""}" data-i="${i}">
+        <span class="num mono">${i + 1}</span>
+        <div class="mini-portada">${portada(c)}</div>
+        <div class="fila-textos"><div class="fila-titulo">${texto(c.titulo)}</div><div class="apagado">${texto(c.artista)} · ${texto(c.disco)}</div></div>
+        ${c.id === sonando ? `<span class="etiqueta-sonando">Sonando</span>` : ""}
+        <span class="apagado mono">${numero(c.veces)} ${c.veces === 1 ? "vez" : "veces"}</span>
+        <span class="apagado mono">${reloj(c.duracionMs)}</span>
+        <button class="boton-redondo" data-tocar title="Reproducir">${iconos.reproducir}</button>
+      </div>`).join("");
+    $("top").querySelectorAll(".fila-top").forEach((f) => {
+      const i = Number(f.dataset.i);
+      // Suenan las del ranking en orden, desde la elegida.
+      f.onclick = () => reproductor.reproducir(top, i);
+      f.oncontextmenu = (e) => menuContextual(e, [
+        { texto: "Reproducir ahora", icono: iconos.reproducir, accion: () => reproductor.reproducir(top, i) },
+        { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: () => { reproductor.reproducirAContinuacion([top[i]]); confirmar(f, `«${top[i].titulo}» sonará a continuación`); } },
+        { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => { reproductor.agregarAlFinal([top[i]]); confirmar(f, `«${top[i].titulo}» agregada al final de la cola`); } },
+        { texto: "Ver el disco", icono: iconos.coleccion, accion: () => ir(`#/musica/coleccion/${top[i].discoId}`) },
+      ]);
+    });
+  }
+
+  function activarTarjetas(discos) {
+    raiz.querySelectorAll(".tarjeta-disco").forEach((t) => {
+      const d = discos.find((x) => x.id === Number(t.dataset.disco));
+      t.onclick = (e) => {
+        if (e.target.closest("[data-tocar]")) return tocarDisco(d, 0);
+        ir(`#/musica/coleccion/${d.id}`);
+      };
+      t.oncontextmenu = (e) => menuContextual(e, [
+        { texto: "Reproducir disco", icono: iconos.reproducir, accion: () => tocarDisco(d, 0) },
+        { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: async () => { reproductor.reproducirAContinuacion(await cancionesDe(d)); confirmar(t, `«${d.titulo}» sonará a continuación`); } },
+        { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: async () => { reproductor.agregarAlFinal(await cancionesDe(d)); confirmar(t, `«${d.titulo}» agregado al final de la cola`); } },
+        { texto: "Ver el disco", icono: iconos.coleccion, accion: () => ir(`#/musica/coleccion/${d.id}`) },
+      ]);
+    });
+  }
+
+  const cancionesDe = async (d) => paraReproducir(await llamar("musica.Servicio.Canciones", d.id).catch(() => []), d);
+
+  async function tocarDisco(d, inicio) {
+    const lista = await cancionesDe(d);
+    if (!lista.length) return;
+    if (reproductor.aleatorio) reproductor.alternarAleatorio();
+    reproductor.reproducir(lista, Math.min(inicio, lista.length - 1));
+  }
+
+  // Seguir escuchando: el disco de la última canción, desde la que venía después.
+  $("seguir").onclick = async () => {
+    if (!datos?.ultimoDisco) return;
+    const disco = (await llamar("musica.Servicio.Discos").catch(() => [])).find((d) => d.id === datos.ultimoDisco);
+    if (!disco) return;
+    const lista = await cancionesDe(disco);
+    const i = lista.findIndex((c) => c.id === datos.ultimaCancion);
+    tocarDisco(disco, i < 0 || i + 1 >= lista.length ? Math.max(i, 0) : i + 1);
   };
-  llamar("musica.Servicio.Resumen").then(dibujar).catch(() => {});
-  return escuchar("musica:cambio", dibujar);
+
+  $("aleatorio").onclick = async () => {
+    const todas = await llamar("musica.Servicio.TodasLasCanciones").catch(() => []);
+    if (!todas.length) return;
+    if (!reproductor.aleatorio) reproductor.alternarAleatorio();
+    reproductor.reproducir(todas, Math.floor(Math.random() * todas.length));
+  };
+
+  const cargar = () => llamar("musica.Servicio.Inicio").then(dibujar).catch(() => {});
+  cargar();
+  reproductor.addEventListener("cambio", pintarTop);
+  const dejarDeEscuchar = escuchar("musica:cambio", cargar);
+  return () => { reproductor.removeEventListener("cambio", pintarTop); dejarDeEscuchar?.(); };
+}
+
+function portada(d) {
+  return d.portada
+    ? `<img src="/medios/portada/${d.portada}/300" alt="" loading="lazy">`
+    : `<div class="sin-portada" style="background:${d.color || "var(--soft)"}">${iconos.nota}</div>`;
 }
