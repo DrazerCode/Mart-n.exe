@@ -30,3 +30,24 @@ test("contarCambios cuenta campos distintos, no canciones", () => {
   assert.equal(contarCambios(o, e), 2);
   assert.equal(contarCambios(o, o.map((x) => ({ ...x }))), 0);
 });
+
+test("cambiosSugeridos: disco a todas, canción solo a las que calzaron, nunca borra", async () => {
+  const { cambiosSugeridos } = await import("./metadatos.js");
+  const canciones = [{ id: 1, editable: true }, { id: 2, editable: true }, { id: 3, editable: false }];
+  const editado = [
+    { titulo: "track01", disco: "Cobre", genero: "Rock", pista: 1, sello: "EMI" },
+    { titulo: "track02", disco: "Cobre", genero: "Rock", pista: 2, sello: "EMI" },
+    { titulo: "x", disco: "Cobre", genero: "Rock", pista: 3 },
+  ];
+  const propuesta = { canciones: [
+    { id: 1, encontrada: true, etiquetas: { titulo: "Luz de calle", disco: "Hilo de cobre", genero: "Rock", pista: 1, sello: "" } },
+    { id: 2, encontrada: false, etiquetas: { titulo: "track02", disco: "Hilo de cobre", genero: "Rock", pista: 2, sello: "" } },
+    { id: 3, encontrada: true, etiquetas: { titulo: "Otra", disco: "Hilo de cobre" } },
+  ] };
+  const c = cambiosSugeridos(canciones, editado, propuesta);
+  assert.deepEqual(c.map((x) => x.clave), ["disco", "titulo"]);
+  assert.equal(c[0].cuantas, 2);        // la no editable queda fuera
+  assert.equal(c[0].antes, "Cobre");
+  assert.equal(c[1].cuantas, 1);        // la no encontrada no cambia de título
+  assert.deepEqual(c[1].aplicar, [{ i: 0, valor: "Luz de calle" }]);
+});

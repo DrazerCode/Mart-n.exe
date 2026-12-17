@@ -12,7 +12,7 @@ import { texto } from "../formato.js";
 import { avisar, confirmar, preguntar } from "../aviso.js";
 import { htmlEstrellas, conectarEstrellas } from "../estrellas.js";
 import { ir } from "../rutas.js";
-import { faltantes, valorComun, contarCambios, CAMPOS_DISCO, CAMPOS_CANCION } from "../coleccion/metadatos.js";
+import { faltantes, valorComun, contarCambios, cambiosSugeridos, CAMPOS_DISCO, CAMPOS_CANCION } from "../coleccion/metadatos.js";
 
 const ESTADOS = {
   completa: "Completa",
@@ -28,6 +28,7 @@ export function paginaMetadatos() {
         <h2 class="titulo-pagina">Editar metadatos</h2>
         <p class="apagado" id="md-sub"></p>
       </div>
+      <button class="boton principal con-icono" id="md-autocompletar">${iconos.varita}Autocompletar</button>
     </header>
     <div class="metadatos" id="md-cuerpo"><p class="apagado">Leyendo las canciones…</p></div>
     <div class="md-barra" id="md-barra" hidden>
@@ -71,6 +72,7 @@ export function activarMetadatos(raiz, ruta) {
     }
     if (!vivo) return;
     disco = ficha.id;
+    sugerencia = null;
     original = ficha.canciones.map((c) => ({ ...c.etiquetas }));
     editado = ficha.canciones.map((c) => ({ ...c.etiquetas }));
     portadaNueva = null;
@@ -89,6 +91,7 @@ export function activarMetadatos(raiz, ruta) {
         <div class="md-leyenda">${Object.entries(ESTADOS).map(([k, n]) => `<span><i class="md-punto ${k}"></i>${n}</span>`).join("")}</div>
       </section>
       <div class="md-lado">
+        <section class="panel md-sugerencias" id="md-sugerencias" hidden></section>
         <section class="panel md-disco">
           <div class="panel-cabecera"><h3>Disco</h3></div>
           <div class="md-disco-cuerpo">
@@ -106,6 +109,14 @@ export function activarMetadatos(raiz, ruta) {
           <div class="md-campos" id="md-campos-cancion"></div>
           <div class="apagado md-archivo" id="md-archivo"></div>
         </section>
+        <section class="panel md-renombrar">
+          <div class="panel-cabecera"><h3>Ordenar y renombrar</h3></div>
+          <div class="chips md-patrones" id="md-patrones"></div>
+          <label class="md-campo ancho"><span>Patrón</span>
+            <input type="text" class="mono" id="md-patron" spellcheck="false" autocomplete="off"></label>
+          <div class="md-plan" id="md-plan"></div>
+          <div class="botones"><button class="boton principal con-icono" id="md-renombrar" disabled>${iconos.ordenar}Renombrar</button></div>
+        </section>
       </div>`;
     $("#md-todas").onclick = (e) => {
       const ids = editables().map(({ c }) => c.id);
@@ -115,6 +126,7 @@ export function activarMetadatos(raiz, ruta) {
       pintarCancion();
     };
     $("#md-cambiar-portada").onclick = elegirPortada;
+    activarRenombrar();
     pintarLista();
     pintarDisco();
     pintarCancion();
@@ -242,6 +254,7 @@ export function activarMetadatos(raiz, ruta) {
     $("#md-barra").hidden = n === 0;
     $("#md-pendientes").textContent = `${n} ${n === 1 ? "cambio" : "cambios"} sin guardar en «${ficha.titulo}»`;
     $("#md-guardar").disabled = guardando;
+    pintarBotonRenombrar();
   }
 
   async function elegirPortada(e) {
@@ -256,6 +269,222 @@ export function activarMetadatos(raiz, ruta) {
       refrescarEstados();
     } catch (err) {
       avisar(err?.message || "No se pudo usar esa imagen");
+    }
+  }
+
+  // ---------- Autocompletar (etapa 2) ----------
+  let sugerencia = null; // { propuestas, elegida, cambios, marcados:Set, portada, portadaMarcada, notas }
+
+  async function autocompletar(e) {
+    const boton = e?.currentTarget || $("#md-autocompletar");
+    if (!ficha || boton.disabled) return;
+    boton.disabled = true;
+    const textoBoton = boton.lastChild;
+    textoBoton.textContent = "Buscando…";
+    const pistas = ficha.canciones.map((c, i) => ({ c, i })).filter(({ c }) => c.editable)
+      .map(({ c, i }) => ({ id: c.id, etiquetas: editado[i] }));
+    try {
+      const r = await llamar("musica.Servicio.AutocompletarDisco", pistas);
+      if (!vivo) return;
+      sugerencia = { propuestas: r.propuestas || [], notas: r.notas || [], elegida: 0 };
+      elegirPropuesta(0);
+    } catch (err) {
+      avisar(err?.message || "No se pudo buscar el disco");
+    } finally {
+      if (vivo) { boton.disabled = false; textoBoton.textContent = "Autocompletar"; }
+    }
+  }
+
+  function elegirPropuesta(n) {
+    sugerencia.elegida = n;
+    const p = sugerencia.propuestas[n];
+    sugerencia.cambios = p ? cambiosSugeridos(ficha.canciones, editado, p) : [];
+    sugerencia.marcados = new Set(sugerencia.cambios.map((c) => c.clave));
+    sugerencia.portada = null;
+    sugerencia.portadaMarcada = false;
+    pintarSugerencias();
+    if (!p) return;
+    const pedida = p;
+    llamar("musica.Servicio.PortadaSugerida", p.edicionId, p.grupoId).then((port) => {
+      if (!vivo || !sugerencia || sugerencia.propuestas[sugerencia.elegida] !== pedida || !port) return;
+      sugerencia.portada = port;
+      // Se marca sola si el disco no tiene portada o la encontrada es más grande.
+      const actual = editables().map(({ i }) => original[i]).find((e) => e.portada);
+      sugerencia.portadaMarcada = !portadaNueva && (!actual || (actual.portadaAncho || 0) < port.ancho);
+      pintarSugerencias();
+    }).catch(() => {});
+  }
+
+  const mostrarValor = (v) => v === undefined ? "varios" : v === "" || v === 0 ? "—" : String(v);
+
+  function pintarSugerencias() {
+    const caja = $("#md-sugerencias");
+    if (!sugerencia) { caja.hidden = true; return; }
+    caja.hidden = false;
+    const { propuestas, elegida, cambios, marcados, notas } = sugerencia;
+    const p = propuestas[elegida];
+    if (!p) {
+      caja.innerHTML = `
+        <div class="panel-cabecera"><h3>Sugerencias</h3><button class="boton chico" data-cerrar>${iconos.quitar}Cerrar</button></div>
+        <p class="apagado">No encontré este disco en MusicBrainz.</p>
+        ${notas.map((n) => `<p class="apagado md-nota">${texto(n)}</p>`).join("")}`;
+      caja.querySelector("[data-cerrar]").onclick = cerrarSugerencias;
+      return;
+    }
+    const encontradas = p.canciones.filter((c) => c.encontrada).length;
+    const n = marcados.size + (sugerencia.portadaMarcada ? 1 : 0);
+    caja.innerHTML = `
+      <div class="panel-cabecera">
+        <h3>Sugerencias</h3>
+        <span class="apagado md-fuente">MusicBrainz · ${p.porHuella ? "por el sonido" : "por el nombre"} · ${encontradas} de ${p.canciones.length} canciones</span>
+      </div>
+      ${propuestas.length > 1 ? `<div class="chips md-ediciones">${propuestas.map((q, k) => `
+        <button class="chip ${k === elegida ? "encendido" : ""}" data-edicion="${k}">${texto([q.disco, q.anio || "", q.pais, q.formato, `${q.pistas} pistas`].filter(Boolean).join(" · "))} · ${q.coincidencia} %</button>`).join("")}</div>` : ""}
+      <div class="md-cambios">
+        ${cambios.length || sugerencia.portada ? "" : `<p class="apagado">El disco ya tiene estos datos.</p>`}
+        ${sugerencia.portada ? `
+          <label class="md-cambio">
+            <input type="checkbox" data-portada ${sugerencia.portadaMarcada ? "checked" : ""}>
+            <span class="md-cambio-nombre">Portada</span>
+            <img class="md-cambio-portada" src="data:${sugerencia.portada.tipo};base64,${sugerencia.portada.datos}" alt="">
+            <span class="apagado">${sugerencia.portada.ancho} × ${sugerencia.portada.alto}</span>
+          </label>` : ""}
+        ${cambios.map((c) => `
+          <label class="md-cambio">
+            <input type="checkbox" data-clave="${c.clave}" ${marcados.has(c.clave) ? "checked" : ""}>
+            <span class="md-cambio-nombre">${c.nombre}</span>
+            <span class="md-cambio-valores">
+              ${c.deDisco || c.cuantas === 1
+                ? `<s>${texto(mostrarValor(c.antes))}</s> → <b>${texto(mostrarValor(c.despues))}</b>`
+                : `<b>${c.cuantas} canciones</b> <span class="apagado">${texto(ejemplo(c))}</span>`}
+            </span>
+          </label>`).join("")}
+      </div>
+      ${notas.map((x) => `<p class="apagado md-nota">${texto(x)}</p>`).join("")}
+      <div class="botones">
+        <button class="boton principal" data-aplicar ${n ? "" : "disabled"}>Aplicar ${n} ${n === 1 ? "cambio" : "cambios"}</button>
+        <button class="boton" data-cerrar>Ignorar</button>
+      </div>`;
+    caja.querySelectorAll("[data-edicion]").forEach((b) => { b.onclick = () => elegirPropuesta(Number(b.dataset.edicion)); });
+    caja.querySelectorAll("[data-clave]").forEach((ch) => {
+      ch.onchange = () => { ch.checked ? marcados.add(ch.dataset.clave) : marcados.delete(ch.dataset.clave); pintarBotonAplicar(); };
+    });
+    const chP = caja.querySelector("[data-portada]");
+    if (chP) chP.onchange = () => { sugerencia.portadaMarcada = chP.checked; pintarBotonAplicar(); };
+    caja.querySelectorAll("[data-cerrar]").forEach((b) => { b.onclick = cerrarSugerencias; });
+    caja.querySelector("[data-aplicar]").onclick = aplicarSugerencias;
+  }
+
+  function ejemplo(c) {
+    const { i, valor } = c.aplicar[0];
+    const antes = editado[i][c.clave] || (c.clave === "titulo" ? ficha.canciones[i].archivo : "—");
+    return `${antes} → ${valor}${c.cuantas > 1 ? ", …" : ""}`;
+  }
+
+  function pintarBotonAplicar() {
+    const n = sugerencia.marcados.size + (sugerencia.portadaMarcada ? 1 : 0);
+    const b = $("#md-sugerencias [data-aplicar]");
+    b.disabled = !n;
+    b.lastChild.textContent = `Aplicar ${n} ${n === 1 ? "cambio" : "cambios"}`;
+  }
+
+  function cerrarSugerencias() {
+    sugerencia = null;
+    pintarSugerencias();
+  }
+
+  function aplicarSugerencias() {
+    const { cambios, marcados } = sugerencia;
+    let n = 0;
+    for (const c of cambios) {
+      if (!marcados.has(c.clave)) continue;
+      for (const { i, valor } of c.aplicar) editado[i][c.clave] = valor;
+      n++;
+    }
+    if (sugerencia.portadaMarcada && sugerencia.portada) { portadaNueva = sugerencia.portada; n++; }
+    sugerencia = null;
+    dibujar();
+    avisar(`${n} ${n === 1 ? "cambio listo" : "cambios listos"}: revisa y guarda`);
+  }
+
+  $("#md-autocompletar").onclick = autocompletar;
+
+  // ---------- Ordenar y renombrar (etapa 3) ----------
+  // La vista previa sale de las etiquetas YA guardadas en los archivos: con cambios
+  // pendientes, primero hay que guardar.
+  let patrones = null;
+  let patron = "";
+  let plan = [];
+  let renombrando = false;
+  let relojPlan = null;
+
+  async function activarRenombrar() {
+    if (!patrones) {
+      patrones = await llamar("musica.Servicio.Patrones").catch(() => ({ patrones: [], elegido: "" }));
+      patron = patrones.elegido;
+    }
+    if (!vivo || !$("#md-patrones")) return;
+    const pintarChips = () => {
+      $("#md-patrones").innerHTML = patrones.patrones.map((x) => `<button class="chip ${x === patron ? "encendido" : ""}" data-patron="${texto(x)}">${texto(muestra(x))}</button>`).join("");
+      $("#md-patrones").querySelectorAll("[data-patron]").forEach((b) => {
+        b.onclick = () => { patron = b.dataset.patron; $("#md-patron").value = patron; pintarChips(); pedirPlan(); };
+      });
+    };
+    pintarChips();
+    $("#md-patron").value = patron;
+    $("#md-patron").oninput = () => {
+      patron = $("#md-patron").value;
+      pintarChips();
+      clearTimeout(relojPlan);
+      relojPlan = setTimeout(pedirPlan, 300);
+    };
+    $("#md-renombrar").onclick = renombrar;
+    pedirPlan();
+  }
+
+  // Cómo se ve un patrón: «Artista / Disco / 01 Título».
+  const muestra = (x) => x.replace(/\{artista canción\}/g, "Artista").replace(/\{artista\}/g, "Artista").replace(/\{disco\}/g, "Disco")
+    .replace(/\{año\}/g, "Año").replace(/\{nº\}/g, "01").replace(/\{título\}/g, "Título").replace(/\//g, " / ");
+
+  async function pedirPlan() {
+    const pedido = patron;
+    const r = await llamar("musica.Servicio.PlanRenombrar", disco, patron).catch(() => null);
+    if (!vivo || !$("#md-plan") || pedido !== patron) return;
+    plan = r || [];
+    const mover = plan.filter((x) => !x.igual && !x.nota);
+    $("#md-plan").innerHTML = !plan.length ? "" : !mover.length
+      ? `<p class="apagado">Todo está en orden con este patrón.</p>`
+      : mover.map((x) => `<div class="md-ruta"><s class="mono">${texto(x.antes)}</s><span class="mono">${texto(x.despues)}</span></div>`).join("")
+        + plan.filter((x) => x.nota).map((x) => `<div class="md-ruta"><span class="mono apagado">${texto(x.antes)} · ${texto(x.nota)}</span></div>`).join("");
+    pintarBotonRenombrar();
+  }
+
+  function pintarBotonRenombrar() {
+    const b = $("#md-renombrar");
+    if (!b) return;
+    const n = plan.filter((x) => !x.igual && !x.nota).length;
+    const pendientes = !$("#md-barra").hidden;
+    b.disabled = renombrando || !n || pendientes;
+    b.lastChild.textContent = renombrando ? "Moviendo…" : pendientes && n ? "Guarda los cambios antes de renombrar"
+      : n ? `Renombrar ${n} ${n === 1 ? "archivo" : "archivos"}` : "Renombrar";
+  }
+
+  async function renombrar(e) {
+    if (renombrando) return;
+    renombrando = true;
+    pintarBotonRenombrar();
+    try {
+      const r = await llamar("musica.Servicio.Renombrar", disco, patron);
+      if (!vivo) return;
+      if (r.errores?.length) avisar(r.errores[0]);
+      else confirmar(e.currentTarget, `${r.movidas} ${r.movidas === 1 ? "archivo movido" : "archivos movidos"}`);
+      patrones.elegido = patron;
+      await cargar(disco, true);
+    } catch (err) {
+      avisar(err?.message || "No se pudo renombrar");
+    } finally {
+      renombrando = false;
+      if (vivo) pintarBotonRenombrar();
     }
   }
 

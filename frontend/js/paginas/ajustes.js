@@ -44,6 +44,16 @@ export function paginaAjustes() {
     </div>
     <div class="panel">
       <div class="fila-ajuste">
+        <span>Clave de AcoustID <span class="apagado" id="acoustid-estado"></span></span>
+        <div class="botones acoustid">
+          <input type="text" class="mono" id="acoustid-clave" spellcheck="false" autocomplete="off" aria-label="Clave de AcoustID">
+          <button class="boton" id="acoustid-guardar">Guardar</button>
+          <a class="boton" href="https://acoustid.org/new-application" target="_blank" rel="noopener">Pedir una</a>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="fila-ajuste">
         <span>Registro de errores <span class="apagado" id="registro-cuenta"></span></span>
         <div class="botones">
           <button class="boton" id="registro-ver" aria-expanded="false" hidden>Ver últimos</button>
@@ -96,6 +106,7 @@ export function activarAjustes(raiz) {
   };
   pintarRegistro();
   activarRemoto(raiz);
+  activarAcoustID(raiz);
   return salir;
 }
 
@@ -133,4 +144,20 @@ function activarRemoto(raiz) {
     confirmar(e.currentTarget, "Clave nueva: hay que volver a escanear el código");
   };
   llamar("musica.Servicio.Remoto").then(pintar).catch(() => {});
+}
+
+// Clave de AcoustID (v0.6): con ella, Autocompletar reconoce las canciones por el sonido.
+function activarAcoustID(raiz) {
+  const campo = raiz.querySelector("#acoustid-clave");
+  const estado = raiz.querySelector("#acoustid-estado");
+  const pintar = (c) => { campo.value = c; estado.textContent = c ? "· reconoce por el sonido" : "· sin clave: solo por nombres"; };
+  llamar("musica.Servicio.ClaveAcoustID").then(pintar).catch(() => {});
+  const guardar = async (e) => {
+    await llamar("musica.Servicio.PonerClaveAcoustID", campo.value.trim()).catch(() => {});
+    pintar(campo.value.trim());
+    confirmar(raiz.querySelector("#acoustid-guardar"), "Clave guardada");
+    e?.preventDefault?.();
+  };
+  raiz.querySelector("#acoustid-guardar").onclick = guardar;
+  campo.onkeydown = (e) => { if (e.key === "Enter") guardar(e); };
 }
