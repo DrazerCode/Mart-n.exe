@@ -267,11 +267,14 @@ export function activarSonido(raiz) {
   pintarTransiciones();
 
   // ---------- Modo FLAC ----------
-  const pintarFlac = () => $("modo-flac").setAttribute("aria-checked", String(reproductor.flac));
-  $("modo-flac").onclick = () => {
-    reproductor.ponerFlac(!reproductor.flac);
-    pintarFlac();
+  // Vale para la canción que suena (y se recuerda para ella); sin versión FLAC no se puede encender.
+  const pintarFlac = () => {
+    const b = $("modo-flac");
+    b.setAttribute("aria-checked", String(reproductor.suenaFlac));
+    b.disabled = !reproductor.tieneFlac;
+    b.title = reproductor.tieneFlac ? "" : "Esta canción no está en FLAC";
   };
+  $("modo-flac").onclick = () => reproductor.alternarFlac();
   pintarFlac();
 
   // ---------- Nivelación ----------
@@ -298,7 +301,7 @@ export function activarSonido(raiz) {
   pintarNivelacion();
   llamar("musica.Servicio.EstadoVolumen").then(pintarAvance).catch(() => {});
   const dejarVolumen = escuchar("musica:volumen", pintarAvance);
-  const alCambiarCancion = () => pintarNivelacion();
+  const alCambiarCancion = () => { pintarNivelacion(); pintarFlac(); };
   reproductor.addEventListener("cambio", alCambiarCancion);
 
   const alCambiar = () => actualizar();

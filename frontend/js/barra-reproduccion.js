@@ -118,10 +118,14 @@ export function montarBarraReproduccion() {
     });
     $("br-cancion").innerHTML = c
       ? `${portadaHTML(c, "br-portada")}
-         <div class="br-textos"><div class="br-titulo">${texto(c.titulo)}${reproductor.suenaFlac ? ` <span class="marca-flac">FLAC</span>` : ""}</div>
+         <div class="br-textos"><div class="br-titulo">${texto(c.titulo)}${reproductor.tieneFlac
+           ? ` <button class="marca-flac boton-flac ${reproductor.suenaFlac ? "encendido" : ""}" id="br-flac" aria-pressed="${reproductor.suenaFlac}" title="${reproductor.suenaFlac ? "Sonando en FLAC" : "Sonando en MP3 · pulsa para FLAC"}">FLAC</button>`
+           : reproductor.suenaFlac ? ` <span class="marca-flac">FLAC</span>` : ""}</div>
          <div class="br-artista">${texto(c.artista)}${c.disco ? " · " + texto(c.disco) : ""}</div>
          ${htmlEstrellas(c, "br-estrellas")}</div>`
       : `<div class="br-portada sin-portada">${iconos.nota}</div><div class="br-textos"><div class="br-artista">Nada sonando</div></div>`;
+    const botonFlac = $("br-cancion").querySelector("#br-flac");
+    if (botonFlac) botonFlac.onclick = (e) => { e.stopPropagation(); reproductor.alternarFlac(); };
     conectarEstrellas($("br-cancion"));
     $("br-aleatorio").classList.toggle("encendido", reproductor.aleatorio);
     $("br-repetir").classList.toggle("encendido", reproductor.repetir !== "no");

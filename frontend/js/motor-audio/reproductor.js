@@ -14,7 +14,8 @@
 //   y la nivelación de volumen de cada canción (nivelacion.js).
 //
 // Cada canción es un objeto { id, titulo, artista, disco, portada, duracionMs }.
-// Modo FLAC: si la canción tiene gemelo en FLAC (flacId) y el modo está encendido, suena el FLAC.
+// Modo FLAC, canción por canción: si la canción tiene gemelo en FLAC (flacId), se elige cuál
+// suena y se recuerda para la próxima vez (localStorage «sonido.flac.canciones»). De fábrica, MP3.
 // Avisa con eventos: "cambio" (otra canción o la cola cambió), "tiempo" y "estado".
 import { Cola } from "./cola.js";
 import { Motor } from "./motor.js";
@@ -41,7 +42,7 @@ class Reproductor extends EventTarget {
     this.motor.ponerVolumen(Number(localStorage.getItem("rep.volumen") ?? 0.8));
     this.transicion = leerAjustes(localStorage.getItem("sonido.transicion"));
     this.nivelacion = leerModo(localStorage.getItem("sonido.nivelacion"));
-    this.flac = localStorage.getItem("sonido.flac") !== "0"; // encendido de fábrica
+    this.enFlac = new Set(JSON.parse(localStorage.getItem("sonido.flac.canciones") || "[]")); // ids que suenan en FLAC
 
     this.motor.addEventListener("tiempo", (e) => {
       if (e.detail.actual > 0) this.erroresSeguidos = 0; // está sonando de verdad
@@ -131,11 +132,23 @@ class Reproductor extends EventTarget {
     this.motor.ponerNiveles({ activo: this.nivelActual(), reserva: this.#nivelSiguiente() });
   }
 
-  // Modo FLAC: vale desde la próxima canción (la actual sigue sin cortes).
-  ponerFlac(encendido) {
-    this.flac = !!encendido;
-    localStorage.setItem("sonido.flac", this.flac ? "1" : "0");
-    this.#colaCambio();
+  // ¿La canción que suena tiene versión FLAC? (si no, el modo FLAC no se puede encender)
+  get tieneFlac() { return !!this.actual?.flacId; }
+
+  // Cambia el formato de la canción que suena (MP3 ⇄ FLAC) sin perder el punto en que iba,
+  // y lo recuerda para la próxima vez que suene.
+  async alternarFlac() {
+    const c = this.actual;
+    if (!c?.flacId) return;
+    if (this.enFlac.has(c.id)) this.enFlac.delete(c.id);
+    else this.enFlac.add(c.id);
+    localStorage.setItem("sonido.flac.canciones", JSON.stringify([...this.enFlac]));
+    const donde = this.motor.actual;
+    const sonaba = this.motor.sonando;
+    await this.motor.cargar(this.#url(c), { reproducir: sonaba, nivel: this.nivelActual() });
+    this.motor.buscar(donde);
+    this.ultimoTiempo = donde;
+    this.#avisar("cambio", { cancion: c });
   }
 
   // ¿El archivo que suena ahora es FLAC?
@@ -147,7 +160,7 @@ class Reproductor extends EventTarget {
     return gananciaPara(this.actual, this.nivelacion, { anterior: this.cola.orden[pos - 1]?.cancion, siguiente: this.cola.verSiguiente() });
   }
 
-  #archivo(c) { return this.flac && c.flacId ? c.flacId : c.id; }
+  #archivo(c) { return c.flacId && this.enFlac.has(c.id) ? c.flacId : c.id; }
   #esFlac(c) { return !!c && (c.flac || this.motor.activo.dataset.url === `/medios/audio/${c.flacId}`); }
   #url(c) { return c ? `/medios/audio/${this.#archivo(c)}` : null; }
 

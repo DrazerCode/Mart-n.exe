@@ -213,9 +213,11 @@ paginas/sonido.js            la página
   título sin importar mayúsculas ni espacios, duración a 2 s o menos), la Colección la muestra **una
   sola vez**: la fila del MP3 (guarda escuchas, estrellas y listas) con la marca «FLAC», y el FLAC
   queda oculto (`oculta = 1`; el MP3 apunta a él con `flac_id`, migración 5). Se recalcula al final de
-  cada lectura; si se borra el MP3, el FLAC vuelve a verse. Con el switch «Modo FLAC» encendido
-  (de fábrica) suena el FLAC; el cambio vale desde la canción siguiente. La barra muestra «FLAC»
-  cuando el archivo que suena lo es.
+  cada lectura; si se borra el MP3, el FLAC vuelve a verse. El formato se elige **canción por
+  canción** (de fábrica, MP3): el botón «FLAC» de la barra de reproducción o el switch «Modo FLAC» de
+  Sonido cambian la que suena sin perder el punto, y se recuerda para la próxima vez
+  (`localStorage` «sonido.flac.canciones»). Si la canción no tiene versión FLAC, el switch queda
+  desactivado y la barra no muestra el botón.
 
 ## La Colección
 
