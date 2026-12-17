@@ -213,6 +213,10 @@ func (s *Servidor) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case resto == "":
 		s.servirArchivo(w, r, "remoto/index.html")
+	case resto == "remoto" || resto == "remoto/" || resto == "remoto/index.html":
+		// El ícono de la pantalla de inicio de la 0.4.1 abría esta dirección (start_url del
+		// manifest mal puesto): se manda a la página.
+		http.Redirect(w, r, "/"+clave+"/", http.StatusFound)
 	case resto == "estado":
 		s.servirEstado(w, r)
 	case resto == "orden":

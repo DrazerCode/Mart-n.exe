@@ -43,6 +43,9 @@ func TestRemoto(t *testing.T) {
 	if c := estado("/" + clave + "/js/go.js"); c != 404 {
 		t.Errorf("archivo no permitido: %d, quería 404", c)
 	}
+	if c := estado("/" + clave + "/remoto/"); c != 200 { // redirige a la página
+		t.Errorf("remoto/: %d", c)
+	}
 	if c := estado("/fuentes/a.woff2"); c != 200 {
 		t.Errorf("fuente: %d", c)
 	}
