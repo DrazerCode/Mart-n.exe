@@ -4,17 +4,22 @@
 // a la derecha, la lista elegida con su mosaico de portadas, botones y canciones.
 // Las canciones se reordenan arrastrando el asa ⠿ (solo con el orden original:
 // si hay una columna ordenada, el asa se oculta).
+// Las listas inteligentes se arman solas con reglas (editor-reglas.js): no se
+// arrastran ni se les quitan canciones a mano.
 import { llamar, escuchar } from "../go.js";
 import { texto, numero, duracionLarga } from "../formato.js";
 import { iconos } from "../iconos.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 import { crearOrden } from "../orden-columnas.js";
-import { confirmar, menuContextual, pedirTexto, preguntar, avisar } from "../aviso.js";
+import { confirmar, menuContextual, menuEn, pedirTexto, preguntar, avisar } from "../aviso.js";
 import { ir } from "../rutas.js";
 import { reloj } from "./canciones.js";
 import { opcionesDeListas, crearListaCon } from "./agregar-a-lista.js";
+import { htmlEstrellas, conectarEstrellas } from "../estrellas.js";
+import { abrirEditor, cargarCampos, describirReglas } from "./editor-reglas.js";
 
 const memoria = { listaId: null }; // lista abierta (se recuerda mientras la app está abierta)
+const TIPOS = { pendientes: "Lista fija", manual: "Lista manual", inteligente: "Lista inteligente" };
 
 // Mosaico de portadas: 1 portada entera o 4 en cuadrícula.
 function mosaico(lista, clase) {
@@ -48,26 +53,52 @@ export function activarListas(raiz) {
   let arrastrando = false;
   const limpiezas = [];
 
-  $("nueva-lista").onclick = async () => {
-    const id = await crearListaCon([]);
-    if (id) { memoria.listaId = id; cargar(); }
+  let editando = false; // el panel derecho muestra el editor de reglas
+  $("nueva-lista").onclick = (e) => {
+    e.stopPropagation();
+    const r = e.currentTarget.getBoundingClientRect();
+    menuEn({ x: r.left, y: r.bottom + 6 }, [
+      { texto: "Lista manual…", icono: iconos.lista, accion: async () => {
+        const id = await crearListaCon([]);
+        if (id) { memoria.listaId = id; cargar(); }
+      } },
+      { texto: "Lista inteligente…", icono: iconos.inteligente, accion: () => editar(null) },
+    ]);
   };
+
+  // Editor de reglas en el panel derecho (null = lista nueva).
+  async function editar(l) {
+    editando = true;
+    const reglas = l ? await llamar("musica.Servicio.ReglasDeLista", l.id).catch(() => null) : null;
+    abrirEditor($("lista-detalle"), {
+      id: l?.id ?? null, nombre: l?.nombre ?? "", reglas,
+      alTerminar: (id) => {
+        editando = false;
+        if (id) memoria.listaId = id;
+        $("lista-detalle").dataset.lista = ""; // dibujar de nuevo
+        cargar();
+      },
+    });
+  }
 
   // ---------- Panel de la izquierda ----------
   function pintarPanel() {
     const manuales = listas.filter((l) => l.tipo !== "inteligente");
+    const inteligentes = listas.filter((l) => l.tipo === "inteligente");
     const item = (l) => `
       <button class="item-lista" data-lista="${l.id}" aria-current="${l.id === memoria.listaId}">
         ${mosaico(l, "chico")}
         <span class="item-textos"><span class="item-nombre">${texto(l.nombre)}</span></span>
         <span class="apagado mono">${numero(l.canciones)}</span>
       </button>`;
-    $("listas-panel").innerHTML = `<div class="menu-titulo">Manuales</div>${manuales.map(item).join("")}`;
+    $("listas-panel").innerHTML = `<div class="menu-titulo">Manuales</div>${manuales.map(item).join("")}
+      ${inteligentes.length ? `<div class="menu-titulo">Inteligentes</div>${inteligentes.map(item).join("")}` : ""}`;
     const n = listas.length;
-    $("listas-resumen").textContent = `${numero(n)} ${n === 1 ? "lista" : "listas"}`;
+    $("listas-resumen").textContent = `${numero(n)} ${n === 1 ? "lista" : "listas"}`
+      + (inteligentes.length ? ` · ${numero(manuales.length)} ${manuales.length === 1 ? "manual" : "manuales"} y ${numero(inteligentes.length)} ${inteligentes.length === 1 ? "inteligente" : "inteligentes"}` : "");
     $("listas-panel").querySelectorAll("[data-lista]").forEach((b) => {
       const l = listas.find((x) => x.id === Number(b.dataset.lista));
-      b.onclick = () => { memoria.listaId = l.id; pintarPanel(); abrir(); };
+      b.onclick = () => { memoria.listaId = l.id; editando = false; pintarPanel(); abrir(); };
       b.oncontextmenu = (e) => menuContextual(e, opcionesLista(l, b));
     });
   }
@@ -80,6 +111,7 @@ export function activarListas(raiz) {
       { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: async () => { reproductor.reproducirAContinuacion(await cancionesDe(l)); confirmar(boton, `«${l.nombre}» sonará a continuación`); } },
       { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: async () => { reproductor.agregarAlFinal(await cancionesDe(l)); confirmar(boton, `«${l.nombre}» agregada al final de la cola`); } },
       ...(fija ? [] : ["-",
+        ...(l.tipo === "inteligente" ? [{ texto: "Editar reglas…", icono: iconos.inteligente, accion: () => { memoria.listaId = l.id; pintarPanel(); editar(l); } }] : []),
         { texto: "Renombrar…", icono: iconos.editar, accion: () => renombrar(l) },
         { texto: "Borrar lista…", icono: iconos.borrar, accion: () => borrar(l) },
       ]),
@@ -112,10 +144,11 @@ export function activarListas(raiz) {
   let pedido = 0;
   async function abrir() {
     const l = listas.find((x) => x.id === memoria.listaId);
-    if (!l) return;
+    if (!l) { $("lista-detalle").innerHTML = ""; return; }
+    if (editando) return;
     const yo = ++pedido;
-    const nuevas = await cancionesDe(l);
-    if (yo !== pedido) return;
+    const [nuevas] = await Promise.all([cancionesDe(l), l.tipo === "inteligente" ? cargarReglas(l) : null]);
+    if (yo !== pedido || editando) return;
     // Si es la misma lista, se conserva la columna ordenada.
     const misma = orden && $("lista-detalle").dataset.lista === String(l.id);
     canciones = nuevas;
@@ -127,6 +160,7 @@ export function activarListas(raiz) {
     const o = crearOrden(lista, {
       titulo: (c) => c.titulo,
       disco: (c) => c.disco,
+      estrellas: (c) => c.calificacion,
       escuchas: (c) => c.escuchas,
       duracion: (c) => c.duracionMs,
     });
@@ -134,16 +168,24 @@ export function activarListas(raiz) {
     return o;
   }
 
+  const reglasDe = new Map(); // id → reglas (para el resumen bajo el nombre)
+  async function cargarReglas(l) {
+    reglasDe.set(l.id, await llamar("musica.Servicio.ReglasDeLista", l.id).catch(() => null));
+  }
+
   function pintarDetalle(l) {
     const caja = $("lista-detalle");
     caja.dataset.lista = l.id;
     const fija = l.tipo === "pendientes";
+    const inteligente = l.tipo === "inteligente";
+    const reglas = inteligente ? reglasDe.get(l.id) : null;
     caja.innerHTML = `
       <div class="lista-cabecera">
         ${mosaico(l, "grande")}
         <div class="lista-info">
-          <div class="etiqueta-lista">${fija ? "Lista fija" : "Lista manual"}</div>
+          <div class="etiqueta-lista">${TIPOS[l.tipo]}</div>
           <h3 class="lista-nombre">${texto(l.nombre)}</h3>
+          ${reglas ? `<div class="resumen-reglas">${texto(describirReglas(reglas))}${reglas.limite ? ` · máx. ${numero(reglas.limite)}` : ""}</div>` : ""}
           <div class="apagado">${cuenta(l.canciones)}${l.canciones ? ` · ${duracionLarga(l.duracionMs)}` : ""}</div>
           <div class="botones">
             <button class="boton-pildora acento" data-accion="reproducir" ${l.canciones ? "" : "disabled"}>${iconos.reproducir}Reproducir</button>
@@ -152,6 +194,7 @@ export function activarListas(raiz) {
             <button class="boton-redondo" data-accion="final" title="Agregar al final de la cola" ${l.canciones ? "" : "disabled"}>${iconos.alFinal}</button>
             ${fija ? "" : `
               <span class="separador" aria-hidden="true"></span>
+              ${inteligente ? `<button class="boton-pildora" data-accion="reglas">${iconos.inteligente}Editar reglas</button>` : ""}
               <button class="boton-redondo" data-accion="renombrar" title="Renombrar">${iconos.editar}</button>
               <button class="boton-redondo" data-accion="borrar" title="Borrar lista">${iconos.borrar}</button>`}
           </div>
@@ -164,6 +207,7 @@ export function activarListas(raiz) {
     en("continuacion", (e) => { reproductor.reproducirAContinuacion(orden.filas()); confirmar(e.currentTarget, `«${l.nombre}» sonará a continuación`); });
     en("final", (e) => { reproductor.agregarAlFinal(orden.filas()); confirmar(e.currentTarget, `«${l.nombre}» agregada al final de la cola`); });
     en("renombrar", () => renombrar(l));
+    en("reglas", () => editar(l));
     en("borrar", () => borrar(l));
     pintarTabla(l);
   }
@@ -172,15 +216,16 @@ export function activarListas(raiz) {
     const caja = $("tabla-lista");
     if (!caja) return;
     if (!canciones.length) {
-      caja.innerHTML = `<p class="apagado vacio">${l.tipo === "pendientes" ? "Nada pendiente." : "Lista vacía."}</p>`;
+      caja.innerHTML = `<p class="apagado vacio">${l.tipo === "pendientes" ? "Nada pendiente." : l.tipo === "inteligente" ? "Ninguna canción cumple las reglas." : "Lista vacía."}</p>`;
       return;
     }
     const filas = orden.filas();
     const sonando = reproductor.actual?.id;
-    const conAsa = !orden.activa();
+    const aMano = l.tipo !== "inteligente"; // se puede arrastrar y quitar
+    const conAsa = aMano && !orden.activa();
     caja.innerHTML = `
       <div class="fila encabezados en-lista">
-        <span class="col-orden num">#</span><span></span>${orden.encabezado("titulo", "Canción")}${orden.encabezado("disco", "Disco")}
+        <span class="col-orden num">#</span><span></span>${orden.encabezado("titulo", "Canción")}${orden.encabezado("disco", "Disco")}${orden.encabezado("estrellas", "Estrellas")}
         ${orden.encabezado("escuchas", "Escuchas", "centro")}${orden.encabezado("duracion", "Dur.", "der")}<span></span>
       </div>
       ${filas.map((c, i) => `
@@ -189,15 +234,17 @@ export function activarListas(raiz) {
           <span class="mini-portada chica">${c.portada ? `<img src="/medios/portada/${c.portada}/300" alt="" loading="lazy">` : ""}</span>
           <span class="titulo-cancion">${texto(c.titulo)}<small>${texto(c.artista)}</small></span>
           <span class="titulo-cancion apagado">${texto(c.disco)}</span>
+          ${htmlEstrellas(c)}
           <span class="centro apagado mono">${numero(c.escuchas)}</span>
           <span class="der apagado mono">${reloj(c.duracionMs)}</span>
           <span class="acciones">
             <button class="br-boton chico" data-accion="siguiente" title="Reproducir a continuación">${iconos.aContinuacion}</button>
             <button class="br-boton chico" data-accion="final" title="Agregar al final de la cola">${iconos.alFinal}</button>
-            <button class="br-boton chico" data-accion="quitar" title="Quitar de la lista">${iconos.quitar}</button>
+            ${aMano ? `<button class="br-boton chico" data-accion="quitar" title="Quitar de la lista">${iconos.quitar}</button>` : ""}
           </span>
         </div>`).join("")}`;
     orden.activar(caja, () => pintarTabla(l));
+    conectarEstrellas(caja);
     caja.querySelectorAll(".fila[data-i]").forEach((f) => {
       const i = Number(f.dataset.i);
       const c = filas[i];
@@ -216,7 +263,7 @@ export function activarListas(raiz) {
         { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: () => aContinuacion() },
         { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => alFinal() },
         { texto: "Ver el disco", icono: iconos.coleccion, accion: () => ir(`#/musica/coleccion/${c.discoId}`) },
-        { texto: "Quitar de esta lista", icono: iconos.quitar, accion: () => quitar(l, c) },
+        ...(aMano ? [{ texto: "Quitar de esta lista", icono: iconos.quitar, accion: () => quitar(l, c) }] : []),
         ...opcionesDeListas(() => [c], `«${c.titulo}»`),
       ]);
       f.querySelector(".asa")?.addEventListener("pointerdown", (e) => arrastrar(e, f, l));
@@ -271,16 +318,16 @@ export function activarListas(raiz) {
 
   // ---------- Cargar ----------
   async function cargar() {
-    listas = await llamar("musica.Servicio.Listas").catch(() => []);
+    [listas] = await Promise.all([llamar("musica.Servicio.Listas").catch(() => []), cargarCampos()]);
     if (!listas.some((l) => l.id === memoria.listaId)) memoria.listaId = listas[0]?.id ?? null;
     pintarPanel();
     abrir();
   }
 
-  const recargar = () => { if (!arrastrando) cargar(); };
+  const recargar = () => { if (!arrastrando && !editando) cargar(); };
   limpiezas.push(escuchar("musica:listas", recargar));
   limpiezas.push(escuchar("musica:cambio", recargar));
-  const alCambiarCancion = () => { const l = listas.find((x) => x.id === memoria.listaId); if (l && orden && !arrastrando) pintarTabla(l); };
+  const alCambiarCancion = () => { const l = listas.find((x) => x.id === memoria.listaId); if (l && orden && !arrastrando && !editando) pintarTabla(l); };
   reproductor.addEventListener("cambio", alCambiarCancion);
   limpiezas.push(() => reproductor.removeEventListener("cambio", alCambiarCancion));
   cargar();

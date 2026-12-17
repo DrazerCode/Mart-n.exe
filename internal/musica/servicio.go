@@ -188,6 +188,34 @@ func (s *Servicio) QuitarDePendientes(cancion int64) (bool, error) {
 	return quitada, err
 }
 
+// ---------- Estrellas y listas inteligentes ----------
+
+// Calificar pone de 0 a 5 estrellas (las listas inteligentes pueden cambiar).
+func (s *Servicio) Calificar(cancion int64, estrellas int) error {
+	defer s.avisarListas()
+	return s.bib.Calificar(cancion, estrellas)
+}
+
+// CamposInteligentes: campos y operaciones para el editor de reglas.
+func (s *Servicio) CamposInteligentes() []biblioteca.CampoRegla { return biblioteca.CamposInteligentes }
+
+func (s *Servicio) CrearListaInteligente(nombre string, r biblioteca.Reglas) (int64, error) {
+	defer s.avisarListas()
+	return s.bib.CrearListaInteligente(nombre, r)
+}
+
+func (s *Servicio) CambiarReglas(id int64, r biblioteca.Reglas) error {
+	defer s.avisarListas()
+	return s.bib.CambiarReglas(id, r)
+}
+
+func (s *Servicio) ReglasDeLista(id int64) (biblioteca.Reglas, error) { return s.bib.ReglasDeLista(id) }
+
+// ProbarReglas: vista previa mientras se editan las reglas (no guarda nada).
+func (s *Servicio) ProbarReglas(r biblioteca.Reglas) ([]biblioteca.Cancion, error) {
+	return s.bib.ProbarReglas(r)
+}
+
 // ---------- Archivos para la interfaz ----------
 
 // ServeHTTP entrega portadas y audio (main.go lo monta en /medios):
