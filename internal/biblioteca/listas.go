@@ -192,7 +192,7 @@ func (b *Biblioteca) CancionesDeLista(id int64) ([]Cancion, error) {
 		}
 		return b.cancionesInteligentes(r)
 	}
-	filas, err := b.bd.Query(`SELECT `+columnasCancion+`, d.id, d.titulo, d.portada, d.color
+	filas, err := b.bd.Query(`SELECT `+columnasCancion+`, d.id, d.titulo, d.portada, d.color, d.genero
 		FROM lista_canciones lc
 		JOIN canciones c ON c.id = lc.cancion_id JOIN discos d ON d.id = c.disco_id
 		WHERE lc.lista_id = ? ORDER BY lc.posicion`, id)
@@ -204,7 +204,7 @@ func (b *Biblioteca) CancionesDeLista(id int64) ([]Cancion, error) {
 	for filas.Next() {
 		var c Cancion
 		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
-			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.DiscoID, &c.Disco, &c.Portada, &c.Color); err != nil {
+			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero); err != nil {
 			return nil, err
 		}
 		lista = append(lista, c)

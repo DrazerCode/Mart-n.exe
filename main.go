@@ -67,6 +67,13 @@ func main() {
 		KeyBindings: map[string]func(application.Window){
 			"F11": func(w application.Window) { w.ToggleFullscreen() },
 		},
+		// Sonido › Salida de audio: el navegador solo entrega los NOMBRES de las salidas
+		// (parlantes, audífonos…) si la app tiene permiso de micrófono. Se concede sin
+		// preguntar; la app abre el micrófono un instante para leer los nombres y lo suelta
+		// (no graba nada). Al poner esta lista, el resto de permisos vuelve a preguntar.
+		Permissions: map[application.PermissionType]application.Permission{
+			application.PermissionMicrophone: application.PermissionAllow,
+		},
 	})
 
 	if err := aplicacion.Run(); err != nil {

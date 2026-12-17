@@ -106,7 +106,7 @@ func (b *Biblioteca) Inicio(ahora time.Time) (Inicio, error) {
 	}
 	r.Agregados = discos
 
-	filas, err = b.bd.Query(`SELECT `+columnasCancion+`, d.id, d.titulo, d.portada, d.color, count(*) n
+	filas, err = b.bd.Query(`SELECT `+columnasCancion+`, d.id, d.titulo, d.portada, d.color, d.genero, count(*) n
 		FROM escuchas e JOIN canciones c ON c.id = e.cancion_id JOIN discos d ON d.id = c.disco_id
 		WHERE e.fecha >= ? GROUP BY c.id ORDER BY n DESC, max(e.fecha) DESC LIMIT ?`, mes, maxTop)
 	if err != nil {
@@ -117,7 +117,7 @@ func (b *Biblioteca) Inicio(ahora time.Time) (Inicio, error) {
 		var t CancionTop
 		c := &t.Cancion
 		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
-			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &t.Veces); err != nil {
+			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero, &t.Veces); err != nil {
 			return r, err
 		}
 		r.MasEscuchadas = append(r.MasEscuchadas, t)
@@ -134,7 +134,7 @@ type Escuchada struct {
 // Historial devuelve las últimas escuchas, de la más reciente a la más antigua.
 // Una escucha se anota cuando se oyó más de la mitad de la canción.
 func (b *Biblioteca) Historial(limite int) ([]Escuchada, error) {
-	filas, err := b.bd.Query(`SELECT `+columnasCancion+`, d.id, d.titulo, d.portada, d.color, e.fecha
+	filas, err := b.bd.Query(`SELECT `+columnasCancion+`, d.id, d.titulo, d.portada, d.color, d.genero, e.fecha
 		FROM escuchas e JOIN canciones c ON c.id = e.cancion_id JOIN discos d ON d.id = c.disco_id
 		ORDER BY e.fecha DESC, e.id DESC LIMIT ?`, limite)
 	if err != nil {
@@ -146,7 +146,7 @@ func (b *Biblioteca) Historial(limite int) ([]Escuchada, error) {
 		var h Escuchada
 		c := &h.Cancion
 		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
-			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &h.Fecha); err != nil {
+			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero, &h.Fecha); err != nil {
 			return nil, err
 		}
 		lista = append(lista, h)

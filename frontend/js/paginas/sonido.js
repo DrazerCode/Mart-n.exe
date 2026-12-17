@@ -1,0 +1,205 @@
+// Página Sonido (#/musica/sonido): ecualizador y salida de audio.
+// Se abre con el botón de ecualizador de la barra de reproducción (no está en la barra lateral).
+// Lo que suena lo aplica motor-audio/sonido.js; esta página solo muestra y cambia ajustes.
+import { sonido } from "../motor-audio/sonido.js";
+import { reproductor } from "../motor-audio/reproductor.js";
+import { PRESETS, ETIQUETAS, MAX_DB, moverBanda, limitar, preampSugerido } from "../motor-audio/ecualizador.js";
+import { iconos } from "../iconos.js";
+import { texto } from "../formato.js";
+import { confirmar, pedirTexto, preguntar, avisar } from "../aviso.js";
+
+const db = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toLocaleString("es-CL")}`;
+
+export function paginaSonido() {
+  return `
+    <button class="volver" id="cerrar-sonido">${iconos.volver}Cerrar sonido</button>
+    <header class="cabecera-coleccion"><div><h2 class="titulo-pagina">Sonido</h2></div></header>
+    <div class="sonido">
+      <section class="panel eq">
+        <div class="panel-cabecera">
+          <h3>Ecualizador</h3>
+          <label class="interruptor">Activo <button role="switch" id="eq-activo" aria-label="Ecualizador activo"><span></span></button></label>
+        </div>
+        <div class="chips eq-presets" id="eq-presets"></div>
+        <div class="eq-estado" id="eq-estado"></div>
+        <svg class="eq-curva" id="eq-curva" viewBox="0 0 600 160" role="img" aria-label="Curva del ecualizador"></svg>
+        <div class="eq-bandas" id="eq-bandas">
+          ${ETIQUETAS.map((et, i) => `
+            <label class="eq-banda">
+              <span class="mono eq-valor" data-valor="${i}"></span>
+              <input type="range" class="eq-control" data-banda="${i}" min="${-MAX_DB}" max="${MAX_DB}" step="0.5" aria-label="${et} Hz">
+              <span class="mono apagado">${et}</span>
+            </label>`).join("")}
+        </div>
+        <div class="fila-preamp">
+          <span>Preamplificador</span>
+          <input type="range" class="deslizador" id="eq-preamp" min="${-MAX_DB}" max="6" step="0.5" aria-label="Preamplificador">
+          <span class="mono" id="eq-preamp-valor"></span>
+        </div>
+        <div class="botones">
+          <button class="boton con-icono" id="eq-guardar">${iconos.guardar}Guardar como preset</button>
+          <button class="boton con-icono" id="eq-restablecer">${iconos.restablecer}Restablecer</button>
+        </div>
+      </section>
+      <div class="sonido-lado">
+        <section class="panel salida">
+          <div class="panel-cabecera"><h3>Salida de audio</h3></div>
+          <div class="lista-salidas" id="salidas" role="radiogroup" aria-label="Salida de audio"></div>
+        </section>
+      </div>
+    </div>`;
+}
+
+export function activarSonido(raiz) {
+  const $ = (id) => raiz.querySelector("#" + id);
+  const genero = () => reproductor.actual?.genero || "";
+
+  $("cerrar-sonido").onclick = () => (history.length > 1 ? history.back() : (location.hash = "#/musica"));
+
+  // ---------- Ecualizador ----------
+  $("eq-activo").onclick = () => sonido.cambiar((e) => ({ ...e, activo: !e.activo }));
+
+  function pintarPresets() {
+    const e = sonido.estado;
+    const chip = (modo, nombre, borrable = false) => `
+      <span class="chip-preset ${e.modo === modo ? "elegido" : ""}">
+        <button data-modo="${texto(modo)}" aria-pressed="${e.modo === modo}">${texto(nombre)}</button>
+        ${borrable ? `<button class="quitar" data-borrar="${texto(modo.slice(4))}" title="Borrar preset">${iconos.quitar}</button>` : ""}
+      </span>`;
+    $("eq-presets").innerHTML = [
+      chip("auto", "Automática por género"),
+      ...Object.entries(PRESETS).map(([k, p]) => chip(k, p.nombre)),
+      ...Object.keys(e.mios).map((n) => chip("mio:" + n, n, true)),
+      ...(e.modo === "manual" ? [chip("manual", "Ajuste propio")] : []),
+    ].join("");
+    $("eq-presets").querySelectorAll("[data-modo]").forEach((b) => {
+      b.onclick = () => sonido.cambiar((e) => ({ ...e, modo: b.dataset.modo }));
+    });
+    $("eq-presets").querySelectorAll("[data-borrar]").forEach((b) => {
+      b.onclick = async () => {
+        const n = b.dataset.borrar;
+        if (!(await preguntar({ titulo: `¿Borrar el preset «${n}»?`, boton: "Borrar", peligro: true }))) return;
+        sonido.cambiar((e) => {
+          const mios = { ...e.mios };
+          delete mios[n];
+          return { ...e, mios, modo: e.modo === "mio:" + n ? "auto" : e.modo };
+        });
+      };
+    });
+  }
+
+  function textoEstado() {
+    const c = sonido.curva;
+    const e = sonido.estado;
+    if (!e.activo) return "Apagado";
+    if (e.modo !== "auto") return "";
+    const g = genero();
+    if (!reproductor.actual) return "Nada sonando";
+    const quien = `«${texto(reproductor.actual.titulo)}»`;
+    if (!g) return `${quien} no tiene género · Plano`;
+    if (c.origen === "tuya") return `${quien} es ${texto(g)} · tu ajuste para ${texto(g)}`;
+    return `${quien} es ${texto(g)} · preset ${PRESETS[c.preset].nombre}`;
+  }
+
+  function pintarCurva(bandas) {
+    const x = (i) => 30 + i * 60;
+    const y = (v) => 80 - v * 5.5;
+    const puntos = bandas.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+    $("eq-curva").innerHTML = `
+      <line x1="0" y1="80" x2="600" y2="80" class="eq-cero"/>
+      <polyline points="${puntos}" class="eq-linea"/>
+      ${bandas.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="6" class="eq-punto"/>`).join("")}`;
+  }
+
+  let moviendo = false; // mientras se arrastra no se redibujan los controles
+  function actualizar() {
+    const e = sonido.estado;
+    const bandas = sonido.curva.bandas;
+    $("eq-activo").setAttribute("aria-checked", String(e.activo));
+    raiz.querySelector(".eq").classList.toggle("apagada", !e.activo);
+    pintarPresets();
+    $("eq-estado").textContent = textoEstado();
+    pintarCurva(bandas);
+    raiz.querySelectorAll("[data-banda]").forEach((r) => {
+      const i = Number(r.dataset.banda);
+      if (!moviendo) r.value = bandas[i];
+      raiz.querySelector(`[data-valor="${i}"]`).textContent = db(bandas[i]);
+    });
+    if (!moviendo) $("eq-preamp").value = e.preamp;
+    $("eq-preamp").style.setProperty("--relleno", `${((e.preamp + MAX_DB) / (6 + MAX_DB)) * 100}%`);
+    $("eq-preamp-valor").textContent = `${db(e.preamp)} dB`;
+  }
+
+  raiz.querySelectorAll("[data-banda]").forEach((r) => {
+    r.oninput = () => {
+      moviendo = true;
+      sonido.cambiar((e) => moverBanda(e, genero(), Number(r.dataset.banda), Number(r.value)));
+      moviendo = false;
+    };
+  });
+  $("eq-preamp").oninput = (ev) => {
+    moviendo = true;
+    sonido.cambiar((e) => ({ ...e, preamp: limitar(ev.target.value) }));
+    moviendo = false;
+  };
+  // Doble clic en el preamplificador: el valor sugerido (para que no sature).
+  $("eq-preamp").ondblclick = () => sonido.cambiar((e) => ({ ...e, preamp: preampSugerido(sonido.curva.bandas) }));
+
+  $("eq-guardar").onclick = async (ev) => {
+    const boton = ev.currentTarget;
+    const nombre = await pedirTexto({ titulo: "Guardar preset", boton: "Guardar" });
+    if (!nombre) return;
+    const bandas = [...sonido.curva.bandas];
+    sonido.cambiar((e) => ({ ...e, mios: { ...e.mios, [nombre]: bandas }, modo: "mio:" + nombre }));
+    confirmar(boton, `Preset «${nombre}» guardado`);
+  };
+  $("eq-restablecer").onclick = (ev) => {
+    const g = (genero() || "").toLocaleLowerCase("es").replace(/\s+/g, " ").trim();
+    sonido.cambiar((e) => {
+      if (e.modo === "auto") {
+        const porGenero = { ...e.porGenero };
+        delete porGenero[g];
+        return { ...e, porGenero, preamp: 0 };
+      }
+      if (e.modo === "manual") return { ...e, modo: "plano", preamp: 0 };
+      return { ...e, preamp: 0 };
+    });
+    confirmar(ev.currentTarget);
+  };
+
+  // ---------- Salida ----------
+  async function pintarSalidas() {
+    const caja = $("salidas");
+    if (!sonido.puedeElegirSalida) {
+      caja.innerHTML = `<p class="apagado">No disponible en este sistema.</p>`;
+      return;
+    }
+    const lista = await sonido.salidas().catch(() => []);
+    caja.innerHTML = lista.map((s) => `
+      <button role="radio" aria-checked="${s.id === sonido.salida}" data-salida="${texto(s.id)}">
+        ${s.id ? iconos.volumen : iconos.windows}<span>${texto(s.nombre)}</span>${s.id === sonido.salida ? `<span class="marca">✓</span>` : ""}
+      </button>`).join("");
+    caja.querySelectorAll("[data-salida]").forEach((b, i) => {
+      b.onclick = async () => {
+        try {
+          await sonido.ponerSalida(lista[i].id, lista[i].nombre);
+          confirmar(b, `Sonando por ${lista[i].nombre === "La de Windows" ? "la salida de Windows" : lista[i].nombre}`);
+        } catch (e) {
+          avisar(`No se pudo usar esa salida: ${e?.message || e}`);
+        }
+        pintarSalidas();
+      };
+    });
+  }
+
+  const alCambiar = () => actualizar();
+  sonido.addEventListener("cambio", alCambiar);
+  const alCambiarDispositivos = () => pintarSalidas();
+  navigator.mediaDevices?.addEventListener?.("devicechange", alCambiarDispositivos);
+  actualizar();
+  pintarSalidas();
+  return () => {
+    sonido.removeEventListener("cambio", alCambiar);
+    navigator.mediaDevices?.removeEventListener?.("devicechange", alCambiarDispositivos);
+  };
+}
