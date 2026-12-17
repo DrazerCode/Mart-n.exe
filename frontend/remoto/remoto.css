@@ -11,7 +11,7 @@ body {
     radial-gradient(120% 60% at 50% 0%, rgba(var(--tinte), .55), transparent 70%),
     var(--bg);
   background-attachment: fixed;
-  padding: env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom));
+  padding: env(safe-area-inset-top) 0 calc(150px + env(safe-area-inset-bottom));
   transition: background-color .6s;
   -webkit-user-select: none; user-select: none;
 }
@@ -21,7 +21,7 @@ body {
 .logo { width: 26px; height: 26px; }
 [data-modo="claro"] .logo { filter: invert(1); }
 .marca { font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 17px; }
-.salida { margin-left: auto; font-size: 12px; color: var(--mut); background: var(--soft); border-radius: 999px; padding: 4px 10px; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.salida { border: 0; font: inherit; display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: 12px; color: var(--mut); background: var(--soft); border-radius: 999px; padding: 4px 10px; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sin-conexion { margin: 6px 20px; padding: 8px 12px; border-radius: 10px; background: var(--accSoft); color: var(--accTx); font-size: 13px; text-align: center; }
 
 .ahora { padding: 10px 24px 0; max-width: 520px; margin: 0 auto; }
@@ -68,3 +68,87 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16p
 .cola .txt span { display: block; font-size: 13px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cola .vacia { color: var(--mut); font-size: 14px; padding: 8px; }
 .cola li.elegida { background: var(--accSoft); }
+
+/* ---------- Etapa 2: pestañas, discos, disco, hojas ---------- */
+button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+button:active { transform: scale(.94); }
+.salida svg { width: 14px; height: 14px; }
+
+.pestanas {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex;
+  padding: 6px 0 calc(6px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  border-top: 1px solid var(--line);
+}
+.pestanas button { flex: 1; border: 0; background: none; display: grid; justify-items: center; gap: 2px; font-size: 11px; color: var(--mut); padding: 4px 0; }
+.pestanas button svg { width: 24px; height: 24px; }
+.pestanas button[aria-pressed="true"] { color: var(--acc); }
+
+.mini {
+  position: fixed; left: 8px; right: 8px; bottom: calc(62px + env(safe-area-inset-bottom)); z-index: 5;
+  display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px;
+  background: color-mix(in srgb, var(--soft) 92%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  box-shadow: 0 6px 20px rgba(0,0,0,.3);
+}
+.mini-portada { width: 42px; height: 42px; border-radius: 6px; background: var(--line) center / cover no-repeat; flex: 0 0 42px; }
+.mini-textos { min-width: 0; flex: 1; }
+.mini-textos b, .mini-textos span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-textos b { font-weight: 500; font-size: 14px; }
+.mini-textos span { font-size: 12px; color: var(--mut); }
+.mini button { border: 0; background: none; width: 44px; height: 44px; display: grid; place-items: center; }
+.mini button svg { width: 24px; height: 24px; }
+
+.buscador { position: sticky; top: 0; z-index: 3; padding: 8px 16px; background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.buscador input { width: 100%; border: 0; border-radius: 10px; background: var(--soft); color: var(--tx); font: 16px "IBM Plex Sans", sans-serif; padding: 10px 14px; outline: none; }
+.discos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px 14px; padding: 8px 16px; max-width: 720px; margin: 0 auto; }
+.tarjeta { border: 0; background: none; padding: 0; text-align: left; min-width: 0; }
+.tarjeta .tapa { width: 100%; aspect-ratio: 1; border-radius: 8px; background: var(--soft) center / cover no-repeat; box-shadow: 0 6px 16px rgba(0,0,0,.25); display: grid; place-items: center; color: var(--mut); }
+.tarjeta .tapa svg { width: 36%; height: 36%; opacity: .5; }
+.tarjeta b { display: block; margin-top: 8px; font-weight: 500; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tarjeta span { display: block; font-size: 13px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vacio { color: var(--mut); padding: 24px; text-align: center; grid-column: 1 / -1; }
+
+.volver { border: 0; background: none; display: flex; align-items: center; gap: 4px; color: var(--acc); padding: 8px 14px; font-size: 16px; }
+.volver svg { width: 22px; height: 22px; }
+.disco-cabecera { text-align: center; padding: 0 24px; max-width: 520px; margin: 0 auto; }
+.disco-portada { width: min(62vw, 280px); aspect-ratio: 1; margin: 0 auto; border-radius: 10px; background: var(--soft) center / cover no-repeat; box-shadow: 0 14px 34px rgba(0,0,0,.4); display: grid; place-items: center; color: var(--mut); }
+.disco-portada svg { width: 34%; height: 34%; opacity: .5; }
+.disco-cabecera h1 { font-family: "Bricolage Grotesque", sans-serif; font-size: 21px; margin: 16px 0 2px; }
+.disco-cabecera p { margin: 0; color: var(--mut); font-size: 14px; }
+.disco-botones { display: flex; gap: 8px; justify-content: center; margin: 16px 0 8px; }
+.disco-botones button { border: 0; border-radius: 999px; background: var(--soft); padding: 10px 14px; white-space: nowrap; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; }
+.disco-botones button.primario { background: var(--acc); color: var(--onAcc); }
+.disco-botones svg { width: 18px; height: 18px; }
+.pistas { list-style: none; margin: 8px auto 0; padding: 0 12px; max-width: 520px; }
+.pistas li { display: flex; align-items: center; gap: 10px; border-radius: 10px; }
+.pistas li.sonando b { color: var(--acc); }
+.pistas .tocar { flex: 1; min-width: 0; border: 0; background: none; display: flex; align-items: center; gap: 12px; padding: 10px 6px; text-align: left; }
+.pistas .tocar:active { transform: none; background: var(--soft); }
+.pistas .num { width: 22px; text-align: right; color: var(--mut); font-size: 13px; flex: 0 0 22px; }
+.pistas .tocar span:not(.num) { min-width: 0; flex: 1; }
+.pistas b { display: block; font-weight: 500; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pistas small { color: var(--mut); font-size: 12px; }
+.pistas .mas { border: 0; background: none; width: 40px; height: 40px; display: grid; place-items: center; color: var(--mut); flex: 0 0 40px; }
+.pistas .mas svg { width: 20px; height: 20px; }
+
+.hoja-fondo { position: fixed; inset: 0; z-index: 9; background: rgba(0,0,0,.45); }
+.hoja {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; max-height: 75vh; overflow: auto;
+  background: var(--bg); border-radius: 16px 16px 0 0; padding: 16px 12px calc(20px + env(safe-area-inset-bottom));
+  box-shadow: 0 -10px 30px rgba(0,0,0,.35); animation: subir .2s ease-out;
+}
+@keyframes subir { from { transform: translateY(40px); opacity: 0; } }
+.hoja h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--mut); margin: 0 10px 8px; font-weight: 600; }
+.hoja .opcion { width: 100%; border: 0; background: none; display: flex; align-items: center; gap: 12px; padding: 13px 10px; border-radius: 10px; text-align: left; font-size: 16px; }
+.hoja .opcion:active { transform: none; background: var(--soft); }
+.hoja .opcion svg { width: 22px; height: 22px; color: var(--mut); flex: 0 0 22px; }
+.hoja .opcion small { color: var(--mut); font-size: 12px; margin-left: 4px; }
+.hoja .opcion .marca { margin-left: auto; color: var(--acc); font-weight: 700; }
+.hoja .opcion[aria-checked="true"] svg { color: var(--acc); }
+.hoja .nota { color: var(--mut); font-size: 13px; padding: 6px 10px; margin: 0; }
+
+.aviso {
+  position: fixed; left: 50%; bottom: calc(132px + env(safe-area-inset-bottom)); z-index: 11; transform: translateX(-50%);
+  background: var(--tx); color: var(--bg); border-radius: 999px; padding: 8px 16px; font-size: 14px; white-space: nowrap;
+  animation: subir .2s ease-out;
+}

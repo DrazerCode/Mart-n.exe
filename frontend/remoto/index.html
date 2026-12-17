@@ -20,10 +20,11 @@
   <header class="cabecera">
     <img class="logo" src="img/logo-blanco.svg" alt="">
     <span class="marca">Martín.exe</span>
-    <span class="salida" id="salida"></span>
+    <button class="salida" id="salida" aria-haspopup="dialog"></button>
   </header>
   <p class="sin-conexion" id="sin-conexion" hidden>Sin conexión con el PC · reintentando…</p>
 
+  <div class="vista" id="vista-sonando">
   <main class="ahora" id="ahora">
     <div class="portada" id="portada"></div>
     <div class="textos">
@@ -51,6 +52,46 @@
     <h2>A continuación</h2>
     <ol id="cola"></ol>
   </section>
+  </div>
+
+  <div class="vista" id="vista-discos" hidden>
+    <div class="buscador"><input type="search" id="buscar" placeholder="Buscar disco o artista" autocomplete="off" enterkeyhint="search"></div>
+    <div class="discos" id="discos"></div>
+  </div>
+
+  <div class="vista" id="vista-disco" hidden>
+    <button class="volver" id="volver"></button>
+    <div class="disco-cabecera">
+      <div class="disco-portada" id="disco-portada"></div>
+      <h1 id="disco-titulo"></h1>
+      <p id="disco-datos"></p>
+      <div class="disco-botones">
+        <button class="primario" id="disco-reproducir"></button>
+        <button id="disco-siguiente"></button>
+        <button id="disco-final"></button>
+      </div>
+    </div>
+    <ol class="pistas" id="pistas"></ol>
+  </div>
+
+  <div class="mini" id="mini" hidden>
+    <div class="mini-portada" id="mini-portada"></div>
+    <div class="mini-textos"><b id="mini-titulo"></b><span id="mini-artista"></span></div>
+    <button id="mini-alternar" aria-label="Reproducir"></button>
+  </div>
+
+  <nav class="pestanas">
+    <button id="tab-sonando" aria-pressed="true"></button>
+    <button id="tab-discos" aria-pressed="false"></button>
+  </nav>
+
+  <div class="hoja-fondo" id="hoja-fondo" hidden></div>
+  <div class="hoja" id="hoja" role="dialog" hidden>
+    <h2 id="hoja-titulo"></h2>
+    <div id="hoja-contenido"></div>
+  </div>
+
+  <div class="aviso" id="aviso" hidden></div>
 
   <script type="module" src="remoto/remoto.js"></script>
 </body>

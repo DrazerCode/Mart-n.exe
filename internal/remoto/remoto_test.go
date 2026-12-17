@@ -2,6 +2,7 @@ package remoto
 
 import (
 	"bufio"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -13,6 +14,8 @@ import (
 type sinPortadas struct{}
 
 func (sinPortadas) RutaPortada(string, int) string { return "" }
+func (sinPortadas) Discos() (any, error)           { return []map[string]any{{"id": 7}}, nil }
+func (sinPortadas) Canciones(d int64) (any, error) { return []map[string]any{{"disco": d}}, nil }
 
 func TestRemoto(t *testing.T) {
 	archivos := fstest.MapFS{
@@ -45,6 +48,20 @@ func TestRemoto(t *testing.T) {
 	}
 	if c := estado("/" + clave + "/remoto/"); c != 200 { // redirige a la página
 		t.Errorf("remoto/: %d", c)
+	}
+	for url, quiero := range map[string]string{"/discos": `[{"id":7}]`, "/disco/7": `[{"disco":7}]`} {
+		r, err := http.Get(srv.URL + "/" + clave + url)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := io.ReadAll(r.Body)
+		r.Body.Close()
+		if strings.TrimSpace(string(b)) != quiero {
+			t.Errorf("%s: %s", url, b)
+		}
+	}
+	if c := estado("/" + clave + "/disco/x"); c != 404 {
+		t.Errorf("disco inválido: %d", c)
 	}
 	if c := estado("/fuentes/a.woff2"); c != 200 {
 		t.Errorf("fuente: %d", c)
