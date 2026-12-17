@@ -2,9 +2,13 @@
 //
 // Camino del sonido:
 //
-//   <audio> A ─┐
-//              ├─► entrada ─► preamplificador ─► 10 filtros (ecualizador) ─► volumen ─► salida elegida
-//   <audio> B ─┘
+//   <audio> A ─► ganancia A ─┐
+//                            ├─► entrada ─► preamplificador ─► 10 filtros (ecualizador) ─► volumen ─► salida elegida
+//   <audio> B ─► ganancia B ─┘
+//
+// Transiciones (ver transiciones.js): con crossfade o «sin pausas», la siguiente
+// canción empieza ANTES de que termine la actual. Las ganancias A y B hacen el
+// fundido (una baja mientras la otra sube) y luego los reproductores se intercambian.
 //
 // El ecualizador: un filtro por banda (32 Hz … 16 kHz). Los extremos son «estantes»
 // (suben o bajan todo lo que está por debajo / por encima) y el resto «campanas».
@@ -27,7 +31,12 @@
 //   "tiempo"  → avanzó la canción (detail: { actual, total } en segundos)
 //   "estado"  → empezó a sonar o se pausó (detail: { sonando })
 //   "fin"     → la canción terminó sola
+//   "transicion" → empezó un cruce: el reproductor de reserva ya es el activo
 //   "error"   → no se pudo leer el archivo (por ejemplo, la unidad USB no está)
+
+import { curvasCruce } from "./transiciones.js";
+
+const CURVAS = curvasCruce(); // fundido de «igual potencia»
 
 export class Motor extends EventTarget {
   constructor() {
@@ -40,6 +49,12 @@ export class Motor extends EventTarget {
     this.salida = ""; // "" = la de Windows
     this.usarBlob = location.protocol === "wails:"; // solo Linux
     this.cargando = new WeakMap(); // reproductor → promesa de la carga en curso
+    this.ganancias = new Map();    // reproductor → su GainNode (para los fundidos)
+    this.solape = 0;               // segundos que la siguiente empieza antes del final (0 = no)
+    this.saliente = null;          // reproductor que se está apagando durante un cruce
+    this.reloj = null;             // temporizador que lanza el cruce
+    this.finCruce = null;          // temporizador que cierra el cruce
+    this.precargaPendiente = undefined; // precarga pedida en pleno cruce (se hace al terminar)
   }
 
   get sonando() { return !this.activo.paused; }
@@ -48,6 +63,7 @@ export class Motor extends EventTarget {
 
   // Carga una canción en el reproductor activo. Si justo era la precargada, la usa.
   async cargar(url, { reproducir = true } = {}) {
+    this.#cortarCruce();
     if (this.reserva.dataset.url === url) {
       [this.activo, this.reserva] = [this.reserva, this.activo];
       this.reserva.pause();
@@ -64,6 +80,10 @@ export class Motor extends EventTarget {
 
   // Deja la canción siguiente cargando en el reproductor de reserva.
   precargar(url) {
+    if (this.saliente) {
+      this.precargaPendiente = url; // el de reserva todavía se está apagando
+      return;
+    }
     if (!url) {
       this.#poner(this.reserva, null);
       return;
@@ -83,11 +103,15 @@ export class Motor extends EventTarget {
     }
   }
 
-  pausar() { this.activo.pause(); }
+  pausar() {
+    this.#cortarCruce();
+    this.activo.pause();
+  }
 
   alternar() { return this.sonando ? this.pausar() : this.reproducir(); }
 
   detener() {
+    this.#cortarCruce();
     this.activo.pause();
     this.#poner(this.activo, null);
     this.#poner(this.reserva, null);
@@ -97,6 +121,7 @@ export class Motor extends EventTarget {
 
   buscar(segundos) {
     if (!this.total) return;
+    this.#cortarCruce();
     this.activo.currentTime = Math.min(Math.max(0, segundos), this.total - 0.5);
   }
 
@@ -105,6 +130,14 @@ export class Motor extends EventTarget {
   ponerVolumen(nivel) {
     this.nivel = Math.min(Math.max(0, nivel), 1);
     if (this.volumen) this.volumen.gain.setTargetAtTime(this.nivel ** 2, this.contexto.currentTime, 0.015);
+  }
+
+  // Cuántos segundos antes del final empieza la siguiente (lo decide reproductor.js
+  // con transiciones.js para cada par de canciones). 0 = espera a que termine.
+  ponerSolape(segundos) {
+    this.solape = Math.max(0, segundos || 0);
+    clearTimeout(this.reloj);
+    this.reloj = null;
   }
 
   // Ecualizador: bandas en dB (10), preamplificador en dB, activo o no.
@@ -148,7 +181,11 @@ export class Motor extends EventTarget {
     let nodo = this.entrada.connect(this.preamp);
     for (const f of this.filtros) nodo = nodo.connect(f);
     nodo.connect(this.volumen).connect(this.contexto.destination);
-    for (const r of [this.activo, this.reserva]) this.contexto.createMediaElementSource(r).connect(this.entrada);
+    for (const r of [this.activo, this.reserva]) {
+      const g = this.contexto.createGain();
+      this.ganancias.set(r, g);
+      this.contexto.createMediaElementSource(r).connect(g).connect(this.entrada);
+    }
     this.#aplicarCurva();
     if (this.salida && Motor.puedeElegirSalida) this.contexto.setSinkId(this.salida).catch(() => { this.salida = ""; });
   }
@@ -157,7 +194,10 @@ export class Motor extends EventTarget {
     const r = new Audio();
     r.preload = "auto";
     const delActivo = (fn) => (e) => { if (e.target === this.activo) fn(e); };
-    r.addEventListener("timeupdate", delActivo(() => this.#avisar("tiempo", { actual: this.actual, total: this.total })));
+    r.addEventListener("timeupdate", delActivo(() => {
+      this.#avisar("tiempo", { actual: this.actual, total: this.total });
+      this.#vigilarFinal();
+    }));
     r.addEventListener("durationchange", delActivo(() => this.#avisar("tiempo", { actual: this.actual, total: this.total })));
     r.addEventListener("play", delActivo(() => this.#avisar("estado", { sonando: true })));
     r.addEventListener("pause", delActivo(() => this.#avisar("estado", { sonando: false })));
@@ -167,6 +207,60 @@ export class Motor extends EventTarget {
       if (e.target === this.reserva) delete r.dataset.url; // la precarga falló: se intentará de nuevo al llegar
     });
     return r;
+  }
+
+  // ---------- Cruces ----------
+  // timeupdate llega ~4 veces por segundo: cuando falta poco, se programa el
+  // cruce con un temporizador para que empiece justo a tiempo.
+  #vigilarFinal() {
+    if (!this.solape || this.saliente || this.reloj || !this.sonando || !this.total) return;
+    if (!this.reserva.dataset.url || this.reserva.readyState < 2) return; // la siguiente aún no está lista
+    const restante = this.total - this.actual;
+    if (restante > this.solape + 0.4) return;
+    this.reloj = setTimeout(() => this.#empezarCruce(), Math.max(0, (restante - this.solape) * 1000));
+  }
+
+  #empezarCruce() {
+    this.reloj = null;
+    if (!this.sonando || !this.reserva.dataset.url || !this.contexto) return;
+    const sale = this.activo, entra = this.reserva;
+    const t = this.contexto.currentTime;
+    const dur = Math.max(this.solape, 0.02);
+    const gSale = this.ganancias.get(sale).gain, gEntra = this.ganancias.get(entra).gain;
+    for (const g of [gSale, gEntra]) g.cancelScheduledValues(t);
+    gSale.setValueCurveAtTime(CURVAS.baja, t, dur);
+    gEntra.setValueCurveAtTime(CURVAS.sube, t, dur);
+    entra.currentTime = 0;
+    [this.activo, this.reserva] = [entra, sale];
+    this.saliente = sale;
+    entra.play().catch(() => {});
+    this.finCruce = setTimeout(() => this.#cortarCruce(), dur * 1000 + 80);
+    this.#avisar("transicion", {});
+    this.#avisar("tiempo", { actual: 0, total: this.total });
+  }
+
+  // Termina un cruce en curso (o lo corta si se pausó, adelantó o cambió de canción).
+  #cortarCruce() {
+    clearTimeout(this.reloj);
+    this.reloj = null;
+    if (!this.saliente) return;
+    clearTimeout(this.finCruce);
+    const sale = this.saliente;
+    this.saliente = null;
+    sale.pause();
+    if (this.contexto) {
+      const t = this.contexto.currentTime;
+      for (const r of [sale, this.activo]) {
+        const g = this.ganancias.get(r).gain;
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(1, t);
+      }
+    }
+    if (this.precargaPendiente !== undefined) {
+      const url = this.precargaPendiente;
+      this.precargaPendiente = undefined;
+      this.precargar(url);
+    }
   }
 
   #poner(reproductor, url) {

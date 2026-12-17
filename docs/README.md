@@ -162,6 +162,7 @@ Botón con deslizadores en la barra de reproducción → `#/musica/sonido` (vuel
 ```
 motor-audio/ecualizador.js   lógica pura: bandas, presets, «automática por género» (con pruebas)
 motor-audio/sonido.js        estado guardado (localStorage «sonido.eq») + salidas de audio
+motor-audio/transiciones.js  lógica pura: crossfade y «sin pausas» (con pruebas)
 paginas/sonido.js            la página
 ```
 
@@ -178,6 +179,17 @@ paginas/sonido.js            la página
   `main.go` lo concede (la app nunca graba: se abre y se cierra al instante solo para leer los nombres).
   Si el aparato elegido se desconecta, vuelve a «La de Windows» con un aviso. En Linux (WebKitGTK) no
   existe `setSinkId` y la lista no se muestra.
+- **Transiciones** (`transiciones.js` decide, `motor.js` ejecuta):
+  - *Crossfade* (0–12 s, 0 = apagado): la siguiente empieza N segundos antes del final; cada
+    `<audio>` tiene su propia ganancia y una baja mientras la otra sube con curvas de «igual
+    potencia» (seno/coseno), para que el volumen no haga un bache al medio. Nunca dura más de un
+    tercio de la canción.
+  - *Sin pausas en el mismo disco*: si la siguiente es la pista que sigue del mismo disco (también
+    del último tema del CD 1 al primero del CD 2), se empalman con un solape de 60 ms en vez de
+    fundido, para discos en vivo o conceptuales. Tiene prioridad sobre el crossfade.
+  - Cómo se lanza: `timeupdate` llega ~4 veces por segundo; cuando falta poco se programa un
+    temporizador para el momento exacto. Pausar, adelantar o elegir otra canción corta el cruce.
+  - Se guarda en `localStorage` «sonido.transicion».
 
 ## La Colección
 

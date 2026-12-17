@@ -1,8 +1,9 @@
-// Página Sonido (#/musica/sonido): ecualizador y salida de audio.
+// Página Sonido (#/musica/sonido): ecualizador, salida de audio y transiciones.
 // Se abre con el botón de ecualizador de la barra de reproducción (no está en la barra lateral).
 // Lo que suena lo aplica motor-audio/sonido.js; esta página solo muestra y cambia ajustes.
 import { sonido } from "../motor-audio/sonido.js";
 import { reproductor } from "../motor-audio/reproductor.js";
+import { MAX_CRUCE } from "../motor-audio/transiciones.js";
 import { PRESETS, ETIQUETAS, MAX_DB, moverBanda, limitar, preampSugerido } from "../motor-audio/ecualizador.js";
 import { iconos } from "../iconos.js";
 import { texto } from "../formato.js";
@@ -45,6 +46,15 @@ export function paginaSonido() {
         <section class="panel salida">
           <div class="panel-cabecera"><h3>Salida de audio</h3></div>
           <div class="lista-salidas" id="salidas" role="radiogroup" aria-label="Salida de audio"></div>
+        </section>
+        <section class="panel transiciones">
+          <div class="panel-cabecera"><h3>Transiciones</h3></div>
+          <div class="fila-ajuste">
+            <span>Crossfade</span>
+            <input type="range" class="deslizador" id="cruce" min="0" max="${MAX_CRUCE}" step="1" aria-label="Crossfade en segundos">
+            <span class="mono" id="cruce-valor"></span>
+          </div>
+          <label class="interruptor fila-ajuste">Sin pausas en el mismo disco <button role="switch" id="sin-pausas" aria-label="Sin pausas en el mismo disco"><span></span></button></label>
         </section>
       </div>
     </div>`;
@@ -191,6 +201,24 @@ export function activarSonido(raiz) {
       };
     });
   }
+
+  // ---------- Transiciones ----------
+  function pintarTransiciones() {
+    const { cruce, sinPausas } = reproductor.transicion;
+    $("cruce").value = cruce;
+    $("cruce").style.setProperty("--relleno", `${(cruce / MAX_CRUCE) * 100}%`);
+    $("cruce-valor").textContent = cruce ? `${cruce} s` : "Apagado";
+    $("sin-pausas").setAttribute("aria-checked", String(sinPausas));
+  }
+  $("cruce").oninput = (ev) => {
+    reproductor.ponerTransicion({ cruce: Number(ev.target.value) });
+    pintarTransiciones();
+  };
+  $("sin-pausas").onclick = () => {
+    reproductor.ponerTransicion({ sinPausas: !reproductor.transicion.sinPausas });
+    pintarTransiciones();
+  };
+  pintarTransiciones();
 
   const alCambiar = () => actualizar();
   sonido.addEventListener("cambio", alCambiar);
