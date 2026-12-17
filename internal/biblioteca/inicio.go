@@ -117,7 +117,7 @@ func (b *Biblioteca) Inicio(ahora time.Time) (Inicio, error) {
 		var t CancionTop
 		c := &t.Cancion
 		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
-			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero, &t.Veces); err != nil {
+			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.FlacID, &c.Flac, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero, &t.Veces); err != nil {
 			return r, err
 		}
 		r.MasEscuchadas = append(r.MasEscuchadas, t)
@@ -146,7 +146,7 @@ func (b *Biblioteca) Historial(limite int) ([]Escuchada, error) {
 		var h Escuchada
 		c := &h.Cancion
 		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
-			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero, &h.Fecha); err != nil {
+			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.FlacID, &c.Flac, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero, &h.Fecha); err != nil {
 			return nil, err
 		}
 		lista = append(lista, h)

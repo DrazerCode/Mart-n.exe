@@ -145,6 +145,9 @@ var migraciones = []string{
 	ALTER TABLE canciones ADD COLUMN sonoridad REAL;      -- LUFS medidos (para calcular la del disco)
 	ALTER TABLE canciones ADD COLUMN disco_de_etiqueta INTEGER NOT NULL DEFAULT 0; -- ganancia_disco vino del archivo
 	ALTER TABLE canciones ADD COLUMN analisis INTEGER NOT NULL DEFAULT 0;`,
+	// 5: modo FLAC (v0.3). En el MP3 que tiene gemelo en FLAC: flac_id; el FLAC queda oculto.
+	`ALTER TABLE canciones ADD COLUMN flac_id INTEGER;
+	ALTER TABLE canciones ADD COLUMN oculta INTEGER NOT NULL DEFAULT 0;`,
 }
 
 // migrar aplica las migraciones que falten. SQLite guarda el número en "user_version".

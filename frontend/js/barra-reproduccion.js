@@ -118,7 +118,7 @@ export function montarBarraReproduccion() {
     });
     $("br-cancion").innerHTML = c
       ? `${portadaHTML(c, "br-portada")}
-         <div class="br-textos"><div class="br-titulo">${texto(c.titulo)}</div>
+         <div class="br-textos"><div class="br-titulo">${texto(c.titulo)}${reproductor.suenaFlac ? ` <span class="marca-flac">FLAC</span>` : ""}</div>
          <div class="br-artista">${texto(c.artista)}${c.disco ? " · " + texto(c.disco) : ""}</div>
          ${htmlEstrellas(c, "br-estrellas")}</div>`
       : `<div class="br-portada sin-portada">${iconos.nota}</div><div class="br-textos"><div class="br-artista">Nada sonando</div></div>`;

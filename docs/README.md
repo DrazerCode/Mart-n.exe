@@ -205,6 +205,13 @@ paginas/sonido.js            la página
     permite su pico. Las que aún no se miden suenan con −7 dB para no saltar de volumen.
   - En el motor, cada `<audio>` tiene su propio nodo «nivel» antes del de los fundidos.
   - Base: migración 4 (`ganancia_pista`, `ganancia_disco`, `pico`, `sonoridad`, `analisis`).
+- **Modo FLAC** (`biblioteca/flac.go`): si una canción está en MP3 y en FLAC (mismo artista, mismo
+  título sin importar mayúsculas ni espacios, duración a 2 s o menos), la Colección la muestra **una
+  sola vez**: la fila del MP3 (guarda escuchas, estrellas y listas) con la marca «FLAC», y el FLAC
+  queda oculto (`oculta = 1`; el MP3 apunta a él con `flac_id`, migración 5). Se recalcula al final de
+  cada lectura; si se borra el MP3, el FLAC vuelve a verse. Con el switch «Modo FLAC» encendido
+  (de fábrica) suena el FLAC; el cambio vale desde la canción siguiente. La barra muestra «FLAC»
+  cuando el archivo que suena lo es.
 
 ## La Colección
 

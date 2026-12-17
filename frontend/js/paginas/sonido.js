@@ -1,4 +1,4 @@
-// Página Sonido (#/musica/sonido): ecualizador, salida de audio, transiciones y nivelación de volumen.
+// Página Sonido (#/musica/sonido): ecualizador, salida de audio, transiciones, modo FLAC y nivelación de volumen.
 // Se abre con el botón de ecualizador de la barra de reproducción (no está en la barra lateral).
 // Lo que suena lo aplica motor-audio/sonido.js; esta página solo muestra y cambia ajustes.
 import { sonido } from "../motor-audio/sonido.js";
@@ -57,6 +57,9 @@ export function paginaSonido() {
             <span class="mono" id="cruce-valor"></span>
           </div>
           <label class="interruptor fila-ajuste">Sin pausas en el mismo disco <button role="switch" id="sin-pausas" aria-label="Sin pausas en el mismo disco"><span></span></button></label>
+        </section>
+        <section class="panel modo-flac">
+          <label class="interruptor fila-ajuste"><h3>Modo FLAC</h3> <button role="switch" id="modo-flac" aria-label="Modo FLAC"><span></span></button></label>
         </section>
         <section class="panel nivelacion">
           <div class="panel-cabecera"><h3>Nivelación de volumen</h3></div>
@@ -229,6 +232,14 @@ export function activarSonido(raiz) {
     pintarTransiciones();
   };
   pintarTransiciones();
+
+  // ---------- Modo FLAC ----------
+  const pintarFlac = () => $("modo-flac").setAttribute("aria-checked", String(reproductor.flac));
+  $("modo-flac").onclick = () => {
+    reproductor.ponerFlac(!reproductor.flac);
+    pintarFlac();
+  };
+  pintarFlac();
 
   // ---------- Nivelación ----------
   function pintarNivelacion() {

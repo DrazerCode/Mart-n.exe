@@ -187,6 +187,9 @@ func (b *Biblioteca) leerCarpetas(carpetas []Carpeta, avisar func(Progreso)) (Re
 			tx.Exec(`UPDATE carpetas SET ultima_ruta = ? WHERE id = ?`, c.Ruta, c.ID)
 		}
 	}
+	if err := emparejarFLAC(tx); err != nil {
+		return res, err
+	}
 	if err := limpiarHuerfanos(tx); err != nil {
 		return res, err
 	}
