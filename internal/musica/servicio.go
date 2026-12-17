@@ -5,10 +5,13 @@ package musica
 
 import (
 	"context"
+	"encoding/binary"
 	"errors"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -33,6 +36,9 @@ type Servicio struct {
 	cancelar     context.CancelFunc
 	analizando   atomic.Bool // hay un análisis de volumen en curso
 	otraVez      atomic.Bool // llegaron canciones nuevas mientras se analizaba
+
+	muSalida    sync.Mutex
+	transmision *salidas.Transmision // parlante AirPlay elegido como salida (nil = ninguno)
 }
 
 func NuevoServicio(carpetaDatos string) *Servicio {
@@ -59,6 +65,7 @@ func (s *Servicio) ServiceStartup(ctx context.Context, _ application.ServiceOpti
 
 // ServiceShutdown lo llama Wails al cerrar.
 func (s *Servicio) ServiceShutdown() error {
+	s.SoltarParlante()
 	if s.cancelar != nil {
 		s.cancelar()
 	}
@@ -109,6 +116,91 @@ func (s *Servicio) BuscarParlantes() ([]salidas.Parlante, error) {
 // ProbarParlante hace sonar un «ding-dong» en el parlante (al 40 % de volumen).
 func (s *Servicio) ProbarParlante(p salidas.Parlante) error {
 	return salidas.Probar(s.ctx, p, 40)
+}
+
+// UsarParlante elige el parlante como salida de la app: desde ahí la interfaz le
+// manda el sonido por /medios/salida. Si no responde donde estaba (cambió de IP),
+// se busca de nuevo por su nombre. Devuelve el parlante tal como quedó conectado.
+func (s *Servicio) UsarParlante(p salidas.Parlante, volumen float64) (salidas.Parlante, error) {
+	s.SoltarParlante()
+	ctx, cancelar := context.WithTimeout(s.ctx, 15*time.Second)
+	defer cancelar()
+	t, err := salidas.Transmitir(s.ctx, p, volumen)
+	if err != nil {
+		encontrados, _ := salidas.Buscar(ctx, 3*time.Second)
+		for _, otro := range encontrados {
+			if otro.Nombre == p.Nombre && (otro.IP != p.IP || otro.Puerto != p.Puerto) {
+				p = otro
+				t, err = salidas.Transmitir(s.ctx, p, volumen)
+				break
+			}
+		}
+	}
+	if err != nil {
+		return p, err
+	}
+	s.muSalida.Lock()
+	s.transmision = t
+	s.muSalida.Unlock()
+	return p, nil
+}
+
+// SoltarParlante deja de mandar sonido al parlante (vuelve a sonar en el PC).
+func (s *Servicio) SoltarParlante() error {
+	s.muSalida.Lock()
+	t := s.transmision
+	s.transmision = nil
+	s.muSalida.Unlock()
+	if t == nil {
+		return nil
+	}
+	return t.Cerrar()
+}
+
+// VolumenParlante cambia el volumen del parlante (0 a 100).
+func (s *Servicio) VolumenParlante(pct float64) error {
+	if t := s.parlante(); t != nil {
+		return t.Volumen(pct)
+	}
+	return nil
+}
+
+// VaciarParlante bota lo que el parlante tiene guardado (al pausar o cambiar de canción).
+func (s *Servicio) VaciarParlante() error {
+	if t := s.parlante(); t != nil {
+		return t.Vaciar()
+	}
+	return nil
+}
+
+func (s *Servicio) parlante() *salidas.Transmision {
+	s.muSalida.Lock()
+	defer s.muSalida.Unlock()
+	return s.transmision
+}
+
+// recibirSalida: POST /medios/salida con muestras de 16 bits (little endian, estéreo
+// intercalado, 44,1 kHz). 410 = no hay parlante o se cortó (la interfaz vuelve al PC).
+func (s *Servicio) recibirSalida(w http.ResponseWriter, r *http.Request) {
+	t := s.parlante()
+	if t == nil || r.Method != http.MethodPost {
+		http.Error(w, "sin parlante", http.StatusGone)
+		return
+	}
+	datos, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	muestras := make([]int16, len(datos)/2)
+	for i := range muestras {
+		muestras[i] = int16(binary.LittleEndian.Uint16(datos[i*2:]))
+	}
+	if err := t.Escribir(muestras); err != nil {
+		http.Error(w, err.Error(), http.StatusGone)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // EstadoVolumen: cuántas canciones ya tienen su nivelación de volumen.
@@ -326,12 +418,15 @@ func (s *Servicio) ImportarAhora() (biblioteca.Importacion, error) {
 //
 //	/medios/portada/<huella>/300   miniatura de 300 px (también 600)
 //	/medios/audio/<id>             archivo de la canción (permite adelantar)
+//	/medios/salida                 (POST) sonido de la app hacia el parlante AirPlay
 func (s *Servicio) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	partes := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
-	for len(partes) > 0 && partes[0] != "portada" && partes[0] != "audio" {
+	for len(partes) > 0 && partes[0] != "portada" && partes[0] != "audio" && partes[0] != "salida" {
 		partes = partes[1:] // quitar el prefijo /medios si llega
 	}
 	switch {
+	case len(partes) == 1 && partes[0] == "salida":
+		s.recibirSalida(w, r)
 	case len(partes) == 3 && partes[0] == "portada":
 		lado, _ := strconv.Atoi(partes[2])
 		if lado != 300 && lado != 600 {

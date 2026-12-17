@@ -160,6 +160,17 @@ func (s *Sesion) Volumen(pct float64) error {
 	return err
 }
 
+var errCerrada = errors.New("la conexión con el parlante se cerró")
+
+// Vaciar (FLUSH) le pide al parlante que bote lo que tiene guardado y aún no suena.
+func (s *Sesion) Vaciar() error {
+	s.mu.Lock()
+	info := fmt.Sprintf("seq=%d;rtptime=%d", s.seq, s.rtpTime())
+	s.mu.Unlock()
+	_, err := s.pedir("FLUSH", s.uri, map[string]string{"Session": s.sesion, "RTP-Info": info}, "", nil)
+	return err
+}
+
 // Enviar manda audio al ritmo real. «leer» llena el búfer con muestras estéreo
 // intercaladas (44,1 kHz, 16 bits) y devuelve cuántas escribió; 0 = se acabó.
 // Al terminar sigue mandando silencio durante la latencia, para que suene hasta el final.
