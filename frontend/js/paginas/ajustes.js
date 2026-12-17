@@ -1,5 +1,6 @@
 // Página Ajustes: carpetas de música y modo claro/oscuro.
 import { aplicarModo, modoGuardado } from "../modo.js";
+import { ALCANCES, alcanceGuardado, aplicarAlcance } from "../tono.js";
 import { panelCarpetas, activarCarpetas } from "./carpetas.js";
 import { llamar } from "../go.js";
 import { numero, texto } from "../formato.js";
@@ -15,6 +16,10 @@ export function paginaAjustes() {
       <div class="fila-ajuste">
         <span>Apariencia</span>
         <div class="opciones" id="modo">${opcion("claro", "Claro")}${opcion("oscuro", "Oscuro")}${opcion("sistema", "Como Windows")}</div>
+      </div>
+      <div class="fila-ajuste">
+        <span>Color de la portada que suena</span>
+        <div class="opciones" id="tono">${Object.entries(ALCANCES).map(([v, t]) => `<button data-tono="${v}" aria-pressed="${alcanceGuardado() === v}">${t}</button>`).join("")}</div>
       </div>
     </div>
     <div class="panel">
@@ -36,6 +41,12 @@ export function activarAjustes(raiz) {
     b.onclick = () => {
       aplicarModo(b.dataset.modo);
       raiz.querySelectorAll("#modo button").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+    };
+  });
+  raiz.querySelectorAll("#tono button").forEach((b) => {
+    b.onclick = () => {
+      aplicarAlcance(b.dataset.tono);
+      raiz.querySelectorAll("#tono button").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
     };
   });
   const pintarRegistro = () => llamar("app.Servicio.Registro").then((r) => {

@@ -406,15 +406,30 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .menu-contextual { position: fixed; width: 260px; z-index: 100; }
 .menu-contextual button svg { width: 16px; height: 16px; flex: 0 0 16px; color: var(--mut); }
 
-/* ---------- Barra de reproducción teñida con el tono de la portada ---------- */
+/* ---------- Tono de la portada que suena (tono.js) ----------
+   --tono lo pone la barra de reproducción en <html>. Alcance (Ajustes):
+   data-tono="barra" solo la barra · "app" también la página y la barra lateral · "no" apagado.
+   Son fondos y brillos: el mostaza de la identidad (botones, acentos) no cambia. */
 @property --tono { syntax: "<color>"; inherits: true; initial-value: transparent; }
+html { transition: --tono 1s ease; }
+html[data-tono="no"] { --tono: transparent !important; }
 #barra-reproduccion {
   background:
-    linear-gradient(90deg, color-mix(in srgb, var(--tono) 34%, transparent) 0%, color-mix(in srgb, var(--tono) 12%, transparent) 45%, transparent 75%),
+    linear-gradient(90deg, color-mix(in srgb, var(--tono) 55%, transparent) 0%, color-mix(in srgb, var(--tono) 24%, transparent) 40%, color-mix(in srgb, var(--tono) 6%, transparent) 80%),
     var(--panel);
-  transition: --tono .8s ease;
+  border-top-color: color-mix(in srgb, var(--tono) 45%, var(--line));
 }
-#barra-reproduccion .br-portada { box-shadow: 0 0 0 1px rgb(0 0 0 / .1), 0 4px 18px color-mix(in srgb, var(--tono) 55%, transparent); }
+#barra-reproduccion .br-portada { box-shadow: 0 0 0 1px rgb(0 0 0 / .1), 0 4px 22px color-mix(in srgb, var(--tono) 75%, transparent); }
+/* Toda la app: un resplandor arriba de la página y un velo en la barra lateral */
+html[data-tono="app"] #pagina {
+  background:
+    radial-gradient(120% 60% at 50% -10%, color-mix(in srgb, var(--tono) 22%, transparent), transparent 70%),
+    linear-gradient(0deg, color-mix(in srgb, var(--tono) 7%, transparent), transparent 40%);
+  background-attachment: local;
+}
+html[data-tono="app"] #barra-lateral {
+  background: linear-gradient(180deg, var(--side) 40%, color-mix(in srgb, var(--tono) 28%, var(--side)));
+}
 
 /* ---------- Inicio de Música ---------- */
 .banner-musica { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; min-height: 230px; }

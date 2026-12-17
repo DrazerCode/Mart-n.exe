@@ -51,6 +51,7 @@ Mart-n.exe/
       motor.js            Web Audio: dos reproductores, precarga y volumen
       reproductor.js      une cola + motor; escuchas, teclas multimedia, recordar ajustes
     js/barra-reproduccion.js  la barra de abajo y el panel de la cola (botón ↑)
+    js/tono.js            color vivo de la portada que suena (tiñe la barra o toda la app; Ajustes)
     js/orden-columnas.js  encabezados que ordenan con 3 toques (verde ↑, rojo ↓, original)
     js/coleccion/         piezas de Colección › Discos (ver «La Colección»)
       cover-flow.js       el carrusel 3D

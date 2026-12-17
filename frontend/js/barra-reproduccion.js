@@ -2,6 +2,7 @@
 // y el panel de la cola, que se abre con el botón ↑.
 //
 // Solo muestra y manda órdenes: todo lo que suena lo decide motor-audio/reproductor.js.
+import { tonoDe } from "./tono.js";
 import { reproductor, urlPortada } from "./motor-audio/reproductor.js";
 import { iconos } from "./iconos.js";
 import { texto } from "./formato.js";
@@ -92,12 +93,17 @@ export function montarBarraReproduccion() {
     $("br-silencio").innerHTML = reproductor.volumen > 0 ? iconos.volumen : iconos.silencio;
   }
 
+  let pedidoTono = 0;
   function pintarCancion() {
     const c = reproductor.actual;
     barra.classList.toggle("vacia", !c);
-    // Tono de la portada en la barra (el color promedio que calculó Go al leer la carpeta).
-    if (c?.color) barra.style.setProperty("--tono", c.color);
-    else barra.style.removeProperty("--tono");
+    // Tono vivo de la portada (tono.js): tiñe la barra y, si se eligió, toda la app.
+    const yo = ++pedidoTono;
+    tonoDe(c).then((tono) => {
+      if (yo !== pedidoTono) return; // ya cambió la canción
+      if (tono) document.documentElement.style.setProperty("--tono", tono);
+      else document.documentElement.style.removeProperty("--tono");
+    });
     $("br-cancion").innerHTML = c
       ? `${portadaHTML(c, "br-portada")}
          <div class="br-textos"><div class="br-titulo">${texto(c.titulo)}</div>
