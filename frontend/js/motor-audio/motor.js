@@ -18,6 +18,13 @@
 // La salida (parlantes, audífonos, otra tarjeta) se elige con AudioContext.setSinkId,
 // sin tocar la salida de Windows.
 //
+// Parlante AirPlay (HomePod…): en vez de ir a los parlantes del PC, el sonido final
+// pasa por captura.js (AudioWorklet), que lo junta en trozos de 0,1 s, y se manda a
+// Go (POST /medios/salida), que lo transmite al parlante. El volumen pasa a ser el
+// del parlante (el de la app queda al 100 % para no perder calidad). AirPlay suena
+// con ~2 s de retraso: al pausar o cambiar de canción se le pide botar lo guardado.
+// El contexto trabaja a 44,1 kHz, la frecuencia de AirPlay.
+//
 // Hay dos reproductores <audio>: mientras uno suena, el otro ya va cargando la
 // canción siguiente, así el cambio de pista es casi instantáneo. Cuando la
 // canción termina, se intercambian. Los archivos llegan desde Go por
@@ -58,6 +65,7 @@ export class Motor extends EventTarget {
     this.reloj = null;             // temporizador que lanza el cruce
     this.finCruce = null;          // temporizador que cierra el cruce
     this.precargaPendiente = undefined; // precarga pedida en pleno cruce (se hace al terminar)
+    this.remoto = null;            // parlante AirPlay: { enviar(ArrayBuffer), volumen(0-1), vaciar() }
   }
 
   get sonando() { return !this.activo.paused; }
@@ -68,6 +76,7 @@ export class Motor extends EventTarget {
   // «nivel»: dB de nivelación para esta canción.
   async cargar(url, { reproducir = true, nivel = 0 } = {}) {
     this.#cortarCruce();
+    this.remoto?.vaciar();
     if (this.reserva.dataset.url === url) {
       [this.activo, this.reserva] = [this.reserva, this.activo];
       this.reserva.pause();
@@ -113,6 +122,7 @@ export class Motor extends EventTarget {
   pausar() {
     this.#cortarCruce();
     this.activo.pause();
+    this.#vaciarRemoto();
   }
 
   alternar() { return this.sonando ? this.pausar() : this.reproducir(); }
@@ -130,13 +140,23 @@ export class Motor extends EventTarget {
     if (!this.total) return;
     this.#cortarCruce();
     this.activo.currentTime = Math.min(Math.max(0, segundos), this.total - 0.5);
+    this.#vaciarRemoto();
+  }
+
+  // Deja pasar lo último que ya va camino al parlante y luego le pide botar lo guardado.
+  #vaciarRemoto() {
+    if (!this.remoto) return;
+    clearTimeout(this.relojVaciar);
+    this.relojVaciar = setTimeout(() => this.remoto?.vaciar(), 150);
   }
 
   // Volumen de 0 a 1. El oído no es lineal: se eleva al cuadrado para que la
   // mitad del control "suene" a la mitad.
   ponerVolumen(nivel) {
     this.nivel = Math.min(Math.max(0, nivel), 1);
-    if (this.volumen) this.volumen.gain.setTargetAtTime(this.nivel ** 2, this.contexto.currentTime, 0.015);
+    if (this.remoto) this.remoto.volumen(this.nivel);
+    const g = this.remoto ? 1 : this.nivel ** 2;
+    if (this.volumen) this.volumen.gain.setTargetAtTime(g, this.contexto.currentTime, 0.015);
   }
 
   // Cambia la nivelación de lo que ya está cargado (al cambiar el modo en Sonido).
@@ -165,7 +185,54 @@ export class Motor extends EventTarget {
   // Cambia la salida de audio ("" = la predeterminada de Windows).
   async ponerSalida(id) {
     this.salida = id || "";
-    if (this.contexto && Motor.puedeElegirSalida) await this.contexto.setSinkId(this.salida);
+    if (this.contexto && Motor.puedeElegirSalida && !this.remoto) await this.contexto.setSinkId(this.salida);
+  }
+
+  // Manda el sonido a un parlante AirPlay (remoto = { enviar, volumen, vaciar }) o,
+  // con null, lo devuelve a la salida del PC.
+  async ponerRemoto(remoto) {
+    this.remoto = remoto || null;
+    this.pendiente = [];
+    if (this.contexto) await this.#rutear();
+    this.ponerVolumen(this.nivel);
+  }
+
+  async #rutear() {
+    this.volumen.disconnect();
+    if (this.remoto) {
+      if (!this.captura) {
+        await this.contexto.audioWorklet.addModule(new URL("./captura.js", import.meta.url));
+        this.captura = new AudioWorkletNode(this.contexto, "captura", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] });
+        this.captura.port.onmessage = (ev) => this.#mandar(ev.data);
+        // El nodo debe colgar del destino para que el navegador lo haga trabajar; sale mudo.
+        const mudo = this.contexto.createGain();
+        mudo.gain.value = 0;
+        this.captura.connect(mudo).connect(this.contexto.destination);
+      }
+      if (!this.remoto) return; // se soltó mientras cargaba
+      this.volumen.connect(this.captura);
+    } else {
+      this.volumen.connect(this.contexto.destination);
+      if (Motor.puedeElegirSalida) await this.contexto.setSinkId(this.salida).catch(() => {});
+    }
+  }
+
+  // Un envío a la vez y en orden; si Go tarda, los trozos se juntan para el siguiente.
+  #mandar(trozo) {
+    if (!this.remoto) return;
+    this.pendiente.push(new Int16Array(trozo));
+    if (this.enviando) return;
+    this.enviando = true;
+    const siguiente = () => {
+      if (!this.remoto || !this.pendiente.length) { this.enviando = false; return; }
+      const total = this.pendiente.reduce((n, t) => n + t.length, 0);
+      const junto = new Int16Array(total);
+      let i = 0;
+      for (const t of this.pendiente) { junto.set(t, i); i += t.length; }
+      this.pendiente = [];
+      Promise.resolve(this.remoto.enviar(junto.buffer)).catch(() => {}).finally(siguiente);
+    };
+    siguiente();
   }
 
   #aplicarCurva() {
@@ -178,7 +245,7 @@ export class Motor extends EventTarget {
 
   #prepararContexto() {
     if (this.contexto) return;
-    this.contexto = new AudioContext();
+    this.contexto = new AudioContext({ sampleRate: 44100 });
     this.entrada = this.contexto.createGain();
     this.preamp = this.contexto.createGain();
     this.filtros = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000].map((hz, i, todas) => {
@@ -190,10 +257,11 @@ export class Motor extends EventTarget {
       return f;
     });
     this.volumen = this.contexto.createGain();
-    this.volumen.gain.value = this.nivel ** 2;
+    this.volumen.gain.value = this.remoto ? 1 : this.nivel ** 2;
     let nodo = this.entrada.connect(this.preamp);
     for (const f of this.filtros) nodo = nodo.connect(f);
-    nodo.connect(this.volumen).connect(this.contexto.destination);
+    nodo.connect(this.volumen);
+    this.#rutear().catch((e) => this.#avisar("error", { motivo: e.message }));
     for (const r of [this.activo, this.reserva]) {
       const g = this.contexto.createGain();
       const n = this.contexto.createGain();
@@ -203,7 +271,6 @@ export class Motor extends EventTarget {
       this.#ponerNivel(r, Number(r.dataset.nivel || 0));
     }
     this.#aplicarCurva();
-    if (this.salida && Motor.puedeElegirSalida) this.contexto.setSinkId(this.salida).catch(() => { this.salida = ""; });
   }
 
   #crearReproductor() {

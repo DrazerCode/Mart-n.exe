@@ -6,11 +6,16 @@
 //   sonido.cambiar(fn)       → fn(estado) devuelve el estado nuevo; se guarda y se aplica
 //   sonido.salidas()         → lista de salidas de audio [{ id, nombre }]
 //   sonido.ponerSalida(id)   → cambia la salida ("" = la de Windows)
+//   sonido.usarParlante(p)   → manda el sonido a un parlante AirPlay (p = el de BuscarParlantes)
+//   sonido.parlante          → el parlante AirPlay en uso (o null)
 //
 // Avisa con el evento "cambio" (para redibujar la página Sonido).
 import { reproductor } from "./reproductor.js";
 import { Motor } from "./motor.js";
 import { leerEstado, curvaPara } from "./ecualizador.js";
+import { llamar } from "../go.js";
+
+const PREFIJO_AIRPLAY = "airplay:";
 
 class Sonido extends EventTarget {
   constructor() {
@@ -19,8 +24,15 @@ class Sonido extends EventTarget {
     this.salida = localStorage.getItem("sonido.salida") || "";
     this.nombreSalida = localStorage.getItem("sonido.salida.nombre") || "";
     this.curva = null;
+    this.parlante = null;
     this.#aplicar();
-    if (this.salida) reproductor.motor.ponerSalida(this.salida).catch(() => this.#salidaPerdida());
+    if (this.salida.startsWith(PREFIJO_AIRPLAY)) {
+      // Se recuerda el parlante elegido: al abrir la app se vuelve a conectar.
+      let p = null;
+      try { p = JSON.parse(localStorage.getItem("sonido.parlante")); } catch { /* nada */ }
+      if (p) this.usarParlante(p).catch(() => this.#salidaPerdida());
+      else this.#salidaPerdida();
+    } else if (this.salida) reproductor.motor.ponerSalida(this.salida).catch(() => this.#salidaPerdida());
     // Con la EQ automática, cada canción puede traer otra curva (otro género).
     reproductor.addEventListener("cambio", () => this.#aplicar());
     // Si se desconecta la salida elegida (audífonos USB, Bluetooth), vuelve a la de Windows.
@@ -65,6 +77,7 @@ class Sonido extends EventTarget {
   }
 
   async ponerSalida(id, nombre = "") {
+    if (this.parlante) await this.#soltarParlante();
     await reproductor.motor.ponerSalida(id);
     this.salida = id;
     this.nombreSalida = id ? nombre : "";
@@ -73,8 +86,39 @@ class Sonido extends EventTarget {
     this.dispatchEvent(new CustomEvent("cambio"));
   }
 
+  // Parlante AirPlay: Go se conecta y desde ahí el motor le manda el sonido.
+  async usarParlante(p) {
+    const conectado = await llamar("musica.Servicio.UsarParlante", p, Math.round(reproductor.volumen * 100));
+    this.parlante = conectado;
+    let relojVolumen = null;
+    await reproductor.motor.ponerRemoto({
+      enviar: async (datos) => {
+        const r = await fetch("/medios/salida", { method: "POST", body: datos });
+        if (r.status === 410 && this.parlante === conectado) this.#salidaPerdida();
+      },
+      // El control de volumen de la app mueve el del parlante (sin inundarlo de pedidos).
+      volumen: (nivel) => {
+        clearTimeout(relojVolumen);
+        relojVolumen = setTimeout(() => llamar("musica.Servicio.VolumenParlante", Math.round(nivel * 100)).catch(() => {}), 120);
+      },
+      vaciar: () => llamar("musica.Servicio.VaciarParlante").catch(() => {}),
+    });
+    this.salida = PREFIJO_AIRPLAY + conectado.nombre;
+    this.nombreSalida = conectado.nombre;
+    localStorage.setItem("sonido.salida", this.salida);
+    localStorage.setItem("sonido.salida.nombre", this.nombreSalida);
+    localStorage.setItem("sonido.parlante", JSON.stringify(conectado));
+    this.dispatchEvent(new CustomEvent("cambio"));
+  }
+
+  async #soltarParlante() {
+    this.parlante = null;
+    await reproductor.motor.ponerRemoto(null);
+    await llamar("musica.Servicio.SoltarParlante").catch(() => {});
+  }
+
   async #revisarSalida() {
-    if (!this.salida) return;
+    if (!this.salida || this.salida.startsWith(PREFIJO_AIRPLAY)) return;
     const ids = (await navigator.mediaDevices.enumerateDevices()).map((d) => d.deviceId);
     if (!ids.includes(this.salida)) this.#salidaPerdida();
   }

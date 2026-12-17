@@ -249,43 +249,47 @@ export function activarSonido(raiz) {
           avisar(`No se pudo usar esa salida: ${e?.message || e}`);
         }
         pintarSalidas();
+        pintarParlantes();
       };
     });
   }
 
   // ---------- Parlantes de la red (AirPlay) ----------
-  // Por ahora solo «Probar»: un ding-dong para saber si el parlante acepta la conexión.
-  let parlantes = [];
+  // Clic en un parlante = la música pasa a sonar ahí (se elige igual que una salida del PC).
+  let parlantes = sonido.parlante ? [sonido.parlante] : [];
   function pintarParlantes(texto_ = "") {
     const caja = $("parlantes");
     if (texto_) return (caja.innerHTML = `<p class="apagado">${texto(texto_)}</p>`);
+    const enUso = sonido.parlante?.nombre;
     caja.innerHTML = parlantes.map((p, i) => `
-      <div class="fila-parlante">
-        ${iconos.volumen}<span>${texto(p.nombre)}<small class="apagado"> · ${texto(p.tipo)}</small></span>
-        <button class="boton chico" data-probar="${i}">Probar</button>
-      </div>`).join("");
-    caja.querySelectorAll("[data-probar]").forEach((b) => {
+      <button role="radio" aria-checked="${p.nombre === enUso}" data-parlante="${i}">
+        ${iconos.volumen}<span>${texto(p.nombre)}<small class="apagado"> · ${texto(p.tipo)}</small></span>${p.nombre === enUso ? `<span class="marca">✓</span>` : ""}
+      </button>`).join("");
+    caja.querySelectorAll("[data-parlante]").forEach((b) => {
       b.onclick = async () => {
-        const p = parlantes[Number(b.dataset.probar)];
+        const p = parlantes[Number(b.dataset.parlante)];
+        if (p.nombre === enUso) return confirmar(b);
         b.disabled = true;
-        b.textContent = "Sonando…";
+        b.querySelector("span").insertAdjacentHTML("beforeend", `<small class="apagado"> · conectando…</small>`);
         try {
-          await llamar("musica.Servicio.ProbarParlante", p);
-          confirmar(b, `Listo: debió sonar un ding-dong en ${p.nombre}`);
+          await sonido.usarParlante(p);
+          confirmar(b, `Sonando en ${p.nombre}`);
         } catch (e) {
           avisar(`${p.nombre} no aceptó la conexión: ${e?.message || e}`);
         }
-        b.disabled = false;
-        b.textContent = "Probar";
+        pintarSalidas();
+        pintarParlantes();
       };
     });
   }
+  pintarParlantes();
   $("buscar-parlantes").onclick = async (ev) => {
     const b = ev.currentTarget;
     b.disabled = true;
     pintarParlantes("Buscando…");
     try {
       parlantes = await llamar("musica.Servicio.BuscarParlantes");
+      if (sonido.parlante && !parlantes.some((p) => p.nombre === sonido.parlante.nombre)) parlantes.unshift(sonido.parlante);
       pintarParlantes(parlantes.length ? "" : "No apareció ningún parlante AirPlay");
     } catch (e) {
       pintarParlantes(`No se pudo buscar: ${e?.message || e}`);
@@ -351,6 +355,8 @@ export function activarSonido(raiz) {
 
   const alCambiar = () => actualizar();
   sonido.addEventListener("cambio", alCambiar);
+  const alPerderSalida = () => { pintarSalidas(); pintarParlantes(); };
+  sonido.addEventListener("salida-perdida", alPerderSalida);
   const alCambiarDispositivos = () => pintarSalidas();
   navigator.mediaDevices?.addEventListener?.("devicechange", alCambiarDispositivos);
   actualizar();
@@ -359,6 +365,7 @@ export function activarSonido(raiz) {
     dejarVolumen();
     reproductor.removeEventListener("cambio", alCambiarCancion);
     sonido.removeEventListener("cambio", alCambiar);
+    sonido.removeEventListener("salida-perdida", alPerderSalida);
     navigator.mediaDevices?.removeEventListener?.("devicechange", alCambiarDispositivos);
   };
 }

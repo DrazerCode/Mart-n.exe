@@ -39,6 +39,7 @@ Mart-n.exe/
       raop.go             hablar con el parlante: RTSP + audio por RTP (AirPlay 1)
       alac.go             empaquetar el audio en ALAC «sin comprimir» (lo que pide AirPlay 1)
       prueba.go           el ding-dong de prueba
+      transmision.go      la música de la app sonando en el parlante (colchón + envío)
     musica/servicio.go    conecta la biblioteca con la interfaz (métodos, eventos, /medios)
   frontend/               la interfaz (va metida dentro del .exe)
     index.html            esqueleto: barra lateral + página + barra de reproducción
@@ -57,6 +58,7 @@ Mart-n.exe/
       cola.js             la cola: siguiente, anterior, aleatorio, repetir… (sin audio: se prueba sola)
       cola.test.js        pruebas de la cola
       motor.js            Web Audio: dos reproductores, precarga y volumen
+      captura.js          toma el sonido final para mandarlo a un parlante AirPlay (AudioWorklet)
       reproductor.js      une cola + motor; escuchas, teclas multimedia, recordar ajustes
     js/barra-reproduccion.js  la barra de abajo y el panel de la cola (botón ↑): pestañas Cola e Historial
     js/tono.js            color vivo de la portada que suena (tiñe la barra o toda la app; Ajustes)
@@ -268,9 +270,24 @@ Clic derecho: reproducir, a continuación, al final de la cola o ver el disco.
 
 ## Salidas (parlantes de la red)
 
-Primer paso de la v0.4: en Sonido › Salida de audio, «Buscar parlantes» lista los parlantes AirPlay
-de la red y «Probar» les manda un ding-dong corto. Sirve para saber si el HomePod mini acepta la
-conexión antes de construir el «Enviar a…» completo.
+En Sonido › Salida de audio, «Buscar parlantes» lista los parlantes AirPlay de la red (HomePod mini,
+AirPort, Apple TV…). Clic en uno y la música pasa a sonar ahí; clic en «La de Windows» la devuelve
+al PC. La app recuerda el parlante elegido y se reconecta al abrir (si cambió de IP, lo busca por su
+nombre). Si la conexión se corta, vuelve sola a la salida de Windows y avisa.
+
+El camino del sonido con un parlante elegido:
+
+```
+<audio> → nivelación → crossfade → ecualizador → volumen (al 100 %)
+   → captura.js (AudioWorklet: trozos de 0,1 s, 16 bits)
+   → POST /medios/salida → Go: colchón (0,3 s a 1 s) → RTP → parlante
+```
+
+Así el ecualizador, el crossfade y la nivelación siguen funcionando, porque se aplican antes de
+mandar. El volumen de la app mueve el volumen del parlante. AirPlay suena con unos 2 s de retraso
+(colchón contra cortes del WiFi): al pausar, adelantar o cambiar de canción se le manda un FLUSH
+para que bote lo guardado y se note al tiro. El AudioContext trabaja a 44,1 kHz, la frecuencia
+de AirPlay.
 
 Cómo funciona (todo en Go, `internal/salidas`):
 
