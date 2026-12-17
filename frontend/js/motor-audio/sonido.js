@@ -6,8 +6,8 @@
 //   sonido.cambiar(fn)       → fn(estado) devuelve el estado nuevo; se guarda y se aplica
 //   sonido.salidas()         → lista de salidas de audio [{ id, nombre }]
 //   sonido.ponerSalida(id)   → cambia la salida ("" = la de Windows)
-//   sonido.usarParlante(p)   → manda el sonido a un parlante AirPlay (p = el de BuscarParlantes)
-//   sonido.parlante          → el parlante AirPlay en uso (o null)
+//   sonido.usarParlante(p)   → manda el sonido a un aparato de la red (AirPlay, Cast, DLNA; p = el de BuscarParlantes)
+//   sonido.parlante          → el aparato de la red en uso (o null)
 //
 // Avisa con el evento "cambio" (para redibujar la página Sonido).
 import { reproductor } from "./reproductor.js";
@@ -68,8 +68,8 @@ class Sonido extends EventTarget {
   // micrófono: se pide (Wails lo concede sin preguntar, ver main.go) y el micrófono
   // se suelta al instante: no se graba nada. Los nombres se guardan, así el
   // micrófono se abre lo menos posible: abrirlo en Windows puede interrumpir el
-  // sonido un instante y, con un parlante AirPlay, cortar la transmisión. Por eso
-  // nunca se abre mientras suena por AirPlay, y como mucho una vez por sesión.
+  // sonido un instante y, con un aparato de la red, cortar la transmisión. Por eso
+  // nunca se abre mientras suena por la red, y como mucho una vez por sesión.
   async salidas() {
     if (!navigator.mediaDevices?.enumerateDevices) return [];
     const nombres = JSON.parse(localStorage.getItem("sonido.salidas.nombres") || "{}");
@@ -105,7 +105,7 @@ class Sonido extends EventTarget {
     this.dispatchEvent(new CustomEvent("cambio"));
   }
 
-  // Parlante AirPlay: Go se conecta y desde ahí el motor le manda el sonido.
+  // Aparato de la red: Go se conecta y desde ahí el motor le manda el sonido.
   async usarParlante(p) {
     const conectado = await llamar("musica.Servicio.UsarParlante", p, Math.round(reproductor.volumen * 100), RETRASOS[this.retraso].segundos);
     this.parlante = conectado;
@@ -122,6 +122,8 @@ class Sonido extends EventTarget {
         relojVolumen = setTimeout(() => llamar("musica.Servicio.VolumenParlante", Math.round(nivel * 100)).catch(() => {}), 120);
       },
       vaciar: () => llamar("musica.Servicio.VaciarParlante").catch(() => {}),
+      pausar: () => llamar("musica.Servicio.PausarParlante").catch(() => {}),
+      reanudar: () => llamar("musica.Servicio.ReanudarParlante").catch(() => {}),
     });
     this.salida = PREFIJO_AIRPLAY + conectado.nombre;
     this.nombreSalida = conectado.nombre;

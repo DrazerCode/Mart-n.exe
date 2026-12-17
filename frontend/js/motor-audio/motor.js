@@ -18,11 +18,13 @@
 // La salida (parlantes, audífonos, otra tarjeta) se elige con AudioContext.setSinkId,
 // sin tocar la salida de Windows.
 //
-// Parlante AirPlay (HomePod…): en vez de ir a los parlantes del PC, el sonido final
+// Parlante de la red (AirPlay, Google Cast, DLNA): en vez de ir a los parlantes del PC, el sonido final
 // pasa por captura.js (AudioWorklet), que lo junta en trozos de 0,1 s, y se manda a
 // Go (POST /medios/salida), que lo transmite al parlante. El volumen pasa a ser el
-// del parlante (el de la app queda al 100 % para no perder calidad). AirPlay suena
-// con ~2 s de retraso: al pausar o cambiar de canción se le pide botar lo guardado.
+// del parlante (el de la app queda al 100 % para no perder calidad). Los parlantes
+// suenan con retraso (su colchón): al pausar se les avisa (pausar/reanudar) y al
+// adelantar o elegir otra canción se les pide botar lo guardado (vaciar). Cuando
+// una canción termina sola NO se vacía: así no se pierde su final.
 // El contexto trabaja a 44,1 kHz, la frecuencia de AirPlay.
 //
 // Hay dos reproductores <audio>: mientras uno suena, el otro ya va cargando la
@@ -65,7 +67,8 @@ export class Motor extends EventTarget {
     this.reloj = null;             // temporizador que lanza el cruce
     this.finCruce = null;          // temporizador que cierra el cruce
     this.precargaPendiente = undefined; // precarga pedida en pleno cruce (se hace al terminar)
-    this.remoto = null;            // parlante AirPlay: { enviar(ArrayBuffer), volumen(0-1), vaciar() }
+    this.remoto = null;            // parlante: { enviar(ArrayBuffer), volumen(0-1), vaciar(), pausar(), reanudar() }
+    this.remotoPausado = false;
   }
 
   get sonando() { return !this.activo.paused; }
@@ -76,7 +79,7 @@ export class Motor extends EventTarget {
   // «nivel»: dB de nivelación para esta canción.
   async cargar(url, { reproducir = true, nivel = 0 } = {}) {
     this.#cortarCruce();
-    this.remoto?.vaciar();
+    if (!this.activo.ended) this.remoto?.vaciar(); // si terminó sola, su final aún suena en el parlante
     if (this.reserva.dataset.url === url) {
       [this.activo, this.reserva] = [this.reserva, this.activo];
       this.reserva.pause();
@@ -111,6 +114,11 @@ export class Motor extends EventTarget {
     if (!this.activo.dataset.url) return;
     this.#prepararContexto();
     if (this.contexto.state === "suspended") await this.contexto.resume();
+    if (this.remoto && this.remotoPausado) {
+      this.remotoPausado = false;
+      clearTimeout(this.relojVaciar);
+      this.remoto.reanudar();
+    }
     try {
       await this.activo.play();
     } catch (e) {
@@ -122,7 +130,11 @@ export class Motor extends EventTarget {
   pausar() {
     this.#cortarCruce();
     this.activo.pause();
-    this.#vaciarRemoto();
+    if (!this.remoto) return;
+    // Deja pasar lo último que ya va camino al parlante y luego lo pausa.
+    this.remotoPausado = true;
+    clearTimeout(this.relojVaciar);
+    this.relojVaciar = setTimeout(() => this.remoto?.pausar(), 150);
   }
 
   alternar() { return this.sonando ? this.pausar() : this.reproducir(); }
@@ -192,6 +204,7 @@ export class Motor extends EventTarget {
   // con null, lo devuelve a la salida del PC.
   async ponerRemoto(remoto) {
     this.remoto = remoto || null;
+    this.remotoPausado = false;
     this.pendiente = [];
     if (this.contexto) await this.#rutear();
     this.ponerVolumen(this.nivel);

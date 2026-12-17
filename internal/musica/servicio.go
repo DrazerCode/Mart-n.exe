@@ -38,7 +38,7 @@ type Servicio struct {
 	otraVez      atomic.Bool // llegaron canciones nuevas mientras se analizaba
 
 	muSalida    sync.Mutex
-	transmision *salidas.Transmision // parlante AirPlay elegido como salida (nil = ninguno)
+	transmision *salidas.Transmision // aparato de la red elegido como salida (nil = ninguno)
 }
 
 func NuevoServicio(carpetaDatos string) *Servicio {
@@ -106,9 +106,9 @@ func (s *Servicio) analizar() {
 	}()
 }
 
-// ---------- Salidas (v0.4): parlantes AirPlay de la red ----------
+// ---------- Salidas (v0.4): aparatos de la red (AirPlay, Google Cast, DLNA) ----------
 
-// BuscarParlantes escucha la red 3 segundos y devuelve los parlantes AirPlay que se anuncian.
+// BuscarParlantes escucha la red 3 segundos y devuelve los aparatos que se anuncian.
 func (s *Servicio) BuscarParlantes() ([]salidas.Parlante, error) {
 	return salidas.Buscar(s.ctx, 3*time.Second)
 }
@@ -130,7 +130,7 @@ func (s *Servicio) UsarParlante(p salidas.Parlante, volumen, retraso float64) (s
 	if err != nil {
 		encontrados, _ := salidas.Buscar(ctx, 3*time.Second)
 		for _, otro := range encontrados {
-			if otro.Nombre == p.Nombre && (otro.IP != p.IP || otro.Puerto != p.Puerto) {
+			if otro.Nombre == p.Nombre && otro.Protocolo == p.Protocolo && (otro.IP != p.IP || otro.Puerto != p.Puerto) {
 				p = otro
 				t, err = salidas.Transmitir(s.ctx, p, volumen, retraso)
 				break
@@ -166,7 +166,22 @@ func (s *Servicio) VolumenParlante(pct float64) error {
 	return nil
 }
 
-// VaciarParlante bota lo que el parlante tiene guardado (al pausar o cambiar de canción).
+// PausarParlante y ReanudarParlante: la app se pausó o volvió a sonar.
+func (s *Servicio) PausarParlante() error {
+	if t := s.parlante(); t != nil {
+		return t.Pausar()
+	}
+	return nil
+}
+
+func (s *Servicio) ReanudarParlante() error {
+	if t := s.parlante(); t != nil {
+		return t.Reanudar()
+	}
+	return nil
+}
+
+// VaciarParlante bota lo que el parlante tiene guardado (al adelantar o cambiar de canción).
 func (s *Servicio) VaciarParlante() error {
 	if t := s.parlante(); t != nil {
 		return t.Vaciar()
@@ -419,7 +434,7 @@ func (s *Servicio) ImportarAhora() (biblioteca.Importacion, error) {
 //
 //	/medios/portada/<huella>/300   miniatura de 300 px (también 600)
 //	/medios/audio/<id>             archivo de la canción (permite adelantar)
-//	/medios/salida                 (POST) sonido de la app hacia el parlante AirPlay
+//	/medios/salida                 (POST) sonido de la app hacia el aparato de la red
 func (s *Servicio) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	partes := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
 	for len(partes) > 0 && partes[0] != "portada" && partes[0] != "audio" && partes[0] != "salida" {

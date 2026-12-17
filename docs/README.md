@@ -34,12 +34,17 @@ Mart-n.exe/
       inteligentes.go     estrellas y listas inteligentes (reglas → SQL)
       entrada.go          carpeta de entrada: mueve lo que llega a la Colección, ordenado
       testdata/           MP3 y FLAC de prueba (diminutos)
-    salidas/              mandar audio a parlantes de la red (no depende de Wails)
-      airplay.go          buscar parlantes AirPlay (HomePod, AirPort…) con mDNS
+    salidas/              mandar audio a aparatos de la red (no depende de Wails)
+      buscar.go           buscar todo a la vez: AirPlay y Cast (mDNS) y DLNA (SSDP)
+      airplay.go          parlantes AirPlay (HomePod, AirPort…) en el anuncio mDNS
+      airplay_destino.go  la transmisión hacia un parlante AirPlay
+      cast.go             Google Cast (Chromecast, Nest, TV): protocolo CASTV2 a mano
+      dlna.go             DLNA/UPnP (radios WiFi, TV): descripción, formatos y órdenes SOAP
+      flujo.go            servidor HTTP en la red: la música en vivo como WAV o L16 (Cast y DLNA)
       raop.go             hablar con el parlante: RTSP + audio por RTP (AirPlay 1)
       alac.go             empaquetar el audio en ALAC «sin comprimir» (lo que pide AirPlay 1)
       prueba.go           el ding-dong de prueba
-      transmision.go      la música de la app sonando en el parlante (colchón + envío)
+      transmision.go      la música de la app sonando en el aparato (colchón + órdenes comunes)
     musica/servicio.go    conecta la biblioteca con la interfaz (métodos, eventos, /medios)
   frontend/               la interfaz (va metida dentro del .exe)
     index.html            esqueleto: barra lateral + página + barra de reproducción
@@ -270,8 +275,9 @@ Clic derecho: reproducir, a continuación, al final de la cola o ver el disco.
 
 ## Salidas (parlantes de la red)
 
-En Sonido › Salida de audio, «Buscar parlantes» lista los parlantes AirPlay de la red (HomePod mini,
-AirPort, Apple TV…). Clic en uno y la música pasa a sonar ahí; clic en «La de Windows» la devuelve
+En Sonido › Salida de audio, «Buscar parlantes» lista los aparatos de la red: AirPlay (HomePod
+mini, AirPort, Apple TV…), Google Cast (Chromecast, parlantes Nest, TV con Google TV) y DLNA
+(radios WiFi, equipos de música, muchas TV). Clic en uno y la música pasa a sonar ahí; clic en «La de Windows» la devuelve
 al PC. La app recuerda el parlante elegido y se reconecta al abrir (si cambió de IP, lo busca por su
 nombre). Si la conexión se corta, vuelve sola a la salida de Windows y avisa.
 
@@ -294,6 +300,22 @@ retraso aguanta menos cortes del WiFi. Si el parlante exige un mínimo (cabecera
 se respeta. A eso se suman ~0,3 s fijos: trozos de 0,05 s de la captura, colchón de 0,15 s en Go
 y 0,1 s de adelanto del envío. El AudioContext trabaja a 44,1 kHz, la frecuencia
 de AirPlay.
+
+**Google Cast y DLNA** funcionan al revés que AirPlay: la app abre un pequeño servidor en la red
+(flujo.go) y el aparato viene a buscar la música, en vivo, como WAV (o L16 si la radio solo acepta
+eso). La primera vez, **Windows pregunta si Martín.exe puede usar la red: hay que permitirlo en
+redes privadas**, o el aparato no podrá entrar. Estos aparatos deciden su propio colchón (por eso
+no muestran «Retraso»), así que los tiempos se cuidan con órdenes:
+
+- Pausar: se le dice al aparato que pause (Cast PAUSE, DLNA Pause) y el flujo deja de mandar; al
+  reanudar sigue justo donde quedó, sin perder lo que tenía guardado.
+- Adelantar o elegir otra canción: se vuelve a cargar el flujo, así bota lo guardado.
+- Cuando una canción termina sola no se bota nada (en ningún aparato): su final se oye completo.
+
+Cast se habla en su protocolo propio (CASTV2: TLS al puerto 8009 con mensajes protobuf que llevan
+JSON) y usa el reproductor de Google (Default Media Receiver). DLNA se busca con SSDP, se lee qué
+formatos acepta (GetProtocolInfo) y se le dan órdenes SOAP (SetAVTransportURI, Play, Pause,
+SetVolume).
 
 Para que la transmisión no se corte:
 
