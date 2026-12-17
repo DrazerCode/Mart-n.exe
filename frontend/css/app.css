@@ -452,6 +452,13 @@ html[data-tono="app"] #barra-lateral {
 @media (max-width: 1250px) { .abanico { width: 380px; } .tapa-abanico.lejos { display: none; } }
 @media (max-width: 1000px) { .abanico { display: none; } }
 .banner-texto { position: relative; z-index: 1; }
+/* Dibujo de fondo (vinilo, ecualizador y nota), suave y detrás de todo */
+.banner-fondo {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: visible;
+  color: color-mix(in srgb, var(--sobre-area) 14%, transparent);
+}
+.banner-fondo .vinilo-hoyo { fill: var(--color-area); }
+.abanico { z-index: 1; }
 .banner-musica p { max-width: 520px; }
 .banner-botones { display: flex; gap: 10px; margin-top: 18px; }
 .boton-banner {
