@@ -3,6 +3,7 @@
 //   confirmar(boton, texto) → el botón "salta" con un destello y aparece un aviso
 //                             corto sobre la barra de reproducción (p. ej. «agregada a la cola»).
 //   menuContextual(evento, opciones) → menú de clic derecho.
+//   pedirTexto({...}) / preguntar({...}) → ventanitas para escribir un nombre o confirmar.
 import { texto as escapar } from "./formato.js";
 
 let caja = null;
@@ -39,19 +40,86 @@ document.addEventListener("click", cerrarMenu);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarMenu(); });
 window.addEventListener("blur", cerrarMenu);
 
-// opciones: [{ texto, icono, accion }]
+// opciones: [{ texto, icono, accion, detalle, marca }] o "-" para una línea separadora.
+// accion recibe { x, y } (dónde se abrió el menú), por si quiere abrir otro menú ahí mismo.
 export function menuContextual(evento, opciones) {
-  evento.preventDefault();
+  evento.preventDefault?.();
   cerrarMenu();
   const menu = document.createElement("div");
   menu.className = "menu menu-contextual";
   menu.setAttribute("role", "menu");
-  menu.innerHTML = opciones.map((o, i) => `<button role="menuitem" data-i="${i}">${o.icono || ""}<span>${escapar(o.texto)}</span></button>`).join("");
+  menu.innerHTML = opciones.map((o, i) => o === "-"
+    ? `<hr>`
+    : `<button role="menuitem" data-i="${i}">${o.icono || ""}<span>${escapar(o.texto)}</span>${o.marca ? `<span class="marca">✓</span>` : ""}${o.detalle ? `<span class="apagado">${escapar(o.detalle)}</span>` : ""}</button>`).join("");
   document.body.append(menu);
   const { innerWidth: an, innerHeight: al } = window;
   const r = menu.getBoundingClientRect();
-  menu.style.left = `${Math.min(evento.clientX, an - r.width - 8)}px`;
-  menu.style.top = `${Math.min(evento.clientY, al - r.height - 8)}px`;
-  menu.querySelectorAll("button").forEach((b) => { b.onclick = () => { cerrarMenu(); opciones[Number(b.dataset.i)].accion(); }; });
+  menu.style.left = `${Math.max(8, Math.min(evento.clientX, an - r.width - 8))}px`;
+  menu.style.top = `${Math.max(8, Math.min(evento.clientY, al - r.height - 8))}px`;
+  const donde = { x: evento.clientX, y: evento.clientY };
+  menu.querySelectorAll("button").forEach((b) => {
+    b.onclick = (e) => {
+      e.stopPropagation(); // si la acción abre otro menú, que este clic no lo cierre
+      cerrarMenu();
+      opciones[Number(b.dataset.i)].accion(donde);
+    };
+  });
   menuAbierto = menu;
+}
+
+// Abre un menú en un punto de la pantalla (sin evento de clic derecho).
+export const menuEn = ({ x, y }, opciones) => menuContextual({ clientX: x, clientY: y }, opciones);
+
+// ---------- Ventanitas ----------
+// Usan <dialog>: bloquean el resto de la app mientras están abiertas y se cierran con Esc.
+function ventana(html, alAbrir) {
+  return new Promise((resolver) => {
+    const d = document.createElement("dialog");
+    d.className = "ventana";
+    d.innerHTML = html;
+    document.body.append(d);
+    let valor = null;
+    const cerrar = (v) => { valor = v; d.close(); };
+    d.addEventListener("close", () => { d.remove(); resolver(valor); });
+    d.addEventListener("click", (e) => { if (e.target === d) cerrar(null); }); // clic fuera
+    d.querySelector("[data-cancelar]").onclick = () => cerrar(null);
+    alAbrir(d, cerrar);
+    d.showModal();
+  });
+}
+
+// pedirTexto: devuelve el texto escrito o null si se canceló.
+export function pedirTexto({ titulo, valor = "", boton = "Guardar" }) {
+  return ventana(`
+    <form method="dialog">
+      <h3>${escapar(titulo)}</h3>
+      <input type="text" maxlength="80" value="${escapar(valor)}" aria-label="${escapar(titulo)}" spellcheck="false">
+      <div class="botones">
+        <button type="button" class="boton" data-cancelar>Cancelar</button>
+        <button type="submit" class="boton principal" disabled>${escapar(boton)}</button>
+      </div>
+    </form>`, (d, cerrar) => {
+    const entrada = d.querySelector("input");
+    const ok = d.querySelector("[type=submit]");
+    const revisar = () => { ok.disabled = !entrada.value.trim(); };
+    entrada.oninput = revisar;
+    revisar();
+    d.querySelector("form").onsubmit = (e) => { e.preventDefault(); if (entrada.value.trim()) cerrar(entrada.value.trim()); };
+    setTimeout(() => { entrada.focus(); entrada.select(); }, 0);
+  });
+}
+
+// preguntar: devuelve true si se aceptó. peligro = el botón se ve rojo (para borrar).
+export function preguntar({ titulo, texto = "", boton = "Aceptar", peligro = false }) {
+  return ventana(`
+    <h3>${escapar(titulo)}</h3>
+    ${texto ? `<p class="apagado">${escapar(texto)}</p>` : ""}
+    <div class="botones">
+      <button type="button" class="boton" data-cancelar>Cancelar</button>
+      <button type="button" class="boton ${peligro ? "peligro" : "principal"}" data-aceptar>${escapar(boton)}</button>
+    </div>`, (d, cerrar) => {
+    const aceptar = d.querySelector("[data-aceptar]");
+    aceptar.onclick = () => cerrar(true);
+    setTimeout(() => aceptar.focus(), 0);
+  }).then(Boolean);
 }

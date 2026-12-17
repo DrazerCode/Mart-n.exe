@@ -169,6 +169,9 @@ func (b *Biblioteca) leerCarpetas(carpetas []Carpeta, avisar func(Progreso)) (Re
 	for carpeta, previas := range conocidas {
 		for rel, datos := range previas {
 			if !vistas[carpeta][rel] {
+				if err := rescatar(tx, datos[0], ahora); err != nil {
+					return res, err
+				}
 				if _, err := tx.Exec(`DELETE FROM canciones WHERE id = ?`, datos[0]); err != nil {
 					return res, err
 				}
@@ -192,6 +195,35 @@ func (b *Biblioteca) leerCarpetas(carpetas []Carpeta, avisar func(Progreso)) (Re
 	}
 	res.Segundos = time.Since(inicio).Seconds()
 	return res, nil
+}
+
+// rescatar: si la canción que desaparece en realidad se movió o se renombró (hay una
+// canción recién agregada en esta misma lectura con el mismo título y tamaño), le pasa
+// sus escuchas, calificación, fecha de agregada y su lugar en las listas, para que
+// mover archivos no haga perder nada.
+func rescatar(tx *sql.Tx, vieja int64, ahora int64) error {
+	var nueva int64
+	err := tx.QueryRow(`SELECT n.id FROM canciones n JOIN canciones v ON v.id = ?
+		WHERE n.id <> v.id AND n.agregada = ? AND n.escuchas = 0
+		  AND n.tamano = v.tamano AND n.titulo = v.titulo
+		ORDER BY n.id LIMIT 1`, vieja, ahora).Scan(&nueva)
+	if err == sql.ErrNoRows {
+		return nil // se borró de verdad
+	} else if err != nil {
+		return err
+	}
+	pasos := []string{
+		`UPDATE canciones SET (escuchas, calificacion, agregada) =
+			(SELECT escuchas, calificacion, agregada FROM canciones WHERE id = ?2) WHERE id = ?1`,
+		`UPDATE escuchas SET cancion_id = ?1 WHERE cancion_id = ?2`,
+		`UPDATE OR IGNORE lista_canciones SET cancion_id = ?1 WHERE cancion_id = ?2`,
+	}
+	for _, p := range pasos {
+		if _, err := tx.Exec(p, nueva, vieja); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // cancionesDeCarpeta: ruta relativa → [id, tamaño, fecha].

@@ -107,6 +107,28 @@ var migraciones = []string{
 	);
 	CREATE INDEX escuchas_cancion ON escuchas(cancion_id);
 	`,
+	// 2: listas de reproducción (v0.2)
+	`
+	CREATE TABLE listas (
+		id         INTEGER PRIMARY KEY,
+		nombre     TEXT NOT NULL,
+		tipo       TEXT NOT NULL DEFAULT 'manual', -- manual | pendientes | inteligente
+		reglas     TEXT NOT NULL DEFAULT '',       -- solo inteligentes (JSON)
+		creada     INTEGER NOT NULL,
+		modificada INTEGER NOT NULL
+	);
+	CREATE TABLE lista_canciones (
+		id         INTEGER PRIMARY KEY,
+		lista_id   INTEGER NOT NULL REFERENCES listas(id) ON DELETE CASCADE,
+		cancion_id INTEGER NOT NULL REFERENCES canciones(id) ON DELETE CASCADE,
+		posicion   INTEGER NOT NULL,
+		agregada   INTEGER NOT NULL,
+		UNIQUE (lista_id, cancion_id)
+	);
+	CREATE INDEX lista_canciones_cancion ON lista_canciones(cancion_id);
+	INSERT INTO listas (nombre, tipo, creada, modificada)
+		VALUES ('Pendientes por escuchar', 'pendientes', unixepoch(), unixepoch());
+	`,
 }
 
 // migrar aplica las migraciones que falten. SQLite guarda el número en "user_version".

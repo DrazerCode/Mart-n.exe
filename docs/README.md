@@ -30,6 +30,7 @@ Mart-n.exe/
       vigilante.go        detectar cambios en las carpetas y unidades que se conectan
       consultas.go        lo que pide la interfaz: resumen, discos, canciones, escuchas
       inicio.go           inicio de Música (escuchado últimamente, agregados, lo más escuchado) e historial
+      listas.go           listas de reproducción y «Pendientes por escuchar»
       testdata/           MP3 y FLAC de prueba (diminutos)
     musica/servicio.go    conecta la biblioteca con la interfaz (métodos, eventos, /medios)
   frontend/               la interfaz (va metida dentro del .exe)
@@ -58,6 +59,8 @@ Mart-n.exe/
       ordenes.js          las 9 formas de ordenar
       filtros.js          filtros, valores y accesos rápidos fijados
       canciones.js        tablas de canciones: la de un disco y la «Por canción» (varios discos)
+      listas.js           la pestaña Listas (panel de listas, lista abierta, arrastrar para ordenar)
+      agregar-a-lista.js  «Agregar a Pendientes» y «Agregar a lista…» de los menús de clic derecho
       coleccion.test.js   pruebas de órdenes y filtros
     js/paginas/           una página por archivo (coleccion.js arma la Colección, inicio-area.js el inicio de cada área)
   build/windows/          ícono (chucao) y manifiesto del .exe (la versión la pone herramientas/poner_version.py)
@@ -102,6 +105,8 @@ Borrar esa carpeta deja la app como nueva (tus archivos de música no se tocan n
 | `discos` | Título, artista, año, género, portada y su color promedio. |
 | `canciones` | Ruta (relativa a su carpeta), título, pista, duración, tamaño y fecha del archivo, escuchas, calificación, si tiene letra o acordes. |
 | `escuchas` | Cada vez que se escuchó una canción (servirá al Descubridor). |
+| `listas` | Nombre y tipo de cada lista: `manual`, `pendientes` (una sola, fija) o `inteligente` (con reglas). |
+| `lista_canciones` | Qué canciones tiene cada lista y en qué posición (una canción no se repite en la misma lista). |
 
 Para cambiar la estructura **no se edita** la migración 1 de `bd.go`: se agrega una nueva al final de la lista.
 Así la base de quien ya usa la app se actualiza sola.
@@ -112,6 +117,9 @@ Así la base de quien ya usa la app se actualiza sola.
 2. Los archivos nuevos o cambiados se abren en paralelo (uno por núcleo del procesador).
 3. Todo se guarda de una vez (una transacción): si algo falla, no queda nada a medias.
 4. Lo que ya no está se borra de la base, **salvo** que la unidad esté desconectada: entonces se conserva.
+   Antes de borrar, se revisa si en realidad **se movió o se renombró**: si en esa misma lectura apareció
+   una canción nueva con el mismo título y tamaño, hereda sus escuchas, calificación, fecha de agregada
+   y su lugar en las listas (`rescatar` en `escaner.go`).
 
 Con 1.500 MP3 de prueba (150 discos con portada): primera lectura 1,6 s; las siguientes, 5 ms.
 Para medir con tu música: `MARTIN_CARPETA_PRUEBA="D:\Música" go test -run Velocidad -v ./internal/biblioteca/`
@@ -184,6 +192,23 @@ En el panel de la cola (botón ↑ de la barra de reproducción), la pestaña **
 últimas 100 canciones escuchadas, agrupadas por día (Hoy, Ayer, fecha) y con la hora. Cuenta como
 escuchada la que sonó más de la mitad (la misma regla de las escuchas). Clic: suena de nuevo; clic
 derecho: a continuación, al final de la cola o ver el disco. Sale de `musica.Servicio.Historial`.
+
+## Listas
+
+Colección › **Listas** (o `#/musica/coleccion/listas`). A la izquierda las listas, a la derecha la
+elegida: mosaico con hasta 4 portadas, Reproducir, aleatorio, a continuación, al final, renombrar y borrar.
+
+- **Agregar**: clic derecho sobre cualquier canción o disco (Colección, inicio, cola, historial) →
+  «Agregar a Pendientes» o «Agregar a lista…» (segundo menú con «Nueva lista…» y las listas; ✓ si ya está).
+  Las repetidas se saltan.
+- **Guardar la cola como lista**: botón en el panel de la cola.
+- **Reordenar**: arrastrar el asa ⠿ que aparece al pasar el mouse por el número. Solo con el orden
+  original: si hay una columna ordenada, el asa se oculta. Se hace con el puntero (no con el arrastre
+  del sistema) para que funcione igual en Windows y Linux.
+- **Pendientes por escuchar**: lista fija (no se renombra ni borra). Cuando una canción suya se escucha
+  casi entera (90 %, sin contar lo adelantado), sale sola (`reproductor.alTerminar` → `QuitarDePendientes`).
+- Go avisa con el evento `musica:listas` cuando una lista cambia, y la pestaña se redibuja.
+- Las ventanitas para escribir un nombre o confirmar están en `aviso.js` (`pedirTexto`, `preguntar`).
 
 ## Pruebas
 

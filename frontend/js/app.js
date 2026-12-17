@@ -12,11 +12,16 @@ import { paginaAjustes, activarAjustes } from "./paginas/ajustes.js";
 import { paginaColeccion, activarColeccion } from "./paginas/coleccion.js";
 import { montarBarraReproduccion } from "./barra-reproduccion.js";
 import { reproductor } from "./motor-audio/reproductor.js";
+import { avisar } from "./aviso.js";
 
 aplicarModo();
 aplicarAlcance();
 montarBarraReproduccion();
 reproductor.registrar = (id) => llamar("musica.Servicio.RegistrarEscucha", id);
+// Una canción escuchada entera sale sola de «Pendientes por escuchar».
+reproductor.alTerminar = (c) => llamar("musica.Servicio.QuitarDePendientes", c.id)
+  .then((quitada) => { if (quitada) avisar(`«${c.titulo}» salió de Pendientes`); })
+  .catch(() => {});
 
 let version = "";
 llamar("app.Servicio.InfoVersion")

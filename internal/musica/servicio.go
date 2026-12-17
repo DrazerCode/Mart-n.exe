@@ -19,6 +19,7 @@ import (
 const (
 	EventoProgreso = "musica:progreso" // mientras se leen archivos: {leidos, total}
 	EventoCambio   = "musica:cambio"   // la colección cambió: {canciones, discos, artistas}
+	EventoListas   = "musica:listas"   // alguna lista cambió (p. ej. algo salió de Pendientes)
 )
 
 type Servicio struct {
@@ -127,6 +128,65 @@ func (s *Servicio) TodasLasCanciones() ([]biblioteca.Cancion, error) {
 func (s *Servicio) BuscarDiscos(texto string) ([]int64, error) { return s.bib.BuscarDiscos(texto) }
 
 func (s *Servicio) RegistrarEscucha(cancion int64) error { return s.bib.RegistrarEscucha(cancion) }
+
+// ---------- Listas ----------
+
+func (s *Servicio) avisarListas() { application.Get().Event.Emit(EventoListas, nil) }
+
+func (s *Servicio) Listas() ([]biblioteca.Lista, error) { return s.bib.Listas() }
+
+func (s *Servicio) CancionesDeLista(id int64) ([]biblioteca.Cancion, error) {
+	return s.bib.CancionesDeLista(id)
+}
+
+// CrearLista crea una lista manual; si vienen canciones, las agrega de una vez.
+func (s *Servicio) CrearLista(nombre string, canciones []int64) (int64, error) {
+	id, err := s.bib.CrearLista(nombre)
+	if err == nil && len(canciones) > 0 {
+		_, err = s.bib.AgregarALista(id, canciones)
+	}
+	s.avisarListas()
+	return id, err
+}
+
+func (s *Servicio) RenombrarLista(id int64, nombre string) error {
+	defer s.avisarListas()
+	return s.bib.RenombrarLista(id, nombre)
+}
+
+func (s *Servicio) BorrarLista(id int64) error {
+	defer s.avisarListas()
+	return s.bib.BorrarLista(id)
+}
+
+// AgregarALista devuelve cuántas canciones se agregaron (las repetidas se saltan).
+func (s *Servicio) AgregarALista(id int64, canciones []int64) (int, error) {
+	defer s.avisarListas()
+	return s.bib.AgregarALista(id, canciones)
+}
+
+func (s *Servicio) QuitarDeLista(id int64, canciones []int64) error {
+	defer s.avisarListas()
+	return s.bib.QuitarDeLista(id, canciones)
+}
+
+func (s *Servicio) OrdenarLista(id int64, canciones []int64) error {
+	defer s.avisarListas()
+	return s.bib.OrdenarLista(id, canciones)
+}
+
+func (s *Servicio) ListasDeCancion(cancion int64) ([]int64, error) {
+	return s.bib.ListasDeCancion(cancion)
+}
+
+// QuitarDePendientes: la llama el reproductor cuando una canción se escuchó entera.
+func (s *Servicio) QuitarDePendientes(cancion int64) (bool, error) {
+	quitada, err := s.bib.QuitarDePendientes(cancion)
+	if quitada {
+		s.avisarListas()
+	}
+	return quitada, err
+}
 
 // ---------- Archivos para la interfaz ----------
 

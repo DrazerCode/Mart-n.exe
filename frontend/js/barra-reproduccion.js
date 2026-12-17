@@ -10,6 +10,7 @@ import { texto } from "./formato.js";
 import { llamar } from "./go.js";
 import { ir } from "./rutas.js";
 import { confirmar, menuContextual } from "./aviso.js";
+import { opcionesDeListas, crearListaCon } from "./coleccion/agregar-a-lista.js";
 
 const reloj = (s) => {
   s = Math.max(0, Math.floor(s || 0));
@@ -132,18 +133,28 @@ export function montarBarraReproduccion() {
       </li>`;
     if (vistaPanel === "historial") return pintarHistorial();
     panel.innerHTML = pestanasPanel() + (lista.length
-      ? `<h3>Sonando</h3><ul class="lista-cola">${fila(lista[pos], pos)}</ul>
+      ? `<div class="cola-acciones"><button class="boton con-icono" id="cola-guardar">${iconos.lista}Guardar como lista</button></div>
+         <h3>Sonando</h3><ul class="lista-cola">${fila(lista[pos], pos)}</ul>
          <h3>A continuación</h3>
          <ul class="lista-cola">${lista.map((c, i) => (i > pos ? fila(c, i) : "")).join("") || `<li class="apagado">—</li>`}</ul>
          ${pos > 0 ? `<h3>Ya sonaron</h3><ul class="lista-cola pasadas">${lista.map((c, i) => (i < pos ? fila(c, i) : "")).join("")}</ul>` : ""}`
       : `<p class="apagado vacio">La cola está vacía.</p>`);
     activarPestanasPanel();
+    const guardar = panel.querySelector("#cola-guardar");
+    if (guardar) guardar.onclick = () => crearListaCon(lista, `Cola del ${new Date().toLocaleDateString("es-CL", { day: "numeric", month: "long" })}`);
     panel.querySelectorAll("li[data-pos]").forEach((li) => {
+      const i = Number(li.dataset.pos);
       li.onclick = (e) => {
         const quitar = e.target.closest("[data-quitar]");
         if (quitar) reproductor.quitar(Number(quitar.dataset.quitar));
-        else reproductor.irA(Number(li.dataset.pos));
+        else reproductor.irA(i);
       };
+      li.oncontextmenu = (e) => menuContextual(e, [
+        { texto: "Reproducir ahora", icono: iconos.reproducir, accion: () => reproductor.irA(i) },
+        ...(i === pos ? [] : [{ texto: "Quitar de la cola", icono: iconos.quitar, accion: () => reproductor.quitar(i) }]),
+        ...(lista[i].discoId ? [{ texto: "Ver el disco", icono: iconos.coleccion, accion: () => ir(`#/musica/coleccion/${lista[i].discoId}`) }] : []),
+        ...opcionesDeListas(() => [lista[i]], `«${lista[i].titulo}»`),
+      ]);
     });
   }
 
@@ -191,6 +202,7 @@ export function montarBarraReproduccion() {
         { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: () => { reproductor.reproducirAContinuacion([c]); confirmar(li, `«${c.titulo}» sonará a continuación`); } },
         { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => { reproductor.agregarAlFinal([c]); confirmar(li, `«${c.titulo}» agregada al final de la cola`); } },
         { texto: "Ver el disco", icono: iconos.coleccion, accion: () => ir(`#/musica/coleccion/${c.discoId}`) },
+        ...opcionesDeListas(() => [c], `«${c.titulo}»`),
       ]);
     });
   }
@@ -211,7 +223,7 @@ export function montarBarraReproduccion() {
   // La cola se cierra al hacer clic fuera de ella.
   document.addEventListener("click", (e) => {
     if (!e.target.isConnected) return; // clic dentro de la cola que la redibujó (p. ej. quitar)
-    if (!panel.hidden && !e.target.closest("#panel-cola, #br-cola, .menu-contextual")) $("br-cola").click();
+    if (!panel.hidden && !e.target.closest("#panel-cola, #br-cola, .menu-contextual, dialog")) $("br-cola").click();
   });
 
   // Atajos: espacio = reproducir/pausa; Ctrl + ← / → = anterior / siguiente;

@@ -9,6 +9,7 @@ import { iconos } from "../iconos.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 import { crearOrden } from "../orden-columnas.js";
 import { confirmar, menuContextual } from "../aviso.js";
+import { opcionesDeListas } from "./agregar-a-lista.js";
 
 export const reloj = (ms) => {
   const s = Math.round((ms || 0) / 1000);
@@ -17,7 +18,7 @@ export const reloj = (ms) => {
 };
 
 // Cada canción lleva los datos del disco que necesita el reproductor.
-export const paraReproducir = (canciones, disco) => canciones.map((c) => ({ ...c, disco: disco.titulo, portada: disco.portada, color: disco.color }));
+export const paraReproducir = (canciones, disco) => canciones.map((c) => ({ ...c, discoId: disco.id, disco: disco.titulo, portada: disco.portada, color: disco.color }));
 
 // Dibuja la tabla en `caja`. Devuelve una función para limpiar al salir.
 export function tablaCanciones(caja, disco, canciones) {
@@ -116,6 +117,7 @@ function conectarFilas(caja, filas) {
       { texto: "Reproducir ahora", icono: iconos.reproducir, accion: () => reproductor.reproducir(filas, Number(f.dataset.i)) },
       { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: () => aContinuacion() },
       { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => alFinal() },
+      ...opcionesDeListas(() => [c], `«${c.titulo}»`),
     ]);
   });
 }

@@ -11,6 +11,7 @@ import { iconos } from "../iconos.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 import { paraReproducir, reloj } from "../coleccion/canciones.js";
 import { confirmar, menuContextual } from "../aviso.js";
+import { opcionesDeListas } from "../coleccion/agregar-a-lista.js";
 import { ir } from "../rutas.js";
 
 export function paginaInicioArea(area) {
@@ -109,6 +110,7 @@ export function activarInicioArea(raiz, area) {
         { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: () => { reproductor.reproducirAContinuacion([top[i]]); confirmar(f, `«${top[i].titulo}» sonará a continuación`); } },
         { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => { reproductor.agregarAlFinal([top[i]]); confirmar(f, `«${top[i].titulo}» agregada al final de la cola`); } },
         { texto: "Ver el disco", icono: iconos.coleccion, accion: () => ir(`#/musica/coleccion/${top[i].discoId}`) },
+        ...opcionesDeListas(() => [top[i]], `«${top[i].titulo}»`),
       ]);
     });
   }
@@ -125,6 +127,7 @@ export function activarInicioArea(raiz, area) {
         { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: async () => { reproductor.reproducirAContinuacion(await cancionesDe(d)); confirmar(t, `«${d.titulo}» sonará a continuación`); } },
         { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: async () => { reproductor.agregarAlFinal(await cancionesDe(d)); confirmar(t, `«${d.titulo}» agregado al final de la cola`); } },
         { texto: "Ver el disco", icono: iconos.coleccion, accion: () => ir(`#/musica/coleccion/${d.id}`) },
+        ...opcionesDeListas(() => cancionesDe(d), `«${d.titulo}»`),
       ]);
     });
   }
