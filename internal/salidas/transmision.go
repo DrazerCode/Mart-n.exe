@@ -12,7 +12,11 @@ package salidas
 
 import (
 	"context"
+	"errors"
+	"net"
+	"os"
 	"sync"
+	"time"
 )
 
 const (
@@ -54,7 +58,38 @@ func Transmitir(ctx context.Context, p Parlante, volumen float64) (*Transmision,
 		t.mu.Unlock()
 		close(t.fin)
 	}()
+	go t.mantener(ctx)
 	return t, nil
+}
+
+// mantener manda el «sigo aquí» cada 25 s. Si el parlante ya no contesta, la
+// transmisión queda en error y la interfaz lo sabe en su próximo envío.
+func (t *Transmision) mantener(ctx context.Context) {
+	for {
+		t.rtsp.Lock()
+		noSabe, err := t.sesion.Mantener()
+		t.rtsp.Unlock()
+		if err != nil {
+			t.fallar(err)
+			return
+		}
+		if noSabe {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(25 * time.Second):
+		}
+	}
+}
+
+func (t *Transmision) fallar(err error) {
+	t.mu.Lock()
+	if t.err == nil {
+		t.err = err
+	}
+	t.mu.Unlock()
 }
 
 // Escribir agrega sonido (estéreo intercalado, 44,1 kHz). Devuelve el error si la
@@ -100,8 +135,12 @@ func (t *Transmision) leer(b []int16) int {
 // Volumen del parlante (0 a 100).
 func (t *Transmision) Volumen(pct float64) error {
 	t.rtsp.Lock()
-	defer t.rtsp.Unlock()
-	return t.sesion.Volumen(pct)
+	err := t.sesion.Volumen(pct)
+	t.rtsp.Unlock()
+	if errors.Is(err, os.ErrDeadlineExceeded) || errors.Is(err, net.ErrClosed) {
+		t.fallar(err)
+	}
+	return err
 }
 
 // Vaciar descarta lo que el parlante tiene guardado (≈ 2 s) para que una pausa o
@@ -112,8 +151,12 @@ func (t *Transmision) Vaciar() error {
 	t.llenando = true
 	t.mu.Unlock()
 	t.rtsp.Lock()
-	defer t.rtsp.Unlock()
-	return t.sesion.Vaciar()
+	err := t.sesion.Vaciar()
+	t.rtsp.Unlock()
+	if errors.Is(err, os.ErrDeadlineExceeded) || errors.Is(err, net.ErrClosed) {
+		t.fallar(err)
+	}
+	return err
 }
 
 // Cerrar corta la transmisión y suelta el parlante.

@@ -86,13 +86,6 @@ func Conectar(ctx context.Context, p Parlante) (*Sesion, error) {
 }
 
 func (s *Sesion) preparar(ctx context.Context) error {
-	if dl, ok := ctx.Deadline(); ok {
-		s.rtsp.SetDeadline(dl)
-	} else {
-		s.rtsp.SetDeadline(time.Now().Add(10 * time.Second))
-	}
-	defer s.rtsp.SetDeadline(time.Time{})
-
 	// Puertos locales de control y tiempo (los elige el sistema).
 	var err error
 	if s.control, err = net.ListenUDP("udp", &net.UDPAddr{IP: net.ParseIP(s.local)}); err != nil {
@@ -169,6 +162,17 @@ func (s *Sesion) Vaciar() error {
 	s.mu.Unlock()
 	_, err := s.pedir("FLUSH", s.uri, map[string]string{"Session": s.sesion, "RTP-Info": info}, "", nil)
 	return err
+}
+
+// Mantener avisa al parlante que la sesión sigue viva (POST /feedback, como pyatv
+// cada 25 s). Sin esto algunos parlantes cortan la sesión al rato.
+// noSabe = el parlante no conoce /feedback (no hace falta repetirlo).
+func (s *Sesion) Mantener() (noSabe bool, err error) {
+	r, err := s.pedir("POST", "/feedback", nil, "", nil)
+	if err != nil && r.codigo != 0 {
+		return true, nil
+	}
+	return false, err
 }
 
 // Enviar manda audio al ritmo real. «leer» llena el búfer con muestras estéreo
@@ -318,7 +322,6 @@ func (s *Sesion) Cerrar() error {
 	}
 	s.cerrada = true
 	s.mu.Unlock()
-	s.rtsp.SetDeadline(time.Now().Add(3 * time.Second))
 	_, err := s.pedir("TEARDOWN", s.uri, map[string]string{"Session": s.sesion}, "", nil)
 	s.cerrarTodo()
 	return err
@@ -342,6 +345,9 @@ type respuesta struct {
 }
 
 func (s *Sesion) pedir(metodo, uri string, extra map[string]string, tipo string, cuerpo []byte) (respuesta, error) {
+	// Ninguna pregunta espera para siempre: si el parlante no contesta en 6 s, es error.
+	s.rtsp.SetDeadline(time.Now().Add(6 * time.Second))
+	defer s.rtsp.SetDeadline(time.Time{})
 	s.cseq++
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s %s RTSP/1.0\r\nCSeq: %d\r\nUser-Agent: %s\r\nDACP-ID: %s\r\nActive-Remote: %d\r\nClient-Instance: %s\r\n",

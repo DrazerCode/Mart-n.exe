@@ -357,7 +357,9 @@ export function activarSonido(raiz) {
   sonido.addEventListener("cambio", alCambiar);
   const alPerderSalida = () => { pintarSalidas(); pintarParlantes(); };
   sonido.addEventListener("salida-perdida", alPerderSalida);
-  const alCambiarDispositivos = () => pintarSalidas();
+  // devicechange puede llegar en ráfagas (al abrir y cerrar el micrófono): se espera a que se calme.
+  let relojDispositivos = null;
+  const alCambiarDispositivos = () => { clearTimeout(relojDispositivos); relojDispositivos = setTimeout(pintarSalidas, 600); };
   navigator.mediaDevices?.addEventListener?.("devicechange", alCambiarDispositivos);
   actualizar();
   pintarSalidas();

@@ -289,6 +289,16 @@ mandar. El volumen de la app mueve el volumen del parlante. AirPlay suena con un
 para que bote lo guardado y se note al tiro. El AudioContext trabaja a 44,1 kHz, la frecuencia
 de AirPlay.
 
+Para que la transmisión no se corte:
+
+- Cada 25 s se le manda al parlante un «sigo aquí» (POST /feedback, como hace pyatv).
+- Ninguna pregunta al parlante espera más de 6 s; si no contesta, la app intenta reconectar una vez
+  y, si no puede, vuelve a la salida de Windows y avisa.
+- Cada segundo se revisa que el AudioContext siga corriendo (Windows puede suspenderlo, por
+  ejemplo al abrir el micrófono) y se reanuda.
+- Los nombres de las salidas del PC se guardan; el micrófono (que el navegador exige para darlos)
+  se abre como mucho una vez por sesión y nunca mientras suena por AirPlay.
+
 Cómo funciona (todo en Go, `internal/salidas`):
 
 1. **Buscar**: los parlantes AirPlay se anuncian por mDNS como `_raop._tcp` (librería
