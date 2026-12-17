@@ -47,6 +47,26 @@ const cadaCuanto = 30 * time.Minute
 // en main (la que usa el módulo por defecto) puede tardar hasta 5 minutos en
 // actualizarse por la caché de raw.githubusercontent.com; queda como respaldo
 // (las releases anteriores a la 0.0.7 no traen la copia).
+// consultarConLimite asegura que la revisión termine (25 s como máximo) aunque la
+// conexión se quede colgada: así el indicador nunca queda en «Comprobando…».
+func consultarConLimite(ctx context.Context, cfg act.Config) (*act.Info, error) {
+	type resultado struct {
+		info *act.Info
+		err  error
+	}
+	listo := make(chan resultado, 1)
+	go func() {
+		info, err := consultar(ctx, cfg)
+		listo <- resultado{info, err}
+	}()
+	select {
+	case r := <-listo:
+		return r.info, r.err
+	case <-time.After(25 * time.Second):
+		return nil, errors.New("GitHub no respondió a tiempo")
+	}
+}
+
 func consultar(ctx context.Context, cfg act.Config) (*act.Info, error) {
 	url := "https://github.com/" + cfg.Repo + "/releases/latest/download/version.json"
 	if info, err := act.ConsultarURL(ctx, url, cfg.Version); err == nil {
@@ -100,7 +120,10 @@ func (s *Servicio) ComprobarActualizacion() EstadoActualizacion {
 	s.poner(EstadoActualizacion{Estado: "comprobando"})
 	ctx, cancelar := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancelar()
-	info, err := consultar(ctx, s.cfg)
+	info, err := consultarConLimite(ctx, s.cfg)
+	if err != nil {
+		Anotar("actualizador", "no se pudo revisar la versión publicada: "+err.Error())
+	}
 	switch {
 	case err != nil && strings.Contains(err.Error(), "404"):
 		// Todavía no se ha publicado ninguna versión con el flujo «Publicar».
