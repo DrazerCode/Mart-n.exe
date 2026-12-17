@@ -384,6 +384,16 @@ frontend/js/remoto-puente.js  en la app de escritorio: manda el estado y ejecuta
 - **Dónde suena** (botón con el nombre de la salida, arriba): la orden `salidas` hace que la app lea
   sus salidas y busque aparatos en la red (AirPlay, Cast, DLNA, unos segundos); la lista va en el
   estado (`salidas`, `buscando`) y la orden `salida` con su id (`pc:N` o `red:N`) la cambia.
+- **Escuchar en el teléfono** («Dónde suena» › Este iPhone/iPad, `frontend/remoto/local.js`): el
+  teléfono pasa a tener su propio reproductor, un `<audio>` que pide los archivos a
+  `/<clave>/audio/<id>` (con `ServeFile`, que responde los pedidos por partes con los que Safari adelanta)
+  y la misma cola de la app (`cola.js`). Al elegirlo se lleva la canción, la cola y el punto donde iba el
+  PC, y el PC se pausa (orden `pausar`). Los botones de la pantalla bloqueada y del Centro de control
+  vienen de Media Session. Las escuchas se anotan en el PC (orden `escucha`, al pasar la mitad) y
+  «Seguir con otro disco» también corre aquí (`continuar.js`). La cola se guarda en el teléfono
+  (`localStorage` «remoto.local»): si iOS cierra la página, vuelve al mismo punto en pausa. El volumen
+  es el de los botones del teléfono (iOS no deja cambiarlo desde la página). Al elegir otra salida, el
+  teléfono deja de sonar.
 - Windows pregunta la primera vez si permite a Martín.exe usar la red: hay que aceptar «redes privadas».
 
 ## Historial

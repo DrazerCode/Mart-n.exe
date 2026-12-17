@@ -38,6 +38,7 @@ function estado() {
     cola: lista.slice(pos + 1, pos + 1 + MAX_COLA).map(resumen),
     salidas: listaSalidas(),
     buscando,
+    continuar: reproductor.continuar, // el teléfono hace lo mismo cuando suena allá
     tono: localStorage.getItem("tono") || "barra", // Ajustes › Color de la portada (el teléfono se tiñe salvo «Apagado»)
     hora: Date.now(),
   };
@@ -104,6 +105,8 @@ setInterval(() => { if (mirando && reproductor.sonando) pronto(); }, 1000);
 const ORDENES = {
   hola: () => {},
   alternar: () => reproductor.alternar(),
+  pausar: () => { if (reproductor.sonando) reproductor.alternar(); }, // la música pasó al teléfono
+  escucha: (id) => llamar("musica.Servicio.RegistrarEscucha", Number(id)), // se oyó en el teléfono
   siguiente: () => reproductor.siguiente(),
   anterior: () => reproductor.anterior(),
   volumen: (v) => reproductor.ponerVolumen(Number(v)),

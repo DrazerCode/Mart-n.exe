@@ -5,6 +5,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -16,6 +18,14 @@ type sinPortadas struct{}
 func (sinPortadas) RutaPortada(string, int) string { return "" }
 func (sinPortadas) Discos() (any, error)           { return []map[string]any{{"id": 7}}, nil }
 func (sinPortadas) Canciones(d int64) (any, error) { return []map[string]any{{"disco": d}}, nil }
+func (sinPortadas) RutaCancion(id int64) (string, error) {
+	if id != 3 {
+		return "", os.ErrNotExist
+	}
+	return cancionPrueba, nil
+}
+
+var cancionPrueba string
 
 func TestRemoto(t *testing.T) {
 	archivos := fstest.MapFS{
@@ -24,6 +34,8 @@ func TestRemoto(t *testing.T) {
 		"fuentes/a.woff2":   {Data: []byte("fuente")},
 	}
 	ordenes := make(chan Orden, 8)
+	cancionPrueba = filepath.Join(t.TempDir(), "a.mp3")
+	os.WriteFile(cancionPrueba, []byte("0123456789"), 0o600)
 	s := Nuevo(t.TempDir(), archivos, sinPortadas{}, func(o Orden) { ordenes <- o })
 	srv := httptest.NewServer(s)
 	defer srv.Close()
@@ -62,6 +74,21 @@ func TestRemoto(t *testing.T) {
 	}
 	if c := estado("/" + clave + "/disco/x"); c != 404 {
 		t.Errorf("disco inválido: %d", c)
+	}
+	// Audio: por partes (Range), como lo pide Safari.
+	pedido, _ := http.NewRequest("GET", srv.URL+"/"+clave+"/audio/3", nil)
+	pedido.Header.Set("Range", "bytes=2-4")
+	ra, err := http.DefaultClient.Do(pedido)
+	if err != nil {
+		t.Fatal(err)
+	}
+	trozo, _ := io.ReadAll(ra.Body)
+	ra.Body.Close()
+	if ra.StatusCode != 206 || string(trozo) != "234" {
+		t.Errorf("audio por partes: %d %q", ra.StatusCode, trozo)
+	}
+	if c := estado("/" + clave + "/audio/4"); c != 404 {
+		t.Errorf("audio inexistente: %d", c)
 	}
 	if c := estado("/fuentes/a.woff2"); c != 200 {
 		t.Errorf("fuente: %d", c)
