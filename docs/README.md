@@ -226,7 +226,7 @@ El primer comando pone el ícono del chucao y el nombre en el .exe; sin él, el 
 2. En GitHub: **Actions → Publicar → Run workflow** (rama `main`).
 3. El flujo prueba, compila, crea la release `v0.1.0` con `Martin.exe` y **después** escribe
    `descarga/version.json` apuntando a ese .exe con su huella SHA-256.
-4. Las apps instaladas lo ven al abrirse o cada 6 h: el indicador de la barra lateral se pone ámbar.
+4. Las apps instaladas lo ven al abrirse, cada 30 min o al pulsar el indicador verde (GitHub tarda hasta 5 min en mostrar el version.json nuevo): el indicador de la barra lateral se pone ámbar.
    Un clic descarga, comprueba la huella, reemplaza el .exe y reinicia en la misma página.
 
 - La primera versión con Actualizador (0.0.5) se instala a mano; desde ahí, el indicador.

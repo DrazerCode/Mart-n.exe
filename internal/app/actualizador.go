@@ -3,7 +3,7 @@ package app
 // Actualización automática con el módulo github.com/DrazerCode/Actualizador
 // (el mismo de Unir PDF). Aquí solo se conecta su núcleo con la interfaz:
 //
-//   - Al abrir y cada 6 horas, lee descarga/version.json del repositorio.
+//   - Al abrir y cada 30 minutos, lee descarga/version.json del repositorio.
 //   - Si hay una versión más nueva, el indicador de la barra lateral se pone
 //     ámbar: «Actualizar a …». Al pulsarlo se descarga junto al .exe, se
 //     comprueba su huella SHA-256, se reemplaza el .exe y se reinicia la app
@@ -37,12 +37,17 @@ type EstadoActualizacion struct {
 	PuedeInstalar bool `json:"puedeInstalar"`
 }
 
+// cadaCuanto: cada cuánto se revisa si hay versión nueva. Es una consulta de unos
+// 200 bytes a GitHub: no se nota en el rendimiento. Menos de 5 minutos no sirve,
+// porque GitHub guarda version.json en caché unos 5 minutos.
+const cadaCuanto = 30 * time.Minute
+
 func (s *Servicio) vigilarVersiones(ctx context.Context) {
 	if exe, err := act.Ejecutable(); err == nil {
 		act.LimpiarAntiguo(exe) // restos de la actualización anterior
 	}
 	s.ComprobarActualizacion()
-	reloj := time.NewTicker(6 * time.Hour)
+	reloj := time.NewTicker(cadaCuanto)
 	defer reloj.Stop()
 	for {
 		select {
