@@ -1,4 +1,5 @@
-// Página Ajustes: carpetas de música, carpeta de entrada, apariencia y registro de errores.
+// Página Ajustes: carpetas de música, carpeta de entrada, apariencia, control desde el
+// teléfono (v0.5 Remoto) y registro de errores.
 import { aplicarModo, modoGuardado } from "../modo.js";
 import { ALCANCES, alcanceGuardado, aplicarAlcance } from "../tono.js";
 import { panelCarpetas, activarCarpetas } from "./carpetas.js";
@@ -23,6 +24,23 @@ export function paginaAjustes() {
         <span>Color de la portada que suena</span>
         <div class="opciones" id="tono">${Object.entries(ALCANCES).map(([v, t]) => `<button data-tono="${v}" aria-pressed="${alcanceGuardado() === v}">${t}</button>`).join("")}</div>
       </div>
+    </div>
+    <div class="panel remoto">
+      <div class="fila-ajuste">
+        <span>Control desde el iPhone o el iPad</span>
+        <div class="botones">
+          <button class="boton" id="remoto-ver" aria-expanded="false" hidden>Ver código</button>
+          <label class="interruptor"><button role="switch" id="remoto-activo" aria-checked="false" aria-label="Control desde el teléfono"><span></span></button></label>
+        </div>
+      </div>
+      <div class="remoto-codigo" id="remoto-codigo" hidden>
+        <img id="remoto-qr" alt="Código QR para abrir el control en el teléfono" width="200" height="200">
+        <div class="remoto-datos">
+          <a class="mono" id="remoto-url" target="_blank"></a>
+          <button class="boton" id="remoto-clave">Nueva clave</button>
+        </div>
+      </div>
+      <p class="apagado remoto-error" id="remoto-error" hidden></p>
     </div>
     <div class="panel">
       <div class="fila-ajuste">
@@ -77,5 +95,42 @@ export function activarAjustes(raiz) {
     pintarRegistro();
   };
   pintarRegistro();
+  activarRemoto(raiz);
   return salir;
+}
+
+// Remoto: encendido o apagado; el QR queda plegado (se ve con «Ver código»).
+function activarRemoto(raiz) {
+  const $ = (id) => raiz.querySelector(`#${id}`);
+  const pintar = (info) => {
+    $("remoto-activo").setAttribute("aria-checked", String(info.activo));
+    $("remoto-ver").hidden = !info.activo;
+    if (!info.activo) mostrar(false);
+    $("remoto-qr").src = info.qr || "";
+    $("remoto-url").textContent = info.url || "";
+    $("remoto-url").href = info.url || "#";
+    $("remoto-error").hidden = !info.error;
+    $("remoto-error").textContent = info.error ? `No se pudo encender: ${info.error}` : "";
+  };
+  const mostrar = (abrir) => {
+    $("remoto-codigo").hidden = !abrir;
+    $("remoto-ver").setAttribute("aria-expanded", String(abrir));
+    $("remoto-ver").textContent = abrir ? "Ocultar código" : "Ver código";
+  };
+  $("remoto-ver").onclick = () => mostrar($("remoto-codigo").hidden);
+  $("remoto-activo").onclick = async (e) => {
+    const si = e.currentTarget.getAttribute("aria-checked") !== "true";
+    const info = await llamar("musica.Servicio.ActivarRemoto", si).catch(() => null);
+    if (!info) return;
+    pintar(info);
+    if (si && info.activo) mostrar(true); // al encenderlo, el código a la vista para escanearlo
+    confirmar(e.currentTarget, si ? (info.activo ? "Control remoto encendido" : "") : "Control remoto apagado");
+  };
+  $("remoto-clave").onclick = async (e) => {
+    const info = await llamar("musica.Servicio.NuevaClaveRemoto").catch(() => null);
+    if (!info) return;
+    pintar(info);
+    confirmar(e.currentTarget, "Clave nueva: hay que volver a escanear el código");
+  };
+  llamar("musica.Servicio.Remoto").then(pintar).catch(() => {});
 }

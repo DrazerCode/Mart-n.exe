@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es" data-modo="oscuro">
+<head>
+  <meta charset="utf-8">
+  <!-- Página para el iPhone o el iPad (v0.5 Remoto). La sirve internal/remoto en la red de la casa. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Martín.exe">
+  <meta name="theme-color" content="#151E05">
+  <title>Martín.exe</title>
+  <link rel="apple-touch-icon" href="remoto/icono.png">
+  <link rel="manifest" href="remoto/manifest.json">
+  <link rel="stylesheet" href="css/fuentes.css">
+  <link rel="stylesheet" href="css/paleta.css">
+  <link rel="stylesheet" href="remoto/remoto.css">
+</head>
+<body>
+  <header class="cabecera">
+    <img class="logo" src="img/logo-blanco.svg" alt="">
+    <span class="marca">Martín.exe</span>
+    <span class="salida" id="salida"></span>
+  </header>
+  <p class="sin-conexion" id="sin-conexion" hidden>Sin conexión con el PC · reintentando…</p>
+
+  <main class="ahora" id="ahora">
+    <div class="portada" id="portada"></div>
+    <div class="textos">
+      <h1 id="titulo">Nada sonando</h1>
+      <p id="subtitulo"></p>
+    </div>
+    <div class="tiempo">
+      <input type="range" id="barra" min="0" max="1000" value="0" aria-label="Avance de la canción">
+      <div class="cifras mono"><span id="actual">0:00</span><span id="total">0:00</span></div>
+    </div>
+    <div class="controles">
+      <button class="chico" id="aleatorio" aria-label="Aleatorio" aria-pressed="false"></button>
+      <button id="anterior" aria-label="Anterior"></button>
+      <button class="grande" id="alternar" aria-label="Reproducir"></button>
+      <button id="siguiente" aria-label="Siguiente"></button>
+      <button class="chico" id="repetir" aria-label="Repetir" aria-pressed="false"></button>
+    </div>
+    <div class="volumen">
+      <span id="vol-icono"></span>
+      <input type="range" id="volumen" min="0" max="100" value="80" aria-label="Volumen">
+    </div>
+  </main>
+
+  <section class="cola">
+    <h2>A continuación</h2>
+    <ol id="cola"></ol>
+  </section>
+
+  <script type="module" src="remoto/remoto.js"></script>
+</body>
+</html>

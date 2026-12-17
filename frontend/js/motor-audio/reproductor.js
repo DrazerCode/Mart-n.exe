@@ -10,6 +10,8 @@
 // - conecta las teclas multimedia del teclado y la ventanita de Windows
 //   (navigator.mediaSession);
 // - recuerda volumen, aleatorio y repetir entre sesiones (localStorage);
+// - «Seguir sonando»: si la cola se acaba, agrega solo otro disco (continuar.js) para que
+//   la música no pare (se apaga en Sonido › Transiciones; localStorage «rep.continuar»);
 // - decide la transición hacia la siguiente (crossfade / sin pausas, ver transiciones.js)
 //   y la nivelación de volumen de cada canción (nivelacion.js).
 //
@@ -21,6 +23,8 @@ import { Cola } from "./cola.js";
 import { Motor } from "./motor.js";
 import { leerAjustes, transicionEntre } from "./transiciones.js";
 import { gananciaPara, leerModo } from "./nivelacion.js";
+import { elegirDisco } from "./continuar.js";
+import { llamar } from "../go.js";
 
 export const urlPortada = (c, lado = 300) => (c?.portada ? `/medios/portada/${c.portada}/${lado}` : null);
 
@@ -42,6 +46,9 @@ class Reproductor extends EventTarget {
     this.motor.ponerVolumen(Number(localStorage.getItem("rep.volumen") ?? 0.8));
     this.transicion = leerAjustes(localStorage.getItem("sonido.transicion"));
     this.nivelacion = leerModo(localStorage.getItem("sonido.nivelacion"));
+    this.continuar = localStorage.getItem("rep.continuar") !== "0"; // «Seguir sonando» (de fábrica, sí)
+    this.discosSolos = [];   // discos que agregó «Seguir sonando» (para no repetirlos pronto)
+    this.buscandoDisco = null;
     this.enFlac = new Set(JSON.parse(localStorage.getItem("sonido.flac.canciones") || "[]")); // ids que suenan en FLAC
 
     this.motor.addEventListener("tiempo", (e) => {
@@ -118,6 +125,12 @@ class Reproductor extends EventTarget {
     this.#colaCambio();
   }
 
+  ponerContinuar(si) {
+    this.continuar = !!si;
+    localStorage.setItem("rep.continuar", si ? "1" : "0");
+    this.#seguirSonando();
+  }
+
   // Crossfade y «sin pausas»: { cruce: segundos, sinPausas }.
   ponerTransicion(ajustes) {
     this.transicion = { ...this.transicion, ...ajustes };
@@ -171,9 +184,12 @@ class Reproductor extends EventTarget {
   // ---------- Por dentro ----------
   #pasar(cancion, { reproducir = true, yaSuena = false } = {}) {
     if (!cancion) {
-      // Se acabó la cola: queda la última canción pausada al comienzo.
+      // Se acabó la cola: queda la última canción pausada al comienzo… salvo que
+      // «Seguir sonando» encuentre otro disco (normalmente ya se agregó antes, al
+      // empezar la última canción; esto cubre si en ese momento no se pudo).
       this.motor.pausar();
       this.motor.buscar(0);
+      if (reproducir) this.#seguirSonando().then((si) => si && this.#pasar(this.cola.siguiente()));
       return;
     }
     this.oido = 0;
@@ -187,12 +203,43 @@ class Reproductor extends EventTarget {
     this.#prepararTransicion();
     this.#mostrarEnWindows(cancion);
     this.#avisar("cambio", { cancion });
+    this.#seguirSonando();
   }
 
   #colaCambio() {
     this.motor.precargar(this.#url(this.cola.verSiguiente()), this.#nivelSiguiente());
     this.#prepararTransicion();
     this.#avisar("cambio", { cancion: this.actual });
+    this.#seguirSonando();
+  }
+
+  // «Seguir sonando»: si lo que suena es la última de la cola, agrega otro disco al
+  // final. Se hace al empezar la última canción (no al terminarla) para que el paso al
+  // disco nuevo tenga precarga, crossfade y todo igual que cualquier otra canción.
+  // Devuelve true si agregó algo.
+  #seguirSonando() {
+    if (!this.continuar || this.cola.vacia || this.cola.verSiguiente()) return Promise.resolve(false);
+    this.buscandoDisco ||= (async () => {
+      try {
+        const discos = await llamar("musica.Servicio.Discos");
+        const evitar = new Set([...this.cola.orden.map((o) => o.cancion.discoId), ...this.discosSolos]);
+        const d = elegirDisco(discos, this.actual, evitar);
+        if (!d) return false;
+        const canciones = await llamar("musica.Servicio.Canciones", d.id);
+        if (!canciones.length || this.cola.verSiguiente() || !this.continuar) return false; // algo cambió mientras tanto
+        this.discosSolos = [...this.discosSolos, d.id].slice(-30);
+        this.cola.agregarAlFinal(canciones.map((c) => ({
+          ...c, discoId: d.id, disco: d.titulo, portada: d.portada, color: d.color, genero: d.genero,
+        })));
+        this.#colaCambio();
+        return true;
+      } catch {
+        return false;
+      } finally {
+        this.buscandoDisco = null;
+      }
+    })();
+    return this.buscandoDisco;
   }
 
   #prepararTransicion() {

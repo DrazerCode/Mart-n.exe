@@ -15,6 +15,7 @@ import { sonido } from "./motor-audio/sonido.js";
 import { montarBarraReproduccion } from "./barra-reproduccion.js";
 import { reproductor } from "./motor-audio/reproductor.js";
 import { avisar } from "./aviso.js";
+import "./remoto-puente.js";
 
 aplicarModo();
 aplicarAlcance();

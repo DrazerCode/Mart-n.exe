@@ -67,6 +67,7 @@ export function paginaSonido() {
             <span class="mono" id="cruce-valor"></span>
           </div>
           <label class="interruptor fila-ajuste">Sin pausas en el mismo disco <button role="switch" id="sin-pausas" aria-label="Sin pausas en el mismo disco"><span></span></button></label>
+          <label class="interruptor fila-ajuste">Seguir con otro disco al terminar <button role="switch" id="continuar" aria-label="Seguir con otro disco al terminar"><span></span></button></label>
         </section>
         <section class="panel modo-flac">
           <label class="interruptor fila-ajuste"><h3>Modo FLAC</h3> <button role="switch" id="modo-flac" aria-label="Modo FLAC"><span></span></button></label>
@@ -331,9 +332,14 @@ export function activarSonido(raiz) {
     $("cruce").style.setProperty("--relleno", `${(cruce / MAX_CRUCE) * 100}%`);
     $("cruce-valor").textContent = cruce ? `${cruce} s` : "Apagado";
     $("sin-pausas").setAttribute("aria-checked", String(sinPausas));
+    $("continuar").setAttribute("aria-checked", String(reproductor.continuar));
   }
   $("cruce").oninput = (ev) => {
     reproductor.ponerTransicion({ cruce: Number(ev.target.value) });
+    pintarTransiciones();
+  };
+  $("continuar").onclick = () => {
+    reproductor.ponerContinuar(!reproductor.continuar);
     pintarTransiciones();
   };
   $("sin-pausas").onclick = () => {
