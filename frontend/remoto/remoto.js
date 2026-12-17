@@ -5,6 +5,7 @@
 // clave queda en la dirección y no hay que escribirla en ningún lado.
 import { iconos } from "../js/iconos.js";
 import { tonoDe } from "../js/tono.js";
+import { Local, nombreAparato } from "./local.js";
 
 const $ = (id) => document.getElementById(id);
 const reloj = (s) => {
@@ -31,7 +32,33 @@ let arrastrando = false; // el dedo está en la barra de avance
 let tocandoVol = false;  // el dedo está en el volumen
 
 // ---------- Órdenes ----------
-async function mandar(accion, valor) {
+// Con «Este iPhone» elegido (local), las órdenes del reproductor se hacen aquí mismo;
+// si no, van al PC. Se ejecutan sin esperar nada: iOS solo deja sonar dentro del toque.
+let local = null;
+let remoto = null; // último estado del PC
+const LOCALES = {
+  alternar: () => local.alternar(),
+  siguiente: () => local.siguiente(),
+  anterior: () => local.anterior(),
+  buscar: (v) => local.buscar(v),
+  irA: (v) => local.irA(v),
+  aleatorio: () => local.alternarAleatorio(),
+  repetir: () => local.cambiarRepetir(),
+  volumen: () => {}, // en iOS el volumen es el de los botones del teléfono
+  reproducirDisco: (v) => {
+    const cs = cancionesDelDisco();
+    local.reproducir(cs, Math.max(0, cs.findIndex((c) => c.id === v.cancion)));
+  },
+  aContinuacion: (v) => local.aContinuacion(cancionesDelDisco(v.cancion)),
+  alFinal: (v) => local.alFinal(cancionesDelDisco(v.cancion)),
+};
+
+function mandar(accion, valor) {
+  if (local && LOCALES[accion]) return LOCALES[accion](valor);
+  return enviarPC(accion, valor);
+}
+
+async function enviarPC(accion, valor) {
   try {
     await fetch("orden", { method: "POST", body: JSON.stringify({ accion, valor }) });
   } catch {
@@ -53,7 +80,7 @@ pulsar("repetir", "repetir");
 
 // El botón grande cambia al instante (no espera al PC) para que se sienta inmediato.
 $("alternar").addEventListener("click", () => {
-  if (!est) return;
+  if (!est || local) return;
   est.sonando = !est.sonando;
   est.hora = Date.now();
   pintarBotones();
@@ -170,6 +197,7 @@ function pintar() {
   if (est.tono !== pintar.tono) { pintar.tono = est.tono; portadaActual = null; }
   pintarCancion(est.cancion);
   pintarBotones();
+  document.querySelector(".volumen").hidden = !!est.local;
   $("salida").innerHTML = `${iconos.volumen}<span>${texto(est.salida || "")}</span>`;
   pintarMini();
   if (vista === "disco" && disco) {
@@ -323,6 +351,13 @@ $("pistas").addEventListener("click", (e) => {
   tocarDisco(c.id);
 });
 
+// Las canciones del disco abierto, con los datos del disco (como paraReproducir en el PC).
+function cancionesDelDisco(soloId) {
+  return pistas.filter((c) => !soloId || c.id === soloId).map((c) => ({
+    ...c, discoId: disco.id, disco: disco.titulo, portada: disco.portada, color: disco.color, genero: disco.genero,
+  }));
+}
+
 function tocarDisco(cancion) {
   mandar("reproducirDisco", { disco: disco.id, cancion });
   avisar("Sonando");
@@ -364,20 +399,66 @@ $("salida").onclick = () => {
 };
 function pintarHojaSalidas() {
   if (!hojaSalidas) return;
-  const lista = est?.salidas || [];
-  const nota = est?.buscando ? "Buscando aparatos en la red…" : lista.length ? "" : "No apareció ninguna salida";
+  const lista = [
+    { id: "tel", nombre: nombreAparato(), tipo: "tel", activa: !!local },
+    ...(remoto?.salidas || []).map((x) => ({ ...x, activa: !local && x.activa })),
+  ];
+  const nota = remoto?.buscando ? "Buscando aparatos en la red…" : "";
   abrirHoja("Dónde suena", lista.map((x) => ({
-    icono: x.tipo === "pc" ? iconos.windows : iconos.volumen,
+    icono: x.tipo === "pc" ? iconos.windows : x.tipo === "tel" ? iconos.nota : iconos.volumen,
     texto: x.nombre,
-    detalle: x.tipo === "pc" ? "" : x.tipo,
+    detalle: x.tipo === "pc" || x.tipo === "tel" ? "" : x.tipo,
     marcada: !!x.activa,
     hacer: () => {
       hojaSalidas = false;
-      if (!x.activa) { mandar("salida", x.id); avisar(`Cambiando a ${x.nombre}…`); }
+      if (x.activa) return;
+      if (x.tipo === "tel") return escucharAqui();
+      if (local) dejarDeEscucharAqui();
+      enviarPC("salida", x.id);
+      avisar(`Cambiando a ${x.nombre}…`);
     },
   })), nota);
 }
 $("hoja-fondo").addEventListener("click", () => { hojaSalidas = false; });
+
+// ---------- Escuchar en el teléfono ----------
+function crearLocal() {
+  local = new Local({ alEscuchar: (id) => enviarPC("escucha", id) });
+  local.addEventListener("cambio", mezclar);
+}
+
+// Pasa al teléfono lo que suena en el PC (la canción, la cola y el punto donde iba)
+// y pausa el PC.
+function escucharAqui() {
+  crearLocal();
+  const c = remoto?.cancion;
+  if (c) {
+    const t = (remoto.actual || 0) + (remoto.sonando ? (Date.now() - remoto.hora) / 1000 : 0);
+    local.reproducir([c, ...(remoto.cola || [])], 0, t);
+    if (remoto.sonando) enviarPC("pausar");
+  }
+  mezclar();
+  avisar(`Sonando en ${nombreAparato().replace(/^Este /, "este ")}`);
+}
+
+function dejarDeEscucharAqui() {
+  local.detener();
+  local = null;
+  mezclar();
+}
+
+// El estado que se ve: el del teléfono si suena aquí (las salidas siempre vienen del PC).
+function mezclar() {
+  if (local && remoto) local.continuar = remoto.continuar !== false;
+  est = local ? { ...local.estado(), salidas: remoto?.salidas, buscando: remoto?.buscando, tono: remoto?.tono } : remoto;
+  pintar();
+}
+
+// Si iOS cerró la página mientras sonaba aquí, se vuelve al mismo punto (en pausa).
+if (localStorage.getItem("remoto.local")) {
+  crearLocal();
+  if (!local.restaurar()) { local = null; localStorage.removeItem("remoto.local"); }
+}
 
 // ---------- Conexión ----------
 // «hora» viene del reloj del PC; se reemplaza por la del teléfono al llegar para que
@@ -389,9 +470,9 @@ function conectar() {
   fuente.onopen = () => { $("sin-conexion").hidden = true; };
   fuente.onmessage = (e) => {
     $("sin-conexion").hidden = true;
-    try { est = JSON.parse(e.data); } catch { return; }
-    est.hora = Date.now();
-    pintar();
+    try { remoto = JSON.parse(e.data); } catch { return; }
+    remoto.hora = Date.now();
+    mezclar();
   };
   fuente.onerror = () => {
     $("sin-conexion").hidden = false;

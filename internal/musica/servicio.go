@@ -129,6 +129,8 @@ type fuenteRemoto struct{ *biblioteca.Biblioteca }
 func (f fuenteRemoto) Discos() (any, error)               { return f.Biblioteca.Discos() }
 func (f fuenteRemoto) Canciones(disco int64) (any, error) { return f.Biblioteca.Canciones(disco) }
 
+// RutaCancion viene directo de *biblioteca.Biblioteca.
+
 // InfoRemoto: si está encendido, la dirección para el teléfono y su código QR (imagen PNG en data URL).
 type InfoRemoto struct {
 	remoto.Info

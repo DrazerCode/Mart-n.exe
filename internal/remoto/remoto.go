@@ -36,7 +36,7 @@ const Puerto = 47810
 
 // Orden que llega desde el teléfono.
 type Orden struct {
-	Accion string          `json:"accion"` // alternar, siguiente, anterior, volumen, buscar, irA, aleatorio, repetir
+	Accion string          `json:"accion"` // alternar, pausar, siguiente, anterior, volumen, buscar, irA, aleatorio, repetir, discos, salidas, escucha…
 	Valor  json.RawMessage `json:"valor,omitempty"`
 }
 
@@ -46,6 +46,7 @@ type Fuente interface {
 	RutaPortada(huella string, lado int) string
 	Discos() (any, error)
 	Canciones(disco int64) (any, error)
+	RutaCancion(id int64) (string, error) // archivo para escuchar en el teléfono
 }
 
 type Servidor struct {
@@ -191,7 +192,7 @@ func ipLocal() string {
 // Archivos de la interfaz que el teléfono puede pedir (nada más).
 func permitido(ruta string) bool {
 	return strings.HasPrefix(ruta, "remoto/") || strings.HasPrefix(ruta, "fuentes/") || strings.HasPrefix(ruta, "img/") ||
-		ruta == "css/paleta.css" || ruta == "css/fuentes.css" || ruta == "js/iconos.js" || ruta == "js/formato.js" || ruta == "js/tono.js"
+		ruta == "css/paleta.css" || ruta == "css/fuentes.css" || ruta == "js/iconos.js" || ruta == "js/formato.js" || ruta == "js/tono.js" || ruta == "js/motor-audio/cola.js" || ruta == "js/motor-audio/continuar.js"
 }
 
 func (s *Servidor) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -225,6 +226,20 @@ func (s *Servidor) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.servirEstado(w, r)
 	case resto == "orden":
 		s.recibirOrden(w, r)
+	case strings.HasPrefix(resto, "audio/"):
+		// El archivo tal cual (ServeFile responde los pedidos por partes que hace Safari
+		// para adelantar).
+		id, err := strconv.ParseInt(strings.TrimPrefix(resto, "audio/"), 10, 64)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		ruta, err := s.fuente.RutaCancion(id)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		http.ServeFile(w, r, ruta)
 	case resto == "discos":
 		s.servirJSON(w, s.fuente.Discos)
 	case strings.HasPrefix(resto, "disco/"):
