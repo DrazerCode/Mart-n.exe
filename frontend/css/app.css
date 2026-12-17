@@ -415,3 +415,61 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   transition: --tono .8s ease;
 }
 #barra-reproduccion .br-portada { box-shadow: 0 0 0 1px rgb(0 0 0 / .1), 0 4px 18px color-mix(in srgb, var(--tono) 55%, transparent); }
+
+/* ---------- Inicio de Música ---------- */
+.banner-musica { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; min-height: 230px; }
+/* Decoración: discos concéntricos a la derecha (como en la maqueta) */
+.banner-musica::before {
+  content: ""; position: absolute; right: -90px; top: -110px; width: 420px; height: 420px; border-radius: 50%;
+  background: repeating-radial-gradient(circle, transparent 0 34px, color-mix(in srgb, var(--sobre-area) 12%, transparent) 34px 36px);
+  pointer-events: none;
+}
+.banner-musica .cifras { position: static; z-index: 1; }
+.banner-texto { position: relative; z-index: 1; }
+.banner-musica p { max-width: 520px; }
+.banner-botones { display: flex; gap: 10px; margin-top: 18px; }
+.boton-banner {
+  display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 10px; cursor: pointer;
+  border: 1.5px solid var(--sobre-area); background: transparent; color: var(--sobre-area); font-weight: 600; font-size: 15px;
+}
+.boton-banner.lleno { background: var(--sobre-area); color: var(--color-area); }
+.boton-banner svg { width: 17px; height: 17px; }
+.boton-banner:hover { filter: brightness(1.12); }
+
+.inicio-bloque { margin-top: 26px; }
+.titulo-bloque { font-family: var(--fuente-titulos); font-size: 20px; font-weight: 700; margin: 0 0 14px; }
+.titulo-bloque .apagado { font-family: var(--fuente-texto); font-size: 13px; font-weight: 400; margin-left: 6px; }
+/* Una sola fila; si no caben, se desplaza de lado */
+.fila-portadas { display: flex; gap: 18px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: thin; }
+.tarjeta-disco { cursor: pointer; flex: 0 0 150px; width: 150px; border-radius: 10px; padding-top: 4px; }
+.tarjeta-portada { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 14px rgb(0 0 0 / .25); transition: transform .15s; }
+.tarjeta-portada img, .tarjeta-portada .sin-portada { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tarjeta-disco:hover .tarjeta-portada { transform: translateY(-3px); }
+.tarjeta-portada .tocar { position: absolute; right: 8px; bottom: 8px; width: 40px; height: 40px; opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s; box-shadow: 0 2px 10px rgb(0 0 0 / .4); }
+.tarjeta-disco:hover .tocar, .tarjeta-disco:focus-within .tocar { opacity: 1; transform: none; }
+.tarjeta-titulo { font-weight: 600; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tarjeta-disco .apagado { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tarjeta-disco.hecho .tarjeta-portada { outline: 2px solid var(--acc); }
+
+.lista-top { display: flex; flex-direction: column; }
+.fila-top { display: flex; align-items: center; gap: 14px; padding: 8px 10px; border-top: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.fila-top:first-child { border-top: 0; }
+.fila-top:hover { background: var(--soft); }
+.fila-top:active { background: color-mix(in srgb, var(--acc) 16%, var(--soft)); }
+.fila-top .num { width: 18px; text-align: right; color: var(--mut); }
+.fila-top .mini-portada { width: 46px; height: 46px; flex-basis: 46px; }
+.fila-top > .mono { flex: 0 0 auto; min-width: 56px; text-align: right; }
+.fila-top.sonando .fila-titulo { color: var(--accTx); }
+.etiqueta-sonando { background: var(--accSoft); color: var(--accTx); font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; }
+
+/* Lista «Por canción» de la Colección filtrada */
+.lista-por-cancion { padding: 2px 8px; }
+.tabla-canciones .fila.por-cancion { grid-template-columns: 44px minmax(0, 1.3fr) minmax(0, 1fr) 76px 56px 64px; min-height: 48px; }
+.mini-portada.chica { display: block; width: 36px; height: 36px; margin: 0 auto; border-radius: 4px; background: var(--soft); }
+.mini-portada.chica img { width: 100%; height: 100%; object-fit: cover; }
+.barra-lista .espacio { flex: 1; }
+
+/* Registro de errores (Ajustes): las últimas líneas */
+.registro-ultimos { list-style: none; margin: 4px 0 0; padding: 0; color: var(--mut); max-height: 160px; overflow: auto; user-select: text; }
+.registro-ultimos li { padding: 4px 0; border-top: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.registro-ultimos:empty { display: none; }

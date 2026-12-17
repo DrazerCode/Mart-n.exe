@@ -1,0 +1,126 @@
+package biblioteca
+
+import (
+	"sort"
+	"time"
+)
+
+// Inicio reúne lo que muestra la página de inicio de Música.
+type Inicio struct {
+	Resumen
+	// Esta semana (últimos 7 días): cuánto se escuchó y el artista que más sonó.
+	SegundosSemana int64  `json:"segundosSemana"`
+	ArtistaSemana  string `json:"artistaSemana"`
+	// La última canción escuchada (0 = nunca se ha escuchado nada): «Seguir escuchando».
+	UltimaCancion int64 `json:"ultimaCancion"`
+	UltimoDisco   int64 `json:"ultimoDisco"`
+	// Discos escuchados últimamente, del más reciente al más antiguo.
+	Recientes []DiscoReciente `json:"recientes"`
+	// Discos agregados últimamente.
+	Agregados []Disco `json:"agregados"`
+	// Canciones más escuchadas en los últimos 30 días.
+	MasEscuchadas []CancionTop `json:"masEscuchadas"`
+}
+
+type DiscoReciente struct {
+	Disco
+	Cuando int64 `json:"cuando"` // fecha de la última escucha (Unix)
+}
+
+type CancionTop struct {
+	Cancion
+	Veces int `json:"veces"` // escuchas en el periodo
+}
+
+const (
+	maxRecientes = 8
+	maxAgregados = 8
+	maxTop       = 6
+	// Para «Esta semana sonó mucho X»: hacen falta al menos estas escuchas del artista.
+	minEscuchasArtista = 3
+)
+
+// Inicio calcula los datos del inicio de Música tomando `ahora` como referencia.
+func (b *Biblioteca) Inicio(ahora time.Time) (Inicio, error) {
+	var r Inicio
+	var err error
+	if r.Resumen, err = b.Resumen(); err != nil {
+		return r, err
+	}
+	semana := ahora.Add(-7 * 24 * time.Hour).Unix()
+	mes := ahora.Add(-30 * 24 * time.Hour).Unix()
+
+	// Tiempo escuchado esta semana (cada escucha cuenta la duración de la canción).
+	if err := b.bd.QueryRow(`SELECT coalesce(sum(c.duracion_ms), 0) / 1000 FROM escuchas e
+		JOIN canciones c ON c.id = e.cancion_id WHERE e.fecha >= ?`, semana).Scan(&r.SegundosSemana); err != nil {
+		return r, err
+	}
+	var veces int
+	err = b.bd.QueryRow(`SELECT a.nombre, count(*) n FROM escuchas e
+		JOIN canciones c ON c.id = e.cancion_id JOIN discos d ON d.id = c.disco_id JOIN artistas a ON a.id = d.artista_id
+		WHERE e.fecha >= ? GROUP BY a.id ORDER BY n DESC, max(e.fecha) DESC LIMIT 1`, semana).Scan(&r.ArtistaSemana, &veces)
+	if err == nil && veces < minEscuchasArtista {
+		r.ArtistaSemana = ""
+	}
+
+	// Última canción escuchada.
+	b.bd.QueryRow(`SELECT c.id, c.disco_id FROM escuchas e JOIN canciones c ON c.id = e.cancion_id
+		ORDER BY e.fecha DESC, e.id DESC LIMIT 1`).Scan(&r.UltimaCancion, &r.UltimoDisco)
+
+	// Los discos completos salen de Discos() (son pocos cientos).
+	discos, err := b.Discos()
+	if err != nil {
+		return r, err
+	}
+	porID := make(map[int64]Disco, len(discos))
+	for _, d := range discos {
+		porID[d.ID] = d
+	}
+
+	filas, err := b.bd.Query(`SELECT c.disco_id, max(e.fecha) f FROM escuchas e JOIN canciones c ON c.id = e.cancion_id
+		GROUP BY c.disco_id ORDER BY f DESC LIMIT ?`, maxRecientes)
+	if err != nil {
+		return r, err
+	}
+	for filas.Next() {
+		var id, cuando int64
+		if err := filas.Scan(&id, &cuando); err != nil {
+			filas.Close()
+			return r, err
+		}
+		if d, ok := porID[id]; ok {
+			r.Recientes = append(r.Recientes, DiscoReciente{Disco: d, Cuando: cuando})
+		}
+	}
+	filas.Close()
+
+	// Agregados: los más nuevos primero; si llegaron juntos (primera lectura), el último leído primero.
+	sort.SliceStable(discos, func(i, j int) bool {
+		if discos[i].Agregado != discos[j].Agregado {
+			return discos[i].Agregado > discos[j].Agregado
+		}
+		return discos[i].ID > discos[j].ID
+	})
+	if len(discos) > maxAgregados {
+		discos = discos[:maxAgregados]
+	}
+	r.Agregados = discos
+
+	filas, err = b.bd.Query(`SELECT `+columnasCancion+`, d.id, d.titulo, d.portada, d.color, count(*) n
+		FROM escuchas e JOIN canciones c ON c.id = e.cancion_id JOIN discos d ON d.id = c.disco_id
+		WHERE e.fecha >= ? GROUP BY c.id ORDER BY n DESC, max(e.fecha) DESC LIMIT ?`, mes, maxTop)
+	if err != nil {
+		return r, err
+	}
+	defer filas.Close()
+	for filas.Next() {
+		var t CancionTop
+		c := &t.Cancion
+		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
+			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &t.Veces); err != nil {
+			return r, err
+		}
+		r.MasEscuchadas = append(r.MasEscuchadas, t)
+	}
+	return r, filas.Err()
+}

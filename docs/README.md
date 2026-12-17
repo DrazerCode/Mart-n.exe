@@ -18,6 +18,7 @@ Mart-n.exe/
     app/version.go        LA versión de la app (versionNum y version): se sube aquí antes de publicar
     app/servicio.go       datos generales para la interfaz
     app/actualizador.go   actualización automática (módulo DrazerCode/Actualizador)
+    app/registro.go       registro de errores (errores.log): Go, Wails y la interfaz anotan ahí sus fallos
     biblioteca/           la colección de música en SQLite (no depende de Wails: futura herramienta aparte)
       bd.go               abre la base y crea/actualiza sus tablas (migraciones)
       carpetas.go         agregar, quitar y listar carpetas de música
@@ -28,6 +29,7 @@ Mart-n.exe/
       portadas.go         miniaturas de 300 y 600 px y color promedio
       vigilante.go        detectar cambios en las carpetas y unidades que se conectan
       consultas.go        lo que pide la interfaz: resumen, discos, canciones, escuchas
+      inicio.go           los datos del inicio de Música (escuchado últimamente, agregados, lo más escuchado)
       testdata/           MP3 y FLAC de prueba (diminutos)
     musica/servicio.go    conecta la biblioteca con la interfaz (métodos, eventos, /medios)
   frontend/               la interfaz (va metida dentro del .exe)
@@ -54,9 +56,9 @@ Mart-n.exe/
       cover-flow.js       el carrusel 3D
       ordenes.js          las 9 formas de ordenar
       filtros.js          filtros, valores y accesos rápidos fijados
-      canciones.js        la tabla de canciones de un disco
+      canciones.js        tablas de canciones: la de un disco y la «Por canción» (varios discos)
       coleccion.test.js   pruebas de órdenes y filtros
-    js/paginas/           una página por archivo (coleccion.js arma la Colección)
+    js/paginas/           una página por archivo (coleccion.js arma la Colección, inicio-area.js el inicio de cada área)
   build/windows/          ícono (chucao) y manifiesto del .exe (la versión la pone herramientas/poner_version.py)
   descarga/version.json   la última versión publicada (lo escribe el flujo «Publicar»; no tocar a mano)
   maquetas/               diseños de referencia
@@ -84,6 +86,9 @@ En Windows: `%AppData%\Martin.exe\` (en Linux: `~/.config/Martin.exe/`).
 
 - `martin.db`: la base de datos. Se puede abrir con [DB Browser for SQLite](https://sqlitebrowser.org) para mirarla.
 - `portadas/`: miniaturas de las portadas.
+- `errores.log`: registro de errores. Cada línea dice cuándo, en qué versión, de dónde vino
+  (`go`, `wails`, `interfaz`, `caída`) y el mensaje. En **Ajustes › Registro de errores** se ven los
+  últimos, se abre el archivo («Mostrar archivo») y se vacía. Pasado 1 MB se renombra a `errores.anterior.log`.
 
 Borrar esa carpeta deja la app como nueva (tus archivos de música no se tocan nunca).
 
@@ -151,6 +156,23 @@ motor.js:  <audio> A ─┐
 - **Buscador:** busca en título del disco, artista y títulos de canciones (en Go, con SQL).
 - Con filtro o búsqueda, el Cover Flow pasa a **lista con portada**; clic en un disco despliega sus canciones.
 - **Ver canciones:** columnas #, Canción, Letra, Acordes, Escuchas, Dur.; Letra y Acordes tenues si faltan.
+- **Por disco / Por canción:** en la lista filtrada se elige ver discos (con sus canciones desplegables)
+  o todas las canciones juntas. Con búsqueda, «Por canción» muestra solo las que coinciden.
+
+## El inicio de Música
+
+Se abre al entrar a Música (o al pulsar su nombre en la barra lateral). Los datos salen de una sola
+llamada, `musica.Servicio.Inicio` (`internal/biblioteca/inicio.go`):
+
+- **Banner:** saludo según la hora y, si un artista sonó 3 veces o más en 7 días, «Esta semana sonó mucho …».
+  «Seguir escuchando» retoma el disco de la última canción escuchada, desde la siguiente.
+  Cifras: canciones, discos y tiempo escuchado esta semana (suma de la duración de cada escucha).
+- **Escuchado últimamente:** los 8 últimos discos que sonaron, con «hace 5 h», «ayer»…
+- **Agregados recientemente:** los 8 discos más nuevos.
+- **Lo más escuchado:** las 6 canciones con más escuchas en 30 días.
+
+Clic en una portada abre el disco en la Colección; el ▶ que aparece al pasar el mouse lo hace sonar.
+Clic derecho: reproducir, a continuación, al final de la cola o ver el disco.
 
 ## Pruebas
 

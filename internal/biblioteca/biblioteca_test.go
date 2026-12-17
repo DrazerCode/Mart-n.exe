@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 // copiarMusica copia testdata/musica a una carpeta temporal (las pruebas la modifican).
@@ -253,5 +254,52 @@ func TestBuscarYTodas(t *testing.T) {
 		if d.DuracionMs <= 0 || d.ArtistaOrden == "" {
 			t.Fatalf("disco sin duración u orden: %+v", d)
 		}
+	}
+}
+
+func TestInicio(t *testing.T) {
+	b := abrir(t)
+	if _, err := b.AgregarCarpeta(copiarMusica(t)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.Leer(func(Progreso) {}); err != nil {
+		t.Fatal(err)
+	}
+	ahora := time.Now()
+	vacio, err := b.Inicio(ahora)
+	if err != nil || vacio.UltimaCancion != 0 || len(vacio.Recientes) != 0 || len(vacio.Agregados) == 0 {
+		t.Fatalf("inicio sin escuchas: %+v %v", vacio, err)
+	}
+	todas, _ := b.TodasLasCanciones()
+	a, c := todas[0], todas[len(todas)-1]
+	escuchar := func(id int64, haceHoras int) {
+		if _, err := b.bd.Exec(`INSERT INTO escuchas (cancion_id, fecha) VALUES (?, ?)`, id,
+			ahora.Add(-time.Duration(haceHoras)*time.Hour).Unix()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	escuchar(a.ID, 5)
+	escuchar(a.ID, 4)
+	escuchar(a.ID, 3)
+	escuchar(c.ID, 1)
+	escuchar(c.ID, 24*40) // fuera del mes: no cuenta en «más escuchadas» ni en la semana
+	r, err := b.Inicio(ahora)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.UltimaCancion != c.ID || r.UltimoDisco != c.DiscoID {
+		t.Fatalf("última: %d/%d, se esperaba %d/%d", r.UltimaCancion, r.UltimoDisco, c.ID, c.DiscoID)
+	}
+	if len(r.MasEscuchadas) != 2 || r.MasEscuchadas[0].ID != a.ID || r.MasEscuchadas[0].Veces != 3 || r.MasEscuchadas[1].Veces != 1 {
+		t.Fatalf("más escuchadas: %+v", r.MasEscuchadas)
+	}
+	if want := (3*a.DuracionMs + c.DuracionMs) / 1000; r.SegundosSemana < want-1 || r.SegundosSemana > want+1 {
+		t.Fatalf("segundos semana: %d, se esperaba %d", r.SegundosSemana, want)
+	}
+	if r.Recientes[0].ID != c.DiscoID {
+		t.Fatalf("recientes: %+v", r.Recientes)
+	}
+	if a.DiscoID != c.DiscoID && r.ArtistaSemana == "" {
+		t.Fatalf("falta artista de la semana")
 	}
 }

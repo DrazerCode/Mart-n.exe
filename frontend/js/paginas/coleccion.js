@@ -13,11 +13,11 @@ import { reproductor } from "../motor-audio/reproductor.js";
 import { crearCoverFlow } from "../coleccion/cover-flow.js";
 import { ORDENES, ordenar, olvidarAzar } from "../coleccion/ordenes.js";
 import { FILTROS, FIJADOS_POR_DEFECTO, filtrar, alternarFijado, MAX_FIJADOS } from "../coleccion/filtros.js";
-import { tablaCanciones, paraReproducir, reloj } from "../coleccion/canciones.js";
+import { tablaCanciones, tablaPorCancion, paraReproducir, reloj } from "../coleccion/canciones.js";
 import { confirmar, menuContextual } from "../aviso.js";
 
 // Se recuerdan mientras la app está abierta (al volver a Colección queda donde estaba).
-const memoria = { centroId: null, detalle: false, activo: null, busqueda: "" };
+const memoria = { centroId: null, detalle: false, activo: null, busqueda: "", porCancion: false };
 
 const guardado = (clave, porDefecto) => { try { return JSON.parse(localStorage.getItem(clave)) ?? porDefecto; } catch { return porDefecto; } };
 const guardar = (clave, valor) => localStorage.setItem(clave, JSON.stringify(valor));
@@ -65,6 +65,7 @@ export function activarColeccion(raiz, ruta) {
   let encontrados = null; // ids que encontró el buscador (o null)
   let tabla = null;       // tabla de canciones abierta (para limpiarla)
   let abierto = null;     // en la lista filtrada: disco desplegado
+  let todasCanciones = null; // para la lista «Por canción» (se pide la primera vez)
 
   // ---------- Pestañas Discos | Listas ----------
   raiz.querySelectorAll("[data-pestana]").forEach((b) => {
@@ -342,7 +343,15 @@ export function activarColeccion(raiz, ruta) {
     $("barra-lista").innerHTML = `
       <button class="boton con-icono" id="volver-flow">${iconos.volver}Volver al Cover Flow</button>
       ${etiquetas.join("")}
-      <span class="apagado">${numero(vista.length)} ${vista.length === 1 ? "disco" : "discos"} · ${numero(canciones)} canciones</span>`;
+      <span class="apagado" id="cuenta-lista">${numero(vista.length)} ${vista.length === 1 ? "disco" : "discos"} · ${numero(canciones)} canciones</span>
+      <span class="espacio"></span>
+      <div class="opciones" role="group" aria-label="Ver la lista">
+        <button data-vista="disco" aria-pressed="${!memoria.porCancion}">Por disco</button>
+        <button data-vista="cancion" aria-pressed="${memoria.porCancion}">Por canción</button>
+      </div>`;
+    $("barra-lista").querySelectorAll("[data-vista]").forEach((b) => {
+      b.onclick = () => { memoria.porCancion = b.dataset.vista === "cancion"; abierto = null; pintarLista(); };
+    });
     $("volver-flow").onclick = () => { memoria.busqueda = ""; $("buscar").value = ""; encontrados = null; aplicarFiltro(null); };
     $("barra-lista").querySelectorAll("[data-quitar]").forEach((b) => {
       b.onclick = () => {
@@ -351,6 +360,8 @@ export function activarColeccion(raiz, ruta) {
       };
     });
 
+    tabla?.quitar(); tabla = null;
+    if (memoria.porCancion) return pintarPorCancion(caja);
     caja.innerHTML = vista.length
       ? vista.map((d, i) => `
         <div class="disco-fila ${abierto === d.id ? "abierto" : ""}" data-id="${d.id}" style="animation-delay:${Math.min(i, 12) * 25}ms">
@@ -375,7 +386,6 @@ export function activarColeccion(raiz, ruta) {
         pintarLista();
       };
     });
-    tabla?.quitar(); tabla = null;
     if (abierto) {
       const d = vista.find((x) => x.id === abierto);
       llamar("musica.Servicio.Canciones", d.id).then((c) => {
@@ -383,6 +393,30 @@ export function activarColeccion(raiz, ruta) {
         if (cajaTabla) tabla = tablaCanciones(cajaTabla, d, c);
       });
     }
+  }
+
+  // Lista «Por canción»: todas las canciones de los discos que se ven, juntas.
+  // Con búsqueda, solo las que coinciden (o las de un disco/artista que coincide).
+  let pedidoLista = 0;
+  async function pintarPorCancion(caja) {
+    caja.innerHTML = `<div class="tabla-canciones lista-por-cancion" id="tabla-lista"></div>`;
+    const yo = ++pedidoLista;
+    todasCanciones ??= await llamar("musica.Servicio.TodasLasCanciones").catch(() => []);
+    if (yo !== pedidoLista || !memoria.porCancion || !$("tabla-lista")) return;
+    const posicion = new Map(vista.map((d, i) => [d.id, i]));
+    const q = memoria.busqueda.toLocaleLowerCase("es");
+    const tiene = (x) => String(x || "").toLocaleLowerCase("es").includes(q);
+    const lista = todasCanciones
+      .filter((c) => posicion.has(c.discoId))
+      .filter((c) => {
+        if (!q) return true;
+        const d = vista[posicion.get(c.discoId)];
+        return tiene(c.titulo) || tiene(c.artista) || tiene(d.titulo) || tiene(d.artista);
+      })
+      .sort((a, b) => posicion.get(a.discoId) - posicion.get(b.discoId) || a.numDisco - b.numDisco || a.pista - b.pista);
+    tabla?.quitar();
+    tabla = tablaPorCancion($("tabla-lista"), lista);
+    $("cuenta-lista").textContent = `${numero(lista.length)} ${lista.length === 1 ? "canción" : "canciones"} de ${numero(new Set(lista.map((c) => c.discoId)).size)} discos`;
   }
 
   // ---------- Todo junto ----------
@@ -412,8 +446,13 @@ export function activarColeccion(raiz, ruta) {
       llamar("musica.Servicio.Resumen").catch(() => null),
     ]);
     todos = discos;
+    todasCanciones = null; // la colección pudo cambiar
     if (resumen) $("resumen").textContent = `${numero(resumen.canciones)} canciones · ${numero(resumen.discos)} discos · ${numero(resumen.artistas)} artistas`;
-    if (ruta.detalle) { memoria.centroId = Number(ruta.detalle); memoria.detalle = true; }
+    if (ruta.detalle) {
+      // Llegar a un disco desde otra página (p. ej. el inicio): mostrarlo sin filtros.
+      memoria.centroId = Number(ruta.detalle); memoria.detalle = true;
+      memoria.activo = null; memoria.busqueda = ""; $("buscar").value = "";
+    }
     if (memoria.busqueda) encontrados = new Set(await llamar("musica.Servicio.BuscarDiscos", memoria.busqueda).catch(() => []));
     actualizar();
   }

@@ -34,9 +34,14 @@ func main() {
 		log.Fatal(err)
 	}
 
+	// Registro de errores (errores.log en la carpeta de datos): ver internal/app/registro.go.
+	registroWails := app.IniciarRegistro(carpetaDatos)
+	defer app.AnotarPanico()
+
 	aplicacion := application.New(application.Options{
 		Name:        "Martín.exe",
 		Description: "Herramientas para mis aficiones",
+		Logger:      registroWails,
 		Services: []application.Service{
 			// Métodos de Go que JavaScript puede llamar (ver frontend/js/go.js).
 			application.NewService(app.NuevoServicio()),
