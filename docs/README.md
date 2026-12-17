@@ -32,6 +32,7 @@ Mart-n.exe/
       inicio.go           inicio de Música (escuchado últimamente, agregados, lo más escuchado) e historial
       listas.go           listas de reproducción y «Pendientes por escuchar»
       inteligentes.go     estrellas y listas inteligentes (reglas → SQL)
+      entrada.go          carpeta de entrada: mueve lo que llega a la Colección, ordenado
       testdata/           MP3 y FLAC de prueba (diminutos)
     musica/servicio.go    conecta la biblioteca con la interfaz (métodos, eventos, /medios)
   frontend/               la interfaz (va metida dentro del .exe)
@@ -109,6 +110,7 @@ Borrar esa carpeta deja la app como nueva (tus archivos de música no se tocan n
 | `canciones` | Ruta (relativa a su carpeta), título, pista, duración, tamaño y fecha del archivo, escuchas, calificación, si tiene letra o acordes. |
 | `escuchas` | Cada vez que se escuchó una canción (servirá al Descubridor). |
 | `listas` | Nombre y tipo de cada lista: `manual`, `pendientes` (una sola, fija) o `inteligente` (con reglas). |
+| `ajustes` | Ajustes guardados en la base (clave → valor): la carpeta de entrada y su destino. |
 | `lista_canciones` | Qué canciones tiene cada lista y en qué posición (una canción no se repite en la misma lista). |
 
 Para cambiar la estructura **no se edita** la migración 1 de `bd.go`: se agrega una nueva al final de la lista.
@@ -239,6 +241,26 @@ Las reglas se guardan como JSON en `listas.reglas` y `inteligentes.go` las tradu
 parámetros** cada vez que se pide la lista (nunca se pega texto escrito dentro del SQL). La lista
 de campos vive solo en Go (`CamposInteligentes`); el editor la pide para armar sus menús.
 Mientras se editan las reglas, la vista previa cuenta las canciones sin guardar nada (`ProbarReglas`).
+
+## Carpeta de entrada
+
+Ajustes › **Carpeta de entrada**: una «bandeja» para música nueva. Cada archivo de audio que cae ahí
+(también en subcarpetas) se **mueve** a la carpeta de música elegida en «Se mueve a», ordenado por sus
+etiquetas:
+
+```
+<carpeta de música>/<Artista del disco>/<Disco>/01 Título.mp3     (2-01 si el disco tiene varios CD)
+```
+
+- Los nombres se limpian para Windows (`\ / : * ? " < > |`, puntos finales, CON, NUL…): `nombreSeguro`.
+- Si ya existe un archivo con ese nombre **y el mismo tamaño**, es la misma canción: no se mueve y se
+  cuenta como «ya estaba». Si es otro, se guarda como «Título (2).mp3».
+- Un archivo modificado hace menos de 2 s se deja para la pasada siguiente (se puede estar copiando).
+- Si el destino está en otra unidad, se copia y luego se borra el original.
+- Lo que no es audio (imágenes, .txt) se queda en la entrada; las subcarpetas que quedan vacías se borran.
+- El vigilante (`VigilarEntrada`) importa 3 s después del último cambio y revisa cada 30 s. Después
+  se relee la Colección y aparece el aviso «N canciones nuevas en tu Colección» (evento `musica:entrada`).
+- La entrada no puede estar dentro de una carpeta de la Colección (ni al revés): se movería en círculo.
 
 ## Pruebas
 

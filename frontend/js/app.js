@@ -5,7 +5,7 @@ import { dibujarBarraLateral, abrirArea } from "./barra-lateral.js";
 import { leerRuta } from "./rutas.js";
 import { aplicarModo } from "./modo.js";
 import { aplicarAlcance } from "./tono.js";
-import { llamar } from "./go.js";
+import { llamar, escuchar } from "./go.js";
 import { paginaInicioArea, activarInicioArea } from "./paginas/inicio-area.js";
 import { paginaSeccion, activarPestanas } from "./paginas/seccion.js";
 import { paginaAjustes, activarAjustes } from "./paginas/ajustes.js";
@@ -18,6 +18,8 @@ aplicarModo();
 aplicarAlcance();
 montarBarraReproduccion();
 reproductor.registrar = (id) => llamar("musica.Servicio.RegistrarEscucha", id);
+// Música que llegó por la carpeta de entrada (se avisa esté donde esté).
+escuchar("musica:entrada", (r) => avisar(`${r.movidas} ${r.movidas === 1 ? "canción nueva" : "canciones nuevas"} en tu Colección`));
 // Una canción escuchada entera sale sola de «Pendientes por escuchar».
 reproductor.alTerminar = (c) => llamar("musica.Servicio.QuitarDePendientes", c.id)
   .then((quitada) => { if (quitada) avisar(`«${c.titulo}» salió de Pendientes`); })

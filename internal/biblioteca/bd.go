@@ -17,10 +17,11 @@ import (
 
 // Biblioteca es la colección: la base de datos más la carpeta donde se guardan las portadas.
 type Biblioteca struct {
-	bd       *sql.DB
-	portadas string     // carpeta de miniaturas de portadas
-	escritor sync.Mutex // una sola lectura de carpetas a la vez
-	colores  sync.Map   // portadas procesadas en esta sesión: huella → *tareaPortada
+	bd              *sql.DB
+	portadas        string     // carpeta de miniaturas de portadas
+	escritor        sync.Mutex // una sola lectura de carpetas a la vez
+	escritorEntrada sync.Mutex // una sola importación de la carpeta de entrada a la vez
+	colores         sync.Map   // portadas procesadas en esta sesión: huella → *tareaPortada
 }
 
 // Abrir abre (o crea) la base de datos dentro de la carpeta de datos indicada.
@@ -128,6 +129,13 @@ var migraciones = []string{
 	CREATE INDEX lista_canciones_cancion ON lista_canciones(cancion_id);
 	INSERT INTO listas (nombre, tipo, creada, modificada)
 		VALUES ('Pendientes por escuchar', 'pendientes', unixepoch(), unixepoch());
+	`,
+	// 3: ajustes guardados en la base (carpeta de entrada, v0.2)
+	`
+	CREATE TABLE ajustes (
+		clave TEXT PRIMARY KEY,
+		valor TEXT NOT NULL
+	);
 	`,
 }
 

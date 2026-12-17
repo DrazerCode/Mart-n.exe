@@ -20,6 +20,7 @@ const (
 	EventoProgreso = "musica:progreso" // mientras se leen archivos: {leidos, total}
 	EventoCambio   = "musica:cambio"   // la colección cambió: {canciones, discos, artistas}
 	EventoListas   = "musica:listas"   // alguna lista cambió (p. ej. algo salió de Pendientes)
+	EventoEntrada  = "musica:entrada"  // llegó música por la carpeta de entrada: {movidas, repetidas, fallidas}
 )
 
 type Servicio struct {
@@ -42,6 +43,7 @@ func (s *Servicio) ServiceStartup(ctx context.Context, _ application.ServiceOpti
 	ctx, s.cancelar = context.WithCancel(ctx)
 	go func() {
 		s.Releer() // al abrir: leer lo que cambió mientras la app estaba cerrada
+		go bib.VigilarEntrada(ctx, s.alImportar)
 		bib.Vigilar(ctx, func(biblioteca.Resultado) { s.avisarCambio() })
 	}()
 	return nil
@@ -214,6 +216,60 @@ func (s *Servicio) ReglasDeLista(id int64) (biblioteca.Reglas, error) { return s
 // ProbarReglas: vista previa mientras se editan las reglas (no guarda nada).
 func (s *Servicio) ProbarReglas(r biblioteca.Reglas) ([]biblioteca.Cancion, error) {
 	return s.bib.ProbarReglas(r)
+}
+
+// ---------- Carpeta de entrada ----------
+
+// alImportar: se movió música desde la carpeta de entrada → leerla y avisar.
+func (s *Servicio) alImportar(res biblioteca.Importacion) {
+	s.Releer()
+	application.Get().Event.Emit(EventoEntrada, res)
+}
+
+func (s *Servicio) Entrada() (biblioteca.Entrada, error) { return s.bib.LeerEntrada() }
+
+// ElegirEntrada abre el diálogo para elegir la carpeta de entrada. false si se canceló.
+func (s *Servicio) ElegirEntrada() (bool, error) {
+	ruta, err := application.Get().Dialog.OpenFile().
+		SetTitle("Elige la carpeta de entrada").
+		CanChooseDirectories(true).
+		CanChooseFiles(false).
+		CanCreateDirectories(true).
+		PromptForSingleSelection()
+	if err != nil || ruta == "" {
+		return false, nil
+	}
+	e, err := s.bib.LeerEntrada()
+	if err != nil {
+		return false, err
+	}
+	e.Ruta = ruta
+	if err := s.bib.PonerEntrada(e); err != nil {
+		return false, err
+	}
+	go s.ImportarAhora() // lo que ya haya ahí
+	return true, nil
+}
+
+func (s *Servicio) QuitarEntrada() error { return s.bib.PonerEntrada(biblioteca.Entrada{}) }
+
+// PonerDestino: a qué carpeta de la Colección se mueve lo que llega.
+func (s *Servicio) PonerDestino(carpeta int64) error {
+	e, err := s.bib.LeerEntrada()
+	if err != nil {
+		return err
+	}
+	e.Destino = carpeta
+	return s.bib.PonerEntrada(e)
+}
+
+// ImportarAhora revisa la carpeta de entrada sin esperar al vigilante.
+func (s *Servicio) ImportarAhora() (biblioteca.Importacion, error) {
+	res, err := s.bib.ImportarAhora()
+	if err == nil && res.Movidas > 0 {
+		s.alImportar(res)
+	}
+	return res, err
 }
 
 // ---------- Archivos para la interfaz ----------
