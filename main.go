@@ -46,7 +46,7 @@ func main() {
 			// Métodos de Go que JavaScript puede llamar (ver frontend/js/go.js).
 			application.NewService(app.NuevoServicio()),
 			// Música: colección, carpetas, portadas y audio (estos dos últimos bajo /medios).
-			application.NewServiceWithOptions(musica.NuevoServicio(carpetaDatos), application.ServiceOptions{Route: "/medios"}),
+			application.NewServiceWithOptions(musica.NuevoServicio(carpetaDatos, interfaz), application.ServiceOptions{Route: "/medios"}),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.BundledAssetFileServer(interfaz),

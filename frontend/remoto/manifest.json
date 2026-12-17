@@ -1,0 +1,12 @@
+{
+  "name": "Martín.exe",
+  "short_name": "Martín.exe",
+  "display": "standalone",
+  "background_color": "#151E05",
+  "theme_color": "#151E05",
+  "start_url": ".",
+  "icons": [
+    { "src": "icono.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

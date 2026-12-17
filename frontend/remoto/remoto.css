@@ -1,0 +1,70 @@
+/* Página del teléfono (v0.5 Remoto). Colores de paleta.css (identidad de Martin);
+   el fondo se tiñe suavemente con el color de la portada que suena (--tinte). */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; }
+body {
+  --tinte: 60, 70, 30;
+  min-height: 100vh;
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  color: var(--tx);
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(var(--tinte), .55), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+  padding: env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom));
+  transition: background-color .6s;
+  -webkit-user-select: none; user-select: none;
+}
+.mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+
+.cabecera { display: flex; align-items: center; gap: 10px; padding: 14px 20px 6px; }
+.logo { width: 26px; height: 26px; }
+[data-modo="claro"] .logo { filter: invert(1); }
+.marca { font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 17px; }
+.salida { margin-left: auto; font-size: 12px; color: var(--mut); background: var(--soft); border-radius: 999px; padding: 4px 10px; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sin-conexion { margin: 6px 20px; padding: 8px 12px; border-radius: 10px; background: var(--accSoft); color: var(--accTx); font-size: 13px; text-align: center; }
+
+.ahora { padding: 10px 24px 0; max-width: 520px; margin: 0 auto; }
+.portada {
+  width: min(100%, 44vh); margin: 0 auto; aspect-ratio: 1; border-radius: 14px; background: var(--soft) center / cover no-repeat;
+  box-shadow: 0 18px 40px rgba(0,0,0,.45); transition: transform .25s;
+  display: grid; place-items: center; color: var(--mut);
+}
+.portada svg { width: 34%; height: 34%; opacity: .5; }
+.ahora.pausado .portada { transform: scale(.94); }
+.textos { margin-top: 22px; min-height: 62px; }
+.textos h1 { font-family: "Bricolage Grotesque", sans-serif; font-size: 23px; line-height: 1.2; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.textos p { margin: 4px 0 0; color: var(--mut); font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; margin: 0; }
+input[type="range"]::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(var(--acc), var(--acc)) 0 / var(--relleno, 0%) 100% no-repeat, var(--line); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -5.5px; border-radius: 50%; background: var(--tx); border: 0; }
+.tiempo { margin-top: 10px; }
+.cifras { display: flex; justify-content: space-between; font-size: 12px; color: var(--mut); margin-top: -2px; }
+
+.controles { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 6px; }
+.controles button { border: 0; background: transparent; color: var(--tx); width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; padding: 0; transition: transform .1s; }
+.controles button svg { width: 30px; height: 30px; }
+.controles button.chico svg { width: 22px; height: 22px; }
+.controles button.chico { color: var(--mut); }
+.controles button.chico[aria-pressed="true"] { color: var(--acc); }
+.controles button.grande { width: 76px; height: 76px; background: var(--acc); color: var(--onAcc); }
+.controles button.grande svg { width: 32px; height: 32px; }
+.controles button:active { transform: scale(.88); }
+.repetir-uno { position: relative; }
+.repetir-uno::after { content: "1"; position: absolute; font: 700 9px "IBM Plex Sans"; top: 13px; right: 12px; }
+
+.volumen { display: flex; align-items: center; gap: 12px; color: var(--mut); margin-top: 4px; }
+.volumen svg { width: 20px; height: 20px; flex: 0 0 20px; }
+
+.cola { max-width: 520px; margin: 26px auto 0; padding: 0 16px; }
+.cola h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--mut); margin: 0 8px 8px; font-weight: 600; }
+.cola ol { list-style: none; margin: 0; padding: 0; }
+.cola li { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 10px; }
+.cola li:active { background: var(--soft); }
+.cola .mini { width: 46px; height: 46px; border-radius: 6px; background: var(--soft) center / cover no-repeat; flex: 0 0 46px; }
+.cola .txt { min-width: 0; }
+.cola .txt b { display: block; font-weight: 500; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cola .txt span { display: block; font-size: 13px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cola .vacia { color: var(--mut); font-size: 14px; padding: 8px; }
+.cola li.elegida { background: var(--accSoft); }

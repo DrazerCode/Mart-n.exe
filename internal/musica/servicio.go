@@ -5,9 +5,12 @@ package musica
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"io"
+	"io/fs"
 	"net/http"
 	"strconv"
 	"strings"
@@ -16,7 +19,9 @@ import (
 	"time"
 
 	"github.com/DrazerCode/Mart-n.exe/internal/biblioteca"
+	"github.com/DrazerCode/Mart-n.exe/internal/remoto"
 	"github.com/DrazerCode/Mart-n.exe/internal/salidas"
+	qrcode "github.com/skip2/go-qrcode"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
@@ -27,10 +32,13 @@ const (
 	EventoListas   = "musica:listas"   // alguna lista cambió (p. ej. algo salió de Pendientes)
 	EventoEntrada  = "musica:entrada"  // llegó música por la carpeta de entrada: {movidas, repetidas, fallidas}
 	EventoVolumen  = "musica:volumen"  // avance de la nivelación de volumen: {listas, pendientes, fallidas}
+	EventoRemoto   = "musica:remoto"   // orden desde el teléfono (v0.5): {accion, valor}
 )
 
 type Servicio struct {
 	carpetaDatos string
+	interfaz     fs.FS            // archivos de la interfaz (la página del teléfono sale de aquí)
+	remoto       *remoto.Servidor // control desde el iPhone/iPad
 	bib          *biblioteca.Biblioteca
 	ctx          context.Context
 	cancelar     context.CancelFunc
@@ -41,8 +49,8 @@ type Servicio struct {
 	transmision *salidas.Transmision // aparato de la red elegido como salida (nil = ninguno)
 }
 
-func NuevoServicio(carpetaDatos string) *Servicio {
-	return &Servicio{carpetaDatos: carpetaDatos}
+func NuevoServicio(carpetaDatos string, interfaz fs.FS) *Servicio {
+	return &Servicio{carpetaDatos: carpetaDatos, interfaz: interfaz}
 }
 
 // ServiceStartup lo llama Wails al abrir la app: abre la base y empieza a vigilar las carpetas.
@@ -52,6 +60,10 @@ func (s *Servicio) ServiceStartup(ctx context.Context, _ application.ServiceOpti
 		return err
 	}
 	s.bib = bib
+	s.remoto = remoto.Nuevo(s.carpetaDatos, s.interfaz, bib, func(o remoto.Orden) {
+		application.Get().Event.Emit(EventoRemoto, o)
+	})
+	s.remoto.Iniciar()
 	ctx, s.cancelar = context.WithCancel(ctx)
 	s.ctx = ctx
 	go func() {
@@ -66,6 +78,9 @@ func (s *Servicio) ServiceStartup(ctx context.Context, _ application.ServiceOpti
 // ServiceShutdown lo llama Wails al cerrar.
 func (s *Servicio) ServiceShutdown() error {
 	s.SoltarParlante()
+	if s.remoto != nil {
+		s.remoto.Activar(false)
+	}
 	if s.cancelar != nil {
 		s.cancelar()
 	}
@@ -104,6 +119,35 @@ func (s *Servicio) analizar() {
 			}
 		}
 	}()
+}
+
+// ---------- Remoto (v0.5): el iPhone o el iPad como control ----------
+
+// InfoRemoto: si está encendido, la dirección para el teléfono y su código QR (imagen PNG en data URL).
+type InfoRemoto struct {
+	remoto.Info
+	QR string `json:"qr"`
+}
+
+func (s *Servicio) infoRemoto(i remoto.Info) InfoRemoto {
+	r := InfoRemoto{Info: i}
+	if i.URL != "" {
+		if png, err := qrcode.Encode(i.URL, qrcode.Medium, 320); err == nil {
+			r.QR = "data:image/png;base64," + base64.StdEncoding.EncodeToString(png)
+		}
+	}
+	return r
+}
+
+func (s *Servicio) Remoto() InfoRemoto               { return s.infoRemoto(s.remoto.Info()) }
+func (s *Servicio) ActivarRemoto(si bool) InfoRemoto { return s.infoRemoto(s.remoto.Activar(si)) }
+func (s *Servicio) NuevaClaveRemoto() InfoRemoto     { return s.infoRemoto(s.remoto.NuevaClave()) }
+
+// PublicarRemoto: la interfaz entrega su estado (lo que suena, la cola…) para los teléfonos.
+// Devuelve si hay alguno mirando (si no, la interfaz deja de mandar hasta que llegue uno).
+func (s *Servicio) PublicarRemoto(estado json.RawMessage) bool {
+	s.remoto.Publicar(estado)
+	return s.remoto.Escuchando()
 }
 
 // ---------- Salidas (v0.4): aparatos de la red (AirPlay, Google Cast, DLNA) ----------

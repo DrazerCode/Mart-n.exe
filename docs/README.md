@@ -45,6 +45,7 @@ Mart-n.exe/
       alac.go             empaquetar el audio en ALAC «sin comprimir» (lo que pide AirPlay 1)
       prueba.go           el ding-dong de prueba
       transmision.go      la música de la app sonando en el aparato (colchón + órdenes comunes)
+    remoto/remoto.go      la página para el iPhone/iPad en la red de la casa (no depende de Wails; ver «Remoto»)
     musica/servicio.go    conecta la biblioteca con la interfaz (métodos, eventos, /medios)
   frontend/               la interfaz (va metida dentro del .exe)
     index.html            esqueleto: barra lateral + página + barra de reproducción
@@ -65,6 +66,8 @@ Mart-n.exe/
       motor.js            Web Audio: dos reproductores, precarga y volumen
       captura.js          toma el sonido final para mandarlo a un parlante AirPlay (AudioWorklet)
       reproductor.js      une cola + motor; escuchas, teclas multimedia, recordar ajustes
+      continuar.js        «Seguir sonando»: qué disco poner cuando se acaba la cola (con pruebas)
+    js/remoto-puente.js   publica el estado para el teléfono y ejecuta sus órdenes (ver «Remoto»)
     js/barra-reproduccion.js  la barra de abajo y el panel de la cola (botón ↑): pestañas Cola e Historial
     js/tono.js            color vivo de la portada que suena (tiñe la barra o toda la app; Ajustes)
     js/estrellas.js       calificar con 1 a 5 estrellas (tablas y barra de reproducción)
@@ -78,6 +81,7 @@ Mart-n.exe/
       agregar-a-lista.js  «Agregar a Pendientes» y «Agregar a lista…» de los menús de clic derecho
       editor-reglas.js    crear y editar listas inteligentes (con vista previa)
       coleccion.test.js   pruebas de órdenes y filtros
+    remoto/               la página del teléfono: index.html, remoto.js, remoto.css, íconos y manifest
     js/paginas/           una página por archivo (coleccion.js arma la Colección, inicio-area.js el inicio de cada área, sonido.js el ecualizador)
   build/windows/          ícono (chucao) y manifiesto del .exe (la versión la pone herramientas/poner_version.py)
   descarga/version.json   la última versión publicada (lo escribe el flujo «Publicar»; no tocar a mano)
@@ -207,6 +211,12 @@ paginas/sonido.js            la página
   - Cómo se lanza: `timeupdate` llega ~4 veces por segundo; cuando falta poco se programa un
     temporizador para el momento exacto. Pausar, adelantar o elegir otra canción corta el cruce.
   - Se guarda en `localStorage` «sonido.transicion».
+  - *Seguir con otro disco al terminar* («Seguir sonando», de fábrica encendido; `localStorage`
+    «rep.continuar»): cuando empieza la última canción de la cola, `reproductor.js` pide los discos y
+    `continuar.js` elige uno: mismo género que lo que sonaba pero de otro artista; si no hay, mismo
+    género; si no, cualquiera. Nunca uno que ya esté en la cola ni de los últimos 30 que agregó solo.
+    Se agrega *antes* de que termine la canción para que el paso tenga precarga y crossfade como
+    cualquier otro. Con «Repetir» encendido no hace nada (la cola nunca se acaba).
 - **Nivelación de volumen** (ReplayGain 2.0): todas las canciones a −18 LUFS.
   - Go (`biblioteca/nivelacion.go`): si el archivo trae etiquetas `REPLAYGAIN_*` (foobar2000,
     Picard, mp3gain…) se usan al leer la carpeta. Si no, `AnalizarVolumen` mide la canción en
@@ -342,6 +352,31 @@ Cómo funciona (todo en Go, `internal/salidas`):
 5. **Cerrar**: TEARDOWN.
 
 Se probó contra shairport-sync (un receptor AirPlay para Linux); el HomePod real lo prueba Martin.
+
+## Remoto (iPhone/iPad)
+
+Ajustes › «Control desde el iPhone o el iPad». Al encenderlo, la app abre un servidor en la red de la
+casa (puerto **47810**) y muestra un código QR con la dirección `http://<ip del PC>:47810/<clave>/`.
+En el iPhone: escanear el QR con la cámara → Safari › Compartir › «Agregar a inicio». Queda un ícono
+del chucao que abre la página a pantalla completa, como una app.
+
+```
+internal/remoto/remoto.go     el servidor: página, estado en vivo, órdenes, portadas (no depende de Wails)
+frontend/remoto/              la página del teléfono (usa paleta.css, fuentes e iconos.js de la app)
+frontend/js/remoto-puente.js  en la app de escritorio: manda el estado y ejecuta las órdenes
+```
+
+- **Clave**: 18 letras al azar en la dirección (se guarda en `remoto.json`). Sin ella, el servidor
+  responde «no existe»; «Nueva clave» deja afuera a los teléfonos que ya la tenían. Solo se sirven
+  los archivos de la lista `permitido` (nada de la base de datos ni del resto de la interfaz).
+- **Estado en vivo** (`/<clave>/estado`, Server-Sent Events): una conexión que queda abierta y por
+  la que el PC manda cada cambio. La app de escritorio publica solo si hay teléfonos mirando
+  (`PublicarRemoto` responde si hay alguien), así no gasta nada cuando no se usa. Entre un aviso y
+  otro, el teléfono calcula el tiempo él mismo para que la barra avance suave.
+- **Órdenes** (`POST /<clave>/orden`, `{accion, valor}`): alternar, siguiente, anterior, volumen,
+  buscar, irA, aleatorio, repetir. Go las reenvía a la interfaz con el evento `musica:remoto` y
+  `remoto-puente.js` las ejecuta como si fueran clics.
+- Windows pregunta la primera vez si permite a Martín.exe usar la red: hay que aceptar «redes privadas».
 
 ## Historial
 
