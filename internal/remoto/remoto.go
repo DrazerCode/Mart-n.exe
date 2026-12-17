@@ -60,6 +60,8 @@ type Servidor struct {
 	escucha  net.Listener
 	estado   []byte
 	clientes map[chan []byte]bool
+	// Última vez que un teléfono preguntó por /ahora.
+	ultimaPregunta time.Time
 }
 
 type ajustes struct {
@@ -149,10 +151,30 @@ func (s *Servidor) Info() Info {
 }
 
 // Escuchando: ¿hay algún teléfono conectado? (la app solo publica si alguien mira)
+// También cuenta un teléfono que preguntó por /ahora hace poco (iOS corta la conexión en
+// vivo cuando el teléfono está bloqueado, pero sigue preguntando mientras suena música).
 func (s *Servidor) Escuchando() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return len(s.clientes) > 0
+	return len(s.clientes) > 0 || time.Since(s.ultimaPregunta) < 20*time.Second
+}
+
+// servirAhora: el último estado, de una vez (sin conexión en vivo).
+func (s *Servidor) servirAhora(w http.ResponseWriter) {
+	s.mu.Lock()
+	dormido := len(s.clientes) == 0 && time.Since(s.ultimaPregunta) > 20*time.Second
+	s.ultimaPregunta = time.Now()
+	estado := s.estado
+	s.mu.Unlock()
+	if dormido {
+		s.alOrden(Orden{Accion: "hola"}) // la app vuelve a publicar
+	}
+	if estado == nil {
+		estado = []byte("null")
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Write(estado)
 }
 
 // Publicar reparte el estado de la app (JSON) a los teléfonos conectados.
@@ -226,6 +248,8 @@ func (s *Servidor) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.servirEstado(w, r)
 	case resto == "orden":
 		s.recibirOrden(w, r)
+	case resto == "ahora":
+		s.servirAhora(w)
 	case strings.HasPrefix(resto, "audio/"):
 		// El archivo tal cual (ServeFile responde los pedidos por partes que hace Safari
 		// para adelantar).
