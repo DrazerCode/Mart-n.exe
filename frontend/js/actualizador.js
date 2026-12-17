@@ -33,13 +33,31 @@ export function pintarIndicador() {
   boton.innerHTML = `<span class="punto"></span><span>${texto(etiqueta)}</span>`;
   boton.onclick = () => {
     if (estado.estado === "nueva") llamar("app.Servicio.Actualizar", location.hash).catch(() => {});
-    else llamar("app.Servicio.ComprobarActualizacion").catch(() => {});
+    else revisar();
   };
+  vigilar();
+}
+
+const poner = (e) => { if (e) { estado = e; pintarIndicador(); } };
+const revisar = () => llamar("app.Servicio.ComprobarActualizacion").then(poner).catch(() => {});
+
+// Respaldo de los avisos: mientras dice «Comprobando…», «Descargando…» o «Instalando…»,
+// se pregunta el estado a Go cada 2 segundos. En Windows, un aviso enviado mientras la
+// ventana aún cargaba se perdía y el indicador quedaba en «Comprobando…» para siempre.
+let vigilando = null;
+function vigilar() {
+  const ocupado = ["comprobando", "descargando", "instalando"].includes(estado?.estado);
+  if (ocupado && !vigilando) {
+    vigilando = setInterval(() => llamar("app.Servicio.EstadoActual").then(poner).catch(() => {}), 2000);
+  } else if (!ocupado && vigilando) {
+    clearInterval(vigilando);
+    vigilando = null;
+  }
 }
 
 // Estado inicial y avisos de Go.
-llamar("app.Servicio.EstadoActual").then((e) => { estado = e; pintarIndicador(); }).catch(() => {});
-try { escuchar("app:actualizacion", (e) => { estado = e; pintarIndicador(); }); } catch {}
+llamar("app.Servicio.EstadoActual").then(poner).catch(() => {});
+try { escuchar("app:actualizacion", poner); } catch {}
 
 // Si la app viene de actualizarse, vuelve a la página donde estaba.
 llamar("app.Servicio.RutaInicial").then((r) => { if (r) location.hash = r; }).catch(() => {});
@@ -50,5 +68,5 @@ window.addEventListener("focus", () => {
   if (Date.now() - ultimaRevision < 2 * 60 * 1000) return;
   if (!["aldia", "sinconexion"].includes(estado?.estado)) return;
   ultimaRevision = Date.now();
-  llamar("app.Servicio.ComprobarActualizacion").catch(() => {});
+  revisar();
 });
