@@ -4,6 +4,7 @@ import { buscarArea } from "./areas.js";
 import { dibujarBarraLateral, abrirArea } from "./barra-lateral.js";
 import { leerRuta } from "./rutas.js";
 import { aplicarModo } from "./modo.js";
+import { aplicarAlcance } from "./tono.js";
 import { llamar } from "./go.js";
 import { paginaInicioArea, activarInicioArea } from "./paginas/inicio-area.js";
 import { paginaSeccion, activarPestanas } from "./paginas/seccion.js";
@@ -13,6 +14,7 @@ import { montarBarraReproduccion } from "./barra-reproduccion.js";
 import { reproductor } from "./motor-audio/reproductor.js";
 
 aplicarModo();
+aplicarAlcance();
 montarBarraReproduccion();
 reproductor.registrar = (id) => llamar("musica.Servicio.RegistrarEscucha", id);
 
