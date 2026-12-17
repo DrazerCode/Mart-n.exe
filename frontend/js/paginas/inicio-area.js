@@ -1,6 +1,7 @@
 // Página de inicio de un área: banner con el color y el nombre del área.
 // Música agrega (datos de musica.Servicio.Inicio):
-//   - en el banner: saludo, «Seguir escuchando», «Aleatorio» y tres cifras
+//   - en el banner: saludo, «Seguir escuchando», «Aleatorio», tres cifras y un abanico de
+//     portadas al estilo Cover Flow (al centro el último disco escuchado; clic = abrir el disco)
 //   - Escuchado últimamente: los últimos discos que sonaron
 //   - Agregados recientemente: los discos más nuevos de la colección
 //   - Lo más escuchado: las canciones que más sonaron en 30 días
@@ -33,8 +34,9 @@ export function paginaInicioArea(area) {
           <button class="boton-banner lleno" id="seguir" hidden>${iconos.reproducir}Seguir escuchando</button>
           <button class="boton-banner" id="aleatorio" hidden>${iconos.aleatorio}Aleatorio</button>
         </div>
+        <div class="cifras" id="cifras"></div>
       </div>
-      <div class="cifras" id="cifras"></div>
+      <div class="abanico" id="abanico" aria-label="Discos recientes"></div>
     </section>
     <section class="inicio-bloque" id="bloque-recientes" hidden>
       <h2 class="titulo-bloque">Escuchado últimamente</h2>
@@ -74,6 +76,7 @@ export function activarInicioArea(raiz, area) {
     if (r.artistaSemana) $("saludo").textContent = `${$("saludo").textContent.split(".")[0]}. Esta semana sonó mucho ${r.artistaSemana}.`;
 
     const cifra = (valor, nombre) => `<div class="cifra"><strong>${valor}</strong><span>${nombre}</span></div>`;
+    pintarAbanico([...(r.recientes || []), ...(r.agregados || [])]);
     $("cifras").innerHTML = hay
       ? cifra(numero(r.canciones), "canciones") + cifra(numero(r.discos), "discos") + cifra(horas(r.segundosSemana), "esta semana")
       : "";
@@ -86,6 +89,23 @@ export function activarInicioArea(raiz, area) {
     $("bloque-top").hidden = !top.length;
     pintarTop();
     activarTarjetas([...recientes, ...agregados]);
+  }
+
+  // Abanico: hasta 7 discos (sin repetir). El más reciente al centro y los demás
+  // alternando a derecha e izquierda, girados como en el Cover Flow de la Colección.
+  function pintarAbanico(lista) {
+    const vistos = new Set();
+    const discos = lista.filter((d) => !vistos.has(d.id) && vistos.add(d.id)).slice(0, 7);
+    const lugar = [0, 1, -1, 2, -2, 3, -3];
+    $("abanico").innerHTML = discos.map((d, i) => {
+      const k = lugar[i];
+      const giro = k === 0 ? 0 : k < 0 ? 55 : -55;
+      return `<button class="tapa-abanico ${k === 0 ? "centro" : ""} ${Math.abs(k) >= 2 ? "lejos" : ""}" data-disco="${d.id}" title="${texto(d.titulo)} · ${texto(d.artista)}"
+        style="--x:${k * 62}px;--giro:${giro}deg;--z:${k === 0 ? 60 : 0}px;z-index:${10 - Math.abs(k)}">${portada(d)}</button>`;
+    }).join("");
+    $("abanico").querySelectorAll("[data-disco]").forEach((b) => {
+      b.onclick = () => ir(`#/musica/coleccion/${b.dataset.disco}`);
+    });
   }
 
   function pintarTop() {

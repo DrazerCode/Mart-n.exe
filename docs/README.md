@@ -239,6 +239,12 @@ paginas/sonido.js            la página
 
 ## El inicio de Música
 
+- **Banner:** saludo, «Seguir escuchando», «Aleatorio», tres cifras y un **abanico de portadas** a la
+  derecha, como un Cover Flow en miniatura (elegido por Martin en la v0.4): hasta 7 discos entre los
+  escuchados y los agregados hace poco, el más reciente al centro y los demás alternando a cada lado,
+  con reflejo. Clic en una portada abre el disco. En ventanas angostas quedan 3 portadas, y en muy
+  angostas ninguna.
+
 Se abre al entrar a Música (o al pulsar su nombre en la barra lateral). Los datos salen de una sola
 llamada, `musica.Servicio.Inicio` (`internal/biblioteca/inicio.go`):
 
