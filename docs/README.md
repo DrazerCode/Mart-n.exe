@@ -394,6 +394,8 @@ frontend/js/remoto-puente.js  en la app de escritorio: manda el estado y ejecuta
   (`localStorage` «remoto.local»): si iOS cierra la página, vuelve al mismo punto en pausa. El volumen
   es el de los botones del teléfono (iOS no deja cambiarlo desde la página). Al elegir otra salida, el
   teléfono deja de sonar.
+  La música suena en un solo lugar: si el teléfono empieza a sonar con el PC sonando, el PC se
+  pausa; si el PC empieza a sonar (play allá), el teléfono se detiene y vuelve a ser control remoto.
 - Windows pregunta la primera vez si permite a Martín.exe usar la red: hay que aceptar «redes privadas».
 
 ## Historial
