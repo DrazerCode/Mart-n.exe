@@ -38,6 +38,7 @@ function estado() {
     cola: lista.slice(pos + 1, pos + 1 + MAX_COLA).map(resumen),
     salidas: listaSalidas(),
     buscando,
+    tono: localStorage.getItem("tono") || "barra", // Ajustes › Color de la portada (el teléfono se tiñe salvo «Apagado»)
     hora: Date.now(),
   };
 }
