@@ -1,22 +1,23 @@
 package salidas
 
-// Transmision: la música de la app sonando en un parlante AirPlay.
+// Transmision: la música de la app sonando en un aparato de la red.
 //
 // La interfaz (Web Audio, con ecualizador, crossfade y nivelación ya aplicados)
-// entrega el sonido en trozos de ~0,1 s (Escribir). Aquí se guardan en un colchón
-// y Enviar los saca al ritmo real hacia el parlante.
+// entrega el sonido en trozos de ~0,05 s (Escribir). Aquí se guardan en un colchón
+// y cada tipo de aparato los saca a su manera:
+//
+//   - AirPlay: Go se los manda al parlante al ritmo real (airplay_destino.go).
+//   - Google Cast y DLNA: el aparato los viene a buscar por HTTP a la app (flujo.go).
 //
 // El colchón tiene un mínimo (para que la llegada irregular de los trozos no deje
-// huecos) y un máximo (si el reloj del PC y el del audio se separan, no crece sin fin).
+// huecos) y un máximo (si el reloj del PC y el del aparato se separan, no crece sin fin).
 // Si se vacía, suena silencio hasta que vuelva a juntar el mínimo.
 
 import (
 	"context"
 	"errors"
-	"net"
-	"os"
 	"sync"
-	"time"
+	"sync/atomic"
 )
 
 const (
@@ -24,69 +25,63 @@ const (
 	colchonMax = frecuencia            // más de 1 s acumulado = se descarta lo viejo
 )
 
+// destino: lo que cada tipo de aparato sabe hacer.
+type destino interface {
+	Volumen(pct float64) error // 0 a 100
+	Vaciar() error             // botar lo que el aparato tiene guardado (adelantar, cambiar de canción)
+	Pausar() error             // la app se pausó
+	Reanudar() error           // la app volvió a sonar
+	Retraso() float64          // segundos entre que se entrega el sonido y que se oye
+	Cerrar() error
+}
+
 type Transmision struct {
 	Parlante Parlante
-	sesion   *Sesion
+	destino  destino
 	cancelar context.CancelFunc
 	fin      chan struct{}
+	finUna   sync.Once
 
 	mu       sync.Mutex
 	colchon  []int16 // muestras estéreo intercaladas
 	llenando bool
 	err      error
-	rtsp     sync.Mutex // Volumen y Vaciar usan la misma conexión RTSP
+	ctl      sync.Mutex  // una orden al aparato a la vez
+	pausada  atomic.Bool // pausada: el flujo HTTP deja de mandar (Cast y DLNA)
 }
 
-// Transmitir se conecta al parlante y lo deja esperando música.
-// «retraso»: segundos entre que la app entrega el sonido y que el parlante lo toca
-// (0 = 1,5 s; menos = responde más rápido pero aguanta menos cortes del WiFi).
+// Transmitir se conecta al aparato y lo deja esperando música.
+// «retraso»: segundos de colchón del aparato (solo AirPlay lo permite elegir;
+// 0 = 1,5 s; menos = responde más rápido pero aguanta menos cortes del WiFi).
 func Transmitir(ctx context.Context, p Parlante, volumen, retraso float64) (*Transmision, error) {
-	s, err := Conectar(ctx, p, uint64(retraso*frecuencia))
-	if err != nil {
-		return nil, err
-	}
-	if err := s.Volumen(volumen); err != nil {
-		s.Cerrar()
-		return nil, err
-	}
 	ctx, cancelar := context.WithCancel(ctx)
-	t := &Transmision{Parlante: p, sesion: s, cancelar: cancelar, fin: make(chan struct{}), llenando: true}
-	go func() {
-		err := s.Enviar(ctx, t.leer)
-		t.mu.Lock()
-		if t.err == nil && ctx.Err() == nil {
-			t.err = err
-		}
-		t.mu.Unlock()
-		close(t.fin)
-	}()
-	go t.mantener(ctx)
+	t := &Transmision{Parlante: p, cancelar: cancelar, fin: make(chan struct{}), llenando: true}
+	var err error
+	switch p.Protocolo {
+	case ProtocoloCast:
+		t.destino, err = conectarCast(ctx, t, volumen)
+	case ProtocoloDLNA:
+		t.destino, err = conectarDLNA(ctx, t, volumen)
+	default:
+		t.destino, err = conectarAirPlay(ctx, t, volumen, retraso)
+	}
+	if err != nil {
+		cancelar()
+		return nil, err
+	}
 	return t, nil
 }
 
-// mantener manda el «sigo aquí» cada 25 s. Si el parlante ya no contesta, la
-// transmisión queda en error y la interfaz lo sabe en su próximo envío.
-func (t *Transmision) mantener(ctx context.Context) {
-	for {
-		t.rtsp.Lock()
-		noSabe, err := t.sesion.Mantener()
-		t.rtsp.Unlock()
-		if err != nil {
-			t.fallar(err)
-			return
-		}
-		if noSabe {
-			return
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(25 * time.Second):
-		}
-	}
+// terminar: el destino avisa que su envío se acabó (por error o porque se cerró).
+func (t *Transmision) terminar(err error) {
+	t.fallar(err)
+	t.finUna.Do(func() { close(t.fin) })
 }
 
 func (t *Transmision) fallar(err error) {
+	if err == nil {
+		return
+	}
 	t.mu.Lock()
 	if t.err == nil {
 		t.err = err
@@ -95,7 +90,7 @@ func (t *Transmision) fallar(err error) {
 }
 
 // Escribir agrega sonido (estéreo intercalado, 44,1 kHz). Devuelve el error si la
-// conexión con el parlante se cortó.
+// conexión con el aparato se cortó.
 func (t *Transmision) Escribir(muestras []int16) error {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -114,7 +109,7 @@ func (t *Transmision) Escribir(muestras []int16) error {
 	return nil
 }
 
-// leer entrega siempre un paquete completo: música si hay, si no silencio.
+// leer entrega siempre un trozo completo: música si hay, si no silencio.
 func (t *Transmision) leer(b []int16) int {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -134,41 +129,70 @@ func (t *Transmision) leer(b []int16) int {
 	return n
 }
 
-// Retraso real del parlante en segundos (puede ser más del pedido si el parlante exige un mínimo).
-func (t *Transmision) Retraso() float64 { return t.sesion.Latencia() }
+// Retraso real en segundos (puede ser más del pedido si el aparato exige un mínimo).
+func (t *Transmision) Retraso() float64 { return t.destino.Retraso() }
 
-// Volumen del parlante (0 a 100).
+// Volumen del aparato (0 a 100).
 func (t *Transmision) Volumen(pct float64) error {
-	t.rtsp.Lock()
-	err := t.sesion.Volumen(pct)
-	t.rtsp.Unlock()
-	if errors.Is(err, os.ErrDeadlineExceeded) || errors.Is(err, net.ErrClosed) {
+	t.ctl.Lock()
+	err := t.destino.Volumen(pct)
+	t.ctl.Unlock()
+	if esCorte(err) {
 		t.fallar(err)
 	}
 	return err
 }
 
-// Vaciar descarta lo que el parlante tiene guardado (≈ 2 s) para que una pausa o
-// un cambio de canción se note al tiro.
+// Vaciar descarta lo guardado para que una pausa o un cambio de canción se note al tiro.
 func (t *Transmision) Vaciar() error {
 	t.mu.Lock()
 	t.colchon = nil
 	t.llenando = true
 	t.mu.Unlock()
-	t.rtsp.Lock()
-	err := t.sesion.Vaciar()
-	t.rtsp.Unlock()
-	if errors.Is(err, os.ErrDeadlineExceeded) || errors.Is(err, net.ErrClosed) {
+	t.ctl.Lock()
+	err := t.destino.Vaciar()
+	t.ctl.Unlock()
+	if esCorte(err) {
 		t.fallar(err)
 	}
 	return err
 }
 
-// Cerrar corta la transmisión y suelta el parlante.
+// Pausar: la app se pausó. AirPlay bota lo guardado; Cast y DLNA se pausan (y al
+// reanudar siguen justo donde quedaron, sin perder lo que tenían guardado).
+func (t *Transmision) Pausar() error {
+	t.pausada.Store(true)
+	return t.orden(t.destino.Pausar)
+}
+
+// Reanudar: la app volvió a sonar.
+func (t *Transmision) Reanudar() error {
+	t.mu.Lock()
+	t.colchon = nil // el silencio de la pausa no se manda
+	t.llenando = true
+	t.mu.Unlock()
+	t.pausada.Store(false)
+	return t.orden(t.destino.Reanudar)
+}
+
+func (t *Transmision) orden(f func() error) error {
+	t.ctl.Lock()
+	err := f()
+	t.ctl.Unlock()
+	if esCorte(err) {
+		t.fallar(err)
+	}
+	return err
+}
+
+// Cerrar corta la transmisión y suelta el aparato.
 func (t *Transmision) Cerrar() error {
 	t.cancelar()
-	<-t.fin
-	t.rtsp.Lock()
-	defer t.rtsp.Unlock()
-	return t.sesion.Cerrar()
+	t.ctl.Lock()
+	defer t.ctl.Unlock()
+	err := t.destino.Cerrar()
+	t.terminar(nil) // el flujo HTTP (Cast, DLNA) deja de mandar
+	return err
 }
+
+var errCorte = errors.New("el aparato dejó de responder")

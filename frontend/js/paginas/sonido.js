@@ -258,7 +258,7 @@ export function activarSonido(raiz) {
     });
   }
 
-  // ---------- Parlantes de la red (AirPlay) ----------
+  // ---------- Aparatos de la red (AirPlay, Google Cast, DLNA) ----------
   // Clic en un parlante = la música pasa a sonar ahí (se elige igual que una salida del PC).
   let parlantes = sonido.parlante ? [sonido.parlante] : [];
   function pintarParlantes(texto_ = "") {
@@ -291,7 +291,8 @@ export function activarSonido(raiz) {
 
   // Retraso (solo se ve con un parlante en uso).
   function pintarRetraso() {
-    $("retraso-parlante").hidden = !sonido.parlante;
+    // Solo AirPlay deja elegir su colchón (Cast y DLNA deciden el suyo).
+    $("retraso-parlante").hidden = !sonido.parlante || (sonido.parlante.protocolo || "airplay") !== "airplay";
     $("retrasos").innerHTML = Object.entries(RETRASOS).map(([k, r]) => `
       <span class="chip-preset ${k === sonido.retraso ? "elegido" : ""}"><button data-retraso="${k}" aria-pressed="${k === sonido.retraso}">${r.nombre} · ${String(r.segundos).replace(".", ",")} s</button></span>`).join("");
     $("retrasos").querySelectorAll("[data-retraso]").forEach((b) => {
@@ -316,7 +317,7 @@ export function activarSonido(raiz) {
     try {
       parlantes = await llamar("musica.Servicio.BuscarParlantes");
       if (sonido.parlante && !parlantes.some((p) => p.nombre === sonido.parlante.nombre)) parlantes.unshift(sonido.parlante);
-      pintarParlantes(parlantes.length ? "" : "No apareció ningún parlante AirPlay");
+      pintarParlantes(parlantes.length ? "" : "No apareció ningún aparato en la red");
     } catch (e) {
       pintarParlantes(`No se pudo buscar: ${e?.message || e}`);
     }
