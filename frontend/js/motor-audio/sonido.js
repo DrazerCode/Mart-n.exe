@@ -36,12 +36,11 @@ class Sonido extends EventTarget {
   }
 
   #aplicar(forzar = false) {
-    const curva = curvaPara(this.estado, reproductor.actual?.genero);
+    const curva = curvaPara(this.estado, reproductor.actual);
     const igual = this.curva && JSON.stringify(curva) === JSON.stringify(this.curva);
     this.curva = curva;
-    if (igual && !forzar) return;
-    reproductor.motor.ponerCurva({ bandas: curva.bandas, preamp: this.estado.preamp, activo: this.estado.activo });
-    this.dispatchEvent(new CustomEvent("cambio"));
+    if (!igual || forzar) reproductor.motor.ponerCurva({ bandas: curva.bandas, preamp: this.estado.preamp, activo: this.estado.activo });
+    this.dispatchEvent(new CustomEvent("cambio")); // también si solo cambió la canción (línea de estado)
   }
 
   // Lista de salidas. El navegador solo da sus nombres si la app tiene permiso de

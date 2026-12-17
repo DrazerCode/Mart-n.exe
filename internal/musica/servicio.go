@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/DrazerCode/Mart-n.exe/internal/biblioteca"
@@ -21,12 +22,16 @@ const (
 	EventoCambio   = "musica:cambio"   // la colección cambió: {canciones, discos, artistas}
 	EventoListas   = "musica:listas"   // alguna lista cambió (p. ej. algo salió de Pendientes)
 	EventoEntrada  = "musica:entrada"  // llegó música por la carpeta de entrada: {movidas, repetidas, fallidas}
+	EventoVolumen  = "musica:volumen"  // avance de la nivelación de volumen: {listas, pendientes, fallidas}
 )
 
 type Servicio struct {
 	carpetaDatos string
 	bib          *biblioteca.Biblioteca
+	ctx          context.Context
 	cancelar     context.CancelFunc
+	analizando   atomic.Bool // hay un análisis de volumen en curso
+	otraVez      atomic.Bool // llegaron canciones nuevas mientras se analizaba
 }
 
 func NuevoServicio(carpetaDatos string) *Servicio {
@@ -41,8 +46,10 @@ func (s *Servicio) ServiceStartup(ctx context.Context, _ application.ServiceOpti
 	}
 	s.bib = bib
 	ctx, s.cancelar = context.WithCancel(ctx)
+	s.ctx = ctx
 	go func() {
 		s.Releer() // al abrir: leer lo que cambió mientras la app estaba cerrada
+		s.analizar()
 		go bib.VigilarEntrada(ctx, s.alImportar)
 		bib.Vigilar(ctx, func(biblioteca.Resultado) { s.avisarCambio() })
 	}()
@@ -64,7 +71,35 @@ func (s *Servicio) avisarCambio() {
 	if r, err := s.bib.Resumen(); err == nil {
 		application.Get().Event.Emit(EventoCambio, r)
 	}
+	s.analizar() // canciones nuevas: medir su volumen
 }
+
+// analizar mide en segundo plano el volumen de las canciones que aún no lo tienen
+// (ver biblioteca/nivelacion.go). Si ya hay un análisis en curso, al terminar da otra vuelta.
+func (s *Servicio) analizar() {
+	if s.ctx == nil {
+		return
+	}
+	if !s.analizando.CompareAndSwap(false, true) {
+		s.otraVez.Store(true)
+		return
+	}
+	go func() {
+		defer s.analizando.Store(false)
+		for {
+			s.otraVez.Store(false)
+			s.bib.AnalizarVolumen(s.ctx, func(e biblioteca.EstadoVolumen) {
+				application.Get().Event.Emit(EventoVolumen, e)
+			})
+			if !s.otraVez.Load() || s.ctx.Err() != nil {
+				return
+			}
+		}
+	}()
+}
+
+// EstadoVolumen: cuántas canciones ya tienen su nivelación de volumen.
+func (s *Servicio) EstadoVolumen() (biblioteca.EstadoVolumen, error) { return s.bib.EstadoVolumen() }
 
 func (s *Servicio) avisarProgreso(p biblioteca.Progreso) {
 	application.Get().Event.Emit(EventoProgreso, p)

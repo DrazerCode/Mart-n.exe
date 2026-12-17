@@ -44,7 +44,7 @@ export function tablaCanciones(caja, disco, canciones) {
       ${filas.map((c, i) => `
         <div class="fila ${c.id === sonando ? "sonando" : ""}" data-i="${i}">
           <span class="num">${c.id === sonando ? iconos.volumen : c.pista || "·"}</span>
-          <span class="titulo-cancion">${texto(c.titulo)}${c.artista !== disco.artista ? `<small>${texto(c.artista)}</small>` : ""}</span>
+          <span class="titulo-cancion">${texto(c.titulo)}${c.flacId || c.flac ? ` <span class="marca-flac" title="${c.flacId ? "También en FLAC" : "FLAC"}">FLAC</span>` : ""}${c.artista !== disco.artista ? `<small>${texto(c.artista)}</small>` : ""}</span>
           ${htmlEstrellas(c)}
           <span class="col-fija ${c.tieneLetra ? "" : "falta"}" title="${c.tieneLetra ? "Tiene letra" : "Sin letra"}">${iconos.letra}</span>
           <span class="col-fija ${c.tieneAcordes ? "" : "falta"}" title="${c.tieneAcordes ? "Tiene acordes" : "Sin acordes"}">${iconos.acordes}</span>

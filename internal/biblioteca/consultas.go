@@ -17,7 +17,8 @@ type Resumen struct {
 
 func (b *Biblioteca) Resumen() (Resumen, error) {
 	var r Resumen
-	err := b.bd.QueryRow(`SELECT (SELECT count(*) FROM canciones), (SELECT count(*) FROM discos),
+	err := b.bd.QueryRow(`SELECT (SELECT count(*) FROM canciones WHERE oculta = 0),
+		(SELECT count(DISTINCT disco_id) FROM canciones WHERE oculta = 0),
 		(SELECT count(*) FROM artistas)`).Scan(&r.Canciones, &r.Discos, &r.Artistas)
 	return r, err
 }
@@ -47,7 +48,7 @@ func (b *Biblioteca) Discos() ([]Disco, error) {
 	filas, err := b.bd.Query(`SELECT d.id, d.titulo, a.nombre, d.anio, d.genero, d.portada, d.color, d.agregado,
 		count(c.id), coalesce(sum(c.escuchas), 0), a.nombre_orden,
 		coalesce(round(avg(nullif(c.calificacion, 0))), 0), coalesce(sum(c.duracion_ms), 0)
-		FROM discos d JOIN artistas a ON a.id = d.artista_id JOIN canciones c ON c.disco_id = d.id
+		FROM discos d JOIN artistas a ON a.id = d.artista_id JOIN canciones c ON c.disco_id = d.id AND c.oculta = 0
 		GROUP BY d.id ORDER BY a.nombre_orden COLLATE NOCASE, d.anio, d.titulo`)
 	if err != nil {
 		return nil, err
@@ -85,15 +86,22 @@ type Cancion struct {
 	Portada string `json:"portada,omitempty"`
 	Color   string `json:"color,omitempty"`  // color promedio de la portada (tiñe la barra de reproducción)
 	Genero  string `json:"genero,omitempty"` // del disco (EQ automática por género)
+	// Nivelación de volumen (ReplayGain), en dB; nil = aún no se sabe (ver volumen_rg.go).
+	Ganancia      *float64 `json:"ganancia,omitempty"`
+	GananciaDisco *float64 `json:"gananciaDisco,omitempty"`
+	Pico          *float64 `json:"pico,omitempty"` // muestra más alta (1 = máximo sin saturar)
+	// Modo FLAC (ver flac.go): el gemelo en FLAC de este MP3, y si el archivo mismo es FLAC.
+	FlacID *int64 `json:"flacId,omitempty"`
+	Flac   bool   `json:"flac,omitempty"`
 }
 
 const columnasCancion = `c.id, c.titulo, c.artista, c.pista, c.num_disco, c.duracion_ms, c.escuchas, c.calificacion,
-	c.tiene_letra, c.tiene_acordes`
+	c.tiene_letra, c.tiene_acordes, c.ganancia_pista, c.ganancia_disco, c.pico, c.flac_id, lower(c.ruta) LIKE '%.flac'`
 
 // TodasLasCanciones sirve para "Aleatorio en toda la colección".
 func (b *Biblioteca) TodasLasCanciones() ([]Cancion, error) {
 	filas, err := b.bd.Query(`SELECT ` + columnasCancion + `, d.id, d.titulo, d.portada, d.color, d.genero
-		FROM canciones c JOIN discos d ON d.id = c.disco_id`)
+		FROM canciones c JOIN discos d ON d.id = c.disco_id WHERE c.oculta = 0`)
 	if err != nil {
 		return nil, err
 	}
@@ -102,7 +110,7 @@ func (b *Biblioteca) TodasLasCanciones() ([]Cancion, error) {
 	for filas.Next() {
 		var c Cancion
 		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
-			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero); err != nil {
+			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.FlacID, &c.Flac, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero); err != nil {
 			return nil, err
 		}
 		lista = append(lista, c)
@@ -116,7 +124,7 @@ func (b *Biblioteca) BuscarDiscos(texto string) ([]int64, error) {
 	patron := "%" + strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(strings.TrimSpace(texto)) + "%"
 	filas, err := b.bd.Query(`SELECT DISTINCT d.id FROM discos d
 		JOIN artistas a ON a.id = d.artista_id
-		JOIN canciones c ON c.disco_id = d.id
+		JOIN canciones c ON c.disco_id = d.id AND c.oculta = 0
 		WHERE d.titulo LIKE ?1 ESCAPE '\' OR a.nombre LIKE ?1 ESCAPE '\'
 		   OR c.titulo LIKE ?1 ESCAPE '\' OR c.artista LIKE ?1 ESCAPE '\'`, patron)
 	if err != nil {
@@ -137,7 +145,7 @@ func (b *Biblioteca) BuscarDiscos(texto string) ([]int64, error) {
 // Canciones de un disco, en el orden del disco.
 func (b *Biblioteca) Canciones(disco int64) ([]Cancion, error) {
 	filas, err := b.bd.Query(`SELECT `+columnasCancion+` FROM canciones c
-		WHERE c.disco_id = ? ORDER BY c.num_disco, c.pista, c.titulo`, disco)
+		WHERE c.disco_id = ? AND c.oculta = 0 ORDER BY c.num_disco, c.pista, c.titulo`, disco)
 	if err != nil {
 		return nil, err
 	}
@@ -146,7 +154,7 @@ func (b *Biblioteca) Canciones(disco int64) ([]Cancion, error) {
 	for filas.Next() {
 		var c Cancion
 		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
-			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes); err != nil {
+			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.FlacID, &c.Flac); err != nil {
 			return nil, err
 		}
 		lista = append(lista, c)

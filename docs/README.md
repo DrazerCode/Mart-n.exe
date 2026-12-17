@@ -162,6 +162,8 @@ Botón con deslizadores en la barra de reproducción → `#/musica/sonido` (vuel
 ```
 motor-audio/ecualizador.js   lógica pura: bandas, presets, «automática por género» (con pruebas)
 motor-audio/sonido.js        estado guardado (localStorage «sonido.eq») + salidas de audio
+motor-audio/transiciones.js  lógica pura: crossfade y «sin pausas» (con pruebas)
+motor-audio/nivelacion.js    lógica pura: qué ganancia usar en cada canción (con pruebas)
 paginas/sonido.js            la página
 ```
 
@@ -172,12 +174,48 @@ paginas/sonido.js            la página
   `presetParaGenero`: «rock», «metal», «punk» → Rock; «folk», «acoustic» → Acústico…). Si mueves una
   banda en este modo, se guarda **tu ajuste para ese género** y se usa la próxima vez que suene ese género.
 - Presets: Plano, Acústico, Rock, Voz, Graves, Noche + los tuyos («Guardar como preset»; la × los borra).
+- **Guardar para… esta canción / este disco / este artista:** la curva que suena se guarda en
+  `porCancion` / `porDisco` / `porArtista` y se aplica sola cada vez que suena, en cualquier modo.
+  Prioridad: canción > disco > artista > género (automática) > preset. Mover una banda mientras suena
+  un ajuste guardado corrige ese ajuste; «Restablecer» lo quita.
 - **Preamplificador:** baja todo antes del ecualizador para que subir bandas no sature. Doble clic = valor sugerido.
 - **Salida de audio:** elige dónde suena *solo la app*, sin tocar Windows (`AudioContext.setSinkId`).
   WebView2 solo entrega los nombres de los aparatos si la página tiene permiso de micrófono, por eso
   `main.go` lo concede (la app nunca graba: se abre y se cierra al instante solo para leer los nombres).
   Si el aparato elegido se desconecta, vuelve a «La de Windows» con un aviso. En Linux (WebKitGTK) no
   existe `setSinkId` y la lista no se muestra.
+- **Transiciones** (`transiciones.js` decide, `motor.js` ejecuta):
+  - *Crossfade* (0–12 s, 0 = apagado): la siguiente empieza N segundos antes del final; cada
+    `<audio>` tiene su propia ganancia y una baja mientras la otra sube con curvas de «igual
+    potencia» (seno/coseno), para que el volumen no haga un bache al medio. Nunca dura más de un
+    tercio de la canción.
+  - *Sin pausas en el mismo disco*: si la siguiente es la pista que sigue del mismo disco (también
+    del último tema del CD 1 al primero del CD 2), se empalman con un solape de 60 ms en vez de
+    fundido, para discos en vivo o conceptuales. Tiene prioridad sobre el crossfade.
+  - Cómo se lanza: `timeupdate` llega ~4 veces por segundo; cuando falta poco se programa un
+    temporizador para el momento exacto. Pausar, adelantar o elegir otra canción corta el cruce.
+  - Se guarda en `localStorage` «sonido.transicion».
+- **Nivelación de volumen** (ReplayGain 2.0): todas las canciones a −18 LUFS.
+  - Go (`biblioteca/nivelacion.go`): si el archivo trae etiquetas `REPLAYGAIN_*` (foobar2000,
+    Picard, mp3gain…) se usan al leer la carpeta. Si no, `AnalizarVolumen` mide la canción en
+    segundo plano, una sola vez, con la mitad de los núcleos (evento `musica:volumen` con el avance).
+  - La medida (`biblioteca/sonoridad.go`) sigue la norma EBU R128 / BS.1770: filtro «K», bloques de
+    400 ms, puertas de −70 LUFS y −10 LU. Decodifica en Go: MP3 con `hajimehoshi/go-mp3`, FLAC con
+    `mewkiz/flac` (m4a/ogg quedan sin medir). Las pruebas la comparan con FFmpeg (diferencia < 0,2 LU).
+    Un MP3 mono se mide con un solo canal (go-mp3 lo entrega duplicado).
+  - Ganancia del disco: promedio de energía de sus canciones pesado por duración.
+  - Modos (`nivelacion.js`): Automática (disco si la anterior o la siguiente son del mismo disco;
+    si no, canción), Por canción, Por disco, Apagada. Una canción suave nunca se sube más de lo que
+    permite su pico. Las que aún no se miden suenan con −7 dB para no saltar de volumen.
+  - En el motor, cada `<audio>` tiene su propio nodo «nivel» antes del de los fundidos.
+  - Base: migración 4 (`ganancia_pista`, `ganancia_disco`, `pico`, `sonoridad`, `analisis`).
+- **Modo FLAC** (`biblioteca/flac.go`): si una canción está en MP3 y en FLAC (mismo artista, mismo
+  título sin importar mayúsculas ni espacios, duración a 2 s o menos), la Colección la muestra **una
+  sola vez**: la fila del MP3 (guarda escuchas, estrellas y listas) con la marca «FLAC», y el FLAC
+  queda oculto (`oculta = 1`; el MP3 apunta a él con `flac_id`, migración 5). Se recalcula al final de
+  cada lectura; si se borra el MP3, el FLAC vuelve a verse. Con el switch «Modo FLAC» encendido
+  (de fábrica) suena el FLAC; el cambio vale desde la canción siguiente. La barra muestra «FLAC»
+  cuando el archivo que suena lo es.
 
 ## La Colección
 

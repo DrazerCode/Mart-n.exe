@@ -21,6 +21,7 @@ type Biblioteca struct {
 	portadas        string     // carpeta de miniaturas de portadas
 	escritor        sync.Mutex // una sola lectura de carpetas a la vez
 	escritorEntrada sync.Mutex // una sola importación de la carpeta de entrada a la vez
+	analizador      sync.Mutex // un solo análisis de volumen a la vez
 	colores         sync.Map   // portadas procesadas en esta sesión: huella → *tareaPortada
 }
 
@@ -137,6 +138,16 @@ var migraciones = []string{
 		valor TEXT NOT NULL
 	);
 	`,
+	// 4: nivelación de volumen (ReplayGain). analisis: 0 = pendiente, 1 = listo, -1 = no se pudo.
+	`ALTER TABLE canciones ADD COLUMN ganancia_pista REAL;
+	ALTER TABLE canciones ADD COLUMN ganancia_disco REAL;
+	ALTER TABLE canciones ADD COLUMN pico REAL;
+	ALTER TABLE canciones ADD COLUMN sonoridad REAL;      -- LUFS medidos (para calcular la del disco)
+	ALTER TABLE canciones ADD COLUMN disco_de_etiqueta INTEGER NOT NULL DEFAULT 0; -- ganancia_disco vino del archivo
+	ALTER TABLE canciones ADD COLUMN analisis INTEGER NOT NULL DEFAULT 0;`,
+	// 5: modo FLAC (v0.3). En el MP3 que tiene gemelo en FLAC: flac_id; el FLAC queda oculto.
+	`ALTER TABLE canciones ADD COLUMN flac_id INTEGER;
+	ALTER TABLE canciones ADD COLUMN oculta INTEGER NOT NULL DEFAULT 0;`,
 }
 
 // migrar aplica las migraciones que falten. SQLite guarda el número en "user_version".

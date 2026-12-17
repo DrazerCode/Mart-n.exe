@@ -9,14 +9,18 @@
 //   oída: adelantar con la barra no cuenta) y avisa cuando se oyó casi entera (90 %);
 // - conecta las teclas multimedia del teclado y la ventanita de Windows
 //   (navigator.mediaSession);
-// - recuerda volumen, aleatorio y repetir entre sesiones (localStorage).
+// - recuerda volumen, aleatorio y repetir entre sesiones (localStorage);
+// - decide la transición hacia la siguiente (crossfade / sin pausas, ver transiciones.js)
+//   y la nivelación de volumen de cada canción (nivelacion.js).
 //
 // Cada canción es un objeto { id, titulo, artista, disco, portada, duracionMs }.
+// Modo FLAC: si la canción tiene gemelo en FLAC (flacId) y el modo está encendido, suena el FLAC.
 // Avisa con eventos: "cambio" (otra canción o la cola cambió), "tiempo" y "estado".
 import { Cola } from "./cola.js";
 import { Motor } from "./motor.js";
+import { leerAjustes, transicionEntre } from "./transiciones.js";
+import { gananciaPara, leerModo } from "./nivelacion.js";
 
-const urlAudio = (c) => (c ? `/medios/audio/${c.id}` : null);
 export const urlPortada = (c, lado = 300) => (c?.portada ? `/medios/portada/${c.portada}/${lado}` : null);
 
 class Reproductor extends EventTarget {
@@ -35,6 +39,9 @@ class Reproductor extends EventTarget {
     this.cola.ponerAleatorio(localStorage.getItem("rep.aleatorio") === "1");
     this.cola.ponerRepetir(localStorage.getItem("rep.repetir") || "no");
     this.motor.ponerVolumen(Number(localStorage.getItem("rep.volumen") ?? 0.8));
+    this.transicion = leerAjustes(localStorage.getItem("sonido.transicion"));
+    this.nivelacion = leerModo(localStorage.getItem("sonido.nivelacion"));
+    this.flac = localStorage.getItem("sonido.flac") !== "0"; // encendido de fábrica
 
     this.motor.addEventListener("tiempo", (e) => {
       if (e.detail.actual > 0) this.erroresSeguidos = 0; // está sonando de verdad
@@ -45,6 +52,8 @@ class Reproductor extends EventTarget {
       this.#avisar("estado", e.detail);
     });
     this.motor.addEventListener("fin", () => this.#pasar(this.cola.siguiente({ automatico: true })));
+    // Un cruce ya hizo sonar la siguiente: solo falta avanzar la cola.
+    this.motor.addEventListener("transicion", () => this.#pasar(this.cola.siguiente({ automatico: true }), { yaSuena: true }));
     this.motor.addEventListener("error", () => {
       // Archivo que no se puede leer (unidad desconectada, archivo borrado): se salta,
       // pero si fallan todas seguidas se detiene para no quedar en un bucle.
@@ -108,8 +117,46 @@ class Reproductor extends EventTarget {
     this.#colaCambio();
   }
 
+  // Crossfade y «sin pausas»: { cruce: segundos, sinPausas }.
+  ponerTransicion(ajustes) {
+    this.transicion = { ...this.transicion, ...ajustes };
+    localStorage.setItem("sonido.transicion", JSON.stringify(this.transicion));
+    this.#prepararTransicion();
+  }
+
+  // Nivelación de volumen: "auto", "cancion", "disco" o "apagada".
+  ponerNivelacion(modo) {
+    this.nivelacion = leerModo(modo);
+    localStorage.setItem("sonido.nivelacion", this.nivelacion);
+    this.motor.ponerNiveles({ activo: this.nivelActual(), reserva: this.#nivelSiguiente() });
+  }
+
+  // Modo FLAC: vale desde la próxima canción (la actual sigue sin cortes).
+  ponerFlac(encendido) {
+    this.flac = !!encendido;
+    localStorage.setItem("sonido.flac", this.flac ? "1" : "0");
+    this.#colaCambio();
+  }
+
+  // ¿El archivo que suena ahora es FLAC?
+  get suenaFlac() { return this.#esFlac(this.actual); }
+
+  // dB que se aplican a la canción que suena (la página Sonido lo muestra).
+  nivelActual() {
+    const pos = this.cola.pos;
+    return gananciaPara(this.actual, this.nivelacion, { anterior: this.cola.orden[pos - 1]?.cancion, siguiente: this.cola.verSiguiente() });
+  }
+
+  #archivo(c) { return this.flac && c.flacId ? c.flacId : c.id; }
+  #esFlac(c) { return !!c && (c.flac || this.motor.activo.dataset.url === `/medios/audio/${c.flacId}`); }
+  #url(c) { return c ? `/medios/audio/${this.#archivo(c)}` : null; }
+
+  #nivelSiguiente() {
+    return gananciaPara(this.cola.verSiguiente(), this.nivelacion, { anterior: this.actual });
+  }
+
   // ---------- Por dentro ----------
-  #pasar(cancion, { reproducir = true } = {}) {
+  #pasar(cancion, { reproducir = true, yaSuena = false } = {}) {
     if (!cancion) {
       // Se acabó la cola: queda la última canción pausada al comienzo.
       this.motor.pausar();
@@ -120,15 +167,25 @@ class Reproductor extends EventTarget {
     this.ultimoTiempo = 0;
     this.contada = false;
     this.terminada = false;
-    this.motor.cargar(urlAudio(cancion), { reproducir });
-    this.motor.precargar(urlAudio(this.cola.verSiguiente()));
+    // Si el cruce trajo otra canción (la cola se volvió a mezclar), se carga la correcta.
+    if (!yaSuena || this.motor.activo.dataset.url !== this.#url(cancion)) this.motor.cargar(this.#url(cancion), { reproducir, nivel: this.nivelActual() });
+    else this.motor.ponerNiveles({ activo: this.nivelActual() });
+    this.motor.precargar(this.#url(this.cola.verSiguiente()), this.#nivelSiguiente());
+    this.#prepararTransicion();
     this.#mostrarEnWindows(cancion);
     this.#avisar("cambio", { cancion });
   }
 
   #colaCambio() {
-    this.motor.precargar(urlAudio(this.cola.verSiguiente()));
+    this.motor.precargar(this.#url(this.cola.verSiguiente()), this.#nivelSiguiente());
+    this.#prepararTransicion();
     this.#avisar("cambio", { cancion: this.actual });
+  }
+
+  #prepararTransicion() {
+    const actual = this.actual;
+    const t = transicionEntre(actual, this.cola.verSiguiente(), this.transicion, (actual?.duracionMs || 0) / 1000);
+    this.motor.ponerSolape(t.segundos);
   }
 
   #alAvanzar({ actual, total }) {

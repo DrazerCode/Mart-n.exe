@@ -21,6 +21,7 @@ type ficha struct {
 	tieneLetra                                   bool
 	imagen                                       []byte // portada incrustada (se suelta tras procesarla)
 	portada                                      string // huella de la portada
+	rg                                           replayGain
 }
 
 // leerFicha abre un archivo y lee sus etiquetas. Si no tiene etiquetas usa
@@ -63,6 +64,7 @@ func leerFicha(ruta string) ficha {
 	f.pista, _ = m.Track()
 	f.numDisco, _ = m.Disc()
 	f.tieneLetra = limpio(m.Lyrics()) != ""
+	f.rg = leerReplayGain(m)
 	if p := m.Picture(); p != nil && len(p.Data) > 0 {
 		f.imagen = p.Data
 	}

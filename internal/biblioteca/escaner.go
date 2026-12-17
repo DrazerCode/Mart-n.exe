@@ -187,6 +187,9 @@ func (b *Biblioteca) leerCarpetas(carpetas []Carpeta, avisar func(Progreso)) (Re
 			tx.Exec(`UPDATE carpetas SET ultima_ruta = ? WHERE id = ?`, c.Ruta, c.ID)
 		}
 	}
+	if err := emparejarFLAC(tx); err != nil {
+		return res, err
+	}
 	if err := limpiarHuerfanos(tx); err != nil {
 		return res, err
 	}
@@ -215,6 +218,9 @@ func rescatar(tx *sql.Tx, vieja int64, ahora int64) error {
 	pasos := []string{
 		`UPDATE canciones SET (escuchas, calificacion, agregada) =
 			(SELECT escuchas, calificacion, agregada FROM canciones WHERE id = ?2) WHERE id = ?1`,
+		// La medición de volumen es del mismo archivo: no hace falta repetirla.
+		`UPDATE canciones SET (ganancia_pista, pico, sonoridad, analisis) =
+			(SELECT ganancia_pista, pico, sonoridad, analisis FROM canciones WHERE id = ?2) WHERE id = ?1 AND analisis = 0`,
 		`UPDATE escuchas SET cancion_id = ?1 WHERE cancion_id = ?2`,
 		`UPDATE OR IGNORE lista_canciones SET cancion_id = ?1 WHERE cancion_id = ?2`,
 	}
@@ -299,14 +305,26 @@ func (g *guardador) guardar(p *pendiente, ahora int64) error {
 		return err
 	}
 	f := p.ficha
+	// Nivelación: si el archivo trae ReplayGain se usa; si no, queda pendiente de análisis
+	// (también cuando el archivo cambió: hay que medirlo de nuevo).
+	analisis, sonoridad := 0, (*float64)(nil)
+	if f.rg.pista != nil {
+		analisis = 1
+		l := ReferenciaLUFS - *f.rg.pista
+		sonoridad = &l
+	}
 	_, err = g.tx.Exec(`INSERT INTO canciones
-		(carpeta_id, ruta, disco_id, titulo, artista, pista, num_disco, duracion_ms, tamano, modificada, agregada, tiene_letra)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		(carpeta_id, ruta, disco_id, titulo, artista, pista, num_disco, duracion_ms, tamano, modificada, agregada, tiene_letra,
+		 ganancia_pista, ganancia_disco, pico, sonoridad, disco_de_etiqueta, analisis)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (carpeta_id, ruta) DO UPDATE SET
 			disco_id = excluded.disco_id, titulo = excluded.titulo, artista = excluded.artista,
 			pista = excluded.pista, num_disco = excluded.num_disco, duracion_ms = excluded.duracion_ms,
-			tamano = excluded.tamano, modificada = excluded.modificada, tiene_letra = excluded.tiene_letra`,
+			tamano = excluded.tamano, modificada = excluded.modificada, tiene_letra = excluded.tiene_letra,
+			ganancia_pista = excluded.ganancia_pista, ganancia_disco = excluded.ganancia_disco, pico = excluded.pico,
+			sonoridad = excluded.sonoridad, disco_de_etiqueta = excluded.disco_de_etiqueta, analisis = excluded.analisis`,
 		p.carpeta, p.rel, disco, f.titulo, f.artista, f.pista, f.numDisco, f.duracionMs,
-		p.tamano, p.modificada, ahora, f.tieneLetra)
+		p.tamano, p.modificada, ahora, f.tieneLetra,
+		f.rg.pista, f.rg.disco, f.rg.pico, sonoridad, f.rg.disco != nil, analisis)
 	return err
 }
