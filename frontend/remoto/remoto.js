@@ -53,8 +53,14 @@ const LOCALES = {
   alFinal: (v) => local.alFinal(cancionesDelDisco(v.cancion)),
 };
 
+// La música suena en un solo lugar: si el teléfono empieza a sonar, el PC se pausa
+// (y al revés, ver «conectar»).
 function mandar(accion, valor) {
-  if (local && LOCALES[accion]) return LOCALES[accion](valor);
+  if (local && LOCALES[accion]) {
+    LOCALES[accion](valor);
+    if (local.sonando && remoto?.sonando) { remoto.sonando = false; enviarPC("pausar"); }
+    return;
+  }
   return enviarPC(accion, valor);
 }
 
@@ -470,8 +476,15 @@ function conectar() {
   fuente.onopen = () => { $("sin-conexion").hidden = true; };
   fuente.onmessage = (e) => {
     $("sin-conexion").hidden = true;
+    const antes = remoto;
     try { remoto = JSON.parse(e.data); } catch { return; }
     remoto.hora = Date.now();
+    // El PC empezó a sonar (alguien le dio play allá): el teléfono deja de sonar y vuelve
+    // a ser control remoto, para que no suenen dos cosas distintas a la vez.
+    if (local && antes && !antes.sonando && remoto.sonando) {
+      dejarDeEscucharAqui();
+      avisar("La música volvió al PC");
+    }
     mezclar();
   };
   fuente.onerror = () => {
