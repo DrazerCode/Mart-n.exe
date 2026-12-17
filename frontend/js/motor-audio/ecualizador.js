@@ -6,6 +6,8 @@
 //   - Un preset fijo (Plano, Acústico, Rock…) o uno propio de Martin.
 //   - «Automática por género»: según el género del disco que suena elige un preset.
 //     Si Martin ajusta la curva mientras suena ese género, se recuerda para ese género.
+//   - Ajustes guardados para una canción, un disco o un artista: mandan sobre todo lo
+//     demás (en ese orden) y se aplican solos cuando esa canción suena, en cualquier modo.
 
 export const FRECUENCIAS = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 export const ETIQUETAS = ["32", "64", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
@@ -49,7 +51,28 @@ export const ESTADO_INICIAL = Object.freeze({
   preamp: 0,
   porGenero: {},   // género normalizado → bandas ajustadas por Martin
   mios: {},        // nombre → bandas
+  porCancion: {},  // id de canción → bandas
+  porDisco: {},    // id de disco → bandas
+  porArtista: {},  // artista normalizado → bandas
 });
+
+// Dónde se puede guardar un ajuste, del más específico al más general.
+export const GUARDADOS = [
+  { tipo: "cancion", mapa: "porCancion", clave: (c) => (c?.id ? String(c.id) : "") },
+  { tipo: "disco", mapa: "porDisco", clave: (c) => (c?.discoId ? String(c.discoId) : "") },
+  { tipo: "artista", mapa: "porArtista", clave: (c) => normalizarGenero(c?.artista) },
+];
+
+// Guarda (o con bandas = null, quita) el ajuste de esta canción / disco / artista.
+export function guardarPara(estado, tipo, cancion, bandas) {
+  const g = GUARDADOS.find((x) => x.tipo === tipo);
+  const k = g?.clave(cancion);
+  if (!k) return estado;
+  const mapa = { ...estado[g.mapa] };
+  if (bandas) mapa[k] = bandas.map(limitar);
+  else delete mapa[k];
+  return { ...estado, [g.mapa]: mapa };
+}
 
 export function leerEstado(texto) {
   let e = {};
@@ -63,12 +86,23 @@ export function leerEstado(texto) {
     preamp: limitar(e.preamp ?? 0),
     porGenero: mapa(e.porGenero),
     mios: mapa(e.mios),
+    porCancion: mapa(e.porCancion),
+    porDisco: mapa(e.porDisco),
+    porArtista: mapa(e.porArtista),
   };
 }
 
-// curvaPara: las bandas que deben sonar con este estado y este género.
-// Devuelve también de dónde salieron (para mostrarlo: «Rock (por el género)»).
-export function curvaPara(estado, genero) {
+// curvaPara: las bandas que deben sonar con este estado y esta canción ({ id, discoId, artista, genero };
+// también acepta solo el género). Devuelve también de dónde salieron (para mostrarlo).
+// origen: "cancion" | "disco" | "artista" | "tuya" (género) | "genero" | "mio" | "preset" | "manual".
+export function curvaPara(estado, cancion) {
+  const c = typeof cancion === "object" && cancion ? cancion : { genero: cancion };
+  const genero = c.genero;
+  for (const g of GUARDADOS) {
+    const k = g.clave(c);
+    const b = k && estado[g.mapa]?.[k];
+    if (b) return { bandas: b, origen: g.tipo, preset: null, genero: normalizarGenero(genero) };
+  }
   if (estado.modo === "auto") {
     const g = normalizarGenero(genero);
     if (g && estado.porGenero[g]) return { bandas: estado.porGenero[g], origen: "tuya", preset: null, genero: g };
@@ -83,12 +117,16 @@ export function curvaPara(estado, genero) {
   return { bandas: estado.bandas, origen: "manual", preset: null, genero: null };
 }
 
-// moverBanda: Martin movió una banda. En «auto», queda recordado para el género que suena;
-// en otro modo pasa a «manual» (curva propia sin nombre), partiendo de la curva actual.
-export function moverBanda(estado, genero, i, db) {
-  const actual = [...curvaPara(estado, genero).bandas];
+// moverBanda: Martin movió una banda. Si suena un ajuste guardado (canción, disco, artista),
+// se corrige ese. En «auto», queda recordado para el género que suena; en otro modo pasa a
+// «manual» (curva propia sin nombre), partiendo de la curva actual.
+export function moverBanda(estado, cancion, i, db) {
+  const c = typeof cancion === "object" && cancion ? cancion : { genero: cancion };
+  const curva = curvaPara(estado, c);
+  const actual = [...curva.bandas];
   actual[i] = limitar(db);
-  const g = normalizarGenero(genero);
+  if (GUARDADOS.some((g) => g.tipo === curva.origen)) return guardarPara(estado, curva.origen, c, actual);
+  const g = normalizarGenero(c.genero);
   if (estado.modo === "auto" && g) return { ...estado, porGenero: { ...estado.porGenero, [g]: actual } };
   return { ...estado, modo: "manual", bandas: actual };
 }

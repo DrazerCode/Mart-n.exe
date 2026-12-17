@@ -174,6 +174,10 @@ paginas/sonido.js            la página
   `presetParaGenero`: «rock», «metal», «punk» → Rock; «folk», «acoustic» → Acústico…). Si mueves una
   banda en este modo, se guarda **tu ajuste para ese género** y se usa la próxima vez que suene ese género.
 - Presets: Plano, Acústico, Rock, Voz, Graves, Noche + los tuyos («Guardar como preset»; la × los borra).
+- **Guardar para… esta canción / este disco / este artista:** la curva que suena se guarda en
+  `porCancion` / `porDisco` / `porArtista` y se aplica sola cada vez que suena, en cualquier modo.
+  Prioridad: canción > disco > artista > género (automática) > preset. Mover una banda mientras suena
+  un ajuste guardado corrige ese ajuste; «Restablecer» lo quita.
 - **Preamplificador:** baja todo antes del ecualizador para que subir bandas no sature. Doble clic = valor sugerido.
 - **Salida de audio:** elige dónde suena *solo la app*, sin tocar Windows (`AudioContext.setSinkId`).
   WebView2 solo entrega los nombres de los aparatos si la página tiene permiso de micrófono, por eso

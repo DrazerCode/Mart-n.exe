@@ -36,7 +36,7 @@ class Sonido extends EventTarget {
   }
 
   #aplicar(forzar = false) {
-    const curva = curvaPara(this.estado, reproductor.actual?.genero);
+    const curva = curvaPara(this.estado, reproductor.actual);
     const igual = this.curva && JSON.stringify(curva) === JSON.stringify(this.curva);
     this.curva = curva;
     if (!igual || forzar) reproductor.motor.ponerCurva({ bandas: curva.bandas, preamp: this.estado.preamp, activo: this.estado.activo });

@@ -6,10 +6,10 @@ import { reproductor } from "../motor-audio/reproductor.js";
 import { MAX_CRUCE } from "../motor-audio/transiciones.js";
 import { MODOS } from "../motor-audio/nivelacion.js";
 import { llamar, escuchar } from "../go.js";
-import { PRESETS, ETIQUETAS, MAX_DB, moverBanda, limitar, preampSugerido } from "../motor-audio/ecualizador.js";
+import { PRESETS, ETIQUETAS, MAX_DB, moverBanda, limitar, preampSugerido, guardarPara, GUARDADOS } from "../motor-audio/ecualizador.js";
 import { iconos } from "../iconos.js";
 import { texto } from "../formato.js";
-import { confirmar, pedirTexto, preguntar, avisar } from "../aviso.js";
+import { confirmar, pedirTexto, preguntar, avisar, menuEn } from "../aviso.js";
 
 const db = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toLocaleString("es-CL")}`;
 
@@ -40,6 +40,7 @@ export function paginaSonido() {
           <span class="mono" id="eq-preamp-valor"></span>
         </div>
         <div class="botones">
+          <button class="boton con-icono" id="eq-guardar-para">${iconos.guardar}Guardar para…</button>
           <button class="boton con-icono" id="eq-guardar">${iconos.guardar}Guardar como preset</button>
           <button class="boton con-icono" id="eq-restablecer">${iconos.restablecer}Restablecer</button>
         </div>
@@ -115,10 +116,14 @@ export function activarSonido(raiz) {
     const c = sonido.curva;
     const e = sonido.estado;
     if (!e.activo) return "Apagado";
+    const a = reproductor.actual;
+    if (c.origen === "cancion") return `Ajuste guardado para «${texto(a.titulo)}»`;
+    if (c.origen === "disco") return `Ajuste guardado para el disco «${texto(a.disco || "")}»`;
+    if (c.origen === "artista") return `Ajuste guardado para ${texto(a.artista)}`;
     if (e.modo !== "auto") return "";
     const g = genero();
-    if (!reproductor.actual) return "Nada sonando";
-    const quien = `«${texto(reproductor.actual.titulo)}»`;
+    if (!a) return "Nada sonando";
+    const quien = `«${texto(a.titulo)}»`;
     if (!g) return `${quien} no tiene género · Plano`;
     if (c.origen === "tuya") return `${quien} es ${texto(g)} · tu ajuste para ${texto(g)}`;
     return `${quien} es ${texto(g)} · preset ${PRESETS[c.preset].nombre}`;
@@ -156,7 +161,7 @@ export function activarSonido(raiz) {
   raiz.querySelectorAll("[data-banda]").forEach((r) => {
     r.oninput = () => {
       moviendo = true;
-      sonido.cambiar((e) => moverBanda(e, genero(), Number(r.dataset.banda), Number(r.value)));
+      sonido.cambiar((e) => moverBanda(e, reproductor.actual || {}, Number(r.dataset.banda), Number(r.value)));
       moviendo = false;
     };
   });
@@ -176,7 +181,35 @@ export function activarSonido(raiz) {
     sonido.cambiar((e) => ({ ...e, mios: { ...e.mios, [nombre]: bandas }, modo: "mio:" + nombre }));
     confirmar(boton, `Preset «${nombre}» guardado`);
   };
+  // Guardar la curva que suena para esta canción, su disco o su artista: se aplica sola al sonar.
+  $("eq-guardar-para").onclick = (ev) => {
+    ev.stopPropagation(); // que este clic no cierre el menú que se abre
+    const boton = ev.currentTarget;
+    const c = reproductor.actual;
+    if (!c) return avisar("Nada sonando");
+    const r = boton.getBoundingClientRect();
+    const nombres = { cancion: `Esta canción`, disco: `Este disco`, artista: `Este artista` };
+    const detalle = { cancion: c.titulo, disco: c.disco || "", artista: c.artista };
+    const guardado = (g) => !!sonido.estado[g.mapa][g.clave(c)];
+    menuEn({ x: r.left, y: r.bottom + 6 }, GUARDADOS.filter((g) => g.clave(c)).map((g) => ({
+      texto: nombres[g.tipo],
+      detalle: detalle[g.tipo],
+      marca: guardado(g),
+      accion: () => {
+        const bandas = [...sonido.curva.bandas];
+        sonido.cambiar((e) => guardarPara(e, g.tipo, c, bandas));
+        confirmar(boton, `Ecualización guardada para ${g.tipo === "cancion" ? `«${c.titulo}»` : g.tipo === "disco" ? `el disco «${c.disco}»` : c.artista}`);
+      },
+    })));
+  };
+
   $("eq-restablecer").onclick = (ev) => {
+    // Si suena un ajuste guardado (canción, disco, artista), Restablecer lo quita.
+    const origen = sonido.curva.origen;
+    if (reproductor.actual && GUARDADOS.some((g) => g.tipo === origen)) {
+      sonido.cambiar((e) => guardarPara(e, origen, reproductor.actual, null));
+      return confirmar(ev.currentTarget, `Quitado el ajuste ${origen === "cancion" ? "de esta canción" : origen === "disco" ? "de este disco" : "de este artista"}`);
+    }
     const g = (genero() || "").toLocaleLowerCase("es").replace(/\s+/g, " ").trim();
     sonido.cambiar((e) => {
       if (e.modo === "auto") {
