@@ -11,6 +11,7 @@ import { llamar } from "./go.js";
 import { ir } from "./rutas.js";
 import { confirmar, menuContextual } from "./aviso.js";
 import { opcionesDeListas, crearListaCon } from "./coleccion/agregar-a-lista.js";
+import { htmlEstrellas, conectarEstrellas, alCalificar, actualizarCalificacion } from "./estrellas.js";
 
 const reloj = (s) => {
   s = Math.max(0, Math.floor(s || 0));
@@ -112,8 +113,10 @@ export function montarBarraReproduccion() {
     $("br-cancion").innerHTML = c
       ? `${portadaHTML(c, "br-portada")}
          <div class="br-textos"><div class="br-titulo">${texto(c.titulo)}</div>
-         <div class="br-artista">${texto(c.artista)}${c.disco ? " · " + texto(c.disco) : ""}</div></div>`
+         <div class="br-artista">${texto(c.artista)}${c.disco ? " · " + texto(c.disco) : ""}</div>
+         ${htmlEstrellas(c, "br-estrellas")}</div>`
       : `<div class="br-portada sin-portada">${iconos.nota}</div><div class="br-textos"><div class="br-artista">Nada sonando</div></div>`;
+    conectarEstrellas($("br-cancion"));
     $("br-aleatorio").classList.toggle("encendido", reproductor.aleatorio);
     $("br-repetir").classList.toggle("encendido", reproductor.repetir !== "no");
     $("br-repetir").innerHTML = reproductor.repetir === "una" ? iconos.repetirUna : iconos.repetir;
@@ -208,6 +211,10 @@ export function montarBarraReproduccion() {
   }
 
   reproductor.addEventListener("cambio", pintarCancion);
+  alCalificar((id, n) => {
+    actualizarCalificacion(reproductor.cola.lista(), id, n);
+    if (reproductor.actual?.id === id) pintarCancion();
+  });
   reproductor.addEventListener("estado", (e) => {
     $("br-play").innerHTML = e.detail.sonando ? iconos.pausa : iconos.reproducir;
     $("br-play").title = e.detail.sonando ? "Pausa" : "Reproducir";

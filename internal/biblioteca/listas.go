@@ -43,6 +43,7 @@ type Lista struct {
 }
 
 // Listas devuelve todas: primero Pendientes, luego el resto por fecha de creación.
+// Las inteligentes no guardan canciones: se cuentan aplicando sus reglas.
 func (b *Biblioteca) Listas() ([]Lista, error) {
 	filas, err := b.bd.Query(`SELECT l.id, l.nombre, l.tipo, l.creada, l.modificada,
 		count(c.id), coalesce(sum(c.duracion_ms), 0)
@@ -69,7 +70,25 @@ func (b *Biblioteca) Listas() ([]Lista, error) {
 		return nil, err
 	}
 	for i := range listas {
-		listas[i].Portadas, err = b.portadasDeLista(listas[i].ID)
+		l := &listas[i]
+		if l.Tipo == TipoInteligente {
+			// Se arma en el momento: contar y tomar portadas de lo que da hoy.
+			canciones, err := b.CancionesDeLista(l.ID)
+			if err != nil {
+				return nil, err
+			}
+			l.Canciones = len(canciones)
+			vistas := map[string]bool{}
+			for _, c := range canciones {
+				l.DuracionMs += c.DuracionMs
+				if c.Portada != "" && !vistas[c.Portada] && len(l.Portadas) < 4 {
+					vistas[c.Portada] = true
+					l.Portadas = append(l.Portadas, c.Portada)
+				}
+			}
+			continue
+		}
+		l.Portadas, err = b.portadasDeLista(l.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -164,6 +183,15 @@ func (b *Biblioteca) BorrarLista(id int64) error {
 
 // CancionesDeLista: las canciones en el orden de la lista, con los datos de su disco.
 func (b *Biblioteca) CancionesDeLista(id int64) ([]Cancion, error) {
+	if tipo, err := b.tipoDeLista(id); err != nil {
+		return nil, err
+	} else if tipo == TipoInteligente {
+		r, err := b.ReglasDeLista(id)
+		if err != nil {
+			return nil, err
+		}
+		return b.cancionesInteligentes(r)
+	}
 	filas, err := b.bd.Query(`SELECT `+columnasCancion+`, d.id, d.titulo, d.portada, d.color
 		FROM lista_canciones lc
 		JOIN canciones c ON c.id = lc.cancion_id JOIN discos d ON d.id = c.disco_id

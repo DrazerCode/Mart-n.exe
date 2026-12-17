@@ -31,6 +31,7 @@ Mart-n.exe/
       consultas.go        lo que pide la interfaz: resumen, discos, canciones, escuchas
       inicio.go           inicio de Música (escuchado últimamente, agregados, lo más escuchado) e historial
       listas.go           listas de reproducción y «Pendientes por escuchar»
+      inteligentes.go     estrellas y listas inteligentes (reglas → SQL)
       testdata/           MP3 y FLAC de prueba (diminutos)
     musica/servicio.go    conecta la biblioteca con la interfaz (métodos, eventos, /medios)
   frontend/               la interfaz (va metida dentro del .exe)
@@ -53,6 +54,7 @@ Mart-n.exe/
       reproductor.js      une cola + motor; escuchas, teclas multimedia, recordar ajustes
     js/barra-reproduccion.js  la barra de abajo y el panel de la cola (botón ↑): pestañas Cola e Historial
     js/tono.js            color vivo de la portada que suena (tiñe la barra o toda la app; Ajustes)
+    js/estrellas.js       calificar con 1 a 5 estrellas (tablas y barra de reproducción)
     js/orden-columnas.js  encabezados que ordenan con 3 toques (verde ↑, rojo ↓, original)
     js/coleccion/         piezas de Colección › Discos (ver «La Colección»)
       cover-flow.js       el carrusel 3D
@@ -61,6 +63,7 @@ Mart-n.exe/
       canciones.js        tablas de canciones: la de un disco y la «Por canción» (varios discos)
       listas.js           la pestaña Listas (panel de listas, lista abierta, arrastrar para ordenar)
       agregar-a-lista.js  «Agregar a Pendientes» y «Agregar a lista…» de los menús de clic derecho
+      editor-reglas.js    crear y editar listas inteligentes (con vista previa)
       coleccion.test.js   pruebas de órdenes y filtros
     js/paginas/           una página por archivo (coleccion.js arma la Colección, inicio-area.js el inicio de cada área)
   build/windows/          ícono (chucao) y manifiesto del .exe (la versión la pone herramientas/poner_version.py)
@@ -209,6 +212,33 @@ elegida: mosaico con hasta 4 portadas, Reproducir, aleatorio, a continuación, a
   casi entera (90 %, sin contar lo adelantado), sale sola (`reproductor.alTerminar` → `QuitarDePendientes`).
 - Go avisa con el evento `musica:listas` cuando una lista cambia, y la pestaña se redibuja.
 - Las ventanitas para escribir un nombre o confirmar están en `aviso.js` (`pedirTexto`, `preguntar`).
+
+### Estrellas
+
+Columna **Estrellas** en todas las tablas de canciones y bajo el nombre en la barra de reproducción.
+Un clic en la estrella 4 deja 4; un clic en la estrella que ya tiene, la borra. Se guarda en
+`canciones.calificacion` (`Calificar`) y todas las tablas abiertas se enteran por el evento
+`calificada` de `window`.
+
+### Listas inteligentes
+
+«Nueva lista» → «Lista inteligente…». Se arman solas con reglas, siempre al día:
+
+| Campo | Condiciones |
+| --- | --- |
+| Género, Artista | es, no es, contiene |
+| Disco | es, contiene |
+| Año | es, está entre, desde, hasta |
+| Calificación | es al menos, es, sin calificar |
+| Escuchas | al menos, como máximo |
+| Agregada | en los últimos N días, hace más de N días |
+| Escuchada | en los últimos N días, no en los últimos N días, nunca |
+
+Con «todas» o «cualquiera», un límite opcional y un orden (más escuchadas, mejor calificadas, al azar…).
+Las reglas se guardan como JSON en `listas.reglas` y `inteligentes.go` las traduce a SQL **con
+parámetros** cada vez que se pide la lista (nunca se pega texto escrito dentro del SQL). La lista
+de campos vive solo en Go (`CamposInteligentes`); el editor la pide para armar sus menús.
+Mientras se editan las reglas, la vista previa cuenta las canciones sin guardar nada (`ProbarReglas`).
 
 ## Pruebas
 
