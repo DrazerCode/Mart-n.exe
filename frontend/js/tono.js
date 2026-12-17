@@ -18,13 +18,14 @@ export function aplicarAlcance(alcance = alcanceGuardado()) {
 const recordados = new Map();
 
 // Devuelve el tono (#rrggbb) de una canción: {portada, color}.
-export async function tonoDe(c) {
+// `base`: dónde están las portadas (la página del teléfono las pide por otra ruta).
+export async function tonoDe(c, base = "/medios/portada/") {
   if (!c) return null;
   if (!c.portada) return c.color ? avivar(hexARgb(c.color)) : null;
   if (recordados.has(c.portada)) return recordados.get(c.portada);
   let tono = null;
   try {
-    tono = await desdeImagen(`/medios/portada/${c.portada}/300`);
+    tono = await desdeImagen(`${base}${c.portada}/300`);
   } catch { /* sin imagen: se usa el promedio */ }
   tono ??= c.color ? avivar(hexARgb(c.color)) : null;
   recordados.set(c.portada, tono);

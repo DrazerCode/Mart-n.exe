@@ -4,6 +4,7 @@
 // manda órdenes por POST a «orden». Todas las rutas son relativas a /<clave>/, así la
 // clave queda en la dirección y no hay que escribirla en ningún lado.
 import { iconos } from "../js/iconos.js";
+import { tonoDe } from "../js/tono.js";
 
 const $ = (id) => document.getElementById(id);
 const reloj = (s) => {
@@ -124,7 +125,7 @@ function pintarCancion(c) {
   const url = portadaURL(c, 600);
   p.style.backgroundImage = url ? `url("${url}")` : "";
   p.innerHTML = url ? "" : iconos.nota;
-  teñir(url);
+  teñir(c);
   // Pantalla de bloqueo y Centro de control del teléfono (solo muestra datos; el audio
   // sigue sonando en el PC).
   if ("mediaSession" in navigator && c) {
@@ -135,23 +136,18 @@ function pintarCancion(c) {
   }
 }
 
-// Tiñe el fondo con el color medio de la portada.
-function teñir(url) {
-  const fijar = (rgb) => document.body.style.setProperty("--tinte", rgb);
-  if (!url) return fijar("60, 70, 30");
-  const img = new Image();
-  img.onload = () => {
-    const c = document.createElement("canvas");
-    c.width = c.height = 16;
-    const g = c.getContext("2d");
-    g.drawImage(img, 0, 0, 16, 16);
-    const d = g.getImageData(0, 0, 16, 16).data;
-    let r = 0, v = 0, a = 0;
-    for (let i = 0; i < d.length; i += 4) { r += d[i]; v += d[i + 1]; a += d[i + 2]; }
-    const n = d.length / 4;
-    fijar(`${Math.round(r / n)}, ${Math.round(v / n)}, ${Math.round(a / n)}`);
+// Tiñe la página con el color VIVO de la portada, el mismo que usa la app de escritorio
+// (tono.js). Si en Ajustes del PC está «Apagado», el teléfono tampoco se tiñe.
+let tonoPedido = null;
+function teñir(c) {
+  tonoPedido = c;
+  const poner = (t) => {
+    if (tonoPedido !== c) return; // llegó otra canción mientras tanto
+    if (t && est?.tono !== "no") document.documentElement.style.setProperty("--tono", t);
+    else document.documentElement.style.removeProperty("--tono");
   };
-  img.src = url;
+  if (!c) return poner(null);
+  tonoDe(c, "portada/").then(poner, () => poner(null));
 }
 
 function pintarCola(cola) {
@@ -171,6 +167,7 @@ function pintarCola(cola) {
 
 function pintar() {
   if (!est) return;
+  if (est.tono !== pintar.tono) { pintar.tono = est.tono; portadaActual = null; }
   pintarCancion(est.cancion);
   pintarBotones();
   $("salida").innerHTML = `${iconos.volumen}<span>${texto(est.salida || "")}</span>`;

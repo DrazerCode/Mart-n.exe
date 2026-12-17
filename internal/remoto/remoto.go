@@ -191,7 +191,7 @@ func ipLocal() string {
 // Archivos de la interfaz que el teléfono puede pedir (nada más).
 func permitido(ruta string) bool {
 	return strings.HasPrefix(ruta, "remoto/") || strings.HasPrefix(ruta, "fuentes/") || strings.HasPrefix(ruta, "img/") ||
-		ruta == "css/paleta.css" || ruta == "css/fuentes.css" || ruta == "js/iconos.js" || ruta == "js/formato.js"
+		ruta == "css/paleta.css" || ruta == "css/fuentes.css" || ruta == "js/iconos.js" || ruta == "js/formato.js" || ruta == "js/tono.js"
 }
 
 func (s *Servidor) ServeHTTP(w http.ResponseWriter, r *http.Request) {

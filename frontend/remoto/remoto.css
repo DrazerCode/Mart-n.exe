@@ -1,14 +1,17 @@
 /* Página del teléfono (v0.5 Remoto). Colores de paleta.css (identidad de Martin);
-   el fondo se tiñe suavemente con el color de la portada que suena (--tinte). */
+   el fondo se tiñe suavemente con el color de la portada que suena (--tono, el mismo tono vivo de tono.js que usa la app de escritorio). */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
 html, body { margin: 0; }
+@property --tono { syntax: "<color>"; inherits: true; initial-value: transparent; }
+html { transition: --tono 1s ease; }
 body {
-  --tinte: 60, 70, 30;
   min-height: 100vh;
   font-family: "IBM Plex Sans", system-ui, sans-serif;
   color: var(--tx);
   background:
-    radial-gradient(120% 60% at 50% 0%, rgba(var(--tinte), .55), transparent 70%),
+    radial-gradient(130% 65% at 50% 0%, color-mix(in srgb, var(--tono) 50%, transparent), transparent 72%),
+    linear-gradient(0deg, color-mix(in srgb, var(--tono) 12%, transparent), transparent 45%),
     var(--bg);
   background-attachment: fixed;
   padding: env(safe-area-inset-top) 0 calc(150px + env(safe-area-inset-bottom));
@@ -27,7 +30,7 @@ body {
 .ahora { padding: 10px 24px 0; max-width: 520px; margin: 0 auto; }
 .portada {
   width: min(100%, 44vh); margin: 0 auto; aspect-ratio: 1; border-radius: 14px; background: var(--soft) center / cover no-repeat;
-  box-shadow: 0 18px 40px rgba(0,0,0,.45); transition: transform .25s;
+  box-shadow: 0 18px 44px color-mix(in srgb, var(--tono) 55%, rgba(0,0,0,.45)); transition: transform .25s;
   display: grid; place-items: center; color: var(--mut);
 }
 .portada svg { width: 34%; height: 34%; opacity: .5; }
@@ -84,7 +87,7 @@ button:active { transform: scale(.94); }
 .pestanas button svg { width: 24px; height: 24px; }
 .pestanas button[aria-pressed="true"] { color: var(--acc); }
 
-.mini {
+#mini {
   position: fixed; left: 8px; right: 8px; bottom: calc(62px + env(safe-area-inset-bottom)); z-index: 5;
   display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px;
   background: color-mix(in srgb, var(--soft) 92%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
@@ -95,8 +98,8 @@ button:active { transform: scale(.94); }
 .mini-textos b, .mini-textos span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mini-textos b { font-weight: 500; font-size: 14px; }
 .mini-textos span { font-size: 12px; color: var(--mut); }
-.mini button { border: 0; background: none; width: 44px; height: 44px; display: grid; place-items: center; }
-.mini button svg { width: 24px; height: 24px; }
+#mini button { border: 0; background: none; width: 44px; height: 44px; display: grid; place-items: center; }
+#mini button svg { width: 24px; height: 24px; }
 
 .buscador { position: sticky; top: 0; z-index: 3; padding: 8px 16px; background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 .buscador input { width: 100%; border: 0; border-radius: 10px; background: var(--soft); color: var(--tx); font: 16px "IBM Plex Sans", sans-serif; padding: 10px 14px; outline: none; }
@@ -152,3 +155,11 @@ button:active { transform: scale(.94); }
   background: var(--tx); color: var(--bg); border-radius: 999px; padding: 8px 16px; font-size: 14px; white-space: nowrap;
   animation: subir .2s ease-out;
 }
+
+/* Tono de la portada en las piezas fijas (como la barra de reproducción del PC). */
+.pestanas { background: color-mix(in srgb, color-mix(in srgb, var(--tono) 18%, var(--bg)) 88%, transparent); border-top-color: color-mix(in srgb, var(--tono) 40%, var(--line)); }
+#mini { background: color-mix(in srgb, color-mix(in srgb, var(--tono) 30%, var(--soft)) 92%, transparent); }
+.mini-portada { box-shadow: 0 2px 12px color-mix(in srgb, var(--tono) 70%, transparent); }
+.hoja { background: color-mix(in srgb, var(--tono) 10%, var(--bg)); }
+.buscador { background: color-mix(in srgb, color-mix(in srgb, var(--tono) 14%, var(--bg)) 90%, transparent); }
+.salida { background: color-mix(in srgb, var(--tono) 22%, var(--soft)); }
