@@ -33,6 +33,7 @@ Mart-n.exe/
       listas.go           listas de reproducción y «Pendientes por escuchar»
       inteligentes.go     estrellas y listas inteligentes (reglas → SQL)
       entrada.go          carpeta de entrada: mueve lo que llega a la Colección, ordenado
+      metadatos.go        editor de metadatos: ficha del disco y guardar (archivos + base al día)
       testdata/           MP3 y FLAC de prueba (diminutos)
     salidas/              mandar audio a aparatos de la red (no depende de Wails)
       buscar.go           buscar todo a la vez: AirPlay y Cast (mDNS) y DLNA (SSDP)
@@ -45,6 +46,7 @@ Mart-n.exe/
       alac.go             empaquetar el audio en ALAC «sin comprimir» (lo que pide AirPlay 1)
       prueba.go           el ding-dong de prueba
       transmision.go      la música de la app sonando en el aparato (colchón + órdenes comunes)
+    metadatos/            leer y escribir etiquetas: ID3v2.3 en MP3, Vorbis en FLAC, preparar portadas (no depende de Wails ni de la base; ver «Editar metadatos»)
     remoto/remoto.go      la página para el iPhone/iPad en la red de la casa (no depende de Wails; ver «Remoto»)
     musica/servicio.go    conecta la biblioteca con la interfaz (métodos, eventos, /medios)
   frontend/               la interfaz (va metida dentro del .exe)
@@ -81,8 +83,9 @@ Mart-n.exe/
       agregar-a-lista.js  «Agregar a Pendientes» y «Agregar a lista…» de los menús de clic derecho
       editor-reglas.js    crear y editar listas inteligentes (con vista previa)
       coleccion.test.js   pruebas de órdenes y filtros
+      metadatos.js        lógica del editor de metadatos (qué falta, valores comunes, contar cambios; con pruebas)
     remoto/               la página del teléfono: index.html, remoto.js, remoto.css, íconos y manifest
-    js/paginas/           una página por archivo (coleccion.js arma la Colección, inicio-area.js el inicio de cada área, sonido.js el ecualizador)
+    js/paginas/           una página por archivo (coleccion.js arma la Colección, inicio-area.js el inicio de cada área, sonido.js el ecualizador, metadatos.js el editor de metadatos)
   build/windows/          ícono (chucao) y manifiesto del .exe (la versión la pone herramientas/poner_version.py)
   descarga/version.json   la última versión publicada (lo escribe el flujo «Publicar»; no tocar a mano)
   maquetas/               diseños de referencia
@@ -478,10 +481,42 @@ etiquetas:
   se relee la Colección y aparece el aviso «N canciones nuevas en tu Colección» (evento `musica:entrada`).
 - La entrada no puede estar dentro de una carpeta de la Colección (ni al revés): se movería en círculo.
 
+## Editar metadatos
+
+Se abre desde Colección › «Ver canciones» › **Editar metadatos**, desde el clic derecho de un disco
+o desde **Por arreglar** en el inicio de Música. Dirección: `#/musica/metadatos/<id del disco>`.
+
+- **Canciones** (izquierda): se eligen una o varias. El punto dice cómo está cada una: verde completa,
+  mostaza incompleta, teja sin portada (pasando el mouse se ve qué falta). Mismo criterio en Go
+  (`biblioteca.faltantes`) y en JavaScript (`coleccion/metadatos.js`).
+- **Disco**: título, artista del disco, año, género, sello y portada. Lo que se escribe aquí va a
+  **todas** las canciones del disco. «Cambiar portada» la prepara con `metadatos.PrepararPortada`:
+  si es JPG/PNG de hasta 1200 px y 1 MB queda igual; si no, se reduce a 1200 px y se guarda como JPG.
+- **Canción**: título, artista, nº de pista (de cuántas), disco (de cuántos), compositor, BPM y tono.
+  Van a las canciones elegidas; con varias elegidas, título y nº de pista se bloquean (son de una sola)
+  y un campo con valores distintos aparece vacío con «Varios» (si no se toca, cada una conserva el suyo).
+- Nada se escribe hasta **Guardar en los archivos**; la barra de abajo cuenta los cambios y permite deshacer.
+
+Al guardar (`Biblioteca.GuardarMetadatos`):
+
+1. Se escriben los archivos con `internal/metadatos` (MP3 → ID3v2.3, lo que mejor lee el Explorador
+   de Windows; FLAC → comentarios Vorbis). Lo demás del archivo (letra, ReplayGain) se conserva.
+   El texto de ID3 se arma a mano: la librería `bogem/id3v2` deja un byte de más en UTF-16 y
+   `dhowden/tag` (con la que lee el escáner) rechazaba esas etiquetas.
+2. Si la canción tiene gemelo FLAC (modo FLAC), el FLAC recibe lo mismo para que sigan emparejados.
+3. La base se pone al día en el momento (sin esperar al vigilante, que queda bloqueado mientras tanto):
+   se conservan escuchas, estrellas, listas y la medición de volumen (el audio no cambió).
+4. Si se editó el disco entero con otro título o artista, el disco **se renombra en su lugar**
+   (conserva su id, su fecha de agregado y la ecualización guardada para él). Si ya existía otro disco
+   con ese nombre, las canciones se le unen. Cambiar el disco de una sola canción la saca a otro disco.
+
+`internal/metadatos` no conoce la base de datos: es el código que compartirá la herramienta
+independiente [Metadatos MP3](https://github.com/DrazerCode/Metadatos-MP3), de donde nació.
+
 ## Pruebas
 
 - `go test ./...` corre las pruebas de Go.
-- `cd frontend/js && node --test` corre las de JavaScript: cola, órdenes y filtros (necesita [Node](https://nodejs.org) 22).
+- `cd frontend/js && node --test` corre las de JavaScript: cola, órdenes, filtros y editor de metadatos (necesita [Node](https://nodejs.org) 22).
 
 Las dos corren también en GitHub en cada cambio.
 

@@ -11,6 +11,7 @@ import { paginaSeccion, activarPestanas } from "./paginas/seccion.js";
 import { paginaAjustes, activarAjustes } from "./paginas/ajustes.js";
 import { paginaColeccion, activarColeccion } from "./paginas/coleccion.js";
 import { paginaSonido, activarSonido } from "./paginas/sonido.js";
+import { paginaMetadatos, activarMetadatos } from "./paginas/metadatos.js";
 import { sonido } from "./motor-audio/sonido.js";
 import { montarBarraReproduccion } from "./barra-reproduccion.js";
 import { reproductor } from "./motor-audio/reproductor.js";
@@ -56,6 +57,10 @@ function mostrar() {
       // Sonido no está en la barra lateral: se abre desde la barra de reproducción.
       pagina.innerHTML = paginaSonido();
       salirDePagina = activarSonido(pagina);
+    } else if (area.id === "musica" && ruta.seccion === "metadatos") {
+      // Editar metadatos de un disco: se abre desde la Colección o desde «Por arreglar».
+      pagina.innerHTML = paginaMetadatos();
+      salirDePagina = activarMetadatos(pagina, ruta);
     } else if (area.id === "musica" && seccion?.id === "coleccion") {
       pagina.innerHTML = paginaColeccion(seccion);
       salirDePagina = activarColeccion(pagina, ruta);

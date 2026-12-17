@@ -7,6 +7,7 @@
 //   - Lo más escuchado: las canciones que más sonaron en 30 días
 // Clic en una portada abre el disco en Colección; su botón ▶ lo hace sonar.
 import { llamar, escuchar } from "../go.js";
+import { incompleto } from "../coleccion/filtros.js";
 import { numero, texto, hace, horas } from "../formato.js";
 import { iconos } from "../iconos.js";
 import { reproductor } from "../motor-audio/reproductor.js";
@@ -84,6 +85,10 @@ export function paginaInicioArea(area) {
     <section class="inicio-bloque panel" id="bloque-top" hidden>
       <h2 class="titulo-bloque">Lo más escuchado <span class="apagado">últimos 30 días</span></h2>
       <div class="lista-top" id="top"></div>
+    </section>
+    <section class="inicio-bloque panel" id="bloque-arreglar" hidden>
+      <h2 class="titulo-bloque">Por arreglar <span class="apagado" id="arreglar-resumen"></span></h2>
+      <div class="lista-top" id="arreglar"></div>
     </section>
     <p class="apagado vacio" id="sin-musica" hidden>Agrega tu carpeta de música en <a href="#/ajustes"><u>Ajustes</u></a>.</p>`;
 }
@@ -213,7 +218,38 @@ export function activarInicioArea(raiz, area) {
     reproductor.reproducir(todas, Math.floor(Math.random() * todas.length));
   };
 
-  const cargar = () => llamar("musica.Servicio.Inicio").then(dibujar).catch(() => {});
+  // Por arreglar (v0.6): discos con metadatos incompletos, los que tienen más faltas primero.
+  async function pintarArreglar() {
+    const discos = await llamar("musica.Servicio.Discos").catch(() => []);
+    const faltas = (d) => [
+      !d.portada && "Sin portada",
+      (!d.artista || d.artista === "Artista desconocido") && "Sin artista",
+      !d.anio && "Sin año",
+      !d.genero && "Sin género",
+    ].filter(Boolean);
+    const malos = discos.filter(incompleto).map((d) => ({ d, f: faltas(d) }))
+      .sort((a, b) => b.f.length - a.f.length || a.d.artistaOrden.localeCompare(b.d.artistaOrden, "es"));
+    if (!raiz.isConnected) return;
+    $("bloque-arreglar").hidden = !malos.length;
+    const sinPortada = malos.filter((m) => !m.d.portada).length;
+    const resto = malos.length - sinPortada;
+    $("arreglar-resumen").textContent = [sinPortada && `${numero(sinPortada)} sin portada`, resto && `${numero(resto)} ${resto === 1 ? "incompleto" : "incompletos"}`].filter(Boolean).join(" · ");
+    $("arreglar").innerHTML = malos.slice(0, 6).map(({ d, f }) => `
+      <div class="fila-top" data-disco="${d.id}">
+        <div class="mini-portada">${portada(d)}</div>
+        <div class="fila-textos"><div class="fila-titulo">${texto(d.titulo)}</div><div class="apagado">${texto(d.artista)}</div></div>
+        ${f.slice(0, 2).map((x) => `<span class="etiqueta-falta">${x}</span>`).join("")}
+        <button class="boton chico" data-arreglar>${iconos.editar}Arreglar</button>
+      </div>`).join("");
+    $("arreglar").querySelectorAll("[data-disco]").forEach((f) => {
+      f.onclick = () => ir(`#/musica/metadatos/${f.dataset.disco}`);
+    });
+  }
+
+  const cargar = () => {
+    llamar("musica.Servicio.Inicio").then(dibujar).catch(() => {});
+    pintarArreglar();
+  };
   cargar();
   reproductor.addEventListener("cambio", pintarTop);
   const dejarDeEscuchar = escuchar("musica:cambio", cargar);

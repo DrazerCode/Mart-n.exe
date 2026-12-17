@@ -17,6 +17,7 @@ import { tablaCanciones, tablaPorCancion, paraReproducir, reloj } from "../colec
 import { confirmar, menuContextual } from "../aviso.js";
 import { opcionesDeListas } from "../coleccion/agregar-a-lista.js";
 import { htmlListas, activarListas } from "../coleccion/listas.js";
+import { ir } from "../rutas.js";
 
 // Se recuerdan mientras la app está abierta (al volver a Colección queda donde estaba).
 const memoria = { centroId: null, detalle: false, activo: null, busqueda: "", porCancion: false, pestana: "0" };
@@ -164,12 +165,16 @@ export function activarColeccion(raiz, ruta) {
           <button class="boton-redondo" data-accion="continuacion" title="Reproducir a continuación">${iconos.aContinuacion}</button>
           <button class="boton-redondo" data-accion="final" title="Agregar al final de la cola">${iconos.alFinal}</button>
         </div>
-        <div class="botones"><button class="boton" data-accion="volver">${iconos.volver}Volver al Cover Flow</button></div>
+        <div class="botones">
+          <button class="boton" data-accion="volver">${iconos.volver}Volver al Cover Flow</button>
+          <button class="boton con-icono" data-accion="metadatos">${iconos.editar}Editar metadatos</button>
+        </div>
       </div>
       <div class="tabla-canciones" id="tabla-detalle"></div>`;
     tabla = tablaCanciones($("tabla-detalle"), d, canciones);
     accionesDisco(caja, d, () => tabla.filas());
     caja.querySelector('[data-accion="volver"]').onclick = () => alternarDetalle();
+    caja.querySelector('[data-accion="metadatos"]').onclick = () => ir(`#/musica/metadatos/${d.id}`);
   }
 
   // Botones Reproducir / aleatorio / a continuación / al final de un disco.
@@ -189,6 +194,7 @@ export function activarColeccion(raiz, ruta) {
       { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: () => conCanciones((l) => { reproductor.reproducirAContinuacion(l); confirmar(null, `«${d.titulo}» sonará a continuación`); }) },
       { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => conCanciones((l) => { reproductor.agregarAlFinal(l); confirmar(null, `«${d.titulo}» agregado al final de la cola`); }) },
       ...opcionesDeListas(() => llamar("musica.Servicio.Canciones", d.id), `«${d.titulo}»`),
+      { texto: "Editar metadatos", icono: iconos.editar, accion: () => ir(`#/musica/metadatos/${d.id}`) },
     ]);
   }
   $("escenario").addEventListener("contextmenu", (e) => { if (flujo.actual) menuDisco(e, flujo.actual); });
