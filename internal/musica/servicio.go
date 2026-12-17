@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/DrazerCode/Mart-n.exe/internal/biblioteca"
+	"github.com/DrazerCode/Mart-n.exe/internal/salidas"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
@@ -96,6 +97,18 @@ func (s *Servicio) analizar() {
 			}
 		}
 	}()
+}
+
+// ---------- Salidas (v0.4): parlantes AirPlay de la red ----------
+
+// BuscarParlantes escucha la red 3 segundos y devuelve los parlantes AirPlay que se anuncian.
+func (s *Servicio) BuscarParlantes() ([]salidas.Parlante, error) {
+	return salidas.Buscar(s.ctx, 3*time.Second)
+}
+
+// ProbarParlante hace sonar un «ding-dong» en el parlante (al 40 % de volumen).
+func (s *Servicio) ProbarParlante(p salidas.Parlante) error {
+	return salidas.Probar(s.ctx, p, 40)
 }
 
 // EstadoVolumen: cuántas canciones ya tienen su nivelación de volumen.

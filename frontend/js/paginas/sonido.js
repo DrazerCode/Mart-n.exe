@@ -49,6 +49,11 @@ export function paginaSonido() {
         <section class="panel salida">
           <div class="panel-cabecera"><h3>Salida de audio</h3></div>
           <div class="lista-salidas" id="salidas" role="radiogroup" aria-label="Salida de audio"></div>
+          <div class="red-cabecera">
+            <span class="apagado">En la red</span>
+            <button class="boton chico" id="buscar-parlantes">${iconos.buscar}Buscar parlantes</button>
+          </div>
+          <div class="lista-salidas" id="parlantes"></div>
         </section>
         <section class="panel transiciones">
           <div class="panel-cabecera"><h3>Transiciones</h3></div>
@@ -247,6 +252,46 @@ export function activarSonido(raiz) {
       };
     });
   }
+
+  // ---------- Parlantes de la red (AirPlay) ----------
+  // Por ahora solo «Probar»: un ding-dong para saber si el parlante acepta la conexión.
+  let parlantes = [];
+  function pintarParlantes(texto_ = "") {
+    const caja = $("parlantes");
+    if (texto_) return (caja.innerHTML = `<p class="apagado">${texto(texto_)}</p>`);
+    caja.innerHTML = parlantes.map((p, i) => `
+      <div class="fila-parlante">
+        ${iconos.volumen}<span>${texto(p.nombre)}<small class="apagado"> · ${texto(p.tipo)}</small></span>
+        <button class="boton chico" data-probar="${i}">Probar</button>
+      </div>`).join("");
+    caja.querySelectorAll("[data-probar]").forEach((b) => {
+      b.onclick = async () => {
+        const p = parlantes[Number(b.dataset.probar)];
+        b.disabled = true;
+        b.textContent = "Sonando…";
+        try {
+          await llamar("musica.Servicio.ProbarParlante", p);
+          confirmar(b, `Listo: debió sonar un ding-dong en ${p.nombre}`);
+        } catch (e) {
+          avisar(`${p.nombre} no aceptó la conexión: ${e?.message || e}`);
+        }
+        b.disabled = false;
+        b.textContent = "Probar";
+      };
+    });
+  }
+  $("buscar-parlantes").onclick = async (ev) => {
+    const b = ev.currentTarget;
+    b.disabled = true;
+    pintarParlantes("Buscando…");
+    try {
+      parlantes = await llamar("musica.Servicio.BuscarParlantes");
+      pintarParlantes(parlantes.length ? "" : "No apareció ningún parlante AirPlay");
+    } catch (e) {
+      pintarParlantes(`No se pudo buscar: ${e?.message || e}`);
+    }
+    b.disabled = false;
+  };
 
   // ---------- Transiciones ----------
   function pintarTransiciones() {

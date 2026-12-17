@@ -34,6 +34,11 @@ Mart-n.exe/
       inteligentes.go     estrellas y listas inteligentes (reglas → SQL)
       entrada.go          carpeta de entrada: mueve lo que llega a la Colección, ordenado
       testdata/           MP3 y FLAC de prueba (diminutos)
+    salidas/              mandar audio a parlantes de la red (no depende de Wails)
+      airplay.go          buscar parlantes AirPlay (HomePod, AirPort…) con mDNS
+      raop.go             hablar con el parlante: RTSP + audio por RTP (AirPlay 1)
+      alac.go             empaquetar el audio en ALAC «sin comprimir» (lo que pide AirPlay 1)
+      prueba.go           el ding-dong de prueba
     musica/servicio.go    conecta la biblioteca con la interfaz (métodos, eventos, /medios)
   frontend/               la interfaz (va metida dentro del .exe)
     index.html            esqueleto: barra lateral + página + barra de reproducción
@@ -260,6 +265,28 @@ En la barra lateral, un clic en «Música» desde cualquier sección lleva direc
 
 Clic en una portada abre el disco en la Colección; el ▶ que aparece al pasar el mouse lo hace sonar.
 Clic derecho: reproducir, a continuación, al final de la cola o ver el disco.
+
+## Salidas (parlantes de la red)
+
+Primer paso de la v0.4: en Sonido › Salida de audio, «Buscar parlantes» lista los parlantes AirPlay
+de la red y «Probar» les manda un ding-dong corto. Sirve para saber si el HomePod mini acepta la
+conexión antes de construir el «Enviar a…» completo.
+
+Cómo funciona (todo en Go, `internal/salidas`):
+
+1. **Buscar**: los parlantes AirPlay se anuncian por mDNS como `_raop._tcp` (librería
+   grandcat/zeroconf, solo IPv4). El nombre viene como `MAC@Nombre`; se limpia. El modelo
+   (`am=AudioAccessory5,1` = HomePod mini) dice qué aparato es.
+2. **Conectar** (RTSP, parecido a HTTP): OPTIONS → ANNOUNCE (describe el audio: ALAC, 44,1 kHz,
+   16 bit, estéreo) → SETUP (el parlante responde a qué puerto UDP mandar) → RECORD → volumen.
+3. **Mandar audio**: paquetes RTP de 352 cuadros en ALAC «sin comprimir» (una cabecera de 23 bits
+   y las muestras tal cual), a ritmo real. Cada segundo va un paquete de sincronía; si el parlante
+   pide reenviar un paquete perdido, se le reenvía.
+4. **La hora**: el HomePod pregunta la hora por UDP *durante* el SETUP; si nadie responde, rechaza
+   la conexión (error 520). Por eso el que responde la hora arranca antes del SETUP.
+5. **Cerrar**: TEARDOWN.
+
+Se probó contra shairport-sync (un receptor AirPlay para Linux); el HomePod real lo prueba Martin.
 
 ## Historial
 
