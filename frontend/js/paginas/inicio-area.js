@@ -15,6 +15,40 @@ import { confirmar, menuContextual } from "../aviso.js";
 import { opcionesDeListas } from "../coleccion/agregar-a-lista.js";
 import { ir } from "../rutas.js";
 
+// Dibujo de fondo del banner de Música (como en las maquetas): un vinilo con sus surcos
+// asomando por la derecha, barras de ecualizador y una nota. Va en el color del texto del
+// banner, muy suave, detrás del abanico.
+const corchea = (x, y, k = 1) => `
+  <g transform="translate(${x} ${y}) scale(${k})">
+    <ellipse cx="0" cy="0" rx="13" ry="9.5" transform="rotate(-22)"/>
+    <path d="M11 -3V-62c6 10 22 14 22 32" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>
+  </g>`;
+const corcheas = (x, y, k = 1) => `
+  <g transform="translate(${x} ${y}) scale(${k})">
+    <ellipse cx="0" cy="0" rx="13" ry="9.5" transform="rotate(-22)"/>
+    <ellipse cx="44" cy="-8" rx="13" ry="9.5" transform="rotate(-22 44 -8)"/>
+    <path d="M11 -3V-60M55 -11V-68" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M9 -64L57 -72V-58L9 -50Z"/>
+  </g>`;
+const FONDO_MUSICA = `
+  <svg class="banner-fondo" viewBox="0 0 1000 260" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
+    <g fill="none" stroke="currentColor" stroke-width="2.5">
+      <circle cx="905" cy="130" r="250"/><circle cx="905" cy="130" r="212"/><circle cx="905" cy="130" r="174"/>
+      <circle cx="905" cy="130" r="136"/><circle cx="905" cy="130" r="100"/>
+    </g>
+    <circle cx="905" cy="130" r="56" fill="currentColor"/>
+    <circle cx="905" cy="130" r="7" class="vinilo-hoyo"/>
+    <g fill="currentColor">
+      <rect x="392" y="196" width="11" height="64" rx="5.5"/><rect x="414" y="160" width="11" height="100" rx="5.5"/>
+      <rect x="436" y="214" width="11" height="46" rx="5.5"/><rect x="458" y="138" width="11" height="122" rx="5.5"/>
+      <rect x="480" y="182" width="11" height="78" rx="5.5"/>
+      ${corcheas(520, 96, 1.1)}
+      ${corchea(350, 120, 0.9)}
+      ${corchea(610, 236, 0.75)}
+      ${corcheas(250, 236, 0.7)}
+    </g>
+  </svg>`;
+
 export function paginaInicioArea(area) {
   const hora = new Date().getHours();
   const saludo = hora < 12 ? "Buenos días" : hora < 20 ? "Buenas tardes" : "Buenas noches";
@@ -27,6 +61,7 @@ export function paginaInicioArea(area) {
   }
   return `
     <section class="banner banner-musica" style="--color-area:${area.color};--sobre-area:${area.sobreColor}">
+      ${FONDO_MUSICA}
       <div class="banner-texto">
         <h1>${area.nombre}</h1>
         <p id="saludo">${saludo}, Martin.</p>

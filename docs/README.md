@@ -283,6 +283,10 @@ En la barra lateral, un clic en «Música» desde cualquier sección lleva direc
 Clic en una portada abre el disco en la Colección; el ▶ que aparece al pasar el mouse lo hace sonar.
 Clic derecho: reproducir, a continuación, al final de la cola o ver el disco.
 
+- **Dibujo de fondo del banner** (`FONDO_MUSICA` en `paginas/inicio-area.js`, como en las maquetas): un
+  vinilo con surcos detrás del abanico, barras de ecualizador y corcheas sueltas, todo en el color del
+  texto del banner al 14 % (`.banner-fondo` en app.css). Es un SVG que se ajusta a la altura del banner.
+
 ## Salidas (parlantes de la red)
 
 En Sonido › Salida de audio, «Buscar parlantes» lista los aparatos de la red: AirPlay (HomePod
