@@ -488,3 +488,10 @@ html[data-tono="app"] #barra-lateral {
 .registro-ultimos { list-style: none; margin: 4px 0 0; padding: 0; color: var(--mut); max-height: 160px; overflow: auto; user-select: text; }
 .registro-ultimos li { padding: 4px 0; border-top: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .registro-ultimos:empty { display: none; }
+
+/* Pestañas del panel de la cola (Cola | Historial) */
+.panel-pestanas { margin: -4px 4px 6px; }
+.panel-pestanas button { padding: 6px 4px 8px; font-size: 13px; }
+.lista-historial li.dia { cursor: default; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); font-weight: 600; padding: 12px 8px 4px; }
+.lista-historial li.dia:hover { background: none; }
+.lista-historial li.dia:first-child { padding-top: 4px; }

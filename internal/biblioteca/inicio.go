@@ -124,3 +124,32 @@ func (b *Biblioteca) Inicio(ahora time.Time) (Inicio, error) {
 	}
 	return r, filas.Err()
 }
+
+// Escuchada: una entrada del historial (una canción y cuándo sonó).
+type Escuchada struct {
+	Cancion
+	Fecha int64 `json:"fecha"` // Unix
+}
+
+// Historial devuelve las últimas escuchas, de la más reciente a la más antigua.
+// Una escucha se anota cuando se oyó más de la mitad de la canción.
+func (b *Biblioteca) Historial(limite int) ([]Escuchada, error) {
+	filas, err := b.bd.Query(`SELECT `+columnasCancion+`, d.id, d.titulo, d.portada, d.color, e.fecha
+		FROM escuchas e JOIN canciones c ON c.id = e.cancion_id JOIN discos d ON d.id = c.disco_id
+		ORDER BY e.fecha DESC, e.id DESC LIMIT ?`, limite)
+	if err != nil {
+		return nil, err
+	}
+	defer filas.Close()
+	lista := []Escuchada{}
+	for filas.Next() {
+		var h Escuchada
+		c := &h.Cancion
+		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
+			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &h.Fecha); err != nil {
+			return nil, err
+		}
+		lista = append(lista, h)
+	}
+	return lista, filas.Err()
+}

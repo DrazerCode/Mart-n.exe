@@ -1,11 +1,15 @@
 // barra-reproduccion.js: la barra de abajo (qué suena, controles, avance y volumen)
-// y el panel de la cola, que se abre con el botón ↑.
+// y el panel de la cola, que se abre con el botón ↑. El panel tiene dos pestañas:
+// Cola (lo que viene) e Historial (lo último que se escuchó, desde la base de datos).
 //
 // Solo muestra y manda órdenes: todo lo que suena lo decide motor-audio/reproductor.js.
 import { tonoDe } from "./tono.js";
 import { reproductor, urlPortada } from "./motor-audio/reproductor.js";
 import { iconos } from "./iconos.js";
 import { texto } from "./formato.js";
+import { llamar } from "./go.js";
+import { ir } from "./rutas.js";
+import { confirmar, menuContextual } from "./aviso.js";
 
 const reloj = (s) => {
   s = Math.max(0, Math.floor(s || 0));
@@ -126,18 +130,68 @@ export function montarBarraReproduccion() {
         <span class="apagado mono">${reloj(c.duracionMs / 1000)}</span>
         ${i === pos ? "" : `<button class="br-boton chico" data-quitar="${i}" title="Quitar">${iconos.quitar}</button>`}
       </li>`;
-    panel.innerHTML = lista.length
+    if (vistaPanel === "historial") return pintarHistorial();
+    panel.innerHTML = pestanasPanel() + (lista.length
       ? `<h3>Sonando</h3><ul class="lista-cola">${fila(lista[pos], pos)}</ul>
          <h3>A continuación</h3>
          <ul class="lista-cola">${lista.map((c, i) => (i > pos ? fila(c, i) : "")).join("") || `<li class="apagado">—</li>`}</ul>
          ${pos > 0 ? `<h3>Ya sonaron</h3><ul class="lista-cola pasadas">${lista.map((c, i) => (i < pos ? fila(c, i) : "")).join("")}</ul>` : ""}`
-      : `<p class="apagado">La cola está vacía.</p>`;
+      : `<p class="apagado vacio">La cola está vacía.</p>`);
+    activarPestanasPanel();
     panel.querySelectorAll("li[data-pos]").forEach((li) => {
       li.onclick = (e) => {
         const quitar = e.target.closest("[data-quitar]");
         if (quitar) reproductor.quitar(Number(quitar.dataset.quitar));
         else reproductor.irA(Number(li.dataset.pos));
       };
+    });
+  }
+
+  // ----- Pestañas del panel: Cola | Historial -----
+  let vistaPanel = "cola";
+  const pestanasPanel = () => `
+    <nav class="pestanas panel-pestanas" role="tablist">
+      <button role="tab" data-vista="cola" aria-selected="${vistaPanel === "cola"}">Cola</button>
+      <button role="tab" data-vista="historial" aria-selected="${vistaPanel === "historial"}">Historial</button>
+    </nav>`;
+  function activarPestanasPanel() {
+    panel.querySelectorAll("[data-vista]").forEach((b) => {
+      b.onclick = () => { vistaPanel = b.dataset.vista; pintarCola(); };
+    });
+  }
+
+  // Historial: las últimas canciones escuchadas (más de la mitad), agrupadas por día.
+  let pedidoHistorial = 0;
+  async function pintarHistorial() {
+    const yo = ++pedidoHistorial;
+    if (!panel.querySelector(".lista-historial")) panel.innerHTML = pestanasPanel() + `<p class="apagado vacio">Cargando…</p>`;
+    activarPestanasPanel();
+    const lista = await llamar("musica.Servicio.Historial").catch(() => []);
+    if (yo !== pedidoHistorial || vistaPanel !== "historial" || panel.hidden) return;
+    let dia = "";
+    const filas = lista.map((c, i) => {
+      const fecha = new Date(c.fecha * 1000);
+      const etiqueta = nombreDia(fecha);
+      const titulo = etiqueta !== dia ? `<li class="dia">${(dia = etiqueta)}</li>` : "";
+      return `${titulo}<li data-i="${i}" class="${c.id === reproductor.actual?.id ? "sonando" : ""}">
+        ${portadaHTML(c, "cola-portada")}
+        <div class="cola-textos"><div>${texto(c.titulo)}</div><div class="apagado">${texto(c.artista)} · ${texto(c.disco)}</div></div>
+        <span class="apagado mono">${fecha.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</span>
+      </li>`;
+    }).join("");
+    panel.innerHTML = pestanasPanel() + (lista.length
+      ? `<ul class="lista-cola lista-historial">${filas}</ul>`
+      : `<p class="apagado vacio">Todavía no hay canciones escuchadas.</p>`);
+    activarPestanasPanel();
+    panel.querySelectorAll(".lista-historial li[data-i]").forEach((li) => {
+      const c = lista[Number(li.dataset.i)];
+      li.onclick = () => reproductor.reproducir([c], 0);
+      li.oncontextmenu = (e) => menuContextual(e, [
+        { texto: "Reproducir ahora", icono: iconos.reproducir, accion: () => reproductor.reproducir([c], 0) },
+        { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: () => { reproductor.reproducirAContinuacion([c]); confirmar(li, `«${c.titulo}» sonará a continuación`); } },
+        { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => { reproductor.agregarAlFinal([c]); confirmar(li, `«${c.titulo}» agregada al final de la cola`); } },
+        { texto: "Ver el disco", icono: iconos.coleccion, accion: () => ir(`#/musica/coleccion/${c.discoId}`) },
+      ]);
     });
   }
 
@@ -173,4 +227,13 @@ export function montarBarraReproduccion() {
   pintarCancion();
   pintarVolumen();
   pintarRelleno(avance);
+}
+
+// «Hoy», «Ayer» o la fecha («lunes 14 de diciembre»).
+function nombreDia(fecha) {
+  const inicio = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const dias = Math.round((inicio(new Date()) - inicio(fecha)) / 86400000);
+  if (dias === 0) return "Hoy";
+  if (dias === 1) return "Ayer";
+  return fecha.toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" });
 }
