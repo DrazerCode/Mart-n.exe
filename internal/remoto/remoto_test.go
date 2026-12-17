@@ -131,6 +131,14 @@ func TestRemoto(t *testing.T) {
 		t.Errorf("orden recibida %+v", o)
 	}
 
+	// /ahora: el último estado de una vez, y cuenta como alguien mirando.
+	ra2, _ := http.Get(srv.URL + "/" + clave + "/ahora")
+	b2, _ := io.ReadAll(ra2.Body)
+	ra2.Body.Close()
+	if string(b2) != `{"sonando":true}` {
+		t.Errorf("ahora: %s", b2)
+	}
+
 	// Nueva clave: la dirección vieja deja de servir.
 	s.NuevaClave()
 	if c := estado("/" + clave + "/"); c != 404 {

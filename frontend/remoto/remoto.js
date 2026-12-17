@@ -54,12 +54,10 @@ const LOCALES = {
 };
 
 // La música suena en un solo lugar: si el teléfono empieza a sonar, el PC se pausa
-// (y al revés, ver «conectar»).
+// (alSonar en crearLocal) y al revés (ver «conectar»).
 function mandar(accion, valor) {
   if (local && LOCALES[accion]) {
-    LOCALES[accion](valor);
-    if (local.sonando && remoto?.sonando) { remoto.sonando = false; enviarPC("pausar"); }
-    return;
+    return LOCALES[accion](valor);
   }
   return enviarPC(accion, valor);
 }
@@ -429,8 +427,18 @@ $("hoja-fondo").addEventListener("click", () => { hojaSalidas = false; });
 
 // ---------- Escuchar en el teléfono ----------
 function crearLocal() {
-  local = new Local({ alEscuchar: (id) => enviarPC("escucha", id) });
-  local.addEventListener("cambio", mezclar);
+  local = new Local({
+    alEscuchar: (id) => enviarPC("escucha", id),
+    // Empezó a sonar aquí (por cualquier botón, también el de la pantalla bloqueada): el PC
+    // se pausa. La orden se manda siempre: el estado que tiene el teléfono puede ser viejo
+    // si iOS lo tuvo dormido.
+    alSonar: () => {
+      tomadaEn = Date.now();
+      vecesPC = remoto?.vecesSono ?? 0;
+      enviarPC("pausar");
+    },
+  });
+  local.addEventListener("cambio", () => { mezclar(); preguntarPC(); });
 }
 
 // Pasa al teléfono lo que suena en el PC (la canción, la cola y el punto donde iba)
@@ -440,8 +448,7 @@ function escucharAqui() {
   const c = remoto?.cancion;
   if (c) {
     const t = (remoto.actual || 0) + (remoto.sonando ? (Date.now() - remoto.hora) / 1000 : 0);
-    local.reproducir([c, ...(remoto.cola || [])], 0, t);
-    if (remoto.sonando) enviarPC("pausar");
+    local.reproducir([c, ...(remoto.cola || [])], 0, t); // al sonar, alSonar pausa el PC
   }
   mezclar();
   avisar(`Sonando en ${nombreAparato().replace(/^Este /, "este ")}`);
@@ -450,6 +457,7 @@ function escucharAqui() {
 function dejarDeEscucharAqui() {
   local.detener();
   local = null;
+  vecesPC = null;
   mezclar();
 }
 
@@ -458,6 +466,41 @@ function mezclar() {
   if (local && remoto) local.continuar = remoto.continuar !== false;
   est = local ? { ...local.estado(), salidas: remoto?.salidas, buscando: remoto?.buscando, tono: remoto?.tono } : remoto;
   pintar();
+}
+
+// Llega un estado del PC (en vivo o preguntando por /ahora).
+function recibir(nuevo) {
+  if (!nuevo) return;
+  remoto = nuevo;
+  remoto.hora = Date.now();
+  revisarPC();
+  mezclar();
+}
+
+// El PC empezó a sonar después de que el teléfono tomó la música (alguien le dio play
+// allá): el teléfono deja de sonar y vuelve a ser control remoto, para que no suenen dos
+// cosas distintas a la vez. Se compara cuántas veces empezó a sonar el PC (vecesSono)
+// con las que llevaba cuando el teléfono empezó a sonar.
+let vecesPC = null;
+let tomadaEn = 0;
+function revisarPC() {
+  if (!local || !remoto) return;
+  if (vecesPC === null) vecesPC = remoto.vecesSono ?? 0; // primera noticia del PC (página recién abierta)
+  // Recién tomada la música: el PC puede tardar un poco en hacer caso a «pausar».
+  if (Date.now() - tomadaEn < 3000) return;
+  if (remoto.sonando && (remoto.vecesSono ?? 0) > vecesPC) {
+    dejarDeEscucharAqui();
+    avisar("La música volvió al PC");
+  }
+}
+
+// Mientras suena aquí, se pregunta al PC cada 4 s (con la pantalla bloqueada iOS corta la
+// conexión en vivo, pero el audio sigue avisando su avance).
+let preguntaEn = 0;
+async function preguntarPC() {
+  if (!local?.sonando || Date.now() - preguntaEn < 4000) return;
+  preguntaEn = Date.now();
+  try { recibir(await (await fetch("ahora", { cache: "no-store" })).json()); } catch { /* sin red */ }
 }
 
 // Si iOS cerró la página mientras sonaba aquí, se vuelve al mismo punto (en pausa).
@@ -476,16 +519,7 @@ function conectar() {
   fuente.onopen = () => { $("sin-conexion").hidden = true; };
   fuente.onmessage = (e) => {
     $("sin-conexion").hidden = true;
-    const antes = remoto;
-    try { remoto = JSON.parse(e.data); } catch { return; }
-    remoto.hora = Date.now();
-    // El PC empezó a sonar (alguien le dio play allá): el teléfono deja de sonar y vuelve
-    // a ser control remoto, para que no suenen dos cosas distintas a la vez.
-    if (local && antes && !antes.sonando && remoto.sonando) {
-      dejarDeEscucharAqui();
-      avisar("La música volvió al PC");
-    }
-    mezclar();
+    try { recibir(JSON.parse(e.data)); } catch { /* nada */ }
   };
   fuente.onerror = () => {
     $("sin-conexion").hidden = false;

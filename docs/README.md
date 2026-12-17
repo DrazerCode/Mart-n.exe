@@ -396,6 +396,11 @@ frontend/js/remoto-puente.js  en la app de escritorio: manda el estado y ejecuta
   teléfono deja de sonar.
   La música suena en un solo lugar: si el teléfono empieza a sonar con el PC sonando, el PC se
   pausa; si el PC empieza a sonar (play allá), el teléfono se detiene y vuelve a ser control remoto.
+  Cómo se sabe: el PC cuenta cuántas veces empezó a sonar (`vecesSono` en el estado) y el teléfono
+  guarda ese número cuando empieza a sonar él; si después sube y el PC está sonando, se detiene. Como
+  iOS corta la conexión en vivo con la pantalla bloqueada, mientras suena el teléfono además pregunta
+  cada 4 s por `/<clave>/ahora` (el último estado, de una vez). El play de la pantalla bloqueada o
+  del Centro de control también pausa el PC (evento `play` del `<audio>`).
 - Windows pregunta la primera vez si permite a Martín.exe usar la red: hay que aceptar «redes privadas».
 
 ## Historial

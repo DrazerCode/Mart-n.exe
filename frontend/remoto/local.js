@@ -16,9 +16,10 @@ export const nombreAparato = () =>
     ? "Este iPad" : /iPhone/.test(navigator.userAgent) ? "Este iPhone" : "Este teléfono";
 
 export class Local extends EventTarget {
-  constructor({ alEscuchar }) {
+  constructor({ alEscuchar, alSonar }) {
     super();
     this.alEscuchar = alEscuchar; // se llama con el id cuando se oyó más de la mitad
+    this.alSonar = alSonar;       // se llama cada vez que empieza a sonar (venga de donde venga el play)
     this.continuar = true;        // «Seguir con otro disco al terminar» (lo dice el PC)
     this.discosSolos = [];
     this.buscandoDisco = null;
@@ -42,6 +43,8 @@ export class Local extends EventTarget {
       this.#avisar();
     });
     for (const ev of ["play", "pause", "loadedmetadata", "seeked"]) a.addEventListener(ev, () => this.#avisar(true));
+    // También el play de la pantalla bloqueada, el Centro de control o los audífonos.
+    a.addEventListener("play", () => this.alSonar?.());
     a.addEventListener("ended", () => this.#pasar(this.cola.siguiente({ automatico: true })));
     a.addEventListener("error", () => { if (this.cola.actual()) this.#pasar(this.cola.siguiente()); });
     this.#botonesDelSistema();

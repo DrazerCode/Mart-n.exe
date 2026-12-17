@@ -13,6 +13,14 @@ const MAX_COLA = 40; // canciones que se mandan de la cola (las siguientes)
 
 let mirando = false;
 let reloj = null;
+// Cuántas veces empezó a sonar el PC: el teléfono que suena por su cuenta lo compara con el
+// que vio al empezar, y si subió (alguien le dio play al PC) se detiene.
+let vecesSono = 0;
+let sonabaAntes = reproductor.sonando;
+reproductor.addEventListener("estado", () => {
+  if (reproductor.sonando && !sonabaAntes) vecesSono++;
+  sonabaAntes = reproductor.sonando;
+});
 // Salidas para el teléfono: se arman solo cuando el teléfono las pide («salidas»).
 let salidasPC = [];
 let parlantes = [];
@@ -28,6 +36,7 @@ function estado() {
   return {
     cancion: resumen(reproductor.actual),
     sonando: reproductor.sonando,
+    vecesSono,
     actual: reproductor.motor.actual,
     total: reproductor.motor.total,
     volumen: reproductor.volumen,
