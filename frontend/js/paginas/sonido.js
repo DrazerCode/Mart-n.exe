@@ -1,7 +1,7 @@
 // Página Sonido (#/musica/sonido): ecualizador, salida de audio, transiciones, modo FLAC y nivelación de volumen.
 // Se abre con el botón de ecualizador de la barra de reproducción (no está en la barra lateral).
 // Lo que suena lo aplica motor-audio/sonido.js; esta página solo muestra y cambia ajustes.
-import { sonido } from "../motor-audio/sonido.js";
+import { sonido, RETRASOS } from "../motor-audio/sonido.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 import { MAX_CRUCE } from "../motor-audio/transiciones.js";
 import { MODOS } from "../motor-audio/nivelacion.js";
@@ -54,6 +54,10 @@ export function paginaSonido() {
             <button class="boton chico" id="buscar-parlantes">${iconos.buscar}Buscar parlantes</button>
           </div>
           <div class="lista-salidas" id="parlantes"></div>
+          <div class="fila-ajuste retraso-parlante" id="retraso-parlante" hidden>
+            <span>Retraso</span>
+            <div class="chips" id="retrasos"></div>
+          </div>
         </section>
         <section class="panel transiciones">
           <div class="panel-cabecera"><h3>Transiciones</h3></div>
@@ -279,10 +283,32 @@ export function activarSonido(raiz) {
         }
         pintarSalidas();
         pintarParlantes();
+        pintarRetraso();
       };
     });
   }
   pintarParlantes();
+
+  // Retraso (solo se ve con un parlante en uso).
+  function pintarRetraso() {
+    $("retraso-parlante").hidden = !sonido.parlante;
+    $("retrasos").innerHTML = Object.entries(RETRASOS).map(([k, r]) => `
+      <span class="chip-preset ${k === sonido.retraso ? "elegido" : ""}"><button data-retraso="${k}" aria-pressed="${k === sonido.retraso}">${r.nombre} · ${String(r.segundos).replace(".", ",")} s</button></span>`).join("");
+    $("retrasos").querySelectorAll("[data-retraso]").forEach((b) => {
+      b.onclick = async () => {
+        if (b.dataset.retraso === sonido.retraso) return confirmar(b);
+        b.disabled = true;
+        try {
+          await sonido.ponerRetraso(b.dataset.retraso);
+          confirmar(b, `Retraso ${RETRASOS[b.dataset.retraso].nombre.toLowerCase()}`);
+        } catch (e) {
+          avisar(`No se pudo reconectar: ${e?.message || e}`);
+        }
+        pintarRetraso();
+      };
+    });
+  }
+  pintarRetraso();
   $("buscar-parlantes").onclick = async (ev) => {
     const b = ev.currentTarget;
     b.disabled = true;
@@ -353,9 +379,9 @@ export function activarSonido(raiz) {
   const alCambiarCancion = () => { pintarNivelacion(); pintarFlac(); };
   reproductor.addEventListener("cambio", alCambiarCancion);
 
-  const alCambiar = () => actualizar();
+  const alCambiar = () => { actualizar(); pintarRetraso(); };
   sonido.addEventListener("cambio", alCambiar);
-  const alPerderSalida = () => { pintarSalidas(); pintarParlantes(); };
+  const alPerderSalida = () => { pintarSalidas(); pintarParlantes(); pintarRetraso(); };
   sonido.addEventListener("salida-perdida", alPerderSalida);
   // devicechange puede llegar en ráfagas (al abrir y cerrar el micrófono): se espera a que se calme.
   let relojDispositivos = null;

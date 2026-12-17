@@ -120,18 +120,19 @@ func (s *Servicio) ProbarParlante(p salidas.Parlante) error {
 
 // UsarParlante elige el parlante como salida de la app: desde ahí la interfaz le
 // manda el sonido por /medios/salida. Si no responde donde estaba (cambió de IP),
-// se busca de nuevo por su nombre. Devuelve el parlante tal como quedó conectado.
-func (s *Servicio) UsarParlante(p salidas.Parlante, volumen float64) (salidas.Parlante, error) {
+// se busca de nuevo por su nombre. «retraso»: segundos de colchón del parlante
+// (Sonido › Retraso; 0 = 1,5 s). Devuelve el parlante tal como quedó conectado.
+func (s *Servicio) UsarParlante(p salidas.Parlante, volumen, retraso float64) (salidas.Parlante, error) {
 	s.SoltarParlante()
 	ctx, cancelar := context.WithTimeout(s.ctx, 15*time.Second)
 	defer cancelar()
-	t, err := salidas.Transmitir(s.ctx, p, volumen)
+	t, err := salidas.Transmitir(s.ctx, p, volumen, retraso)
 	if err != nil {
 		encontrados, _ := salidas.Buscar(ctx, 3*time.Second)
 		for _, otro := range encontrados {
 			if otro.Nombre == p.Nombre && (otro.IP != p.IP || otro.Puerto != p.Puerto) {
 				p = otro
-				t, err = salidas.Transmitir(s.ctx, p, volumen)
+				t, err = salidas.Transmitir(s.ctx, p, volumen, retraso)
 				break
 			}
 		}

@@ -697,3 +697,5 @@ button.volver svg { width: 18px; height: 18px; }
 .red-cabecera { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }
 .boton.chico { padding: 4px 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
 .boton.chico svg { width: 14px; height: 14px; }
+.retraso-parlante { margin-top: 10px; font-size: 13px; }
+.retraso-parlante .chips { gap: 6px; }
