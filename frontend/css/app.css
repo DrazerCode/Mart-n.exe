@@ -679,3 +679,7 @@ button.volver svg { width: 18px; height: 18px; }
 .modo-flac .fila-ajuste { display: flex; justify-content: space-between; width: 100%; margin: 0; }
 .modo-flac h3 { margin: 0; }
 .marca-flac { display: inline-block; font: 600 10px/1 var(--fuente-mono); letter-spacing: .04em; padding: 2px 5px; border-radius: 4px; border: 1px solid currentColor; color: var(--mut); vertical-align: 2px; margin-left: 4px; }
+.boton-flac { background: none; cursor: pointer; }
+.boton-flac.encendido { background: var(--acc); border-color: var(--acc); color: var(--bg); }
+.boton-flac:active { transform: scale(.92); }
+.interruptor [role="switch"]:disabled { opacity: .4; cursor: not-allowed; }
