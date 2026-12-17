@@ -74,6 +74,9 @@ func (s *Servicio) Resumen() (biblioteca.Resumen, error) { return s.bib.Resumen(
 // Inicio: lo que muestra la página de inicio de Música.
 func (s *Servicio) Inicio() (biblioteca.Inicio, error) { return s.bib.Inicio(time.Now()) }
 
+// Historial: las últimas 100 canciones escuchadas (más de la mitad), la más reciente primero.
+func (s *Servicio) Historial() ([]biblioteca.Escuchada, error) { return s.bib.Historial(100) }
+
 func (s *Servicio) Carpetas() ([]biblioteca.Carpeta, error) { return s.bib.Carpetas() }
 
 // AgregarCarpeta abre el diálogo de Windows para elegir una carpeta, la agrega y la lee.

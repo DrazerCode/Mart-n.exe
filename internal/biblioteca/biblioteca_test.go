@@ -299,6 +299,10 @@ func TestInicio(t *testing.T) {
 	if r.Recientes[0].ID != c.DiscoID {
 		t.Fatalf("recientes: %+v", r.Recientes)
 	}
+	h, err := b.Historial(3)
+	if err != nil || len(h) != 3 || h[0].ID != c.ID || h[1].ID != a.ID || h[0].Fecha < h[1].Fecha || h[0].Disco == "" {
+		t.Fatalf("historial: %+v %v", h, err)
+	}
 	if a.DiscoID != c.DiscoID && r.ArtistaSemana == "" {
 		t.Fatalf("falta artista de la semana")
 	}

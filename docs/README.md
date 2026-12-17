@@ -29,7 +29,7 @@ Mart-n.exe/
       portadas.go         miniaturas de 300 y 600 px y color promedio
       vigilante.go        detectar cambios en las carpetas y unidades que se conectan
       consultas.go        lo que pide la interfaz: resumen, discos, canciones, escuchas
-      inicio.go           los datos del inicio de Música (escuchado últimamente, agregados, lo más escuchado)
+      inicio.go           inicio de Música (escuchado últimamente, agregados, lo más escuchado) e historial
       testdata/           MP3 y FLAC de prueba (diminutos)
     musica/servicio.go    conecta la biblioteca con la interfaz (métodos, eventos, /medios)
   frontend/               la interfaz (va metida dentro del .exe)
@@ -50,7 +50,7 @@ Mart-n.exe/
       cola.test.js        pruebas de la cola
       motor.js            Web Audio: dos reproductores, precarga y volumen
       reproductor.js      une cola + motor; escuchas, teclas multimedia, recordar ajustes
-    js/barra-reproduccion.js  la barra de abajo y el panel de la cola (botón ↑)
+    js/barra-reproduccion.js  la barra de abajo y el panel de la cola (botón ↑): pestañas Cola e Historial
     js/tono.js            color vivo de la portada que suena (tiñe la barra o toda la app; Ajustes)
     js/orden-columnas.js  encabezados que ordenan con 3 toques (verde ↑, rojo ↓, original)
     js/coleccion/         piezas de Colección › Discos (ver «La Colección»)
@@ -172,8 +172,18 @@ llamada, `musica.Servicio.Inicio` (`internal/biblioteca/inicio.go`):
 - **Agregados recientemente:** los 8 discos más nuevos.
 - **Lo más escuchado:** las 6 canciones con más escuchas en 30 días.
 
+En la barra lateral, un clic en «Música» desde cualquier sección lleva directo a este inicio
+(sin contraer la lista); estando ya en el inicio, el clic la contrae.
+
 Clic en una portada abre el disco en la Colección; el ▶ que aparece al pasar el mouse lo hace sonar.
 Clic derecho: reproducir, a continuación, al final de la cola o ver el disco.
+
+## Historial
+
+En el panel de la cola (botón ↑ de la barra de reproducción), la pestaña **Historial** muestra las
+últimas 100 canciones escuchadas, agrupadas por día (Hoy, Ayer, fecha) y con la hora. Cuenta como
+escuchada la que sonó más de la mitad (la misma regla de las escuchas). Clic: suena de nuevo; clic
+derecho: a continuación, al final de la cola o ver el disco. Sale de `musica.Servicio.Historial`.
 
 ## Pruebas
 

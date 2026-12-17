@@ -3,6 +3,8 @@
 // Normas de Martin:
 // - No hay ítem "Inicio": pulsar el área abre su página de inicio.
 // - Cada área es un desplegable, contraído por defecto. TODA la fila lo despliega.
+// - Desde una sección, UN clic en el área lleva a su inicio (sin contraer);
+//   estando ya en su inicio, el clic la contrae.
 import { areas } from "./areas.js";
 import { iconos } from "./iconos.js";
 import { ir } from "./rutas.js";
@@ -29,10 +31,13 @@ export function dibujarBarraLateral(ruta, version) {
   barra.querySelectorAll(".area").forEach((boton) => {
     boton.onclick = () => {
       const id = boton.dataset.area;
-      if (abiertas.has(id) && ruta.area === id) {
-        abiertas.delete(id); // ya estás dentro: contraer y quedarse donde está
+      const enSuInicio = ruta.area === id && !ruta.seccion;
+      if (abiertas.has(id) && enSuInicio) {
+        abiertas.delete(id); // ya estás en su inicio: contraer
         dibujarBarraLateral(ruta, version);
       } else {
+        // Un solo clic: desde Colección (o cualquier sección) va directo al inicio
+        // del área sin contraer la lista.
         abiertas.add(id); // desplegar y abrir el inicio del área
         ir(`#/${id}`);
       }
