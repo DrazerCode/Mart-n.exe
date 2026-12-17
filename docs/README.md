@@ -163,6 +163,7 @@ Botón con deslizadores en la barra de reproducción → `#/musica/sonido` (vuel
 motor-audio/ecualizador.js   lógica pura: bandas, presets, «automática por género» (con pruebas)
 motor-audio/sonido.js        estado guardado (localStorage «sonido.eq») + salidas de audio
 motor-audio/transiciones.js  lógica pura: crossfade y «sin pausas» (con pruebas)
+motor-audio/nivelacion.js    lógica pura: qué ganancia usar en cada canción (con pruebas)
 paginas/sonido.js            la página
 ```
 
@@ -190,6 +191,20 @@ paginas/sonido.js            la página
   - Cómo se lanza: `timeupdate` llega ~4 veces por segundo; cuando falta poco se programa un
     temporizador para el momento exacto. Pausar, adelantar o elegir otra canción corta el cruce.
   - Se guarda en `localStorage` «sonido.transicion».
+- **Nivelación de volumen** (ReplayGain 2.0): todas las canciones a −18 LUFS.
+  - Go (`biblioteca/nivelacion.go`): si el archivo trae etiquetas `REPLAYGAIN_*` (foobar2000,
+    Picard, mp3gain…) se usan al leer la carpeta. Si no, `AnalizarVolumen` mide la canción en
+    segundo plano, una sola vez, con la mitad de los núcleos (evento `musica:volumen` con el avance).
+  - La medida (`biblioteca/sonoridad.go`) sigue la norma EBU R128 / BS.1770: filtro «K», bloques de
+    400 ms, puertas de −70 LUFS y −10 LU. Decodifica en Go: MP3 con `hajimehoshi/go-mp3`, FLAC con
+    `mewkiz/flac` (m4a/ogg quedan sin medir). Las pruebas la comparan con FFmpeg (diferencia < 0,2 LU).
+    Un MP3 mono se mide con un solo canal (go-mp3 lo entrega duplicado).
+  - Ganancia del disco: promedio de energía de sus canciones pesado por duración.
+  - Modos (`nivelacion.js`): Automática (disco si la anterior o la siguiente son del mismo disco;
+    si no, canción), Por canción, Por disco, Apagada. Una canción suave nunca se sube más de lo que
+    permite su pico. Las que aún no se miden suenan con −7 dB para no saltar de volumen.
+  - En el motor, cada `<audio>` tiene su propio nodo «nivel» antes del de los fundidos.
+  - Base: migración 4 (`ganancia_pista`, `ganancia_disco`, `pico`, `sonoridad`, `analisis`).
 
 ## La Colección
 

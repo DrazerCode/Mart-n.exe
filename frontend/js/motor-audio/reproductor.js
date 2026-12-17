@@ -10,13 +10,15 @@
 // - conecta las teclas multimedia del teclado y la ventanita de Windows
 //   (navigator.mediaSession);
 // - recuerda volumen, aleatorio y repetir entre sesiones (localStorage);
-// - decide la transición hacia la siguiente (crossfade / sin pausas, ver transiciones.js).
+// - decide la transición hacia la siguiente (crossfade / sin pausas, ver transiciones.js)
+//   y la nivelación de volumen de cada canción (nivelacion.js).
 //
 // Cada canción es un objeto { id, titulo, artista, disco, portada, duracionMs }.
 // Avisa con eventos: "cambio" (otra canción o la cola cambió), "tiempo" y "estado".
 import { Cola } from "./cola.js";
 import { Motor } from "./motor.js";
 import { leerAjustes, transicionEntre } from "./transiciones.js";
+import { gananciaPara, leerModo } from "./nivelacion.js";
 
 const urlAudio = (c) => (c ? `/medios/audio/${c.id}` : null);
 export const urlPortada = (c, lado = 300) => (c?.portada ? `/medios/portada/${c.portada}/${lado}` : null);
@@ -38,6 +40,7 @@ class Reproductor extends EventTarget {
     this.cola.ponerRepetir(localStorage.getItem("rep.repetir") || "no");
     this.motor.ponerVolumen(Number(localStorage.getItem("rep.volumen") ?? 0.8));
     this.transicion = leerAjustes(localStorage.getItem("sonido.transicion"));
+    this.nivelacion = leerModo(localStorage.getItem("sonido.nivelacion"));
 
     this.motor.addEventListener("tiempo", (e) => {
       if (e.detail.actual > 0) this.erroresSeguidos = 0; // está sonando de verdad
@@ -120,6 +123,23 @@ class Reproductor extends EventTarget {
     this.#prepararTransicion();
   }
 
+  // Nivelación de volumen: "auto", "cancion", "disco" o "apagada".
+  ponerNivelacion(modo) {
+    this.nivelacion = leerModo(modo);
+    localStorage.setItem("sonido.nivelacion", this.nivelacion);
+    this.motor.ponerNiveles({ activo: this.nivelActual(), reserva: this.#nivelSiguiente() });
+  }
+
+  // dB que se aplican a la canción que suena (la página Sonido lo muestra).
+  nivelActual() {
+    const pos = this.cola.pos;
+    return gananciaPara(this.actual, this.nivelacion, { anterior: this.cola.orden[pos - 1]?.cancion, siguiente: this.cola.verSiguiente() });
+  }
+
+  #nivelSiguiente() {
+    return gananciaPara(this.cola.verSiguiente(), this.nivelacion, { anterior: this.actual });
+  }
+
   // ---------- Por dentro ----------
   #pasar(cancion, { reproducir = true, yaSuena = false } = {}) {
     if (!cancion) {
@@ -133,15 +153,16 @@ class Reproductor extends EventTarget {
     this.contada = false;
     this.terminada = false;
     // Si el cruce trajo otra canción (la cola se volvió a mezclar), se carga la correcta.
-    if (!yaSuena || this.motor.activo.dataset.url !== urlAudio(cancion)) this.motor.cargar(urlAudio(cancion), { reproducir });
-    this.motor.precargar(urlAudio(this.cola.verSiguiente()));
+    if (!yaSuena || this.motor.activo.dataset.url !== urlAudio(cancion)) this.motor.cargar(urlAudio(cancion), { reproducir, nivel: this.nivelActual() });
+    else this.motor.ponerNiveles({ activo: this.nivelActual() });
+    this.motor.precargar(urlAudio(this.cola.verSiguiente()), this.#nivelSiguiente());
     this.#prepararTransicion();
     this.#mostrarEnWindows(cancion);
     this.#avisar("cambio", { cancion });
   }
 
   #colaCambio() {
-    this.motor.precargar(urlAudio(this.cola.verSiguiente()));
+    this.motor.precargar(urlAudio(this.cola.verSiguiente()), this.#nivelSiguiente());
     this.#prepararTransicion();
     this.#avisar("cambio", { cancion: this.actual });
   }

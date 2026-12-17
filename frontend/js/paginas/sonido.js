@@ -1,9 +1,11 @@
-// Página Sonido (#/musica/sonido): ecualizador, salida de audio y transiciones.
+// Página Sonido (#/musica/sonido): ecualizador, salida de audio, transiciones y nivelación de volumen.
 // Se abre con el botón de ecualizador de la barra de reproducción (no está en la barra lateral).
 // Lo que suena lo aplica motor-audio/sonido.js; esta página solo muestra y cambia ajustes.
 import { sonido } from "../motor-audio/sonido.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 import { MAX_CRUCE } from "../motor-audio/transiciones.js";
+import { MODOS } from "../motor-audio/nivelacion.js";
+import { llamar, escuchar } from "../go.js";
 import { PRESETS, ETIQUETAS, MAX_DB, moverBanda, limitar, preampSugerido } from "../motor-audio/ecualizador.js";
 import { iconos } from "../iconos.js";
 import { texto } from "../formato.js";
@@ -55,6 +57,14 @@ export function paginaSonido() {
             <span class="mono" id="cruce-valor"></span>
           </div>
           <label class="interruptor fila-ajuste">Sin pausas en el mismo disco <button role="switch" id="sin-pausas" aria-label="Sin pausas en el mismo disco"><span></span></button></label>
+        </section>
+        <section class="panel nivelacion">
+          <div class="panel-cabecera"><h3>Nivelación de volumen</h3></div>
+          <div class="chips" id="niv-modos"></div>
+          <div class="niv-estado">
+            <span id="niv-cancion"></span>
+            <span class="mono apagado" id="niv-avance"></span>
+          </div>
         </section>
       </div>
     </div>`;
@@ -220,6 +230,33 @@ export function activarSonido(raiz) {
   };
   pintarTransiciones();
 
+  // ---------- Nivelación ----------
+  function pintarNivelacion() {
+    const modo = reproductor.nivelacion;
+    $("niv-modos").innerHTML = Object.entries(MODOS).map(([k, nombre]) => `
+      <span class="chip-preset ${k === modo ? "elegido" : ""}"><button data-niv="${k}" aria-pressed="${k === modo}">${nombre}</button></span>`).join("");
+    $("niv-modos").querySelectorAll("[data-niv]").forEach((b) => {
+      b.onclick = () => {
+        reproductor.ponerNivelacion(b.dataset.niv);
+        pintarNivelacion();
+      };
+    });
+    const c = reproductor.actual;
+    $("niv-cancion").textContent = !c || modo === "apagada" ? "" : `«${c.titulo}»: ${db(reproductor.nivelActual())} dB`;
+  }
+  function pintarAvance(e) {
+    if (!e) return;
+    const total = e.listas + e.pendientes + e.fallidas;
+    $("niv-avance").textContent = e.pendientes > 0
+      ? `Midiendo ${(e.listas + e.fallidas).toLocaleString("es-CL")} de ${total.toLocaleString("es-CL")}`
+      : `${e.listas.toLocaleString("es-CL")} medidas`;
+  }
+  pintarNivelacion();
+  llamar("musica.Servicio.EstadoVolumen").then(pintarAvance).catch(() => {});
+  const dejarVolumen = escuchar("musica:volumen", pintarAvance);
+  const alCambiarCancion = () => pintarNivelacion();
+  reproductor.addEventListener("cambio", alCambiarCancion);
+
   const alCambiar = () => actualizar();
   sonido.addEventListener("cambio", alCambiar);
   const alCambiarDispositivos = () => pintarSalidas();
@@ -227,6 +264,8 @@ export function activarSonido(raiz) {
   actualizar();
   pintarSalidas();
   return () => {
+    dejarVolumen();
+    reproductor.removeEventListener("cambio", alCambiarCancion);
     sonido.removeEventListener("cambio", alCambiar);
     navigator.mediaDevices?.removeEventListener?.("devicechange", alCambiarDispositivos);
   };

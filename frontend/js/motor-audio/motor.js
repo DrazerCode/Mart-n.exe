@@ -2,9 +2,11 @@
 //
 // Camino del sonido:
 //
-//   <audio> A ─► ganancia A ─┐
-//                            ├─► entrada ─► preamplificador ─► 10 filtros (ecualizador) ─► volumen ─► salida elegida
-//   <audio> B ─► ganancia B ─┘
+//   <audio> A ─► nivel A ─► ganancia A ─┐
+//                                       ├─► entrada ─► preamplificador ─► 10 filtros (ecualizador) ─► volumen ─► salida elegida
+//   <audio> B ─► nivel B ─► ganancia B ─┘
+//
+// «nivel» es la nivelación de volumen de esa canción (ReplayGain, ver nivelacion.js).
 //
 // Transiciones (ver transiciones.js): con crossfade o «sin pausas», la siguiente
 // canción empieza ANTES de que termine la actual. Las ganancias A y B hacen el
@@ -50,6 +52,7 @@ export class Motor extends EventTarget {
     this.usarBlob = location.protocol === "wails:"; // solo Linux
     this.cargando = new WeakMap(); // reproductor → promesa de la carga en curso
     this.ganancias = new Map();    // reproductor → su GainNode (para los fundidos)
+    this.niveles = new Map();      // reproductor → su GainNode de nivelación
     this.solape = 0;               // segundos que la siguiente empieza antes del final (0 = no)
     this.saliente = null;          // reproductor que se está apagando durante un cruce
     this.reloj = null;             // temporizador que lanza el cruce
@@ -62,14 +65,17 @@ export class Motor extends EventTarget {
   get total() { return Number.isFinite(this.activo.duration) ? this.activo.duration : 0; }
 
   // Carga una canción en el reproductor activo. Si justo era la precargada, la usa.
-  async cargar(url, { reproducir = true } = {}) {
+  // «nivel»: dB de nivelación para esta canción.
+  async cargar(url, { reproducir = true, nivel = 0 } = {}) {
     this.#cortarCruce();
     if (this.reserva.dataset.url === url) {
       [this.activo, this.reserva] = [this.reserva, this.activo];
       this.reserva.pause();
+      this.#ponerNivel(this.activo, nivel);
       await this.cargando.get(this.activo); // por si la precarga aún no termina
     } else {
       this.activo.pause();
+      this.#ponerNivel(this.activo, nivel);
       await this.#poner(this.activo, url);
     }
     this.activo.currentTime = 0;
@@ -79,11 +85,12 @@ export class Motor extends EventTarget {
   }
 
   // Deja la canción siguiente cargando en el reproductor de reserva.
-  precargar(url) {
+  precargar(url, nivel = 0) {
     if (this.saliente) {
-      this.precargaPendiente = url; // el de reserva todavía se está apagando
+      this.precargaPendiente = [url, nivel]; // el de reserva todavía se está apagando
       return;
     }
+    this.#ponerNivel(this.reserva, nivel);
     if (!url) {
       this.#poner(this.reserva, null);
       return;
@@ -130,6 +137,12 @@ export class Motor extends EventTarget {
   ponerVolumen(nivel) {
     this.nivel = Math.min(Math.max(0, nivel), 1);
     if (this.volumen) this.volumen.gain.setTargetAtTime(this.nivel ** 2, this.contexto.currentTime, 0.015);
+  }
+
+  // Cambia la nivelación de lo que ya está cargado (al cambiar el modo en Sonido).
+  ponerNiveles({ activo, reserva }) {
+    if (activo != null) this.#ponerNivel(this.activo, activo, true);
+    if (reserva != null && !this.saliente) this.#ponerNivel(this.reserva, reserva);
   }
 
   // Cuántos segundos antes del final empieza la siguiente (lo decide reproductor.js
@@ -183,8 +196,11 @@ export class Motor extends EventTarget {
     nodo.connect(this.volumen).connect(this.contexto.destination);
     for (const r of [this.activo, this.reserva]) {
       const g = this.contexto.createGain();
+      const n = this.contexto.createGain();
       this.ganancias.set(r, g);
-      this.contexto.createMediaElementSource(r).connect(g).connect(this.entrada);
+      this.niveles.set(r, n);
+      this.contexto.createMediaElementSource(r).connect(n).connect(g).connect(this.entrada);
+      this.#ponerNivel(r, Number(r.dataset.nivel || 0));
     }
     this.#aplicarCurva();
     if (this.salida && Motor.puedeElegirSalida) this.contexto.setSinkId(this.salida).catch(() => { this.salida = ""; });
@@ -207,6 +223,19 @@ export class Motor extends EventTarget {
       if (e.target === this.reserva) delete r.dataset.url; // la precarga falló: se intentará de nuevo al llegar
     });
     return r;
+  }
+
+  // suave = está sonando: el cambio se hace en 0,2 s para que no se note un salto.
+  #ponerNivel(reproductor, db, suave = false) {
+    reproductor.dataset.nivel = String(db);
+    const n = this.niveles.get(reproductor);
+    if (!n) return;
+    const valor = 10 ** (db / 20);
+    if (suave) n.gain.setTargetAtTime(valor, this.contexto.currentTime, 0.07);
+    else {
+      n.gain.cancelScheduledValues(this.contexto.currentTime);
+      n.gain.setValueAtTime(valor, this.contexto.currentTime);
+    }
   }
 
   // ---------- Cruces ----------
@@ -257,9 +286,9 @@ export class Motor extends EventTarget {
       }
     }
     if (this.precargaPendiente !== undefined) {
-      const url = this.precargaPendiente;
+      const [url, nivel] = this.precargaPendiente;
       this.precargaPendiente = undefined;
-      this.precargar(url);
+      this.precargar(url, nivel);
     }
   }
 

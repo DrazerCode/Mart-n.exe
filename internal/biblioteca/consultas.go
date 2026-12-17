@@ -85,10 +85,14 @@ type Cancion struct {
 	Portada string `json:"portada,omitempty"`
 	Color   string `json:"color,omitempty"`  // color promedio de la portada (tiñe la barra de reproducción)
 	Genero  string `json:"genero,omitempty"` // del disco (EQ automática por género)
+	// Nivelación de volumen (ReplayGain), en dB; nil = aún no se sabe (ver volumen_rg.go).
+	Ganancia      *float64 `json:"ganancia,omitempty"`
+	GananciaDisco *float64 `json:"gananciaDisco,omitempty"`
+	Pico          *float64 `json:"pico,omitempty"` // muestra más alta (1 = máximo sin saturar)
 }
 
 const columnasCancion = `c.id, c.titulo, c.artista, c.pista, c.num_disco, c.duracion_ms, c.escuchas, c.calificacion,
-	c.tiene_letra, c.tiene_acordes`
+	c.tiene_letra, c.tiene_acordes, c.ganancia_pista, c.ganancia_disco, c.pico`
 
 // TodasLasCanciones sirve para "Aleatorio en toda la colección".
 func (b *Biblioteca) TodasLasCanciones() ([]Cancion, error) {
@@ -102,7 +106,7 @@ func (b *Biblioteca) TodasLasCanciones() ([]Cancion, error) {
 	for filas.Next() {
 		var c Cancion
 		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
-			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero); err != nil {
+			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero); err != nil {
 			return nil, err
 		}
 		lista = append(lista, c)
@@ -146,7 +150,7 @@ func (b *Biblioteca) Canciones(disco int64) ([]Cancion, error) {
 	for filas.Next() {
 		var c Cancion
 		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
-			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes); err != nil {
+			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico); err != nil {
 			return nil, err
 		}
 		lista = append(lista, c)

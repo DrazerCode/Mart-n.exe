@@ -674,3 +674,5 @@ button.volver svg { width: 18px; height: 18px; }
 .lista-salidas button svg { width: 17px; height: 17px; flex: 0 0 17px; }
 .lista-salidas button span:first-of-type { flex: 1; }
 .lista-salidas .marca { color: var(--acc); font-weight: 700; }
+.nivelacion .chips { margin-top: 12px; }
+.nivelacion .niv-estado { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 13px; min-height: 18px; }

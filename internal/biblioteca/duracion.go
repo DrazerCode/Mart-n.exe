@@ -47,32 +47,13 @@ func duracionMP3(f *os.File) int64 {
 	if err != nil {
 		return 0
 	}
-	// 1. Saltar la etiqueta ID3v2 del inicio (si existe).
-	var inicio int64
-	cab := make([]byte, 10)
-	if _, err := f.ReadAt(cab, 0); err == nil && string(cab[:3]) == "ID3" {
-		tam := int64(cab[6])<<21 | int64(cab[7])<<14 | int64(cab[8])<<7 | int64(cab[9])
-		inicio = 10 + tam
-		if cab[5]&0x10 != 0 { // tiene pie
-			inicio += 10
-		}
-	}
-	// 2. Buscar el primer cuadro de audio (11 bits en 1) en los siguientes 64 KB.
-	buf := make([]byte, 64*1024)
-	n, _ := f.ReadAt(buf, inicio)
-	buf = buf[:n]
-	for i := 0; i+4 <= len(buf); i++ {
-		if buf[i] != 0xFF || buf[i+1]&0xE0 != 0xE0 {
-			continue
-		}
+	buf, i, inicio := buscarCuadroMP3(f)
+	if i >= 0 {
 		h := buf[i : i+4]
-		version := int(h[1]>>3) & 3 // 3=MPEG1, 2=MPEG2, 0=MPEG2.5
-		capa := 4 - int(h[1]>>1)&3  // 1, 2 o 3
+		version := int(h[1]>>3) & 3
+		capa := 4 - int(h[1]>>1)&3
 		iTasa := int(h[2] >> 4)
 		iFrec := int(h[2]>>2) & 3
-		if version == 1 || capa == 4 || iTasa == 0 || iTasa == 15 || iFrec == 3 {
-			continue // no es un cuadro válido
-		}
 		fila := 0
 		if version != 3 {
 			fila = 1
@@ -116,6 +97,45 @@ func duracionMP3(f *os.File) int64 {
 		return audio * 8 / int64(kbps)
 	}
 	return 0
+}
+
+// buscarCuadroMP3 lee el comienzo del archivo y devuelve dónde está el primer
+// cuadro de audio válido (i = -1 si no hay), contado desde «inicio» (fin de la etiqueta ID3v2).
+func buscarCuadroMP3(f *os.File) (buf []byte, i int, inicio int64) {
+	// 1. Saltar la etiqueta ID3v2 del inicio (si existe).
+	cab := make([]byte, 10)
+	if _, err := f.ReadAt(cab, 0); err == nil && string(cab[:3]) == "ID3" {
+		tam := int64(cab[6])<<21 | int64(cab[7])<<14 | int64(cab[8])<<7 | int64(cab[9])
+		inicio = 10 + tam
+		if cab[5]&0x10 != 0 { // tiene pie
+			inicio += 10
+		}
+	}
+	// 2. Buscar el primer cuadro de audio (11 bits en 1) en los siguientes 64 KB.
+	buf = make([]byte, 64*1024)
+	n, _ := f.ReadAt(buf, inicio)
+	buf = buf[:n]
+	for i := 0; i+4 <= len(buf); i++ {
+		if buf[i] != 0xFF || buf[i+1]&0xE0 != 0xE0 {
+			continue
+		}
+		h := buf[i : i+4]
+		version := int(h[1]>>3) & 3 // 3=MPEG1, 2=MPEG2, 0=MPEG2.5
+		capa := 4 - int(h[1]>>1)&3  // 1, 2 o 3
+		iTasa := int(h[2] >> 4)
+		iFrec := int(h[2]>>2) & 3
+		if version == 1 || capa == 4 || iTasa == 0 || iTasa == 15 || iFrec == 3 {
+			continue // no es un cuadro válido
+		}
+		return buf, i, inicio
+	}
+	return buf, -1, inicio
+}
+
+// mp3Mono: ¿el MP3 es de un solo canal? (go-mp3 lo entrega duplicado en estéreo.)
+func mp3Mono(f *os.File) bool {
+	buf, i, _ := buscarCuadroMP3(f)
+	return i >= 0 && buf[i+3]>>6 == 3
 }
 
 func duracionFLAC(f *os.File) int64 {
