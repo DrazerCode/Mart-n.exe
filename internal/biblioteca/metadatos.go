@@ -337,3 +337,22 @@ func idsComo[T any](lista []T, id func(T) int64) []any {
 	}
 	return r
 }
+
+// ---------- Autocompletar (v0.6, etapa 2) ----------
+
+// ClaveAcoustID: la clave de aplicación de AcoustID guardada en Ajustes ("" = ninguna).
+func (b *Biblioteca) ClaveAcoustID() string { return b.ajuste("metadatos.acoustid") }
+
+func (b *Biblioteca) PonerClaveAcoustID(clave string) error {
+	return b.ponerAjuste("metadatos.acoustid", strings.TrimSpace(clave))
+}
+
+// ArchivoYDuracion: dónde está una canción y cuánto dura (para reconocerla).
+func (b *Biblioteca) ArchivoYDuracion(id int64) (string, int64, error) {
+	var ms int64
+	if err := b.bd.QueryRow(`SELECT duracion_ms FROM canciones WHERE id = ?`, id).Scan(&ms); err != nil {
+		return "", 0, err
+	}
+	ruta, err := b.RutaCancion(id)
+	return ruta, ms, err
+}

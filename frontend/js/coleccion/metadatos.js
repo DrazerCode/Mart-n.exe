@@ -57,3 +57,39 @@ export function contarCambios(original, editado) {
   });
   return cambiados.size;
 }
+
+const NOMBRE_SUGERENCIA = {
+  disco: "Título del disco", artistaDisco: "Artista del disco", anio: "Año", genero: "Género", sello: "Sello",
+  titulo: "Títulos", artista: "Artistas", pista: "Nº de pista", totalPistas: "Total de pistas",
+  numDisco: "Nº de disco", totalDiscos: "Total de discos",
+};
+const DE_DISCO = new Set(["disco", "artistaDisco", "anio", "genero", "sello"]);
+
+// cambiosSugeridos compara una propuesta del autocompletar con lo que hay en pantalla.
+// Devuelve un cambio por campo: { clave, nombre, deDisco, antes, despues, cuantas, aplicar: [{ i, valor }] }.
+// Los campos del disco valen para todas las canciones; los de canción, solo para las que calzaron.
+export function cambiosSugeridos(canciones, editado, propuesta) {
+  const indice = new Map(canciones.map((c, i) => [c.id, i]));
+  const cambios = [];
+  for (const clave of Object.keys(NOMBRE_SUGERENCIA)) {
+    const aplicar = [];
+    for (const s of propuesta.canciones) {
+      const i = indice.get(s.id);
+      if (i === undefined || !canciones[i].editable) continue;
+      if (!DE_DISCO.has(clave) && !s.encontrada) continue;
+      const nuevo = s.etiquetas[clave];
+      if (nuevo === undefined || nuevo === "" || nuevo === 0) continue; // nunca se borra un dato
+      if ((editado[i][clave] ?? "") !== nuevo) aplicar.push({ i, valor: nuevo });
+    }
+    if (!aplicar.length) continue;
+    const antes = new Set(aplicar.map(({ i }) => editado[i][clave] || ""));
+    const despues = new Set(aplicar.map(({ valor }) => valor));
+    cambios.push({
+      clave, nombre: NOMBRE_SUGERENCIA[clave], deDisco: DE_DISCO.has(clave),
+      antes: antes.size === 1 ? [...antes][0] : undefined,   // undefined = varios
+      despues: despues.size === 1 ? [...despues][0] : undefined,
+      cuantas: aplicar.length, aplicar,
+    });
+  }
+  return cambios;
+}

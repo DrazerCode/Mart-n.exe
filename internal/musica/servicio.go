@@ -13,6 +13,7 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -433,7 +434,9 @@ func (s *Servicio) ProbarReglas(r biblioteca.Reglas) ([]biblioteca.Cancion, erro
 // ---------- Editar metadatos (v0.6) ----------
 
 // FichaDisco: el disco y las etiquetas de sus canciones, leídas de los archivos.
-func (s *Servicio) FichaDisco(disco int64) (biblioteca.FichaDisco, error) { return s.bib.FichaDisco(disco) }
+func (s *Servicio) FichaDisco(disco int64) (biblioteca.FichaDisco, error) {
+	return s.bib.FichaDisco(disco)
+}
 
 // PortadaElegida: imagen lista para incrustar (en JSON, Datos viaja en base64).
 type PortadaElegida struct {
@@ -471,6 +474,81 @@ func (s *Servicio) GuardarMetadatos(disco int64, cambios []biblioteca.CambioEtiq
 		s.avisarCambio()
 	}
 	return res, err
+}
+
+// ---------- Autocompletar metadatos (v0.6, etapa 2) ----------
+
+// ClaveAcoustID devuelve la clave guardada. Si no hay, toma la de la app «Metadatos MP3»
+// (%AppData%\MetadatosMP3\config.json), que es la misma clave de Martin.
+func (s *Servicio) ClaveAcoustID() string {
+	if c := s.bib.ClaveAcoustID(); c != "" {
+		return c
+	}
+	if d, err := os.UserConfigDir(); err == nil {
+		var cfg struct {
+			Clave string `json:"acoustid_key"`
+		}
+		if b, err := os.ReadFile(filepath.Join(d, "MetadatosMP3", "config.json")); err == nil && json.Unmarshal(b, &cfg) == nil && cfg.Clave != "" {
+			s.bib.PonerClaveAcoustID(cfg.Clave)
+			return strings.TrimSpace(cfg.Clave)
+		}
+	}
+	return ""
+}
+
+func (s *Servicio) PonerClaveAcoustID(clave string) error { return s.bib.PonerClaveAcoustID(clave) }
+
+// ResultadoAutocompletar: las ediciones encontradas (la mejor primero) y avisos.
+type ResultadoAutocompletar struct {
+	Propuestas []metadatos.Propuesta `json:"propuestas"`
+	Notas      []string              `json:"notas"`
+}
+
+// AutocompletarDisco reconoce el disco con las etiquetas que hay en pantalla (aunque
+// aún no se hayan guardado). No escribe nada: la interfaz muestra las sugerencias.
+func (s *Servicio) AutocompletarDisco(pistas []metadatos.Pista) (ResultadoAutocompletar, error) {
+	ctx, cancelar := context.WithTimeout(s.ctx, 2*time.Minute)
+	defer cancelar()
+	res := ResultadoAutocompletar{Propuestas: []metadatos.Propuesta{}, Notas: []string{}}
+	var listas []metadatos.Pista
+	for _, p := range pistas {
+		ruta, ms, err := s.bib.ArchivoYDuracion(p.ID)
+		if err != nil {
+			continue
+		}
+		p.Ruta, p.DuracionMs = ruta, ms
+		listas = append(listas, p)
+	}
+	b := &metadatos.Buscador{ClaveAcoustID: s.ClaveAcoustID()}
+	if b.ClaveAcoustID != "" {
+		fp, err := metadatos.PrepararFpcalc(ctx, filepath.Join(s.carpetaDatos, "herramientas"))
+		if err != nil {
+			res.Notas = append(res.Notas, err.Error())
+		}
+		b.Fpcalc = fp
+	}
+	props, notas, err := b.BuscarDisco(ctx, listas)
+	res.Notas = append(res.Notas, notas...)
+	if props != nil {
+		res.Propuestas = props
+	}
+	return res, err
+}
+
+// PortadaSugerida descarga la portada de una edición de MusicBrainz (Cover Art Archive),
+// lista para incrustar. nil si no hay.
+func (s *Servicio) PortadaSugerida(edicion, grupo string) (*PortadaElegida, error) {
+	ctx, cancelar := context.WithTimeout(s.ctx, time.Minute)
+	defer cancelar()
+	datos, err := metadatos.DescargarPortada(ctx, edicion, grupo)
+	if err != nil {
+		return nil, nil
+	}
+	lista, ancho, alto, err := metadatos.PrepararPortada(datos)
+	if err != nil {
+		return nil, nil
+	}
+	return &PortadaElegida{Datos: lista, Tipo: http.DetectContentType(lista), Ancho: ancho, Alto: alto}, nil
 }
 
 // alImportar: se movió música desde la carpeta de entrada → leerla y avisar.

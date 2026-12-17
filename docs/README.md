@@ -47,6 +47,8 @@ Mart-n.exe/
       prueba.go           el ding-dong de prueba
       transmision.go      la música de la app sonando en el aparato (colchón + órdenes comunes)
     metadatos/            leer y escribir etiquetas: ID3v2.3 en MP3, Vorbis en FLAC, preparar portadas (no depende de Wails ni de la base; ver «Editar metadatos»)
+      buscar.go           autocompletar: MusicBrainz, emparejar pistas, portada de Cover Art Archive
+      huella.go           huella acústica (fpcalc) y AcoustID
     remoto/remoto.go      la página para el iPhone/iPad en la red de la casa (no depende de Wails; ver «Remoto»)
     musica/servicio.go    conecta la biblioteca con la interfaz (métodos, eventos, /medios)
   frontend/               la interfaz (va metida dentro del .exe)
@@ -509,6 +511,34 @@ Al guardar (`Biblioteca.GuardarMetadatos`):
 4. Si se editó el disco entero con otro título o artista, el disco **se renombra en su lugar**
    (conserva su id, su fecha de agregado y la ecualización guardada para él). Si ya existía otro disco
    con ese nombre, las canciones se le unen. Cambiar el disco de una sola canción la saca a otro disco.
+
+### Autocompletar (0.5.2)
+
+El botón **Autocompletar** del editor busca el disco en [MusicBrainz](https://musicbrainz.org) y muestra
+**Sugerencias**: cada dato que cambiaría (antes → después) con una casilla, la portada de
+[Cover Art Archive](https://coverartarchive.org) y, si hay varias ediciones (normal, deluxe, en vivo…),
+botones para elegir. Nada cambia hasta «Aplicar», y aun así no se escribe hasta «Guardar».
+
+Cómo reconoce el disco (`metadatos.BuscarDisco`, en `buscar.go`):
+
+1. **Por el sonido**: si hay clave de AcoustID, calcula la huella de hasta 3 canciones (primera, del
+   medio, última) con `fpcalc` y pregunta a AcoustID qué grabación es y en qué ediciones sale.
+2. **Por el nombre**: busca el título del disco + artista; si no hay título, la primera canción
+   (también desde el nombre del archivo, «Artista - Título.mp3»).
+3. Pide completas las 4 ediciones más votadas y **empareja** cada archivo con una pista: misma
+   grabación (huella), mismo número, duración parecida (±2 s) y título parecido (sin tildes ni
+   «(Remastered)»). La coincidencia (%) dice cuántas pistas calzaron.
+4. Propone: título y artista del disco, año (del primer lanzamiento), sello, género (de MusicBrainz),
+   y para las canciones que calzaron título, artista, nº de pista y total. Nunca propone borrar un dato.
+   Compositor, BPM y tono se conservan.
+
+- MusicBrainz acepta 1 consulta por segundo: un disco tarda unos 5–10 s.
+- **Clave de AcoustID**: en Ajustes. Si está vacía, se toma la de la app «Metadatos MP3»
+  (`%AppData%\MetadatosMP3\config.json`). Sin clave, se busca solo por nombres.
+- **fpcalc** (Chromaprint) no va dentro del .exe: la primera vez se descarga la versión oficial 1.5.1
+  de GitHub, se comprueba su SHA-256 y queda en `%AppData%\Martin.exe\herramientas\`. Si Metadatos MP3
+  ya lo tenía preparado, se usa ese.
+- Las pruebas usan un MusicBrainz de mentira (`httptest`), así no dependen de internet.
 
 `internal/metadatos` no conoce la base de datos: es el código que compartirá la herramienta
 independiente [Metadatos MP3](https://github.com/DrazerCode/Metadatos-MP3), de donde nació.

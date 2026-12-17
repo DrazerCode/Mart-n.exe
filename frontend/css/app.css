@@ -766,3 +766,24 @@ button.volver svg { width: 18px; height: 18px; }
 .etiqueta-falta { flex: 0 0 auto; padding: 2px 8px; border-radius: 6px; background: var(--accSoft); color: var(--accTx); font-size: 12px; font-weight: 600; }
 #arreglar .boton.chico { flex: 0 0 auto; }
 .md-campo input:disabled { opacity: .5; cursor: not-allowed; }
+/* Sugerencias del autocompletar (v0.6, etapa 2) */
+.md-sugerencias { display: flex; flex-direction: column; gap: 12px; border-color: var(--acc); }
+.md-fuente { font-size: 12px; text-align: right; }
+.md-ediciones { flex-wrap: wrap; }
+.md-cambios { display: flex; flex-direction: column; gap: 2px; }
+.md-cambio { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 10px; border-radius: 9px; font-size: 13px; cursor: pointer; }
+.md-cambio:hover { background: var(--soft); }
+.md-cambio input { width: 16px; height: 16px; accent-color: var(--acc); flex: 0 0 16px; margin: 0; }
+.md-cambio-nombre { flex: 0 0 130px; font-weight: 600; }
+.md-cambio-valores { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.md-cambio-valores s { color: var(--mut); }
+.md-cambio-valores b { color: var(--accTx); }
+.md-cambio-portada { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; }
+.md-nota { font-size: 12px; margin: 0; }
+.acoustid { align-items: center; }
+.acoustid input {
+  font: inherit; font-size: 13px; color: var(--tx); background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  padding: 7px 10px; outline: none; width: 150px; user-select: text;
+}
+.acoustid input:focus { border-color: var(--acc); }
+.acoustid a.boton { text-decoration: none; font-size: 13px; }
