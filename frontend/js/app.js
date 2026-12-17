@@ -10,6 +10,8 @@ import { paginaInicioArea, activarInicioArea } from "./paginas/inicio-area.js";
 import { paginaSeccion, activarPestanas } from "./paginas/seccion.js";
 import { paginaAjustes, activarAjustes } from "./paginas/ajustes.js";
 import { paginaColeccion, activarColeccion } from "./paginas/coleccion.js";
+import { paginaSonido, activarSonido } from "./paginas/sonido.js";
+import { sonido } from "./motor-audio/sonido.js";
 import { montarBarraReproduccion } from "./barra-reproduccion.js";
 import { reproductor } from "./motor-audio/reproductor.js";
 import { avisar } from "./aviso.js";
@@ -18,6 +20,9 @@ aplicarModo();
 aplicarAlcance();
 montarBarraReproduccion();
 reproductor.registrar = (id) => llamar("musica.Servicio.RegistrarEscucha", id);
+// Si se desconecta la salida de audio elegida (audífonos, USB), se vuelve a la de Windows.
+sonido.addEventListener("salida-perdida", (e) => avisar(`${e.detail.nombre || "La salida elegida"} se desconectó: suena por la de Windows`));
+
 // Música que llegó por la carpeta de entrada (se avisa esté donde esté).
 escuchar("musica:entrada", (r) => avisar(`${r.movidas} ${r.movidas === 1 ? "canción nueva" : "canciones nuevas"} en tu Colección`));
 // Una canción escuchada entera sale sola de «Pendientes por escuchar».
@@ -46,7 +51,11 @@ function mostrar() {
     ruta.area = area.id;
     abrirArea(area.id);
     const seccion = area.secciones.find((s) => s.id === ruta.seccion);
-    if (area.id === "musica" && seccion?.id === "coleccion") {
+    if (area.id === "musica" && ruta.seccion === "sonido") {
+      // Sonido no está en la barra lateral: se abre desde la barra de reproducción.
+      pagina.innerHTML = paginaSonido();
+      salirDePagina = activarSonido(pagina);
+    } else if (area.id === "musica" && seccion?.id === "coleccion") {
       pagina.innerHTML = paginaColeccion(seccion);
       salirDePagina = activarColeccion(pagina, ruta);
     } else {

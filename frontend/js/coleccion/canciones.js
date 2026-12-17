@@ -19,7 +19,7 @@ export const reloj = (ms) => {
 };
 
 // Cada canción lleva los datos del disco que necesita el reproductor.
-export const paraReproducir = (canciones, disco) => canciones.map((c) => ({ ...c, discoId: disco.id, disco: disco.titulo, portada: disco.portada, color: disco.color }));
+export const paraReproducir = (canciones, disco) => canciones.map((c) => ({ ...c, discoId: disco.id, disco: disco.titulo, portada: disco.portada, color: disco.color, genero: disco.genero }));
 
 // Dibuja la tabla en `caja`. Devuelve una función para limpiar al salir.
 export function tablaCanciones(caja, disco, canciones) {

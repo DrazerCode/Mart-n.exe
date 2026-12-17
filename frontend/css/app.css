@@ -620,3 +620,53 @@ dialog.ventana .botones { justify-content: flex-end; margin-top: 18px; }
   border-radius: 8px; padding: 6px 10px; max-width: 420px; outline: none;
 }
 .entrada-destino select:focus { border-color: var(--acc); }
+
+/* ---------- Sonido (#/musica/sonido) ---------- */
+button.volver {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px 6px 6px; margin-bottom: 10px;
+  border: 0; border-radius: 9px; background: transparent; color: var(--mut); cursor: pointer;
+}
+button.volver:hover { color: var(--tx); background: var(--soft); }
+button.volver svg { width: 18px; height: 18px; }
+.sonido { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; margin-top: 18px; }
+.sonido .eq { flex: 2 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.sonido-lado { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+.sonido .panel + .panel { margin-top: 0; }
+.panel-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.panel-cabecera h3 { margin: 0; font-family: var(--fuente-titulos); font-size: 18px; }
+.interruptor { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.interruptor [role="switch"] { position: relative; width: 44px; height: 26px; border: 0; border-radius: 999px; background: var(--line); padding: 0; cursor: pointer; }
+.interruptor [role="switch"] span { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; }
+.interruptor [role="switch"][aria-checked="true"] { background: var(--pri); }
+.interruptor [role="switch"][aria-checked="true"] span { left: 21px; }
+.eq-presets { flex-wrap: wrap; }
+.chip-preset { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; }
+.chip-preset button { border: 0; background: transparent; min-height: 32px; padding: 5px 12px; border-radius: 999px; font-size: 13px; cursor: pointer; color: var(--tx); }
+.chip-preset .quitar { padding: 0 8px 0 0; display: grid; place-items: center; color: var(--mut); }
+.chip-preset .quitar svg { width: 13px; height: 13px; }
+.chip-preset:hover { border-color: var(--acc); }
+.chip-preset.elegido { background: var(--accSoft); border-color: var(--accSoft); }
+.chip-preset.elegido button { color: var(--accTx); font-weight: 600; }
+.eq-estado { color: var(--accTx); font-size: 13px; min-height: 18px; }
+.eq-curva { width: 100%; height: auto; display: block; }
+.eq-cero { stroke: var(--line); stroke-width: 1; }
+.eq-linea { fill: none; stroke: var(--acc); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.eq-punto { fill: var(--acc); }
+.eq-bandas { display: flex; justify-content: space-between; gap: 6px; }
+.eq-banda { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; }
+.eq-valor { font-size: 12px; color: var(--accTx); }
+.eq-control { writing-mode: vertical-lr; direction: rtl; width: 28px; height: 130px; accent-color: var(--acc); cursor: pointer; }
+.eq.apagada .eq-curva, .eq.apagada .eq-bandas, .eq.apagada .fila-preamp { opacity: .4; }
+.fila-preamp { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+.fila-preamp .deslizador { flex: 1; min-width: 120px; }
+.fila-preamp .mono { min-width: 64px; text-align: right; }
+.lista-salidas { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
+.lista-salidas button {
+  display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 8px 12px; border: 0; border-radius: 9px;
+  background: transparent; color: var(--tx); text-align: left; cursor: pointer;
+}
+.lista-salidas button:hover { background: var(--soft); }
+.lista-salidas button[aria-checked="true"] { background: var(--accSoft); color: var(--accTx); font-weight: 600; }
+.lista-salidas button svg { width: 17px; height: 17px; flex: 0 0 17px; }
+.lista-salidas button span:first-of-type { flex: 1; }
+.lista-salidas .marca { color: var(--acc); font-weight: 700; }

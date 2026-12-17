@@ -3,8 +3,14 @@
 // Camino del sonido:
 //
 //   <audio> A ─┐
-//              ├─► entrada ─► (aquí irá el ecualizador en la v0.3) ─► volumen ─► parlantes
+//              ├─► entrada ─► preamplificador ─► 10 filtros (ecualizador) ─► volumen ─► salida elegida
 //   <audio> B ─┘
+//
+// El ecualizador: un filtro por banda (32 Hz … 16 kHz). Los extremos son «estantes»
+// (suben o bajan todo lo que está por debajo / por encima) y el resto «campanas».
+// Qué curva usar lo decide ecualizador.js; aquí solo se aplica.
+// La salida (parlantes, audífonos, otra tarjeta) se elige con AudioContext.setSinkId,
+// sin tocar la salida de Windows.
 //
 // Hay dos reproductores <audio>: mientras uno suena, el otro ya va cargando la
 // canción siguiente, así el cambio de pista es casi instantáneo. Cuando la
@@ -30,6 +36,8 @@ export class Motor extends EventTarget {
     this.reserva = this.#crearReproductor();
     this.contexto = null; // AudioContext: se crea al primer "play" (el navegador lo exige)
     this.nivel = 1;
+    this.curva = { bandas: new Array(10).fill(0), preamp: 0, activo: true };
+    this.salida = ""; // "" = la de Windows
     this.usarBlob = location.protocol === "wails:"; // solo Linux
     this.cargando = new WeakMap(); // reproductor → promesa de la carga en curso
   }
@@ -99,14 +107,50 @@ export class Motor extends EventTarget {
     if (this.volumen) this.volumen.gain.setTargetAtTime(this.nivel ** 2, this.contexto.currentTime, 0.015);
   }
 
+  // Ecualizador: bandas en dB (10), preamplificador en dB, activo o no.
+  ponerCurva({ bandas, preamp, activo }) {
+    this.curva = { bandas: [...bandas], preamp, activo };
+    this.#aplicarCurva();
+  }
+
+  // ¿Se puede elegir la salida dentro de la app? (WebView2 sí; WebKitGTK en Linux no.)
+  static get puedeElegirSalida() { return typeof AudioContext !== "undefined" && "setSinkId" in AudioContext.prototype; }
+
+  // Cambia la salida de audio ("" = la predeterminada de Windows).
+  async ponerSalida(id) {
+    this.salida = id || "";
+    if (this.contexto && Motor.puedeElegirSalida) await this.contexto.setSinkId(this.salida);
+  }
+
+  #aplicarCurva() {
+    if (!this.filtros) return;
+    const t = this.contexto.currentTime;
+    const { bandas, preamp, activo } = this.curva;
+    this.filtros.forEach((f, i) => f.gain.setTargetAtTime(activo ? bandas[i] : 0, t, 0.03));
+    this.preamp.gain.setTargetAtTime(activo ? 10 ** (preamp / 20) : 1, t, 0.03);
+  }
+
   #prepararContexto() {
     if (this.contexto) return;
     this.contexto = new AudioContext();
     this.entrada = this.contexto.createGain();
+    this.preamp = this.contexto.createGain();
+    this.filtros = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000].map((hz, i, todas) => {
+      const f = this.contexto.createBiquadFilter();
+      f.type = i === 0 ? "lowshelf" : i === todas.length - 1 ? "highshelf" : "peaking";
+      f.frequency.value = hz;
+      f.Q.value = 1.4; // ancho de cada campana (~1 octava)
+      f.gain.value = 0;
+      return f;
+    });
     this.volumen = this.contexto.createGain();
     this.volumen.gain.value = this.nivel ** 2;
-    this.entrada.connect(this.volumen).connect(this.contexto.destination);
+    let nodo = this.entrada.connect(this.preamp);
+    for (const f of this.filtros) nodo = nodo.connect(f);
+    nodo.connect(this.volumen).connect(this.contexto.destination);
     for (const r of [this.activo, this.reserva]) this.contexto.createMediaElementSource(r).connect(this.entrada);
+    this.#aplicarCurva();
+    if (this.salida && Motor.puedeElegirSalida) this.contexto.setSinkId(this.salida).catch(() => { this.salida = ""; });
   }
 
   #crearReproductor() {

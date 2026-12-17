@@ -83,7 +83,8 @@ type Cancion struct {
 	DiscoID int64  `json:"discoId,omitempty"`
 	Disco   string `json:"disco,omitempty"`
 	Portada string `json:"portada,omitempty"`
-	Color   string `json:"color,omitempty"` // color promedio de la portada (tiñe la barra de reproducción)
+	Color   string `json:"color,omitempty"`  // color promedio de la portada (tiñe la barra de reproducción)
+	Genero  string `json:"genero,omitempty"` // del disco (EQ automática por género)
 }
 
 const columnasCancion = `c.id, c.titulo, c.artista, c.pista, c.num_disco, c.duracion_ms, c.escuchas, c.calificacion,
@@ -91,7 +92,7 @@ const columnasCancion = `c.id, c.titulo, c.artista, c.pista, c.num_disco, c.dura
 
 // TodasLasCanciones sirve para "Aleatorio en toda la colección".
 func (b *Biblioteca) TodasLasCanciones() ([]Cancion, error) {
-	filas, err := b.bd.Query(`SELECT ` + columnasCancion + `, d.id, d.titulo, d.portada, d.color
+	filas, err := b.bd.Query(`SELECT ` + columnasCancion + `, d.id, d.titulo, d.portada, d.color, d.genero
 		FROM canciones c JOIN discos d ON d.id = c.disco_id`)
 	if err != nil {
 		return nil, err
@@ -101,7 +102,7 @@ func (b *Biblioteca) TodasLasCanciones() ([]Cancion, error) {
 	for filas.Next() {
 		var c Cancion
 		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
-			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.DiscoID, &c.Disco, &c.Portada, &c.Color); err != nil {
+			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero); err != nil {
 			return nil, err
 		}
 		lista = append(lista, c)

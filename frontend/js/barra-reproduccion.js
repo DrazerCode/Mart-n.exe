@@ -46,6 +46,7 @@ export function montarBarraReproduccion() {
     <div class="br-derecha">
       <button class="br-boton" id="br-silencio" title="Volumen">${iconos.volumen}</button>
       <input type="range" class="deslizador br-volumen" id="br-volumen" min="0" max="100" aria-label="Volumen">
+      <button class="br-boton" id="br-sonido" title="Sonido">${iconos.sonido}</button>
       <button class="br-boton" id="br-cola" title="Cola" aria-expanded="false">${iconos.subir}</button>
     </div>`;
 
@@ -84,6 +85,11 @@ export function montarBarraReproduccion() {
     } else reproductor.ponerVolumen(volumenAntes || 0.8);
     pintarVolumen();
   };
+  // Sonido: abre la página (y si ya está abierta, vuelve atrás).
+  $("br-sonido").onclick = () => (location.hash === "#/musica/sonido" ? history.back() : (location.hash = "#/musica/sonido"));
+  const marcarSonido = () => $("br-sonido").classList.toggle("encendido", location.hash === "#/musica/sonido");
+  window.addEventListener("hashchange", marcarSonido);
+  marcarSonido();
   $("br-cola").onclick = () => {
     const abrir = panel.hidden;
     panel.hidden = !abrir;

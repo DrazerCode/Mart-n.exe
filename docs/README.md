@@ -66,7 +66,7 @@ Mart-n.exe/
       agregar-a-lista.js  «Agregar a Pendientes» y «Agregar a lista…» de los menús de clic derecho
       editor-reglas.js    crear y editar listas inteligentes (con vista previa)
       coleccion.test.js   pruebas de órdenes y filtros
-    js/paginas/           una página por archivo (coleccion.js arma la Colección, inicio-area.js el inicio de cada área)
+    js/paginas/           una página por archivo (coleccion.js arma la Colección, inicio-area.js el inicio de cada área, sonido.js el ecualizador)
   build/windows/          ícono (chucao) y manifiesto del .exe (la versión la pone herramientas/poner_version.py)
   descarga/version.json   la última versión publicada (lo escribe el flujo «Publicar»; no tocar a mano)
   maquetas/               diseños de referencia
@@ -138,7 +138,7 @@ y revisa cada 20 s si se conectó una unidad que faltaba.
 Colección / barra ──► reproductor.js ──► cola.js    (qué canción toca)
                                     └──► motor.js   (cómo suena)
 motor.js:  <audio> A ─┐
-                      ├─► entrada ─► [ecualizador en la v0.3] ─► volumen ─► parlantes
+                      ├─► entrada ─► preamplificador ─► ecualizador (10 filtros) ─► volumen ─► salida elegida
            <audio> B ─┘
 ```
 
@@ -154,6 +154,30 @@ motor.js:  <audio> A ─┐
 - Atajos: espacio = reproducir/pausa, Ctrl + ← / → = anterior / siguiente, Esc cierra la cola.
 - «Anterior» vuelve al inicio de la canción si ya pasaron 3 s; si no, va a la de antes.
 - Si un archivo no se puede leer (USB desconectado), se salta; si fallan 5 seguidas, se detiene.
+
+## Sonido
+
+Botón con deslizadores en la barra de reproducción → `#/musica/sonido` (vuelve a pulsarlo o «Cerrar sonido»).
+
+```
+motor-audio/ecualizador.js   lógica pura: bandas, presets, «automática por género» (con pruebas)
+motor-audio/sonido.js        estado guardado (localStorage «sonido.eq») + salidas de audio
+paginas/sonido.js            la página
+```
+
+- **Ecualizador de 10 bandas** (32 Hz … 16 kHz, ±12 dB): `BiquadFilter` del navegador; la primera es
+  «lowshelf», la última «highshelf», el resto «peaking». Los cambios se aplican suavizados
+  (`setTargetAtTime`) para que no suenen clics.
+- **Automática por género:** el género del disco elige un preset (tabla de palabras en
+  `presetParaGenero`: «rock», «metal», «punk» → Rock; «folk», «acoustic» → Acústico…). Si mueves una
+  banda en este modo, se guarda **tu ajuste para ese género** y se usa la próxima vez que suene ese género.
+- Presets: Plano, Acústico, Rock, Voz, Graves, Noche + los tuyos («Guardar como preset»; la × los borra).
+- **Preamplificador:** baja todo antes del ecualizador para que subir bandas no sature. Doble clic = valor sugerido.
+- **Salida de audio:** elige dónde suena *solo la app*, sin tocar Windows (`AudioContext.setSinkId`).
+  WebView2 solo entrega los nombres de los aparatos si la página tiene permiso de micrófono, por eso
+  `main.go` lo concede (la app nunca graba: se abre y se cierra al instante solo para leer los nombres).
+  Si el aparato elegido se desconecta, vuelve a «La de Windows» con un aviso. En Linux (WebKitGTK) no
+  existe `setSinkId` y la lista no se muestra.
 
 ## La Colección
 

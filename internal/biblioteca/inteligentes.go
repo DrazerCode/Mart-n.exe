@@ -225,7 +225,7 @@ func consultaInteligente(r Reglas, ahora int64) (string, []any, error) {
 	if r.Modo == "cualquiera" {
 		union = " OR "
 	}
-	q := `SELECT ` + columnasCancion + `, d.id, d.titulo, d.portada, d.color FROM (
+	q := `SELECT ` + columnasCancion + `, d.id, d.titulo, d.portada, d.color, d.genero FROM (
 		SELECT c.*, (SELECT max(fecha) FROM escuchas e WHERE e.cancion_id = c.id) AS ultima FROM canciones c
 	) c JOIN discos d ON d.id = c.disco_id JOIN artistas a ON a.id = d.artista_id
 	WHERE ` + strings.Join(partes, union) + ` ORDER BY ` + ordenesInteligentes[r.Orden]
@@ -305,7 +305,7 @@ func (b *Biblioteca) cancionesInteligentes(r Reglas) ([]Cancion, error) {
 	for filas.Next() {
 		var c Cancion
 		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
-			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.DiscoID, &c.Disco, &c.Portada, &c.Color); err != nil {
+			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero); err != nil {
 			return nil, err
 		}
 		lista = append(lista, c)
