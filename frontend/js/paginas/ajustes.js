@@ -1,7 +1,8 @@
-// Página Ajustes: carpetas de música y modo claro/oscuro.
+// Página Ajustes: carpetas de música, carpeta de entrada, apariencia y registro de errores.
 import { aplicarModo, modoGuardado } from "../modo.js";
 import { ALCANCES, alcanceGuardado, aplicarAlcance } from "../tono.js";
 import { panelCarpetas, activarCarpetas } from "./carpetas.js";
+import { panelEntrada, activarEntrada } from "./entrada.js";
 import { llamar } from "../go.js";
 import { numero, texto } from "../formato.js";
 import { confirmar } from "../aviso.js";
@@ -12,6 +13,7 @@ export function paginaAjustes() {
   return `
     <h2 class="titulo-pagina">Ajustes</h2>
     ${panelCarpetas()}
+    ${panelEntrada()}
     <div class="panel">
       <div class="fila-ajuste">
         <span>Apariencia</span>
@@ -36,7 +38,9 @@ export function paginaAjustes() {
 }
 
 export function activarAjustes(raiz) {
-  const salir = activarCarpetas(raiz);
+  const salirCarpetas = activarCarpetas(raiz);
+  const salirEntrada = activarEntrada(raiz);
+  const salir = () => { salirCarpetas(); salirEntrada(); };
   raiz.querySelectorAll("#modo button").forEach((b) => {
     b.onclick = () => {
       aplicarModo(b.dataset.modo);
