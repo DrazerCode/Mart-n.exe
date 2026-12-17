@@ -495,3 +495,74 @@ html[data-tono="app"] #barra-lateral {
 .lista-historial li.dia { cursor: default; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); font-weight: 600; padding: 12px 8px 4px; }
 .lista-historial li.dia:hover { background: none; }
 .lista-historial li.dia:first-child { padding-top: 4px; }
+
+/* ---------- Listas (Colección › Listas) ---------- */
+.menu-contextual hr { border: 0; border-top: 1px solid var(--line); margin: 4px 6px; }
+.menu-contextual button .apagado { font-size: 12px; font-family: var(--fuente-mono); }
+
+.listas { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 18px; }
+.listas-panel { padding: 8px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 0; }
+.item-lista {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 10px;
+  border: 0; border-radius: 10px; background: transparent; color: var(--tx); text-align: left; cursor: pointer;
+}
+.item-lista:hover { background: var(--soft); }
+.item-lista[aria-current="true"] { background: var(--accSoft); color: var(--accTx); font-weight: 600; }
+.item-textos { flex: 1; min-width: 0; }
+.item-nombre { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.mosaico { flex: 0 0 auto; border-radius: 6px; overflow: hidden; background: var(--soft); display: grid; box-shadow: 0 2px 8px rgb(0 0 0 / .2); }
+.mosaico.cuatro { grid-template-columns: 1fr 1fr; }
+.mosaico img { width: 100%; height: 100%; object-fit: cover; display: block; min-height: 0; }
+.mosaico .sin-portada { display: grid; place-items: center; color: var(--mut); }
+.mosaico .sin-portada svg { width: 40%; height: 40%; }
+.mosaico.chico { width: 44px; height: 44px; border-radius: 5px; }
+.mosaico.grande { width: 168px; height: 168px; border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / .3); }
+
+.lista-cabecera { display: flex; gap: 22px; align-items: flex-end; margin-bottom: 18px; }
+.lista-info { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.etiqueta-lista { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+.lista-nombre { font-family: var(--fuente-titulos); font-weight: 700; font-size: 30px; margin: 0; line-height: 1.1; overflow-wrap: anywhere; }
+.lista-info .botones { flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.lista-info .boton-redondo { width: 40px; height: 40px; }
+.lista-info button:disabled { opacity: .4; cursor: default; }
+
+.tabla-canciones .fila.en-lista { grid-template-columns: 40px 44px minmax(0, 1.3fr) minmax(0, 1fr) 76px 56px 96px; min-height: 48px; }
+.fila.en-lista .num { position: relative; display: grid; place-items: center; }
+.fila.en-lista .asa { display: none; color: var(--mut); cursor: grab; padding: 4px; touch-action: none; }
+.fila.en-lista .asa svg { width: 16px; height: 16px; color: var(--mut); }
+.fila.en-lista:hover .asa { display: grid; }
+.fila.en-lista.con-asa:hover .num .n { display: none; }
+.arrastrando, .arrastrando * { cursor: grabbing !important; }
+.arrastrando .fila.en-lista .acciones { opacity: 0; }
+.fila.arrastrada { opacity: .45; }
+.fila.soltar-antes { box-shadow: inset 0 2px 0 var(--acc); }
+.fila.soltar-despues { box-shadow: inset 0 -2px 0 var(--acc); }
+
+.cola-acciones { display: flex; justify-content: flex-end; padding: 0 8px 4px; }
+.cola-acciones .boton { font-size: 12px; padding: 6px 10px; }
+.cola-acciones .boton svg { width: 14px; height: 14px; }
+
+/* Ventanitas (nombre de una lista, confirmar borrar) */
+dialog.ventana {
+  width: min(420px, 90vw); padding: 22px; border: 1px solid var(--line); border-radius: 14px;
+  background: var(--panel); color: var(--tx); box-shadow: 0 24px 60px rgb(0 0 0 / .4);
+}
+dialog.ventana::backdrop { background: rgb(0 0 0 / .45); }
+dialog.ventana h3 { margin: 0 0 14px; font-family: var(--fuente-titulos); font-size: 18px; }
+dialog.ventana p { margin: -6px 0 16px; }
+dialog.ventana input {
+  width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--tx); font: inherit; outline: none; user-select: text;
+}
+dialog.ventana input:focus { border-color: var(--acc); }
+dialog.ventana .botones { justify-content: flex-end; margin-top: 18px; }
+.boton.peligro { background: #A74D39; border-color: #A74D39; color: #fff; }
+.boton.peligro:hover { filter: brightness(1.1); }
+
+@media (max-width: 900px) {
+  .listas { grid-template-columns: 1fr; }
+  .listas-panel { position: static; }
+}
+.listas .panel + .panel { margin-top: 0; }
+.fila.en-lista .num .n { display: grid; place-items: center; }

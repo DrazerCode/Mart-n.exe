@@ -1,0 +1,288 @@
+// listas.js: la pestaña Colección › Listas.
+//
+// A la izquierda, las listas (Pendientes por escuchar primero, luego las manuales);
+// a la derecha, la lista elegida con su mosaico de portadas, botones y canciones.
+// Las canciones se reordenan arrastrando el asa ⠿ (solo con el orden original:
+// si hay una columna ordenada, el asa se oculta).
+import { llamar, escuchar } from "../go.js";
+import { texto, numero, duracionLarga } from "../formato.js";
+import { iconos } from "../iconos.js";
+import { reproductor } from "../motor-audio/reproductor.js";
+import { crearOrden } from "../orden-columnas.js";
+import { confirmar, menuContextual, pedirTexto, preguntar, avisar } from "../aviso.js";
+import { ir } from "../rutas.js";
+import { reloj } from "./canciones.js";
+import { opcionesDeListas, crearListaCon } from "./agregar-a-lista.js";
+
+const memoria = { listaId: null }; // lista abierta (se recuerda mientras la app está abierta)
+
+// Mosaico de portadas: 1 portada entera o 4 en cuadrícula.
+function mosaico(lista, clase) {
+  const img = (p) => `<img src="/medios/portada/${p}/300" alt="" loading="lazy">`;
+  const p = lista.portadas || [];
+  const dentro = p.length >= 4 ? p.slice(0, 4).map(img).join("")
+    : p.length ? img(p[0])
+    : `<span class="sin-portada">${lista.tipo === "pendientes" ? iconos.pendiente : iconos.lista}</span>`;
+  return `<div class="mosaico ${clase} ${p.length >= 4 ? "cuatro" : ""}">${dentro}</div>`;
+}
+
+const cuenta = (n) => `${numero(n)} ${n === 1 ? "canción" : "canciones"}`;
+
+export function htmlListas() {
+  return `
+    <header class="cabecera-coleccion">
+      <div><h2 class="titulo-pagina">Listas</h2><p class="apagado" id="listas-resumen">&nbsp;</p></div>
+      <button class="boton principal con-icono" id="nueva-lista">${iconos.mas}Nueva lista</button>
+    </header>
+    <div class="listas">
+      <nav class="panel listas-panel" id="listas-panel" aria-label="Listas"></nav>
+      <section class="panel lista-detalle" id="lista-detalle"></section>
+    </div>`;
+}
+
+export function activarListas(raiz) {
+  const $ = (id) => raiz.querySelector("#" + id);
+  let listas = [];
+  let canciones = [];
+  let orden = null;
+  let arrastrando = false;
+  const limpiezas = [];
+
+  $("nueva-lista").onclick = async () => {
+    const id = await crearListaCon([]);
+    if (id) { memoria.listaId = id; cargar(); }
+  };
+
+  // ---------- Panel de la izquierda ----------
+  function pintarPanel() {
+    const manuales = listas.filter((l) => l.tipo !== "inteligente");
+    const item = (l) => `
+      <button class="item-lista" data-lista="${l.id}" aria-current="${l.id === memoria.listaId}">
+        ${mosaico(l, "chico")}
+        <span class="item-textos"><span class="item-nombre">${texto(l.nombre)}</span></span>
+        <span class="apagado mono">${numero(l.canciones)}</span>
+      </button>`;
+    $("listas-panel").innerHTML = `<div class="menu-titulo">Manuales</div>${manuales.map(item).join("")}`;
+    const n = listas.length;
+    $("listas-resumen").textContent = `${numero(n)} ${n === 1 ? "lista" : "listas"}`;
+    $("listas-panel").querySelectorAll("[data-lista]").forEach((b) => {
+      const l = listas.find((x) => x.id === Number(b.dataset.lista));
+      b.onclick = () => { memoria.listaId = l.id; pintarPanel(); abrir(); };
+      b.oncontextmenu = (e) => menuContextual(e, opcionesLista(l, b));
+    });
+  }
+
+  function opcionesLista(l, boton) {
+    const fija = l.tipo === "pendientes";
+    return [
+      { texto: "Reproducir", icono: iconos.reproducir, accion: () => tocarLista(l, false) },
+      { texto: "Aleatorio", icono: iconos.aleatorio, accion: () => tocarLista(l, true) },
+      { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: async () => { reproductor.reproducirAContinuacion(await cancionesDe(l)); confirmar(boton, `«${l.nombre}» sonará a continuación`); } },
+      { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: async () => { reproductor.agregarAlFinal(await cancionesDe(l)); confirmar(boton, `«${l.nombre}» agregada al final de la cola`); } },
+      ...(fija ? [] : ["-",
+        { texto: "Renombrar…", icono: iconos.editar, accion: () => renombrar(l) },
+        { texto: "Borrar lista…", icono: iconos.borrar, accion: () => borrar(l) },
+      ]),
+    ];
+  }
+
+  const cancionesDe = (l) => llamar("musica.Servicio.CancionesDeLista", l.id).catch(() => []);
+
+  async function tocarLista(l, alAzar) {
+    const lista = l.id === memoria.listaId && orden ? orden.filas() : await cancionesDe(l);
+    if (!lista.length) return;
+    if (reproductor.aleatorio !== alAzar) reproductor.alternarAleatorio();
+    reproductor.reproducir(lista, alAzar ? Math.floor(Math.random() * lista.length) : 0);
+  }
+
+  async function renombrar(l) {
+    const nombre = await pedirTexto({ titulo: "Renombrar lista", valor: l.nombre });
+    if (nombre && nombre !== l.nombre) await llamar("musica.Servicio.RenombrarLista", l.id, nombre).catch(() => {});
+  }
+
+  async function borrar(l) {
+    const si = await preguntar({ titulo: `¿Borrar «${l.nombre}»?`, texto: "Las canciones siguen en tu Colección.", boton: "Borrar", peligro: true });
+    if (!si) return;
+    await llamar("musica.Servicio.BorrarLista", l.id).catch(() => {});
+    if (memoria.listaId === l.id) memoria.listaId = null;
+    avisar(`Lista «${l.nombre}» borrada`);
+  }
+
+  // ---------- Lista abierta ----------
+  let pedido = 0;
+  async function abrir() {
+    const l = listas.find((x) => x.id === memoria.listaId);
+    if (!l) return;
+    const yo = ++pedido;
+    const nuevas = await cancionesDe(l);
+    if (yo !== pedido) return;
+    // Si es la misma lista, se conserva la columna ordenada.
+    const misma = orden && $("lista-detalle").dataset.lista === String(l.id);
+    canciones = nuevas;
+    orden = crearOrdenLista(canciones, misma ? orden : null);
+    pintarDetalle(l);
+  }
+
+  function crearOrdenLista(lista, anterior) {
+    const o = crearOrden(lista, {
+      titulo: (c) => c.titulo,
+      disco: (c) => c.disco,
+      escuchas: (c) => c.escuchas,
+      duracion: (c) => c.duracionMs,
+    });
+    if (anterior) o.ponerEstado(anterior.estado()); // misma columna y sentido que antes
+    return o;
+  }
+
+  function pintarDetalle(l) {
+    const caja = $("lista-detalle");
+    caja.dataset.lista = l.id;
+    const fija = l.tipo === "pendientes";
+    caja.innerHTML = `
+      <div class="lista-cabecera">
+        ${mosaico(l, "grande")}
+        <div class="lista-info">
+          <div class="etiqueta-lista">${fija ? "Lista fija" : "Lista manual"}</div>
+          <h3 class="lista-nombre">${texto(l.nombre)}</h3>
+          <div class="apagado">${cuenta(l.canciones)}${l.canciones ? ` · ${duracionLarga(l.duracionMs)}` : ""}</div>
+          <div class="botones">
+            <button class="boton-pildora acento" data-accion="reproducir" ${l.canciones ? "" : "disabled"}>${iconos.reproducir}Reproducir</button>
+            <button class="boton-redondo" data-accion="aleatorio" title="Aleatorio" ${l.canciones ? "" : "disabled"}>${iconos.aleatorio}</button>
+            <button class="boton-redondo" data-accion="continuacion" title="Reproducir a continuación" ${l.canciones ? "" : "disabled"}>${iconos.aContinuacion}</button>
+            <button class="boton-redondo" data-accion="final" title="Agregar al final de la cola" ${l.canciones ? "" : "disabled"}>${iconos.alFinal}</button>
+            ${fija ? "" : `
+              <span class="separador" aria-hidden="true"></span>
+              <button class="boton-redondo" data-accion="renombrar" title="Renombrar">${iconos.editar}</button>
+              <button class="boton-redondo" data-accion="borrar" title="Borrar lista">${iconos.borrar}</button>`}
+          </div>
+        </div>
+      </div>
+      <div class="tabla-canciones tabla-lista" id="tabla-lista"></div>`;
+    const en = (accion, fn) => { const b = caja.querySelector(`[data-accion="${accion}"]`); if (b) b.onclick = fn; };
+    en("reproducir", () => tocarLista(l, false));
+    en("aleatorio", () => tocarLista(l, true));
+    en("continuacion", (e) => { reproductor.reproducirAContinuacion(orden.filas()); confirmar(e.currentTarget, `«${l.nombre}» sonará a continuación`); });
+    en("final", (e) => { reproductor.agregarAlFinal(orden.filas()); confirmar(e.currentTarget, `«${l.nombre}» agregada al final de la cola`); });
+    en("renombrar", () => renombrar(l));
+    en("borrar", () => borrar(l));
+    pintarTabla(l);
+  }
+
+  function pintarTabla(l) {
+    const caja = $("tabla-lista");
+    if (!caja) return;
+    if (!canciones.length) {
+      caja.innerHTML = `<p class="apagado vacio">${l.tipo === "pendientes" ? "Nada pendiente." : "Lista vacía."}</p>`;
+      return;
+    }
+    const filas = orden.filas();
+    const sonando = reproductor.actual?.id;
+    const conAsa = !orden.activa();
+    caja.innerHTML = `
+      <div class="fila encabezados en-lista">
+        <span class="col-orden num">#</span><span></span>${orden.encabezado("titulo", "Canción")}${orden.encabezado("disco", "Disco")}
+        ${orden.encabezado("escuchas", "Escuchas", "centro")}${orden.encabezado("duracion", "Dur.", "der")}<span></span>
+      </div>
+      ${filas.map((c, i) => `
+        <div class="fila en-lista ${conAsa ? "con-asa" : ""} ${c.id === sonando ? "sonando" : ""}" data-i="${i}">
+          <span class="num"><span class="n">${c.id === sonando ? iconos.volumen : i + 1}</span>${conAsa ? `<span class="asa" title="Arrastrar para mover">${iconos.arrastrar}</span>` : ""}</span>
+          <span class="mini-portada chica">${c.portada ? `<img src="/medios/portada/${c.portada}/300" alt="" loading="lazy">` : ""}</span>
+          <span class="titulo-cancion">${texto(c.titulo)}<small>${texto(c.artista)}</small></span>
+          <span class="titulo-cancion apagado">${texto(c.disco)}</span>
+          <span class="centro apagado mono">${numero(c.escuchas)}</span>
+          <span class="der apagado mono">${reloj(c.duracionMs)}</span>
+          <span class="acciones">
+            <button class="br-boton chico" data-accion="siguiente" title="Reproducir a continuación">${iconos.aContinuacion}</button>
+            <button class="br-boton chico" data-accion="final" title="Agregar al final de la cola">${iconos.alFinal}</button>
+            <button class="br-boton chico" data-accion="quitar" title="Quitar de la lista">${iconos.quitar}</button>
+          </span>
+        </div>`).join("")}`;
+    orden.activar(caja, () => pintarTabla(l));
+    caja.querySelectorAll(".fila[data-i]").forEach((f) => {
+      const i = Number(f.dataset.i);
+      const c = filas[i];
+      const aContinuacion = (b) => { reproductor.reproducirAContinuacion([c]); confirmar(b || f, `«${c.titulo}» sonará a continuación`); };
+      const alFinal = (b) => { reproductor.agregarAlFinal([c]); confirmar(b || f, `«${c.titulo}» agregada al final de la cola`); };
+      f.onclick = (e) => {
+        if (e.target.closest(".asa")) return;
+        const b = e.target.closest("[data-accion]");
+        if (b?.dataset.accion === "siguiente") aContinuacion(b);
+        else if (b?.dataset.accion === "final") alFinal(b);
+        else if (b?.dataset.accion === "quitar") quitar(l, c);
+        else reproductor.reproducir(filas, i);
+      };
+      f.oncontextmenu = (e) => menuContextual(e, [
+        { texto: "Reproducir ahora", icono: iconos.reproducir, accion: () => reproductor.reproducir(filas, i) },
+        { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: () => aContinuacion() },
+        { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => alFinal() },
+        { texto: "Ver el disco", icono: iconos.coleccion, accion: () => ir(`#/musica/coleccion/${c.discoId}`) },
+        { texto: "Quitar de esta lista", icono: iconos.quitar, accion: () => quitar(l, c) },
+        ...opcionesDeListas(() => [c], `«${c.titulo}»`),
+      ]);
+      f.querySelector(".asa")?.addEventListener("pointerdown", (e) => arrastrar(e, f, l));
+    });
+  }
+
+  async function quitar(l, c) {
+    await llamar("musica.Servicio.QuitarDeLista", l.id, [c.id]).catch(() => {});
+    avisar(`«${c.titulo}» quitada de «${l.nombre}»`);
+  }
+
+  // ---------- Arrastrar para reordenar ----------
+  // Con el puntero (no con el arrastre del sistema): funciona igual en Windows y Linux.
+  function arrastrar(e, fila, l) {
+    e.preventDefault();
+    const caja = $("tabla-lista");
+    const filas = [...caja.querySelectorAll(".fila[data-i]")];
+    const desde = Number(fila.dataset.i);
+    let hacia = desde;
+    arrastrando = true;
+    fila.classList.add("arrastrada");
+    caja.classList.add("arrastrando");
+    const marcar = () => filas.forEach((f, i) => {
+      f.classList.toggle("soltar-antes", i === hacia && hacia < desde);
+      f.classList.toggle("soltar-despues", i === hacia && hacia > desde);
+    });
+    const mover = (ev) => {
+      // La fila bajo el puntero (o la primera/última si se sale por arriba/abajo).
+      const y = ev.clientY;
+      hacia = filas.findIndex((f) => y < f.getBoundingClientRect().bottom);
+      if (hacia === -1) hacia = filas.length - 1;
+      marcar();
+    };
+    const soltar = async () => {
+      window.removeEventListener("pointermove", mover);
+      window.removeEventListener("pointerup", soltar);
+      window.removeEventListener("pointercancel", soltar);
+      arrastrando = false;
+      fila.classList.remove("arrastrada");
+      caja.classList.remove("arrastrando");
+      if (hacia === desde) return marcar();
+      const [movida] = canciones.splice(desde, 1);
+      canciones.splice(hacia, 0, movida);
+      orden = crearOrdenLista(canciones);
+      pintarTabla(l); // se ve al instante; Go guarda en segundo plano
+      await llamar("musica.Servicio.OrdenarLista", l.id, canciones.map((c) => c.id)).catch(() => {});
+    };
+    window.addEventListener("pointermove", mover);
+    window.addEventListener("pointerup", soltar);
+    window.addEventListener("pointercancel", soltar);
+  }
+
+  // ---------- Cargar ----------
+  async function cargar() {
+    listas = await llamar("musica.Servicio.Listas").catch(() => []);
+    if (!listas.some((l) => l.id === memoria.listaId)) memoria.listaId = listas[0]?.id ?? null;
+    pintarPanel();
+    abrir();
+  }
+
+  const recargar = () => { if (!arrastrando) cargar(); };
+  limpiezas.push(escuchar("musica:listas", recargar));
+  limpiezas.push(escuchar("musica:cambio", recargar));
+  const alCambiarCancion = () => { const l = listas.find((x) => x.id === memoria.listaId); if (l && orden && !arrastrando) pintarTabla(l); };
+  reproductor.addEventListener("cambio", alCambiarCancion);
+  limpiezas.push(() => reproductor.removeEventListener("cambio", alCambiarCancion));
+  cargar();
+  return () => limpiezas.forEach((f) => f());
+}

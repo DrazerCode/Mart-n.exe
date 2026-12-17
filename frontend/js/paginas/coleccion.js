@@ -15,9 +15,11 @@ import { ORDENES, ordenar, olvidarAzar } from "../coleccion/ordenes.js";
 import { FILTROS, FIJADOS_POR_DEFECTO, filtrar, alternarFijado, MAX_FIJADOS } from "../coleccion/filtros.js";
 import { tablaCanciones, tablaPorCancion, paraReproducir, reloj } from "../coleccion/canciones.js";
 import { confirmar, menuContextual } from "../aviso.js";
+import { opcionesDeListas } from "../coleccion/agregar-a-lista.js";
+import { htmlListas, activarListas } from "../coleccion/listas.js";
 
 // Se recuerdan mientras la app está abierta (al volver a Colección queda donde estaba).
-const memoria = { centroId: null, detalle: false, activo: null, busqueda: "", porCancion: false };
+const memoria = { centroId: null, detalle: false, activo: null, busqueda: "", porCancion: false, pestana: "0" };
 
 const guardado = (clave, porDefecto) => { try { return JSON.parse(localStorage.getItem(clave)) ?? porDefecto; } catch { return porDefecto; } };
 const guardar = (clave, valor) => localStorage.setItem(clave, JSON.stringify(valor));
@@ -52,7 +54,7 @@ export function paginaColeccion(seccion) {
       <div class="bajo-flow" id="bajo-flow"></div>
       <section class="panel detalle-disco" id="detalle" hidden></section>
     </div>
-    <div id="pestana-listas" hidden></div>`;
+    <div id="pestana-listas" class="coleccion" hidden></div>`;
 }
 
 export function activarColeccion(raiz, ruta) {
@@ -68,13 +70,23 @@ export function activarColeccion(raiz, ruta) {
   let todasCanciones = null; // para la lista «Por canción» (se pide la primera vez)
 
   // ---------- Pestañas Discos | Listas ----------
-  raiz.querySelectorAll("[data-pestana]").forEach((b) => {
-    b.onclick = () => {
-      raiz.querySelectorAll("[data-pestana]").forEach((o) => o.setAttribute("aria-selected", String(o === b)));
-      $("pestana-discos").hidden = b.dataset.pestana !== "0";
-      $("pestana-listas").hidden = b.dataset.pestana !== "1";
-    };
-  });
+  // #/musica/coleccion/listas abre directo en Listas; un número de disco, en Discos.
+  if (ruta.detalle === "listas") memoria.pestana = "1";
+  else if (ruta.detalle) memoria.pestana = "0";
+  let salirDeListas = null;
+  function mostrarPestana(n) {
+    memoria.pestana = n;
+    raiz.querySelectorAll("[data-pestana]").forEach((o) => o.setAttribute("aria-selected", String(o.dataset.pestana === n)));
+    $("pestana-discos").hidden = n !== "0";
+    $("pestana-listas").hidden = n !== "1";
+    if (n === "1" && !salirDeListas) {
+      $("pestana-listas").innerHTML = htmlListas();
+      salirDeListas = activarListas($("pestana-listas"));
+    }
+  }
+  raiz.querySelectorAll("[data-pestana]").forEach((b) => { b.onclick = () => mostrarPestana(b.dataset.pestana); });
+  mostrarPestana(memoria.pestana);
+  limpiezas.push(() => salirDeListas?.());
 
   // ---------- Cover Flow ----------
   const flujo = crearCoverFlow($("escenario"), {
@@ -176,6 +188,7 @@ export function activarColeccion(raiz, ruta) {
       { texto: "Reproducir disco", icono: iconos.reproducir, accion: () => reproducirDisco(d) },
       { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: () => conCanciones((l) => { reproductor.reproducirAContinuacion(l); confirmar(null, `«${d.titulo}» sonará a continuación`); }) },
       { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => conCanciones((l) => { reproductor.agregarAlFinal(l); confirmar(null, `«${d.titulo}» agregado al final de la cola`); }) },
+      ...opcionesDeListas(() => llamar("musica.Servicio.Canciones", d.id), `«${d.titulo}»`),
     ]);
   }
   $("escenario").addEventListener("contextmenu", (e) => { if (flujo.actual) menuDisco(e, flujo.actual); });
@@ -448,7 +461,7 @@ export function activarColeccion(raiz, ruta) {
     todos = discos;
     todasCanciones = null; // la colección pudo cambiar
     if (resumen) $("resumen").textContent = `${numero(resumen.canciones)} canciones · ${numero(resumen.discos)} discos · ${numero(resumen.artistas)} artistas`;
-    if (ruta.detalle) {
+    if (ruta.detalle && ruta.detalle !== "listas") {
       // Llegar a un disco desde otra página (p. ej. el inicio): mostrarlo sin filtros.
       memoria.centroId = Number(ruta.detalle); memoria.detalle = true;
       memoria.activo = null; memoria.busqueda = ""; $("buscar").value = "";

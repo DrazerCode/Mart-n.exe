@@ -31,5 +31,12 @@ export const iconos = {
   buscar: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
   chincheta: svg('<path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/>'),
   abajo: svg('<path d="M6 9l6 6 6-6"/>'),
+  // Listas
+  lista: svg('<path d="M4 6h11M4 11h11M4 16h7"/><path d="M19 13v6"/><circle cx="17" cy="19" r="2"/><path d="M19 13l2 1"/>'),
+  pendiente: svg('<path d="M7 3h10v18l-5-4-5 4z"/>'),
+  mas: svg('<path d="M12 5v14M5 12h14"/>'),
+  editar: svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>'),
+  borrar: svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
+  arrastrar: svg('<circle cx="9" cy="6" r="1.2" fill="currentColor"/><circle cx="15" cy="6" r="1.2" fill="currentColor"/><circle cx="9" cy="12" r="1.2" fill="currentColor"/><circle cx="15" cy="12" r="1.2" fill="currentColor"/><circle cx="9" cy="18" r="1.2" fill="currentColor"/><circle cx="15" cy="18" r="1.2" fill="currentColor"/>'),
   nota: svg('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
 };

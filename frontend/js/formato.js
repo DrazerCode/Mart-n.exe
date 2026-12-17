@@ -26,3 +26,10 @@ export function horas(segundos) {
   if (segundos < 3600) return `${Math.round(segundos / 60)} min`;
   return `${(segundos / 3600).toLocaleString("es-CL", { maximumFractionDigits: 1 })} h`;
 }
+
+// Duración de una lista: «44 min», «1 h», «1 h 12 min».
+export function duracionLarga(ms) {
+  const min = Math.round((ms || 0) / 60000);
+  if (min < 60) return `${min} min`;
+  return `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`;
+}

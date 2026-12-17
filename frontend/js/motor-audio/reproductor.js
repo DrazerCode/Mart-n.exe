@@ -6,7 +6,7 @@
 //
 // Además:
 // - cuenta una escucha cuando se oyó más de la mitad de la canción (de verdad
-//   oída: adelantar con la barra no cuenta);
+//   oída: adelantar con la barra no cuenta) y avisa cuando se oyó casi entera (90 %);
 // - conecta las teclas multimedia del teclado y la ventanita de Windows
 //   (navigator.mediaSession);
 // - recuerda volumen, aleatorio y repetir entre sesiones (localStorage).
@@ -29,6 +29,8 @@ class Reproductor extends EventTarget {
     this.contada = false;    // ¿ya se registró la escucha de esta vez?
     this.erroresSeguidos = 0;
     this.registrar = null;   // función que guarda la escucha en Go (la pone app.js)
+    this.terminada = false;  // ¿ya se oyó casi entera (90 %)?
+    this.alTerminar = null;  // función que se llama entonces (app.js: sale de Pendientes)
 
     this.cola.ponerAleatorio(localStorage.getItem("rep.aleatorio") === "1");
     this.cola.ponerRepetir(localStorage.getItem("rep.repetir") || "no");
@@ -117,6 +119,7 @@ class Reproductor extends EventTarget {
     this.oido = 0;
     this.ultimoTiempo = 0;
     this.contada = false;
+    this.terminada = false;
     this.motor.cargar(urlAudio(cancion), { reproducir });
     this.motor.precargar(urlAudio(this.cola.verSiguiente()));
     this.#mostrarEnWindows(cancion);
@@ -136,6 +139,11 @@ class Reproductor extends EventTarget {
       this.contada = true;
       const c = this.actual;
       if (c && this.registrar) this.registrar(c.id).catch(() => {});
+    }
+    if (!this.terminada && total > 0 && this.oido > total * 0.9) {
+      this.terminada = true;
+      const c = this.actual;
+      if (c && this.alTerminar) this.alTerminar(c);
     }
     if ("mediaSession" in navigator && total > 0 && actual <= total) {
       try { navigator.mediaSession.setPositionState({ duration: total, position: actual, playbackRate: 1 }); } catch {}

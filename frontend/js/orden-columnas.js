@@ -11,6 +11,7 @@
 //   orden.encabezado("titulo", "Canción")   → HTML del botón
 //   orden.filas()                           → las filas en el orden actual
 //   orden.activar(raiz, alCambiar)          → conecta los clics
+//   orden.activa()                          → la columna activa (null = orden original)
 
 const comparar = new Intl.Collator("es", { numeric: true, sensitivity: "base" }).compare;
 
@@ -19,6 +20,10 @@ export function crearOrden(filas, claves) {
   let sentido = 0; // 0 = original, 1 = ascendente, -1 = descendente
 
   return {
+    activa: () => columna,
+    // Para dibujar la tabla de nuevo (datos nuevos) sin perder la columna elegida.
+    estado: () => ({ columna, sentido }),
+    ponerEstado(e) { ({ columna, sentido } = e); },
     filas() {
       if (!columna) return filas;
       const valor = claves[columna];
