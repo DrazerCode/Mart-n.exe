@@ -1,7 +1,7 @@
 {
-  "version": "0.3.3",
-  "nombre": "AirPlay",
-  "url": "https://github.com/DrazerCode/Mart-n.exe/releases/download/v0.3.3/Martin.exe",
-  "sha256": "c215023df404bd742a8e92101c07e511d7afb8bfc122d02b5a99c52543363ff9",
-  "tamano": 18479104
+  "version": "0.3.4",
+  "nombre": "HomePod",
+  "url": "https://github.com/DrazerCode/Mart-n.exe/releases/download/v0.3.4/Martin.exe",
+  "sha256": "891911e228038fa9bb7563fa149d1ee14b6ed2b6087c353972c187df63964dd3",
+  "tamano": 18500608
 }
