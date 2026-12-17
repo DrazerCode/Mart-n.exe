@@ -3,7 +3,7 @@ package app
 // Actualización automática con el módulo github.com/DrazerCode/Actualizador
 // (el mismo de Unir PDF). Aquí solo se conecta su núcleo con la interfaz:
 //
-//   - Al abrir y cada 6 horas, lee descarga/version.json del repositorio.
+//   - Al abrir y cada 30 minutos, lee descarga/version.json del repositorio.
 //   - Si hay una versión más nueva, el indicador de la barra lateral se pone
 //     ámbar: «Actualizar a …». Al pulsarlo se descarga junto al .exe, se
 //     comprueba su huella SHA-256, se reemplaza el .exe y se reinicia la app
@@ -37,12 +37,30 @@ type EstadoActualizacion struct {
 	PuedeInstalar bool `json:"puedeInstalar"`
 }
 
+// cadaCuanto: cada cuánto se revisa si hay versión nueva (además de al abrir la app,
+// al volver a ella y al pulsar el indicador). Es una consulta de unos 200 bytes a
+// GitHub: no se nota en el rendimiento.
+const cadaCuanto = 30 * time.Minute
+
+// consultar lee la versión publicada. Primero la copia de version.json que va DENTRO
+// de la última release: GitHub la entrega al instante. La de descarga/version.json
+// en main (la que usa el módulo por defecto) puede tardar hasta 5 minutos en
+// actualizarse por la caché de raw.githubusercontent.com; queda como respaldo
+// (las releases anteriores a la 0.0.7 no traen la copia).
+func consultar(ctx context.Context, cfg act.Config) (*act.Info, error) {
+	url := "https://github.com/" + cfg.Repo + "/releases/latest/download/version.json"
+	if info, err := act.ConsultarURL(ctx, url, cfg.Version); err == nil {
+		return info, nil
+	}
+	return act.Consultar(ctx, cfg)
+}
+
 func (s *Servicio) vigilarVersiones(ctx context.Context) {
 	if exe, err := act.Ejecutable(); err == nil {
 		act.LimpiarAntiguo(exe) // restos de la actualización anterior
 	}
 	s.ComprobarActualizacion()
-	reloj := time.NewTicker(6 * time.Hour)
+	reloj := time.NewTicker(cadaCuanto)
 	defer reloj.Stop()
 	for {
 		select {
@@ -82,7 +100,7 @@ func (s *Servicio) ComprobarActualizacion() EstadoActualizacion {
 	s.poner(EstadoActualizacion{Estado: "comprobando"})
 	ctx, cancelar := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancelar()
-	info, err := act.Consultar(ctx, s.cfg)
+	info, err := consultar(ctx, s.cfg)
 	switch {
 	case err != nil && strings.Contains(err.Error(), "404"):
 		// Todavía no se ha publicado ninguna versión con el flujo «Publicar».

@@ -1,7 +1,7 @@
 // actualizador.js: el indicador de versión de la barra lateral (abajo, sobre la versión).
 //
 //   gris   «Comprobando…» / «Sin conexión» (clic: reintentar)
-//   verde  «Actualizado»                   (clic: volver a comprobar)
+//   verde  «Actualizado»                   (clic: volver a comprobar; también al volver a la app)
 //   ámbar  «Actualizar a Etapa 6»          (clic: descargar, instalar y reiniciar)
 //   ámbar  «Descargando… 45 %»
 //
@@ -43,3 +43,12 @@ try { escuchar("app:actualizacion", (e) => { estado = e; pintarIndicador(); }); 
 
 // Si la app viene de actualizarse, vuelve a la página donde estaba.
 llamar("app.Servicio.RutaInicial").then((r) => { if (r) location.hash = r; }).catch(() => {});
+
+// Al volver a la app (desde otra ventana), revisar otra vez si pasaron 2 minutos o más.
+let ultimaRevision = Date.now();
+window.addEventListener("focus", () => {
+  if (Date.now() - ultimaRevision < 2 * 60 * 1000) return;
+  if (!["aldia", "sinconexion"].includes(estado?.estado)) return;
+  ultimaRevision = Date.now();
+  llamar("app.Servicio.ComprobarActualizacion").catch(() => {});
+});

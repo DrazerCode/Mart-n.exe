@@ -222,11 +222,13 @@ El primer comando pone el ícono del chucao y el nombre en el .exe; sin él, el 
 
 ## Publicar una versión (Actualizador)
 
+«Publicar» deja `version.json` en dos lugares: dentro de la release (la app lo lee primero: GitHub lo entrega al instante) y en `descarga/version.json` de main (respaldo; raw.githubusercontent.com lo guarda en caché hasta 5 minutos).
+
 1. Sube `versionNum` y `version` en `internal/app/version.go` (por ejemplo `"0.1.0"` y `"Beta 0.1"`) y une el PR.
 2. En GitHub: **Actions → Publicar → Run workflow** (rama `main`).
 3. El flujo prueba, compila, crea la release `v0.1.0` con `Martin.exe` y **después** escribe
    `descarga/version.json` apuntando a ese .exe con su huella SHA-256.
-4. Las apps instaladas lo ven al abrirse o cada 6 h: el indicador de la barra lateral se pone ámbar.
+4. Las apps instaladas lo ven al abrirse, cada 30 min, al volver a la ventana o al pulsar el indicador verde: el indicador de la barra lateral se pone ámbar.
    Un clic descarga, comprueba la huella, reemplaza el .exe y reinicia en la misma página.
 
 - La primera versión con Actualizador (0.0.5) se instala a mano; desde ahí, el indicador.

@@ -84,8 +84,13 @@ jobs:
             "tamano": $(stat -c %s salida/Martin.exe)
           }
           JSON
+          # Copia en la release: la app la lee primero porque GitHub la entrega al instante
+          # (la de main puede tardar hasta 5 minutos por la caché).
+          gh release upload "v$NUM" descarga/version.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add descarga/version.json
           git commit -m "Anunciar ${{ steps.v.outputs.nombre }} (${NUM})"
           git push origin HEAD:main
+        env:
+          GH_TOKEN: ${{ github.token }}
