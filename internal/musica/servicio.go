@@ -12,6 +12,7 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -19,6 +20,7 @@ import (
 	"time"
 
 	"github.com/DrazerCode/Mart-n.exe/internal/biblioteca"
+	"github.com/DrazerCode/Mart-n.exe/internal/metadatos"
 	"github.com/DrazerCode/Mart-n.exe/internal/remoto"
 	"github.com/DrazerCode/Mart-n.exe/internal/salidas"
 	qrcode "github.com/skip2/go-qrcode"
@@ -427,6 +429,49 @@ func (s *Servicio) ProbarReglas(r biblioteca.Reglas) ([]biblioteca.Cancion, erro
 }
 
 // ---------- Carpeta de entrada ----------
+
+// ---------- Editar metadatos (v0.6) ----------
+
+// FichaDisco: el disco y las etiquetas de sus canciones, leídas de los archivos.
+func (s *Servicio) FichaDisco(disco int64) (biblioteca.FichaDisco, error) { return s.bib.FichaDisco(disco) }
+
+// PortadaElegida: imagen lista para incrustar (en JSON, Datos viaja en base64).
+type PortadaElegida struct {
+	Datos []byte `json:"datos"`
+	Tipo  string `json:"tipo"`
+	Ancho int    `json:"ancho"`
+	Alto  int    `json:"alto"`
+}
+
+// ElegirPortada abre el diálogo para elegir una imagen. nil si se canceló.
+func (s *Servicio) ElegirPortada() (*PortadaElegida, error) {
+	ruta, err := application.Get().Dialog.OpenFile().
+		SetTitle("Elige la portada").
+		AddFilter("Imágenes", "*.jpg;*.jpeg;*.png;*.webp;*.gif").
+		CanChooseFiles(true).
+		PromptForSingleSelection()
+	if err != nil || ruta == "" {
+		return nil, nil
+	}
+	datos, err := os.ReadFile(ruta)
+	if err != nil {
+		return nil, err
+	}
+	lista, ancho, alto, err := metadatos.PrepararPortada(datos)
+	if err != nil {
+		return nil, err
+	}
+	return &PortadaElegida{Datos: lista, Tipo: http.DetectContentType(lista), Ancho: ancho, Alto: alto}, nil
+}
+
+// GuardarMetadatos escribe en los archivos y actualiza la Colección.
+func (s *Servicio) GuardarMetadatos(disco int64, cambios []biblioteca.CambioEtiquetas, portada []byte) (biblioteca.ResultadoGuardar, error) {
+	res, err := s.bib.GuardarMetadatos(disco, cambios, portada)
+	if res.Guardadas > 0 {
+		s.avisarCambio()
+	}
+	return res, err
+}
 
 // alImportar: se movió música desde la carpeta de entrada → leerla y avisar.
 func (s *Servicio) alImportar(res biblioteca.Importacion) {
