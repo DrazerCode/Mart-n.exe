@@ -17,6 +17,14 @@ import { llamar } from "../go.js";
 
 const PREFIJO_AIRPLAY = "airplay:";
 
+// Retraso del parlante AirPlay: cuánto colchón tiene contra cortes del WiFi.
+// Menos retraso = pausar, adelantar y cambiar de canción se oyen antes.
+export const RETRASOS = {
+  normal: { nombre: "Normal", segundos: 1.5 },
+  corto: { nombre: "Corto", segundos: 0.75 },
+  minimo: { nombre: "Mínimo", segundos: 0.35 },
+};
+
 class Sonido extends EventTarget {
   constructor() {
     super();
@@ -25,6 +33,7 @@ class Sonido extends EventTarget {
     this.nombreSalida = localStorage.getItem("sonido.salida.nombre") || "";
     this.curva = null;
     this.parlante = null;
+    this.retraso = RETRASOS[localStorage.getItem("sonido.parlante.retraso")] ? localStorage.getItem("sonido.parlante.retraso") : "corto";
     this.#aplicar();
     if (this.salida.startsWith(PREFIJO_AIRPLAY)) {
       // Se recuerda el parlante elegido: al abrir la app se vuelve a conectar.
@@ -98,7 +107,7 @@ class Sonido extends EventTarget {
 
   // Parlante AirPlay: Go se conecta y desde ahí el motor le manda el sonido.
   async usarParlante(p) {
-    const conectado = await llamar("musica.Servicio.UsarParlante", p, Math.round(reproductor.volumen * 100));
+    const conectado = await llamar("musica.Servicio.UsarParlante", p, Math.round(reproductor.volumen * 100), RETRASOS[this.retraso].segundos);
     this.parlante = conectado;
     let relojVolumen = null;
     await reproductor.motor.ponerRemoto({
@@ -120,6 +129,15 @@ class Sonido extends EventTarget {
     localStorage.setItem("sonido.salida.nombre", this.nombreSalida);
     localStorage.setItem("sonido.parlante", JSON.stringify(conectado));
     this.dispatchEvent(new CustomEvent("cambio"));
+  }
+
+  // Cambia el retraso; si hay un parlante sonando, se reconecta con el nuevo.
+  async ponerRetraso(clave) {
+    if (!RETRASOS[clave]) return;
+    this.retraso = clave;
+    localStorage.setItem("sonido.parlante.retraso", clave);
+    if (this.parlante) await this.usarParlante(this.parlante);
+    else this.dispatchEvent(new CustomEvent("cambio"));
   }
 
   // El parlante cortó: se intenta volver a conectar una vez; si no, vuelve al PC.

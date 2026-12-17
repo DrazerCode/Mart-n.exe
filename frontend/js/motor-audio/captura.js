@@ -1,8 +1,8 @@
 // captura.js: AudioWorklet que toma el sonido final de la app (ya ecualizado,
 // nivelado y con crossfade) para mandarlo a un parlante AirPlay.
-// Corre en el hilo de audio del navegador: junta ~0,1 s, lo pasa a 16 bits
+// Corre en el hilo de audio del navegador: junta ~0,05 s, lo pasa a 16 bits
 // estéreo intercalado y se lo entrega a motor.js (que lo manda a Go).
-const TROZO = 4410; // cuadros (0,1 s a 44,1 kHz)
+const TROZO = 2205; // cuadros (0,05 s a 44,1 kHz)
 
 class Captura extends AudioWorkletProcessor {
   constructor() {

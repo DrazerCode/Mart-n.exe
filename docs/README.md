@@ -284,9 +284,15 @@ El camino del sonido con un parlante elegido:
 ```
 
 Así el ecualizador, el crossfade y la nivelación siguen funcionando, porque se aplican antes de
-mandar. El volumen de la app mueve el volumen del parlante. AirPlay suena con unos 2 s de retraso
-(colchón contra cortes del WiFi): al pausar, adelantar o cambiar de canción se le manda un FLUSH
-para que bote lo guardado y se note al tiro. El AudioContext trabaja a 44,1 kHz, la frecuencia
+mandar. El volumen de la app mueve el volumen del parlante. AirPlay suena con retraso (colchón contra
+cortes del WiFi): al pausar, adelantar o cambiar de canción se le manda un FLUSH para que bote lo
+guardado y se note al tiro.
+
+**Retraso** (aparece bajo el parlante elegido): Normal 1,5 s (como pyatv), Corto 0,75 s (de
+fábrica) o Mínimo 0,35 s. Es lo que tarda en oírse un adelanto o un cambio de canción; menos
+retraso aguanta menos cortes del WiFi. Si el parlante exige un mínimo (cabecera Audio-Latency),
+se respeta. A eso se suman ~0,3 s fijos: trozos de 0,05 s de la captura, colchón de 0,15 s en Go
+y 0,1 s de adelanto del envío. El AudioContext trabaja a 44,1 kHz, la frecuencia
 de AirPlay.
 
 Para que la transmisión no se corte:

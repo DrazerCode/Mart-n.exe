@@ -20,8 +20,8 @@ import (
 )
 
 const (
-	colchonMin = frecuencia * 3 / 10 // 0,3 s antes de empezar a sacar
-	colchonMax = frecuencia          // más de 1 s acumulado = se descarta lo viejo
+	colchonMin = frecuencia * 15 / 100 // 0,15 s antes de empezar a sacar
+	colchonMax = frecuencia            // más de 1 s acumulado = se descarta lo viejo
 )
 
 type Transmision struct {
@@ -38,8 +38,10 @@ type Transmision struct {
 }
 
 // Transmitir se conecta al parlante y lo deja esperando música.
-func Transmitir(ctx context.Context, p Parlante, volumen float64) (*Transmision, error) {
-	s, err := Conectar(ctx, p)
+// «retraso»: segundos entre que la app entrega el sonido y que el parlante lo toca
+// (0 = 1,5 s; menos = responde más rápido pero aguanta menos cortes del WiFi).
+func Transmitir(ctx context.Context, p Parlante, volumen, retraso float64) (*Transmision, error) {
+	s, err := Conectar(ctx, p, uint64(retraso*frecuencia))
 	if err != nil {
 		return nil, err
 	}
@@ -106,7 +108,7 @@ func (t *Transmision) Escribir(muestras []int16) error {
 	default:
 	}
 	t.colchon = append(t.colchon, muestras...)
-	if len(t.colchon) > colchonMax*2 { // se queda con lo último (0,3 s)
+	if len(t.colchon) > colchonMax*2 { // se queda con lo último (0,15 s)
 		t.colchon = append(t.colchon[:0], t.colchon[len(t.colchon)-colchonMin*2:]...)
 	}
 	return nil
@@ -131,6 +133,9 @@ func (t *Transmision) leer(b []int16) int {
 	}
 	return n
 }
+
+// Retraso real del parlante en segundos (puede ser más del pedido si el parlante exige un mínimo).
+func (t *Transmision) Retraso() float64 { return t.sesion.Latencia() }
 
 // Volumen del parlante (0 a 100).
 func (t *Transmision) Volumen(pct float64) error {

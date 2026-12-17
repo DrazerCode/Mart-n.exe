@@ -13,7 +13,9 @@ package salidas
 //
 // La línea de tiempo (como pyatv): el reloj RTP parte de la hora actual y avanza con
 // cada paquete enviado; el audio se manda al ritmo real y el parlante lo reproduce con
-// una latencia fija (≈ 1,5 s) para tener colchón ante pérdidas de la red WiFi.
+// una latencia fija para tener colchón ante pérdidas de la red WiFi: 1,5 s como
+// pyatv, o menos si se elige (Sonido › Retraso). Si el parlante pide un mínimo
+// (cabecera Audio-Latency), se respeta.
 
 import (
 	"bufio"
@@ -32,9 +34,10 @@ import (
 )
 
 const (
-	frecuencia = 44100
-	latencia   = 22050 + frecuencia // en cuadros (como pyatv)
-	agenteRTSP = "AirPlay/550.10"
+	frecuencia     = 44100
+	LatenciaNormal = 22050 + frecuencia     // en cuadros: 1,5 s (como pyatv)
+	adelanto       = 100 * time.Millisecond // cuánto se adelanta el envío a lo que va sonando
+	agenteRTSP     = "AirPlay/550.10"
 )
 
 // Sesion es una conexión abierta con un parlante.
@@ -51,6 +54,7 @@ type Sesion struct {
 	audio, control, tiempo *net.UDPConn
 	puertoControl          int // puerto de control del parlante
 	ssrc                   uint32
+	latencia               uint64 // cuadros entre que se manda un paquete y que suena
 
 	mu          sync.Mutex
 	seq         uint16
@@ -62,7 +66,8 @@ type Sesion struct {
 }
 
 // Conectar abre la sesión y deja el parlante listo para recibir audio.
-func Conectar(ctx context.Context, p Parlante) (*Sesion, error) {
+// «latencia» en cuadros (0 = LatenciaNormal).
+func Conectar(ctx context.Context, p Parlante, latencia uint64) (*Sesion, error) {
 	if p.PideClave() {
 		return nil, errors.New("el parlante pide contraseña")
 	}
@@ -71,7 +76,10 @@ func Conectar(ctx context.Context, p Parlante) (*Sesion, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Sesion{rtsp: c, lector: bufio.NewReader(c), enviados: map[uint16][]byte{}, primeroSync: true}
+	if latencia == 0 {
+		latencia = LatenciaNormal
+	}
+	s := &Sesion{rtsp: c, lector: bufio.NewReader(c), enviados: map[uint16][]byte{}, primeroSync: true, latencia: latencia}
 	s.local = c.LocalAddr().(*net.TCPAddr).IP.String()
 	s.remoto = c.RemoteAddr().(*net.TCPAddr).IP.String()
 	s.dacp = fmt.Sprintf("%016X", aleatorio64())
@@ -114,6 +122,7 @@ func (s *Sesion) preparar(ctx context.Context) error {
 		return err
 	}
 	s.sesion = r.cabeceras["session"]
+	s.respetarMinimo(r)
 	opciones := map[string]string{}
 	for _, o := range strings.Split(r.cabeceras["transport"], ";") {
 		if k, v, ok := strings.Cut(o, "="); ok {
@@ -132,15 +141,28 @@ func (s *Sesion) preparar(ctx context.Context) error {
 
 	s.inicio = ntpACuadro(ntpAhora())
 	s.cabeza = s.inicio
-	if _, err := s.pedir("RECORD", s.uri, map[string]string{
+	r, err = s.pedir("RECORD", s.uri, map[string]string{
 		"Range":    "npt=0-",
 		"Session":  s.sesion,
 		"RTP-Info": fmt.Sprintf("seq=%d;rtptime=%d", s.seq, s.rtpTime()),
-	}, "", nil); err != nil {
+	}, "", nil)
+	if err != nil {
 		return err
 	}
+	s.respetarMinimo(r)
 	return nil
 }
+
+// respetarMinimo: si el parlante dice cuánta latencia necesita (Audio-Latency, en
+// cuadros) y es más de la elegida, se usa la suya.
+func (s *Sesion) respetarMinimo(r respuesta) {
+	if n, err := strconv.ParseUint(strings.TrimSpace(r.cabeceras["audio-latency"]), 10, 64); err == nil && n > s.latencia {
+		s.latencia = n
+	}
+}
+
+// Latencia en segundos (la que quedó tras hablar con el parlante).
+func (s *Sesion) Latencia() float64 { return float64(s.latencia) / frecuencia }
 
 // Volumen en porcentaje (0 = silencio, 100 = máximo). AirPlay usa dB de −30 a 0 (−144 = mudo).
 func (s *Sesion) Volumen(pct float64) error {
@@ -199,7 +221,7 @@ func (s *Sesion) Enviar(ctx context.Context, leer func([]int16) int) error {
 			n = leer(buf)
 		}
 		if n == 0 {
-			if silencio >= latencia {
+			if uint64(silencio) >= s.latencia {
 				return nil
 			}
 			clear(buf)
@@ -210,9 +232,10 @@ func (s *Sesion) Enviar(ctx context.Context, leer func([]int16) int) error {
 			return err
 		}
 		mandados += uint64(n / 2)
-		// Ritmo real: se adelanta como mucho medio segundo a lo que va sonando.
+		// Ritmo real: se adelanta apenas (adelanto) a lo que va sonando. Todo lo que
+		// se adelante aquí se suma al retraso con que se oye.
 		debe := time.Duration(float64(mandados) / frecuencia * float64(time.Second))
-		if espera := debe - time.Since(partida) - 500*time.Millisecond; espera > 0 {
+		if espera := debe - time.Since(partida) - adelanto; espera > 0 {
 			select {
 			case <-ctx.Done():
 				return ctx.Err()
@@ -244,7 +267,7 @@ func (s *Sesion) enviarPaquete(muestras []int16) error {
 }
 
 // rtpTime: instante RTP del próximo paquete (la cabeza, corrida por la latencia).
-func (s *Sesion) rtpTime() uint32 { return uint32(s.cabeza - s.inicio + latencia) }
+func (s *Sesion) rtpTime() uint32 { return uint32(s.cabeza - s.inicio + s.latencia) }
 
 func (s *Sesion) enviarSync() {
 	s.mu.Lock()
@@ -257,7 +280,7 @@ func (s *Sesion) enviarSync() {
 	p[1] = 0xD4
 	binary.BigEndian.PutUint16(p[2:], 7)
 	ahora := s.rtpTime()
-	binary.BigEndian.PutUint32(p[4:], ahora-latencia)
+	binary.BigEndian.PutUint32(p[4:], ahora-uint32(s.latencia))
 	binary.BigEndian.PutUint64(p[8:], cuadroANTP(s.cabeza))
 	binary.BigEndian.PutUint32(p[16:], ahora)
 	s.mu.Unlock()

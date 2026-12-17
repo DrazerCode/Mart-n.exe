@@ -11,7 +11,7 @@ import (
 func Probar(ctx context.Context, p Parlante, volumen float64) error {
 	ctx, cancelar := context.WithTimeout(ctx, 20*time.Second)
 	defer cancelar()
-	s, err := Conectar(ctx, p)
+	s, err := Conectar(ctx, p, 0)
 	if err != nil {
 		return err
 	}
