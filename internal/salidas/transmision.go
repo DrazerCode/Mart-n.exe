@@ -71,8 +71,8 @@ func (t *Transmision) Escribir(muestras []int16) error {
 	default:
 	}
 	t.colchon = append(t.colchon, muestras...)
-	if sobra := len(t.colchon) - colchonMax*2; sobra > 0 {
-		t.colchon = append(t.colchon[:0], t.colchon[sobra+colchonMin*2:]...)
+	if len(t.colchon) > colchonMax*2 { // se queda con lo último (0,3 s)
+		t.colchon = append(t.colchon[:0], t.colchon[len(t.colchon)-colchonMin*2:]...)
 	}
 	return nil
 }
