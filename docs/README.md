@@ -35,6 +35,7 @@ Mart-n.exe/
       entrada.go          carpeta de entrada: mueve lo que llega a la Colección, ordenado
       metadatos.go        editor de metadatos: ficha del disco y guardar (archivos + base al día)
       renombrar.go        ordenar y renombrar los archivos de un disco con un patrón
+      arreglos.go         arreglo automático: qué disco se revisó, cómo terminó, respaldo para deshacer
       testdata/           MP3 y FLAC de prueba (diminutos)
     salidas/              mandar audio a aparatos de la red (no depende de Wails)
       buscar.go           buscar todo a la vez: AirPlay y Cast (mDNS) y DLNA (SSDP)
@@ -49,9 +50,11 @@ Mart-n.exe/
       transmision.go      la música de la app sonando en el aparato (colchón + órdenes comunes)
     metadatos/            leer y escribir etiquetas: ID3v2.3 en MP3, Vorbis en FLAC, preparar portadas (no depende de Wails ni de la base; ver «Editar metadatos»)
       buscar.go           autocompletar: MusicBrainz, emparejar pistas, portada de Cover Art Archive
+      aplicar.go          arreglo automático: ¿la propuesta es segura? y aplicarla a las etiquetas
       huella.go           huella acústica (fpcalc) y AcoustID
     remoto/remoto.go      la página para el iPhone/iPad en la red de la casa (no depende de Wails; ver «Remoto»)
     musica/servicio.go    conecta la biblioteca con la interfaz (métodos, eventos, /medios)
+    musica/arreglo.go     arreglo automático de metadatos en segundo plano (ArreglarDisco)
   frontend/               la interfaz (va metida dentro del .exe)
     index.html            esqueleto: barra lateral + página + barra de reproducción
     css/paleta.css        colores de la identidad, claro y oscuro (la misma de las maquetas)
@@ -489,6 +492,29 @@ etiquetas:
 Se abre desde Colección › «Ver canciones» › **Editar metadatos**, desde el clic derecho de un disco
 o desde **Por arreglar** en el inicio de Música. Dirección: `#/musica/metadatos/<id del disco>`.
 
+### Arreglo automático (0.5.5)
+
+La app arregla sola los metadatos de toda la colección, en segundo plano (`musica/arreglo.go`):
+al abrirse y cada vez que llegan canciones nuevas, revisa los discos que aún no vio (los más
+incompletos primero) y busca cada uno en MusicBrainz como «Autocompletar».
+
+- **Solo lo seguro** (`metadatos.Segura`): reconocido por el sonido (AcoustID) con al menos 90 % de
+  las pistas, o por el nombre con todas las pistas calzando. Eso se escribe solo
+  (`metadatos.AplicarPropuesta`): datos del disco, títulos y números de las canciones que calzaron, y
+  la portada si no había o la encontrada es más grande. El **género solo se rellena si falta** (el de
+  MusicBrainz puede no ser el que Martin usa). Nunca se borra un dato.
+- **Lo dudoso no se toca**: si el disco está incompleto queda en «Para revisar» (dudoso o no
+  encontrado). Si ya estaba completo, se deja tranquilo.
+- **Respaldo**: antes de escribir se guardan las etiquetas de cada canción (tabla
+  `respaldo_etiquetas`) y la portada vieja (`%AppData%\Martin.exe\respaldos\`). **Deshacer** las
+  vuelve a escribir; si el disco no tenía portada, se le quita la puesta.
+- Lo que Martin guarda a mano ya no lo revisa el arreglo automático (no se pisa lo que él decidió).
+- Sin internet: tras 3 discos fallidos se detiene y reintenta en 10 minutos.
+- Dónde se ve: bloque **Metadatos** en el inicio de Música (avance, para revisar y últimos
+  arreglados) y **Ver todo** → `#/musica/metadatos/automatico`. Se apaga en Ajustes › «Arreglar
+  metadatos solo». Evento `musica:arreglo` con el avance.
+- Con la clave de AcoustID reconoce por el sonido y se atreve con muchos más discos.
+
 ### Revisar y aceptar (0.5.4)
 
 La página abre en la **vista simple**: apenas entra, busca el disco sola en MusicBrainz (ver
@@ -507,11 +533,10 @@ se corrige solo lo que esté mal y se pulsa **Guardar**.
 - **Más campos** abre la vista detallada de abajo (compositor, BPM, tono, nº de disco, estrellas,
   otro patrón para renombrar). La app recuerda en qué vista quedó.
 
-**Asistente «Por arreglar»** (`#/musica/metadatos/arreglar`, botón «Arreglar uno por uno» en el
-inicio de Música): recorre los discos incompletos (los que tienen más faltas primero) con la misma
-vista. **Guardar y seguir** o **Saltar**; una barra muestra el avance. Mientras se revisa un disco, el
-siguiente ya se está buscando, así no hay que esperar. Los discos ya mostrados no se repiten mientras
-la app siga abierta.
+**Asistente «Para revisar»** (`#/musica/metadatos/arreglar`, botón «Revisar uno por uno» en la
+página Metadatos): recorre los discos que el arreglo automático dejó para revisar, con la misma
+vista. **Guardar y seguir** o **Saltar**; una barra muestra el avance. Mientras se revisa un disco,
+el siguiente ya se está buscando.
 
 ### Vista detallada (Más campos)
 

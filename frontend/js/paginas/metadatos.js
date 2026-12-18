@@ -7,8 +7,8 @@
 // «Más campos» abre la edición detallada (compositor, BPM, tono, nº de disco,
 // ordenar y renombrar con otro patrón…). Las dos vistas editan lo mismo.
 //
-// Asistente «Por arreglar» (#/musica/metadatos/arreglar): recorre los discos con
-// datos incompletos uno por uno: «Guardar y seguir» o «Saltar». Mientras revisa
+// Asistente «Para revisar» (#/musica/metadatos/arreglar): recorre los discos que el
+// arreglo automático no se atrevió a tocar, uno por uno: «Guardar y seguir» o «Saltar». Mientras revisa
 // uno, el siguiente ya se está buscando.
 //
 // Las etiquetas se leen y escriben en Go (internal/metadatos); aquí solo se editan.
@@ -20,10 +20,9 @@ import { texto } from "../formato.js";
 import { avisar, confirmar, preguntar } from "../aviso.js";
 import { htmlEstrellas, conectarEstrellas } from "../estrellas.js";
 import { ir } from "../rutas.js";
-import { incompleto } from "../coleccion/filtros.js";
 import {
   faltantes, valorComun, contarCambios, CAMPOS_DISCO, CAMPOS_CANCION,
-  armarEditado, esRecopilatorio, porArreglar,
+  armarEditado, esRecopilatorio,
 } from "../coleccion/metadatos.js";
 
 const ESTADOS = {
@@ -88,8 +87,8 @@ export function activarMetadatos(raiz, ruta) {
   let vivo = true;
 
   const $ = (sel) => raiz.querySelector(sel);
-  $("#md-volver").onclick = () => salirSiSePuede(() => ir(asistente ? "#/musica" : "#/musica/coleccion"));
-  $("#md-volver span").textContent = asistente ? "Volver a Música" : "Volver a la Colección";
+  $("#md-volver").onclick = () => salirSiSePuede(() => ir(asistente ? "#/musica/metadatos/automatico" : "#/musica/coleccion"));
+  $("#md-volver span").textContent = asistente ? "Volver a Metadatos" : "Volver a la Colección";
 
   const editables = () => ficha.canciones.map((c, i) => ({ c, i })).filter(({ c }) => c.editable);
   const todos = () => editables().map(({ i }) => i);
@@ -209,7 +208,7 @@ export function activarMetadatos(raiz, ruta) {
 
   function dibujar() {
     const recuento = `${ficha.canciones.length} ${ficha.canciones.length === 1 ? "canción" : "canciones"}`;
-    $("#md-titulo").textContent = asistente ? "Por arreglar" : "Metadatos";
+    $("#md-titulo").textContent = asistente ? "Para revisar" : "Metadatos";
     $("#md-sub").textContent = `${ficha.titulo} · ${ficha.artista} · ${recuento}`;
     $("#md-vista").innerHTML = `${vista === "revision" ? iconos.editar : iconos.lista}<span>${vista === "revision" ? "Más campos" : "Vista simple"}</span>`;
     if (asistente) {
@@ -829,9 +828,10 @@ export function activarMetadatos(raiz, ruta) {
   };
 
   async function iniciarAsistente() {
-    const discos = await llamar("musica.Servicio.Discos").catch(() => []);
+    // Los discos que el arreglo automático dejó «para revisar».
+    const r = await llamar("musica.Servicio.Arreglos").catch(() => ({ revisar: [] }));
     if (!vivo) return;
-    let lista = porArreglar(discos, incompleto).map(({ d }) => d.id);
+    let lista = [...new Set(r.revisar.map((a) => a.disco))];
     if (lista.length && lista.every((id) => vistosAsistente.has(id))) vistosAsistente.clear();
     lista = lista.filter((id) => !vistosAsistente.has(id));
     asistente.cola = lista;
@@ -859,11 +859,11 @@ export function activarMetadatos(raiz, ruta) {
     $("#md-cuerpo").className = "md-revision";
     $("#md-cuerpo").innerHTML = `
       <section class="panel md-fin">
-        <h3>${asistente.total ? "Revisaste todos los discos por arreglar" : "No hay discos por arreglar"}</h3>
+        <h3>${asistente.total ? "Revisaste todos los discos dudosos" : "No hay discos para revisar"}</h3>
         <p class="apagado">${asistente.hechos ? `${asistente.hechos} ${asistente.hechos === 1 ? "disco guardado" : "discos guardados"}.` : ""}</p>
-        <button class="boton principal con-icono" id="md-fin-volver">${iconos.volver}Volver a Música</button>
+        <button class="boton principal con-icono" id="md-fin-volver">${iconos.volver}Volver a Metadatos</button>
       </section>`;
-    $("#md-fin-volver").onclick = () => ir("#/musica");
+    $("#md-fin-volver").onclick = () => ir("#/musica/metadatos/automatico");
   }
 
   // Salir con cambios sin guardar: se pregunta antes.

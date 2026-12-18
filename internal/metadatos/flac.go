@@ -88,7 +88,7 @@ func leerFLAC(ruta string) (Etiquetas, error) {
 	return e, nil
 }
 
-func escribirFLAC(ruta string, e Etiquetas, portada []byte) error {
+func escribirFLAC(ruta string, e Etiquetas, portada []byte, quitar bool) error {
 	f, err := flac.ParseFile(ruta)
 	if err != nil {
 		return err
@@ -135,19 +135,22 @@ func escribirFLAC(ruta string, e Etiquetas, portada []byte) error {
 		f.Meta = append(f.Meta, &bloque)
 	}
 
-	if len(portada) > 0 {
+	if len(portada) > 0 || quitar {
 		var meta []*flac.MetaDataBlock
 		for _, m := range f.Meta {
 			if m.Type != flac.Picture {
 				meta = append(meta, m)
 			}
 		}
-		p, err := flacpicture.NewFromImageData(flacpicture.PictureTypeFrontCover, "Front cover", portada, http.DetectContentType(portada))
-		if err != nil {
-			return err
+		f.Meta = meta
+		if len(portada) > 0 {
+			p, err := flacpicture.NewFromImageData(flacpicture.PictureTypeFrontCover, "Front cover", portada, http.DetectContentType(portada))
+			if err != nil {
+				return err
+			}
+			b := p.Marshal()
+			f.Meta = append(f.Meta, &b)
 		}
-		b := p.Marshal()
-		f.Meta = append(meta, &b)
 	}
 
 	// Escribir en un archivo temporal y reemplazar: si algo falla, el original queda intacto.

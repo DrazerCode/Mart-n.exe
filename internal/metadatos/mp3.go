@@ -91,7 +91,7 @@ func cuerpoTexto(s string) []byte {
 	return cuerpo
 }
 
-func escribirMP3(ruta string, e Etiquetas, portada []byte) error {
+func escribirMP3(ruta string, e Etiquetas, portada []byte, quitar bool) error {
 	t, err := id3v2.Open(ruta, id3v2.Options{Parse: true})
 	if err != nil {
 		return err
@@ -117,6 +117,9 @@ func escribirMP3(ruta string, e Etiquetas, portada []byte) error {
 	poner(t, "TBPM", texto(e.BPM))
 	poner(t, "TKEY", e.Tono)
 
+	if quitar {
+		t.DeleteFrames("APIC")
+	}
 	if len(portada) > 0 {
 		t.DeleteFrames("APIC")
 		t.AddAttachedPicture(id3v2.PictureFrame{

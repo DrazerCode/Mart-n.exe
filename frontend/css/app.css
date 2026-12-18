@@ -855,3 +855,12 @@ button.volver svg { width: 18px; height: 18px; }
 .md-fin { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 28px; }
 .md-fin h3 { margin: 0; font-family: var(--fuente-titulos); font-size: 22px; }
 .md-barra #md-pendientes { flex: 1; }
+/* Arreglo automático de metadatos (v0.6, 0.5.5) */
+.arreglo-avance { position: relative; display: flex; align-items: center; gap: 10px; font-size: 13px; padding: 4px 2px 12px; min-width: 0; }
+.arreglo-avance > span:not(.md-girando) { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arreglo-avance i { position: absolute; left: 0; right: 0; bottom: 4px; height: 3px; border-radius: 2px; background: linear-gradient(to right, var(--acc) var(--avance), var(--soft) var(--avance)); }
+.fila-arreglo .fila-titulo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fila-arreglo .boton.chico { flex: 0 0 auto; }
+.fila-arreglo .md-revertir { margin-top: 0; flex: 0 0 28px; }
+.panel .fila-ajuste + .fila-ajuste { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+#ar-avance { margin-top: 16px; }

@@ -135,3 +135,31 @@ func TestExtraerDeZip(t *testing.T) {
 		t.Errorf("%q %v", b, err)
 	}
 }
+
+func TestSeguraYAplicar(t *testing.T) {
+	if !Segura(Propuesta{PorHuella: true, Coincidencia: 90}) || Segura(Propuesta{PorHuella: true, Coincidencia: 80}) {
+		t.Fatal("por huella: desde 90 %")
+	}
+	if Segura(Propuesta{Coincidencia: 95}) || !Segura(Propuesta{Coincidencia: 100}) {
+		t.Fatal("por nombre: solo 100 %")
+	}
+	actuales := map[int64]Etiquetas{
+		1: {Titulo: "pista 1", Genero: "Rock", Compositor: "Jorge"},
+		2: {Titulo: "pista 2"},
+	}
+	p := Propuesta{Canciones: []Sugerida{
+		{ID: 1, Encontrada: true, Etiquetas: Etiquetas{Titulo: "Luz", Disco: "Cobre", Anio: 2023, Genero: "Pop"}},
+		{ID: 2, Encontrada: false, Etiquetas: Etiquetas{Titulo: "Otra", Disco: "Cobre", Anio: 2023, Genero: "Pop"}},
+		{ID: 9, Encontrada: true, Etiquetas: Etiquetas{Titulo: "No está"}},
+	}}
+	n, cambios := AplicarPropuesta(actuales, p)
+	if n[1].Titulo != "Luz" || n[2].Titulo != "pista 2" || n[2].Disco != "Cobre" || n[1].Genero != "Rock" || n[1].Compositor != "Jorge" {
+		t.Fatalf("aplicado mal: %+v", n)
+	}
+	if n[2].Genero != "Pop" {
+		t.Fatal("el género vacío se rellena")
+	}
+	if cambios != 4 || actuales[1].Titulo != "pista 1" || len(n) != 2 {
+		t.Fatalf("cambios = %d, actuales tocadas o sobra una: %+v", cambios, n)
+	}
+}

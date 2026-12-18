@@ -14,6 +14,10 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/bogem/id3v2/v2"
+	"github.com/go-flac/flacpicture"
+	"github.com/go-flac/go-flac"
 )
 
 // Etiquetas son los datos de una canción que se pueden editar.
@@ -66,6 +70,16 @@ func Leer(ruta string) (Etiquetas, error) {
 // si trae datos, reemplaza la portada (usar PrepararPortada antes).
 // Los demás datos del archivo (letra, nivelación de volumen…) se conservan.
 func Escribir(ruta string, e Etiquetas, portada []byte) error {
+	return escribir(ruta, e, portada, false)
+}
+
+// EscribirSinPortada escribe las etiquetas y además QUITA la portada incrustada
+// (para deshacer un arreglo que le puso portada a un disco que no tenía).
+func EscribirSinPortada(ruta string, e Etiquetas) error {
+	return escribir(ruta, e, nil, true)
+}
+
+func escribir(ruta string, e Etiquetas, portada []byte, quitar bool) error {
 	st, err := os.Stat(ruta)
 	if err != nil {
 		return fmt.Errorf("no se encuentra el archivo %s", filepath.Base(ruta))
@@ -76,9 +90,9 @@ func Escribir(ruta string, e Etiquetas, portada []byte) error {
 	e = e.limpias()
 	switch strings.ToLower(filepath.Ext(ruta)) {
 	case ".mp3":
-		err = escribirMP3(ruta, e, portada)
+		err = escribirMP3(ruta, e, portada, quitar)
 	case ".flac":
-		err = escribirFLAC(ruta, e, portada)
+		err = escribirFLAC(ruta, e, portada, quitar)
 	default:
 		return ErrFormato
 	}
@@ -140,4 +154,34 @@ func texto(n int) string {
 		return ""
 	}
 	return strconv.Itoa(n)
+}
+
+// LeerPortada devuelve la imagen de portada incrustada en el archivo (nil si no tiene).
+func LeerPortada(ruta string) []byte {
+	switch strings.ToLower(filepath.Ext(ruta)) {
+	case ".mp3":
+		t, err := id3v2.Open(ruta, id3v2.Options{Parse: true, ParseFrames: []string{"APIC"}})
+		if err != nil {
+			return nil
+		}
+		defer t.Close()
+		return portadaMP3(t)
+	case ".flac":
+		f, err := flac.ParseFile(ruta)
+		if err != nil {
+			return nil
+		}
+		var elegida []byte
+		for _, m := range f.Meta {
+			if m.Type == flac.Picture {
+				if p, err := flacpicture.ParseFromMetaDataBlock(*m); err == nil {
+					if elegida == nil || p.PictureType == flacpicture.PictureTypeFrontCover {
+						elegida = p.ImageData
+					}
+				}
+			}
+		}
+		return elegida
+	}
+	return nil
 }

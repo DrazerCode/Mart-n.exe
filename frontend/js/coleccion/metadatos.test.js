@@ -71,14 +71,3 @@ test("armarEditado: archivos + propuesta + lo tocado a mano, en ese orden", asyn
   assert.equal(esRecopilatorio([{ artista: "A" }, { artista: "A" }], [0, 1]), false);
   assert.equal(esRecopilatorio([{ artista: "A" }, { artista: "B" }], [0, 1]), true);
 });
-
-test("porArreglar: más faltas primero", async () => {
-  const { porArreglar } = await import("./metadatos.js");
-  const inc = (d) => !d.anio || !d.portada;
-  const r = porArreglar([
-    { id: 1, anio: 2000, portada: "x", artista: "A", genero: "g", artistaOrden: "a" },
-    { id: 2, anio: 0, portada: "x", artista: "B", genero: "g", artistaOrden: "b" },
-    { id: 3, anio: 0, portada: "", artista: "C", genero: "", artistaOrden: "c" },
-  ], inc);
-  assert.deepEqual(r.map((x) => x.d.id), [3, 2]);
-});
