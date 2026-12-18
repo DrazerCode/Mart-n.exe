@@ -51,3 +51,34 @@ test("cambiosSugeridos: disco a todas, canción solo a las que calzaron, nunca b
   assert.equal(c[1].cuantas, 1);        // la no encontrada no cambia de título
   assert.deepEqual(c[1].aplicar, [{ i: 0, valor: "Luz de calle" }]);
 });
+
+test("armarEditado: archivos + propuesta + lo tocado a mano, en ese orden", async () => {
+  const { armarEditado, esRecopilatorio } = await import("./metadatos.js");
+  const canciones = [{ id: 1, editable: true }, { id: 2, editable: true }];
+  const original = [{ titulo: "pista 1", anio: 0, genero: "" }, { titulo: "pista 2", anio: 0, genero: "" }];
+  const propuesta = { canciones: [
+    { id: 1, encontrada: true, etiquetas: { titulo: "Luz", anio: 2023, genero: "Rock" } },
+    { id: 2, encontrada: false, etiquetas: { titulo: "Otra", anio: 2023, genero: "Rock" } },
+  ] };
+  const manual = new Map([["0:genero", "Pop"]]);
+  const e = armarEditado(canciones, original, propuesta, manual);
+  assert.equal(e[0].titulo, "Luz");
+  assert.equal(e[1].titulo, "pista 2"); // no calzó: su título no se toca
+  assert.equal(e[1].anio, 2023);        // dato del disco: va a todas
+  assert.equal(e[0].genero, "Pop");     // lo escrito a mano gana
+  assert.equal(original[0].titulo, "pista 1"); // el original no cambia
+  assert.deepEqual(armarEditado(canciones, original, null, new Map()), original);
+  assert.equal(esRecopilatorio([{ artista: "A" }, { artista: "A" }], [0, 1]), false);
+  assert.equal(esRecopilatorio([{ artista: "A" }, { artista: "B" }], [0, 1]), true);
+});
+
+test("porArreglar: más faltas primero", async () => {
+  const { porArreglar } = await import("./metadatos.js");
+  const inc = (d) => !d.anio || !d.portada;
+  const r = porArreglar([
+    { id: 1, anio: 2000, portada: "x", artista: "A", genero: "g", artistaOrden: "a" },
+    { id: 2, anio: 0, portada: "x", artista: "B", genero: "g", artistaOrden: "b" },
+    { id: 3, anio: 0, portada: "", artista: "C", genero: "", artistaOrden: "c" },
+  ], inc);
+  assert.deepEqual(r.map((x) => x.d.id), [3, 2]);
+});

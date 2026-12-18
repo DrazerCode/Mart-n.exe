@@ -86,7 +86,7 @@ Mart-n.exe/
       agregar-a-lista.js  «Agregar a Pendientes» y «Agregar a lista…» de los menús de clic derecho
       editor-reglas.js    crear y editar listas inteligentes (con vista previa)
       coleccion.test.js   pruebas de órdenes y filtros
-      metadatos.js        lógica del editor de metadatos (qué falta, valores comunes, contar cambios; con pruebas)
+      metadatos.js        lógica del editor de metadatos (qué falta, valores comunes, contar cambios, capas de la revisión, discos por arreglar; con pruebas)
     remoto/               la página del teléfono: index.html, remoto.js, remoto.css, íconos y manifest
     js/paginas/           una página por archivo (coleccion.js arma la Colección, inicio-area.js el inicio de cada área, sonido.js el ecualizador, metadatos.js el editor de metadatos)
   build/windows/          ícono (chucao) y manifiesto del .exe (la versión la pone herramientas/poner_version.py)
@@ -489,6 +489,32 @@ etiquetas:
 Se abre desde Colección › «Ver canciones» › **Editar metadatos**, desde el clic derecho de un disco
 o desde **Por arreglar** en el inicio de Música. Dirección: `#/musica/metadatos/<id del disco>`.
 
+### Revisar y aceptar (0.5.4)
+
+La página abre en la **vista simple**: apenas entra, busca el disco sola en MusicBrainz (ver
+Autocompletar más abajo) y deja **puesta** la propuesta. Cada dato que cambió se ve resaltado, con
+«antes: ~~valor viejo~~» debajo y un botón ↺ para dejarlo como estaba. Todo es editable ahí mismo:
+se corrige solo lo que esté mal y se pulsa **Guardar**.
+
+- Izquierda: portadas para elegir (la de ahora, la encontrada, o «Elegir imagen…») y los datos del
+  disco. Derecha: las canciones (nº y título; la columna Artista solo aparece en recopilatorios).
+  En un disco de un solo artista, cambiar el artista del disco cambia también el de cada canción.
+- Si hay varias ediciones (normal, deluxe…), se elige con los botones de arriba.
+- Lo que se ve se arma **en capas** (`armarEditado` en `coleccion/metadatos.js`): los archivos,
+  encima la propuesta y encima lo tocado a mano. Por eso cambiar de edición o «Buscar de nuevo» no
+  pisa lo que Martin escribió o devolvió con ↺. «Deshacer» vuelve a los datos de los archivos.
+- «Al guardar, ordenar los archivos» (se recuerda) mueve los archivos con el patrón de Ordenar y renombrar.
+- **Más campos** abre la vista detallada de abajo (compositor, BPM, tono, nº de disco, estrellas,
+  otro patrón para renombrar). La app recuerda en qué vista quedó.
+
+**Asistente «Por arreglar»** (`#/musica/metadatos/arreglar`, botón «Arreglar uno por uno» en el
+inicio de Música): recorre los discos incompletos (los que tienen más faltas primero) con la misma
+vista. **Guardar y seguir** o **Saltar**; una barra muestra el avance. Mientras se revisa un disco, el
+siguiente ya se está buscando, así no hay que esperar. Los discos ya mostrados no se repiten mientras
+la app siga abierta.
+
+### Vista detallada (Más campos)
+
 - **Canciones** (izquierda): se eligen una o varias. El punto dice cómo está cada una: verde completa,
   mostaza incompleta, teja sin portada (pasando el mouse se ve qué falta). Mismo criterio en Go
   (`biblioteca.faltantes`) y en JavaScript (`coleccion/metadatos.js`).
@@ -498,7 +524,7 @@ o desde **Por arreglar** en el inicio de Música. Dirección: `#/musica/metadato
 - **Canción**: título, artista, nº de pista (de cuántas), disco (de cuántos), compositor, BPM y tono.
   Van a las canciones elegidas; con varias elegidas, título y nº de pista se bloquean (son de una sola)
   y un campo con valores distintos aparece vacío con «Varios» (si no se toca, cada una conserva el suyo).
-- Nada se escribe hasta **Guardar en los archivos**; la barra de abajo cuenta los cambios y permite deshacer.
+- Nada se escribe hasta **Guardar**; la barra de abajo cuenta los cambios y permite deshacer.
 
 Al guardar (`Biblioteca.GuardarMetadatos`):
 
@@ -515,7 +541,7 @@ Al guardar (`Biblioteca.GuardarMetadatos`):
 
 ### Autocompletar (0.5.2)
 
-El botón **Autocompletar** del editor busca el disco en [MusicBrainz](https://musicbrainz.org) y muestra
+Desde la 0.5.4 la búsqueda es automática al abrir el disco («Buscar de nuevo» la repite). Antes, el botón **Autocompletar** buscaba el disco en [MusicBrainz](https://musicbrainz.org) y muestra
 **Sugerencias**: cada dato que cambiaría (antes → después) con una casilla, la portada de
 [Cover Art Archive](https://coverartarchive.org) y, si hay varias ediciones (normal, deluxe, en vivo…),
 botones para elegir. Nada cambia hasta «Aplicar», y aun así no se escribe hasta «Guardar».
