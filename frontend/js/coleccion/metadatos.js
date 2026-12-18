@@ -119,18 +119,3 @@ export function esRecopilatorio(editado, indices) {
   const artistas = new Set(indices.map((i) => editado[i].artista).filter(Boolean));
   return artistas.size > 1;
 }
-
-// Discos a revisar en el asistente «Por arreglar»: los que tienen más faltas primero.
-export function faltasDisco(d) {
-  return [
-    !d.portada && "Sin portada",
-    (!d.artista || d.artista === "Artista desconocido") && "Sin artista",
-    !d.anio && "Sin año",
-    !d.genero && "Sin género",
-  ].filter(Boolean);
-}
-
-export function porArreglar(discos, incompleto) {
-  return discos.filter(incompleto).map((d) => ({ d, f: faltasDisco(d) }))
-    .sort((a, b) => b.f.length - a.f.length || (a.d.artistaOrden || "").localeCompare(b.d.artistaOrden || "", "es"));
-}

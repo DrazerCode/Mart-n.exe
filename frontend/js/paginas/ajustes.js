@@ -44,6 +44,10 @@ export function paginaAjustes() {
     </div>
     <div class="panel">
       <div class="fila-ajuste">
+        <span>Arreglar metadatos solo <span class="apagado" id="arreglo-estado"></span></span>
+        <label class="interruptor"><button role="switch" id="arreglo-activo" aria-checked="true" aria-label="Arreglar metadatos solo"><span></span></button></label>
+      </div>
+      <div class="fila-ajuste">
         <span>Clave de AcoustID <span class="apagado" id="acoustid-estado"></span></span>
         <div class="botones acoustid">
           <input type="text" class="mono" id="acoustid-clave" spellcheck="false" autocomplete="off" aria-label="Clave de AcoustID">
@@ -160,4 +164,18 @@ function activarAcoustID(raiz) {
   };
   raiz.querySelector("#acoustid-guardar").onclick = guardar;
   campo.onkeydown = (e) => { if (e.key === "Enter") guardar(e); };
+
+  // Arreglo automático (0.5.5): de fábrica encendido.
+  const sw = raiz.querySelector("#arreglo-activo");
+  const pintarArreglo = (e) => {
+    sw.setAttribute("aria-checked", String(!!e?.activo));
+    raiz.querySelector("#arreglo-estado").textContent = !e?.activo ? "" : e.andando ? `· revisando ${e.hechos} de ${e.total}` : "· solo lo seguro, se puede deshacer";
+  };
+  llamar("musica.Servicio.EstadoArregloAutomatico").then(pintarArreglo).catch(() => {});
+  sw.onclick = async () => {
+    const activo = sw.getAttribute("aria-checked") !== "true";
+    await llamar("musica.Servicio.PonerArregloAutomatico", activo).catch(() => {});
+    confirmar(sw, activo ? "Arreglo automático encendido" : "Arreglo automático apagado");
+    pintarArreglo(await llamar("musica.Servicio.EstadoArregloAutomatico").catch(() => ({ activo })));
+  };
 }

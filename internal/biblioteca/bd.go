@@ -148,6 +148,30 @@ var migraciones = []string{
 	// 5: modo FLAC (v0.3). En el MP3 que tiene gemelo en FLAC: flac_id; el FLAC queda oculto.
 	`ALTER TABLE canciones ADD COLUMN flac_id INTEGER;
 	ALTER TABLE canciones ADD COLUMN oculta INTEGER NOT NULL DEFAULT 0;`,
+	// 6: arreglo automático de metadatos (v0.6, 0.5.5). Un registro por disco revisado y,
+	// si se cambió, las etiquetas de antes de cada canción para poder deshacerlo.
+	`CREATE TABLE arreglos (
+		id               INTEGER PRIMARY KEY,
+		disco_id         INTEGER NOT NULL,
+		estado           TEXT NOT NULL,         -- arreglado | dudoso | sin_resultado | al_dia | deshecho | revisado | ignorado
+		titulo           TEXT NOT NULL DEFAULT '',
+		artista          TEXT NOT NULL DEFAULT '',
+		antes_titulo     TEXT NOT NULL DEFAULT '',
+		antes_artista    TEXT NOT NULL DEFAULT '',
+		coincidencia     INTEGER NOT NULL DEFAULT 0,
+		cambios          INTEGER NOT NULL DEFAULT 0,
+		portada_cambiada INTEGER NOT NULL DEFAULT 0,
+		portada_vieja    TEXT NOT NULL DEFAULT '', -- archivo en respaldos/ ('' = no tenía)
+		nota             TEXT NOT NULL DEFAULT '',
+		fecha            INTEGER NOT NULL
+	);
+	CREATE INDEX arreglos_disco ON arreglos(disco_id);
+	CREATE TABLE respaldo_etiquetas (
+		arreglo_id INTEGER NOT NULL REFERENCES arreglos(id) ON DELETE CASCADE,
+		cancion_id INTEGER NOT NULL,
+		etiquetas  TEXT NOT NULL                -- JSON de metadatos.Etiquetas antes del cambio
+	);
+	CREATE INDEX respaldo_arreglo ON respaldo_etiquetas(arreglo_id);`,
 }
 
 // migrar aplica las migraciones que falten. SQLite guarda el número en "user_version".

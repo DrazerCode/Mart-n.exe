@@ -7,8 +7,7 @@
 //   - Lo más escuchado: las canciones que más sonaron en 30 días
 // Clic en una portada abre el disco en Colección; su botón ▶ lo hace sonar.
 import { llamar, escuchar } from "../go.js";
-import { incompleto } from "../coleccion/filtros.js";
-import { porArreglar } from "../coleccion/metadatos.js";
+import { filaArreglado, filaRevisar, conectarFilas, htmlAvance, seguirArreglo } from "../coleccion/arreglos.js";
 import { numero, texto, hace, horas } from "../formato.js";
 import { iconos } from "../iconos.js";
 import { reproductor } from "../motor-audio/reproductor.js";
@@ -88,8 +87,9 @@ export function paginaInicioArea(area) {
       <div class="lista-top" id="top"></div>
     </section>
     <section class="inicio-bloque panel" id="bloque-arreglar" hidden>
-      <div class="bloque-cabecera"><h2 class="titulo-bloque">Por arreglar <span class="apagado" id="arreglar-resumen"></span></h2>
-        <button class="boton chico principal" id="arreglar-todos">${iconos.varita}Arreglar uno por uno</button></div>
+      <div class="bloque-cabecera"><h2 class="titulo-bloque">Metadatos <span class="apagado" id="arreglar-resumen"></span></h2>
+        <button class="boton chico" id="arreglar-todo">Ver todo</button></div>
+      <div id="arreglar-avance"></div>
       <div class="lista-top" id="arreglar"></div>
     </section>
     <p class="apagado vacio" id="sin-musica" hidden>Agrega tu carpeta de música en <a href="#/ajustes"><u>Ajustes</u></a>.</p>`;
@@ -220,27 +220,28 @@ export function activarInicioArea(raiz, area) {
     reproductor.reproducir(todas, Math.floor(Math.random() * todas.length));
   };
 
-  // Por arreglar (v0.6): discos con metadatos incompletos, los que tienen más faltas primero.
-  async function pintarArreglar() {
-    const discos = await llamar("musica.Servicio.Discos").catch(() => []);
-    const malos = porArreglar(discos, incompleto);
+  // Metadatos (v0.6, 0.5.5): el arreglo automático revisa la colección solo. Aquí se ve
+  // cómo va, los discos para revisar y los últimos arreglados (con «Deshacer»).
+  let estadoArreglo = null;
+  async function pintarArreglar(pedirLista = true) {
+    if (!estadoArreglo) estadoArreglo = await llamar("musica.Servicio.EstadoArregloAutomatico").catch(() => null);
+    if (pedirLista) resumenArreglo = await llamar("musica.Servicio.Arreglos").catch(() => resumenArreglo);
     if (!raiz.isConnected) return;
-    $("bloque-arreglar").hidden = !malos.length;
-    const sinPortada = malos.filter((m) => !m.d.portada).length;
-    const resto = malos.length - sinPortada;
-    $("arreglar-resumen").textContent = [sinPortada && `${numero(sinPortada)} sin portada`, resto && `${numero(resto)} ${resto === 1 ? "incompleto" : "incompletos"}`].filter(Boolean).join(" · ");
-    $("arreglar").innerHTML = malos.slice(0, 6).map(({ d, f }) => `
-      <div class="fila-top" data-disco="${d.id}">
-        <div class="mini-portada">${portada(d)}</div>
-        <div class="fila-textos"><div class="fila-titulo">${texto(d.titulo)}</div><div class="apagado">${texto(d.artista)}</div></div>
-        ${f.slice(0, 2).map((x) => `<span class="etiqueta-falta">${x}</span>`).join("")}
-        <button class="boton chico" data-arreglar>${iconos.editar}Arreglar</button>
-      </div>`).join("");
-    $("arreglar-todos").onclick = (e) => { confirmar(e.currentTarget); ir("#/musica/metadatos/arreglar"); };
-    $("arreglar").querySelectorAll("[data-disco]").forEach((f) => {
-      f.onclick = () => ir(`#/musica/metadatos/${f.dataset.disco}`);
-    });
+    const r = resumenArreglo || { arreglados: [], revisar: [] };
+    const avance = htmlAvance(estadoArreglo, r);
+    $("bloque-arreglar").hidden = !(estadoArreglo?.andando || estadoArreglo?.problema || r.arreglados.length || r.revisar.length);
+    $("arreglar-resumen").textContent = [
+      r.arreglados.length && `${numero(r.arreglados.length)} ${r.arreglados.length === 1 ? "disco arreglado" : "discos arreglados"}`,
+      r.revisar.length && `${numero(r.revisar.length)} para revisar`,
+    ].filter(Boolean).join(" · ");
+    $("arreglar-avance").innerHTML = avance;
+    if (!pedirLista) return;
+    $("arreglar").innerHTML = [...r.revisar.slice(0, 3).map(filaRevisar), ...r.arreglados.slice(0, Math.max(2, 5 - r.revisar.length)).map(filaArreglado)].join("");
+    conectarFilas($("arreglar"), () => pintarArreglar());
   }
+  let resumenArreglo = null;
+  $("arreglar-todo").onclick = (e) => { confirmar(e.currentTarget); ir("#/musica/metadatos/automatico"); };
+  const dejarArreglo = seguirArreglo(escuchar, (e, lista) => { estadoArreglo = e; pintarArreglar(lista); });
 
   const cargar = () => {
     llamar("musica.Servicio.Inicio").then(dibujar).catch(() => {});
@@ -249,7 +250,7 @@ export function activarInicioArea(raiz, area) {
   cargar();
   reproductor.addEventListener("cambio", pintarTop);
   const dejarDeEscuchar = escuchar("musica:cambio", cargar);
-  return () => { reproductor.removeEventListener("cambio", pintarTop); dejarDeEscuchar?.(); };
+  return () => { reproductor.removeEventListener("cambio", pintarTop); dejarDeEscuchar?.(); dejarArreglo?.(); };
 }
 
 function portada(d) {

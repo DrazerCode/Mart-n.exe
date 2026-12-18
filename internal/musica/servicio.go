@@ -47,6 +47,7 @@ type Servicio struct {
 	cancelar     context.CancelFunc
 	analizando   atomic.Bool // hay un análisis de volumen en curso
 	otraVez      atomic.Bool // llegaron canciones nuevas mientras se analizaba
+	arreglo      arreglador  // arreglo automático de metadatos (arreglo.go)
 
 	muSalida    sync.Mutex
 	transmision *salidas.Transmision // aparato de la red elegido como salida (nil = ninguno)
@@ -72,6 +73,7 @@ func (s *Servicio) ServiceStartup(ctx context.Context, _ application.ServiceOpti
 	go func() {
 		s.Releer() // al abrir: leer lo que cambió mientras la app estaba cerrada
 		s.analizar()
+		s.arreglar()
 		go bib.VigilarEntrada(ctx, s.alImportar)
 		bib.Vigilar(ctx, func(biblioteca.Resultado) { s.avisarCambio() })
 	}()
@@ -98,6 +100,7 @@ func (s *Servicio) avisarCambio() {
 		application.Get().Event.Emit(EventoCambio, r)
 	}
 	s.analizar() // canciones nuevas: medir su volumen
+	s.arreglar() // y arreglar sus metadatos
 }
 
 // analizar mide en segundo plano el volumen de las canciones que aún no lo tienen
@@ -471,6 +474,9 @@ func (s *Servicio) ElegirPortada() (*PortadaElegida, error) {
 func (s *Servicio) GuardarMetadatos(disco int64, cambios []biblioteca.CambioEtiquetas, portada []byte) (biblioteca.ResultadoGuardar, error) {
 	res, err := s.bib.GuardarMetadatos(disco, cambios, portada)
 	if res.Guardadas > 0 {
+		// Lo guardó Martin a mano: sale de «Para revisar» del arreglo automático.
+		s.bib.MarcarRevisado(disco)
+		s.bib.MarcarRevisado(res.Disco)
 		s.avisarCambio()
 	}
 	return res, err

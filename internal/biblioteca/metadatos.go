@@ -158,6 +158,11 @@ func claveDisco(e metadatos.Etiquetas, ruta string) (artista, titulo string) {
 // hay) y actualiza la base. portada != nil reemplaza la portada de esas canciones
 // (ya preparada con metadatos.PrepararPortada).
 func (b *Biblioteca) GuardarMetadatos(disco int64, cambios []CambioEtiquetas, portada []byte) (ResultadoGuardar, error) {
+	return b.guardarMetadatos(disco, cambios, portada, false)
+}
+
+// quitarPortada: además se borra la portada incrustada (al deshacer un arreglo que la puso).
+func (b *Biblioteca) guardarMetadatos(disco int64, cambios []CambioEtiquetas, portada []byte, quitarPortada bool) (ResultadoGuardar, error) {
 	res := ResultadoGuardar{Errores: []string{}, Disco: disco}
 	if len(cambios) == 0 {
 		return res, nil
@@ -178,7 +183,7 @@ func (b *Biblioteca) GuardarMetadatos(disco int64, cambios []CambioEtiquetas, po
 			res.Errores = append(res.Errores, err.Error())
 			continue
 		}
-		if err := metadatos.Escribir(ruta, c.Etiquetas, portada); err != nil {
+		if err := escribirEtiquetas(ruta, c.Etiquetas, portada, quitarPortada); err != nil {
 			res.Errores = append(res.Errores, err.Error())
 			continue
 		}
@@ -188,7 +193,7 @@ func (b *Biblioteca) GuardarMetadatos(disco int64, cambios []CambioEtiquetas, po
 		b.bd.QueryRow(`SELECT flac_id FROM canciones WHERE id = ?`, c.ID).Scan(&flac)
 		if flac.Valid {
 			if rf, err := b.RutaCancion(flac.Int64); err == nil {
-				if err := metadatos.Escribir(rf, c.Etiquetas, portada); err != nil {
+				if err := escribirEtiquetas(rf, c.Etiquetas, portada, quitarPortada); err != nil {
 					res.Errores = append(res.Errores, err.Error())
 				} else {
 					h.flac = flac.Int64
@@ -295,6 +300,11 @@ func (b *Biblioteca) GuardarMetadatos(disco int64, cambios []CambioEtiquetas, po
 			}
 		}
 	}
+	if quitarPortada && len(portada) == 0 {
+		if _, err := tx.Exec(`UPDATE discos SET portada = '', color = '' WHERE id = ?`, res.Disco); err != nil {
+			return res, err
+		}
+	}
 	if err := emparejarFLAC(tx); err != nil {
 		return res, err
 	}
@@ -302,6 +312,13 @@ func (b *Biblioteca) GuardarMetadatos(disco int64, cambios []CambioEtiquetas, po
 		return res, err
 	}
 	return res, tx.Commit()
+}
+
+func escribirEtiquetas(ruta string, e metadatos.Etiquetas, portada []byte, quitar bool) error {
+	if quitar && len(portada) == 0 {
+		return metadatos.EscribirSinPortada(ruta, e)
+	}
+	return metadatos.Escribir(ruta, e, portada)
 }
 
 // renombrarDisco cambia artista y título de un disco sin crear uno nuevo. Si ya
