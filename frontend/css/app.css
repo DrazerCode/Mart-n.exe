@@ -875,3 +875,14 @@ button.volver svg { width: 18px; height: 18px; }
 .letra:not(.sincronizada) { padding: 8px 12px; mask-image: none; }
 .letra:not(.sincronizada) p { font-size: 15px; font-weight: 500; padding: 2px 8px; }
 .letra-nota { font-size: 12px; text-align: center; margin: 8px 0 0; }
+
+/* Portadas mejoradas (0.6.2): antes → después y comparación grande. */
+.antes-despues { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.antes-despues svg { width: 14px; height: 14px; }
+.fila-mejora { cursor: pointer; }
+.fila-mejora.abierta { background: var(--soft); }
+.comparar-portadas { display: flex; gap: 16px; padding: 12px 8px 16px; }
+.comparar-portadas[hidden] { display: none; }
+.comparar-portadas figure { margin: 0; flex: 1 1 0; max-width: 320px; }
+.comparar-portadas img, .comparar-portadas .sin-portada { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; display: grid; place-items: center; box-shadow: 0 2px 8px rgb(0 0 0 / .25); }
+.comparar-portadas figcaption { margin-top: 6px; font-size: 12px; text-align: center; }

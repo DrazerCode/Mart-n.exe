@@ -7,6 +7,7 @@ import { iconos } from "../iconos.js";
 import { numero } from "../formato.js";
 import { confirmar } from "../aviso.js";
 import { ir } from "../rutas.js";
+import { filaMejora, conectarMejoras, htmlAvancePortadas } from "../coleccion/portadas.js";
 import { filaArreglado, filaRevisar, conectarFilas, htmlAvance, seguirArreglo } from "../coleccion/arreglos.js";
 
 export function paginaArreglos() {
@@ -27,6 +28,11 @@ export function paginaArreglos() {
     <section class="panel inicio-bloque" id="ar-bloque-arreglados" hidden>
       <h2 class="titulo-bloque">Arreglados <span class="apagado" id="ar-n-arreglados"></span></h2>
       <div class="lista-top" id="ar-arreglados"></div>
+    </section>
+    <section class="panel inicio-bloque" id="ar-bloque-portadas" hidden>
+      <h2 class="titulo-bloque">Portadas mejoradas <span class="apagado" id="ar-n-portadas"></span></h2>
+      <div id="ar-avance-portadas"></div>
+      <div class="lista-top" id="ar-portadas"></div>
     </section>
     <p class="apagado vacio" id="ar-vacio" hidden>Todavía no hay discos revisados.</p>`;
 }
@@ -50,10 +56,40 @@ export function activarArreglos(raiz) {
     $("ar-bloque-arreglados").hidden = !r.arreglados.length;
     $("ar-n-arreglados").textContent = numero(r.arreglados.length);
     $("ar-arreglados").innerHTML = r.arreglados.map(filaArreglado).join("");
-    $("ar-vacio").hidden = !!(r.revisar.length || r.arreglados.length);
+    $("ar-vacio").hidden = !!(r.revisar.length || r.arreglados.length || $("ar-portadas").children.length);
     conectarFilas(raiz, () => pintar());
   }
+
+  let estadoPortadas = null;
+  async function pintarPortadas(pedirLista = true) {
+    if (!estadoPortadas) estadoPortadas = await llamar("musica.Servicio.EstadoPortadas").catch(() => null);
+    const lista = pedirLista ? await llamar("musica.Servicio.Mejoras").catch(() => null) : null;
+    if (!raiz.isConnected) return;
+    $("ar-avance-portadas").innerHTML = htmlAvancePortadas(estadoPortadas);
+    if (!lista) {
+      $("ar-bloque-portadas").hidden = !estadoPortadas?.andando && $("ar-portadas").children.length === 0;
+      return;
+    }
+    $("ar-bloque-portadas").hidden = !lista.length && !estadoPortadas?.andando;
+    $("ar-n-portadas").textContent = numero(lista.length);
+    $("ar-portadas").innerHTML = lista.map(filaMejora).join("");
+    if (lista.length) $("ar-vacio").hidden = true;
+    conectarMejoras($("ar-portadas"), () => pintarPortadas());
+  }
+
   pintar();
+  pintarPortadas();
   const fuera = seguirArreglo(escuchar, (e, lista) => { estado = e; pintar(lista); });
-  return () => fuera?.();
+  let reloj = null;
+  const fueraPortadas = escuchar("musica:portadas", (e) => {
+    const terminó = estadoPortadas?.andando && !e.andando;
+    const cambió = e.mejoradas !== estadoPortadas?.mejoradas;
+    estadoPortadas = e;
+    pintarPortadas(false);
+    if (terminó || cambió) {
+      clearTimeout(reloj);
+      reloj = setTimeout(() => pintarPortadas(true), terminó ? 0 : 1500);
+    }
+  });
+  return () => { fuera?.(); fueraPortadas?.(); clearTimeout(reloj); };
 }

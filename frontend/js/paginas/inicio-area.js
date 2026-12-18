@@ -225,14 +225,18 @@ export function activarInicioArea(raiz, area) {
   let estadoArreglo = null;
   async function pintarArreglar(pedirLista = true) {
     if (!estadoArreglo) estadoArreglo = await llamar("musica.Servicio.EstadoArregloAutomatico").catch(() => null);
-    if (pedirLista) resumenArreglo = await llamar("musica.Servicio.Arreglos").catch(() => resumenArreglo);
+    if (pedirLista) {
+      resumenArreglo = await llamar("musica.Servicio.Arreglos").catch(() => resumenArreglo);
+      nPortadas = (await llamar("musica.Servicio.Mejoras").catch(() => null))?.length ?? nPortadas;
+    }
     if (!raiz.isConnected) return;
     const r = resumenArreglo || { arreglados: [], revisar: [] };
     const avance = htmlAvance(estadoArreglo, r);
-    $("bloque-arreglar").hidden = !(estadoArreglo?.andando || estadoArreglo?.problema || r.arreglados.length || r.revisar.length);
+    $("bloque-arreglar").hidden = !(estadoArreglo?.andando || estadoArreglo?.problema || r.arreglados.length || r.revisar.length || nPortadas);
     $("arreglar-resumen").textContent = [
       r.arreglados.length && `${numero(r.arreglados.length)} ${r.arreglados.length === 1 ? "disco arreglado" : "discos arreglados"}`,
       r.revisar.length && `${numero(r.revisar.length)} para revisar`,
+      nPortadas && `${numero(nPortadas)} ${nPortadas === 1 ? "portada mejorada" : "portadas mejoradas"}`,
     ].filter(Boolean).join(" · ");
     $("arreglar-avance").innerHTML = avance;
     if (!pedirLista) return;
@@ -240,6 +244,7 @@ export function activarInicioArea(raiz, area) {
     conectarFilas($("arreglar"), () => pintarArreglar());
   }
   let resumenArreglo = null;
+  let nPortadas = 0;
   $("arreglar-todo").onclick = (e) => { confirmar(e.currentTarget); ir("#/musica/metadatos/automatico"); };
   const dejarArreglo = seguirArreglo(escuchar, (e, lista) => { estadoArreglo = e; pintarArreglar(lista); });
 

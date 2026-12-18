@@ -53,11 +53,14 @@ Mart-n.exe/
       aplicar.go          arreglo automático: ¿la propuesta es segura? y aplicarla a las etiquetas
       letra.go            leer y escribir la letra dentro del archivo (USLT en MP3, LYRICS en FLAC)
       lrclib.go           buscar letras (sincronizadas) en LRCLIB
+      portadas_grandes.go buscar la portada original en grande (MusicBrainz/Cover Art y Apple Music)
+      agrandar.go         agrandar una portada x4 con IA en el PC (Real-ESRGAN, se descarga solo)
       huella.go           huella acústica (fpcalc) y AcoustID
     remoto/remoto.go      la página para el iPhone/iPad en la red de la casa (no depende de Wails; ver «Remoto»)
     musica/servicio.go    conecta la biblioteca con la interfaz (métodos, eventos, /medios)
     musica/arreglo.go     arreglo automático de metadatos en segundo plano (ArreglarDisco)
     musica/letras.go      letras automáticas en segundo plano (BuscarLetraDe)
+    musica/portadas.go    mejorar portadas chicas en segundo plano (MejorarPortadaDe)
   frontend/               la interfaz (va metida dentro del .exe)
     index.html            esqueleto: barra lateral + página + barra de reproducción
     css/paleta.css        colores de la identidad, claro y oscuro (la misma de las maquetas)
@@ -706,3 +709,30 @@ base libre de letras **sincronizadas** (con tiempos, formato LRC: `[01:23.45] te
   cola). La línea que suena se marca y queda al centro; un clic en una línea salta a ese momento.
   El formato LRC se lee en `coleccion/letra.js` (varias marcas por línea, `[offset:]`), con pruebas.
 - Se apaga en Ajustes › «Buscar letras solas». Evento `musica:letras` con el avance.
+
+## Portadas mejoradas (v0.7, 0.6.2)
+
+Las portadas de menos de **600 px** de lado (o los discos sin portada) se mejoran solas, en
+segundo plano, disco por disco (`musica/portadas.go`):
+
+1. **Buscar la original en grande** (`metadatos.BuscarPortadaGrande`): primero en MusicBrainz +
+   Cover Art Archive (hasta 3 ediciones con el mismo título y artista), después en Apple Music
+   (búsqueda de iTunes, que entrega la imagen hasta 1400 px). Tiene que ser al menos 1,5 veces más
+   grande que la actual; si no, no vale la pena el cambio.
+2. **Si no aparece, agrandarla con IA** (`metadatos/agrandar.go`): Real-ESRGAN (modelo
+   `realesrgan-x4plus`) la agranda x4 en el mismo PC. El programa se descarga la primera vez desde
+   su página de GitHub y se verifica con SHA-256 (como `fpcalc`), en `herramientas/realesrgan/`.
+   Usa la tarjeta de video (Vulkan): con ella tarda segundos; si el PC no puede correrlo, se deja
+   de intentar en esa sesión y solo se usan originales.
+3. Antes de escribir la nueva se guarda la vieja en `respaldos/` y queda anotado en la tabla
+   `portadas_mejoradas` (migración 8): de dónde salió, cuánto medía antes y después.
+
+Cada disco se revisa una vez (también los que ya estaban bien, como `al_dia`). Con el arreglo
+automático encendido, espera a que el disco esté revisado (con el nombre corregido busca mejor).
+Sin internet se detiene y reintenta en 10 minutos.
+
+**Dónde se ve**: Metadatos (`#/musica/metadatos/automatico`) › **Portadas mejoradas**: cada fila
+con antes → después; un clic la abre en grande para comparar, y **Deshacer** pone la de antes
+(o la quita, si no tenía). En el inicio de Música, el bloque Metadatos cuenta cuántas van. Se
+apaga en Ajustes › «Mejorar portadas solas». Evento `musica:portadas` con el avance.
+

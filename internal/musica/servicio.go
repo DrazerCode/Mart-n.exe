@@ -49,6 +49,7 @@ type Servicio struct {
 	otraVez      atomic.Bool    // llegaron canciones nuevas mientras se analizaba
 	arreglo      arreglador     // arreglo automático de metadatos (arreglo.go)
 	letras       buscadorLetras // letras automáticas (letras.go)
+	portadas     mejorador      // portadas mejoradas (portadas.go)
 
 	muSalida    sync.Mutex
 	transmision *salidas.Transmision // aparato de la red elegido como salida (nil = ninguno)
@@ -76,6 +77,7 @@ func (s *Servicio) ServiceStartup(ctx context.Context, _ application.ServiceOpti
 		s.analizar()
 		s.arreglar()
 		s.buscarLetras()
+		s.mejorarPortadas()
 		go bib.VigilarEntrada(ctx, s.alImportar)
 		bib.Vigilar(ctx, func(biblioteca.Resultado) { s.avisarCambio() })
 	}()
@@ -104,6 +106,7 @@ func (s *Servicio) avisarCambio() {
 	s.analizar()     // canciones nuevas: medir su volumen
 	s.arreglar()     // y arreglar sus metadatos
 	s.buscarLetras() // y buscar sus letras
+	s.mejorarPortadas()
 }
 
 // analizar mide en segundo plano el volumen de las canciones que aún no lo tienen
