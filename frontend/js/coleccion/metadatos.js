@@ -93,3 +93,44 @@ export function cambiosSugeridos(canciones, editado, propuesta) {
   }
   return cambios;
 }
+
+// ---------- Revisar y aceptar (0.5.4) ----------
+// Lo que se ve en pantalla se arma en capas: lo que hay en los archivos, encima lo
+// que propone MusicBrainz y encima lo que Martin escribió o devolvió a mano
+// (manual: Map "i:clave" → valor). Así, cambiar de edición o volver a buscar nunca
+// pisa lo que él tocó.
+export function armarEditado(canciones, original, propuesta, manual) {
+  const editado = original.map((e) => ({ ...e }));
+  if (propuesta) {
+    for (const c of cambiosSugeridos(canciones, original, propuesta)) {
+      for (const { i, valor } of c.aplicar) editado[i][c.clave] = valor;
+    }
+  }
+  for (const [llave, valor] of manual) {
+    const [i, clave] = llave.split(":");
+    if (editado[i]) editado[i][clave] = valor;
+  }
+  return editado;
+}
+
+// Disco con canciones de varios artistas (recopilatorio): solo entonces se muestra
+// la columna «Artista» por canción.
+export function esRecopilatorio(editado, indices) {
+  const artistas = new Set(indices.map((i) => editado[i].artista).filter(Boolean));
+  return artistas.size > 1;
+}
+
+// Discos a revisar en el asistente «Por arreglar»: los que tienen más faltas primero.
+export function faltasDisco(d) {
+  return [
+    !d.portada && "Sin portada",
+    (!d.artista || d.artista === "Artista desconocido") && "Sin artista",
+    !d.anio && "Sin año",
+    !d.genero && "Sin género",
+  ].filter(Boolean);
+}
+
+export function porArreglar(discos, incompleto) {
+  return discos.filter(incompleto).map((d) => ({ d, f: faltasDisco(d) }))
+    .sort((a, b) => b.f.length - a.f.length || (a.d.artistaOrden || "").localeCompare(b.d.artistaOrden || "", "es"));
+}
