@@ -51,10 +51,13 @@ Mart-n.exe/
     metadatos/            leer y escribir etiquetas: ID3v2.3 en MP3, Vorbis en FLAC, preparar portadas (no depende de Wails ni de la base; ver «Editar metadatos»)
       buscar.go           autocompletar: MusicBrainz, emparejar pistas, portada de Cover Art Archive
       aplicar.go          arreglo automático: ¿la propuesta es segura? y aplicarla a las etiquetas
+      letra.go            leer y escribir la letra dentro del archivo (USLT en MP3, LYRICS en FLAC)
+      lrclib.go           buscar letras (sincronizadas) en LRCLIB
       huella.go           huella acústica (fpcalc) y AcoustID
     remoto/remoto.go      la página para el iPhone/iPad en la red de la casa (no depende de Wails; ver «Remoto»)
     musica/servicio.go    conecta la biblioteca con la interfaz (métodos, eventos, /medios)
     musica/arreglo.go     arreglo automático de metadatos en segundo plano (ArreglarDisco)
+    musica/letras.go      letras automáticas en segundo plano (BuscarLetraDe)
   frontend/               la interfaz (va metida dentro del .exe)
     index.html            esqueleto: barra lateral + página + barra de reproducción
     css/paleta.css        colores de la identidad, claro y oscuro (la misma de las maquetas)
@@ -681,3 +684,25 @@ El primer comando pone el ícono del chucao y el nombre en el .exe; sin él, el 
 ## Hoja de ruta
 
 [Martín.exe: Hoja de ruta hacia la v0.1](https://claude.ai/artifact/Ku53WivyL1pL6ehHHDsaJB)
+
+## Letras (v0.7, 0.6.1)
+
+La app busca sola, en segundo plano, la letra de cada canción en [LRCLIB](https://lrclib.net), una
+base libre de letras **sincronizadas** (con tiempos, formato LRC: `[01:23.45] texto`). No pide clave.
+
+- **Dónde se guarda**: dentro del archivo, como la portada (`metadatos/letra.go`): en MP3 el marco
+  USLT (armado a mano, como los de texto) y en FLAC el comentario `LYRICS`. Si la canción tiene
+  gemelo FLAC, va en los dos. Así la letra viaja con el archivo y otros reproductores la ven.
+- **Cómo busca** (`metadatos.BuscarLetra`): primero exacto (artista + título + disco + duración); si
+  no, una búsqueda más suelta y elige la de igual título y duración parecida (±3 s), prefiriendo
+  las sincronizadas.
+- **Qué guarda** (`musica.BuscarLetraDe`): si ya tiene letra sincronizada, nada. Si LRCLIB tiene la
+  sincronizada, la guarda (reemplaza una sin tiempos). Si solo hay sin tiempos y la canción no
+  tenía, guarda esa. La columna `letra_buscada` (migración 7) recuerda qué ya se buscó: 1 = listo,
+  −1 = LRCLIB no la tiene (se vuelve a buscar si después se corrige el título o el artista).
+- Con el arreglo automático encendido, solo busca en discos ya revisados (con los nombres
+  corregidos). Va de a una canción cada 0,3 s; sin internet se detiene y reintenta en 10 minutos.
+- **Dónde se ve**: botón de letra en la barra de reproducción (o pestaña **Letra** del panel de la
+  cola). La línea que suena se marca y queda al centro; un clic en una línea salta a ese momento.
+  El formato LRC se lee en `coleccion/letra.js` (varias marcas por línea, `[offset:]`), con pruebas.
+- Se apaga en Ajustes › «Buscar letras solas». Evento `musica:letras` con el avance.

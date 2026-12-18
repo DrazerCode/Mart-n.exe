@@ -172,6 +172,8 @@ var migraciones = []string{
 		etiquetas  TEXT NOT NULL                -- JSON de metadatos.Etiquetas antes del cambio
 	);
 	CREATE INDEX respaldo_arreglo ON respaldo_etiquetas(arreglo_id);`,
+	// 7: letras (v0.7). letra_buscada: 0 = falta buscar, 1 = listo (tiene o es instrumental), -1 = LRCLIB no la tiene.
+	`ALTER TABLE canciones ADD COLUMN letra_buscada INTEGER NOT NULL DEFAULT 0;`,
 }
 
 // migrar aplica las migraciones que falten. SQLite guarda el número en "user_version".

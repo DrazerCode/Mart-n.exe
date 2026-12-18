@@ -300,6 +300,11 @@ func (b *Biblioteca) guardarMetadatos(disco int64, cambios []CambioEtiquetas, po
 			}
 		}
 	}
+	// Con título o artista corregidos, la letra que no se encontró se vuelve a buscar.
+	if _, err := tx.Exec(`UPDATE canciones SET letra_buscada = 0 WHERE letra_buscada = -1 AND id IN (`+marcadores(len(hechas))+`)`,
+		idsComo(hechas, func(h escrita) int64 { return h.id })...); err != nil {
+		return res, err
+	}
 	if quitarPortada && len(portada) == 0 {
 		if _, err := tx.Exec(`UPDATE discos SET portada = '', color = '' WHERE id = ?`, res.Disco); err != nil {
 			return res, err

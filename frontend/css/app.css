@@ -864,3 +864,14 @@ button.volver svg { width: 18px; height: 18px; }
 .fila-arreglo .md-revertir { margin-top: 0; flex: 0 0 28px; }
 .panel .fila-ajuste + .fila-ajuste { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 #ar-avance { margin-top: 16px; }
+/* Letra en el panel de la barra (v0.7) */
+.letra { height: min(56vh, 520px); overflow-y: auto; padding: 30% 12px; box-sizing: border-box; scroll-behavior: auto;
+  mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent); }
+.letra p { margin: 0; padding: 6px 8px; border-radius: 8px; font-size: 17px; line-height: 1.35; font-weight: 600; color: var(--tx); transition: color .25s, opacity .25s, transform .25s; transform-origin: left center; }
+.letra.sincronizada p { color: var(--mut); cursor: pointer; }
+.letra.sincronizada p:hover { background: var(--soft); }
+.letra.sincronizada p.pasada { opacity: .55; }
+.letra.sincronizada p.actual { color: var(--accTx); transform: scale(1.06); opacity: 1; }
+.letra:not(.sincronizada) { padding: 8px 12px; mask-image: none; }
+.letra:not(.sincronizada) p { font-size: 15px; font-weight: 500; padding: 2px 8px; }
+.letra-nota { font-size: 12px; text-align: center; margin: 8px 0 0; }
