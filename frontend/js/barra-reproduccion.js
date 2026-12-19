@@ -1,13 +1,15 @@
 // barra-reproduccion.js: la barra de abajo (qué suena, controles, avance y volumen)
-// y el panel de la cola, que se abre con el botón ↑. El panel tiene dos pestañas:
-// Cola (lo que viene) e Historial (lo último que se escuchó, desde la base de datos).
+// y el panel de la cola, que se abre con el botón ↑. El panel tiene tres pestañas:
+// Cola (lo que viene), Historial (lo último que se escuchó, desde la base de datos)
+// y Letra (v0.7, letra-panel.js; también se abre con el botón de letra de la barra).
 //
 // Solo muestra y manda órdenes: todo lo que suena lo decide motor-audio/reproductor.js.
 import { tonoDe } from "./tono.js";
 import { reproductor, urlPortada } from "./motor-audio/reproductor.js";
 import { iconos } from "./iconos.js";
 import { texto } from "./formato.js";
-import { llamar } from "./go.js";
+import { llamar, escuchar } from "./go.js";
+import { pintarLetra, moverLetra } from "./letra-panel.js";
 import { ir } from "./rutas.js";
 import { confirmar, menuContextual } from "./aviso.js";
 import { opcionesDeListas, crearListaCon } from "./coleccion/agregar-a-lista.js";
@@ -46,6 +48,7 @@ export function montarBarraReproduccion() {
     <div class="br-derecha">
       <button class="br-boton" id="br-silencio" title="Volumen">${iconos.volumen}</button>
       <input type="range" class="deslizador br-volumen" id="br-volumen" min="0" max="100" aria-label="Volumen">
+      <button class="br-boton" id="br-letra" title="Letra" aria-pressed="false">${iconos.letra}</button>
       <button class="br-boton" id="br-sonido" title="Sonido">${iconos.sonido}</button>
       <button class="br-boton" id="br-cola" title="Cola" aria-expanded="false">${iconos.subir}</button>
     </div>`;
@@ -96,6 +99,20 @@ export function montarBarraReproduccion() {
     $("br-cola").setAttribute("aria-expanded", String(abrir));
     $("br-cola").innerHTML = abrir ? iconos.bajar : iconos.subir;
     if (abrir) pintarCola();
+    marcarLetra();
+  };
+  // Letra: abre el panel en la pestaña Letra (y si ya está ahí, lo cierra).
+  $("br-letra").onclick = () => {
+    if (!panel.hidden && vistaPanel === "letra") return $("br-cola").click();
+    vistaPanel = "letra";
+    if (panel.hidden) $("br-cola").click();
+    else pintarCola();
+    marcarLetra();
+  };
+  const marcarLetra = () => {
+    const on = !panel.hidden && vistaPanel === "letra";
+    $("br-letra").classList.toggle("encendido", on);
+    $("br-letra").setAttribute("aria-pressed", String(on));
   };
 
   // ----- Lo que se ve -----
@@ -145,6 +162,10 @@ export function montarBarraReproduccion() {
         ${i === pos ? "" : `<button class="br-boton chico" data-quitar="${i}" title="Quitar">${iconos.quitar}</button>`}
       </li>`;
     if (vistaPanel === "historial") return pintarHistorial();
+    if (vistaPanel === "letra") {
+      return pintarLetra(panel, reproductor.actual, pestanasPanel(), { buscar: (t) => reproductor.buscar(t) })
+        .then(() => { activarPestanasPanel(); moverLetra(panel, reproductor.motor.actual || 0); });
+    }
     panel.innerHTML = pestanasPanel() + (lista.length
       ? `<div class="cola-acciones"><button class="boton con-icono" id="cola-guardar">${iconos.lista}Guardar como lista</button></div>
          <h3>Sonando</h3><ul class="lista-cola">${fila(lista[pos], pos)}</ul>
@@ -177,10 +198,11 @@ export function montarBarraReproduccion() {
     <nav class="pestanas panel-pestanas" role="tablist">
       <button role="tab" data-vista="cola" aria-selected="${vistaPanel === "cola"}">Cola</button>
       <button role="tab" data-vista="historial" aria-selected="${vistaPanel === "historial"}">Historial</button>
+      <button role="tab" data-vista="letra" aria-selected="${vistaPanel === "letra"}">Letra</button>
     </nav>`;
   function activarPestanasPanel() {
     panel.querySelectorAll("[data-vista]").forEach((b) => {
-      b.onclick = () => { vistaPanel = b.dataset.vista; pintarCola(); };
+      b.onclick = () => { vistaPanel = b.dataset.vista; pintarCola(); marcarLetra(); };
     });
   }
 
@@ -233,6 +255,7 @@ export function montarBarraReproduccion() {
     $("br-total").textContent = reloj(total);
     if (arrastrando) return;
     $("br-tiempo").textContent = reloj(actual);
+    if (!panel.hidden && vistaPanel === "letra") moverLetra(panel, actual);
     avance.value = total ? Math.round((actual / total) * 1000) : 0;
     pintarRelleno(avance);
   });
@@ -240,7 +263,7 @@ export function montarBarraReproduccion() {
   // La cola se cierra al hacer clic fuera de ella.
   document.addEventListener("click", (e) => {
     if (!e.target.isConnected) return; // clic dentro de la cola que la redibujó (p. ej. quitar)
-    if (!panel.hidden && !e.target.closest("#panel-cola, #br-cola, .menu-contextual, dialog")) $("br-cola").click();
+    if (!panel.hidden && !e.target.closest("#panel-cola, #br-cola, #br-letra, .menu-contextual, dialog")) $("br-cola").click();
   });
 
   // Atajos: espacio = reproducir/pausa; Ctrl + ← / → = anterior / siguiente;
@@ -251,6 +274,14 @@ export function montarBarraReproduccion() {
     if (e.code === "Space") { e.preventDefault(); reproductor.alternar(); }
     else if (e.ctrlKey && e.key === "ArrowRight") reproductor.siguiente();
     else if (e.ctrlKey && e.key === "ArrowLeft") reproductor.anterior();
+  });
+
+  // La búsqueda automática encontró la letra de lo que suena: se muestra al tiro.
+  escuchar("musica:letras", (e) => {
+    if (e.cancion && e.cancion === reproductor.actual?.id && !panel.hidden && vistaPanel === "letra") {
+      pintarLetra(panel, reproductor.actual, pestanasPanel(), { forzar: true, buscar: (t) => reproductor.buscar(t) })
+        .then(activarPestanasPanel);
+    }
   });
 
   pintarCancion();

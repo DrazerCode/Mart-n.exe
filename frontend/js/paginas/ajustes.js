@@ -48,6 +48,14 @@ export function paginaAjustes() {
         <label class="interruptor"><button role="switch" id="arreglo-activo" aria-checked="true" aria-label="Arreglar metadatos solo"><span></span></button></label>
       </div>
       <div class="fila-ajuste">
+        <span>Buscar letras solas <span class="apagado" id="letras-estado"></span></span>
+        <label class="interruptor"><button role="switch" id="letras-activo" aria-checked="true" aria-label="Buscar letras solas"><span></span></button></label>
+      </div>
+      <div class="fila-ajuste">
+        <span>Mejorar portadas solas <span class="apagado" id="portadas-estado"></span></span>
+        <label class="interruptor"><button role="switch" id="portadas-activo" aria-checked="true" aria-label="Mejorar portadas solas"><span></span></button></label>
+      </div>
+      <div class="fila-ajuste">
         <span>Clave de AcoustID <span class="apagado" id="acoustid-estado"></span></span>
         <div class="botones acoustid">
           <input type="text" class="mono" id="acoustid-clave" spellcheck="false" autocomplete="off" aria-label="Clave de AcoustID">
@@ -177,5 +185,33 @@ function activarAcoustID(raiz) {
     await llamar("musica.Servicio.PonerArregloAutomatico", activo).catch(() => {});
     confirmar(sw, activo ? "Arreglo automático encendido" : "Arreglo automático apagado");
     pintarArreglo(await llamar("musica.Servicio.EstadoArregloAutomatico").catch(() => ({ activo })));
+  };
+
+  // Letras automáticas (v0.7): de fábrica encendido.
+  const swL = raiz.querySelector("#letras-activo");
+  const pintarLetras = (e) => {
+    swL.setAttribute("aria-checked", String(!!e?.activo));
+    raiz.querySelector("#letras-estado").textContent = !e?.activo ? "" : e.andando ? `· buscando ${e.hechas} de ${e.total}` : "· sincronizadas, desde LRCLIB";
+  };
+  llamar("musica.Servicio.EstadoLetras").then(pintarLetras).catch(() => {});
+  swL.onclick = async () => {
+    const activo = swL.getAttribute("aria-checked") !== "true";
+    await llamar("musica.Servicio.PonerLetrasAutomaticas", activo).catch(() => {});
+    confirmar(swL, activo ? "Búsqueda de letras encendida" : "Búsqueda de letras apagada");
+    pintarLetras(await llamar("musica.Servicio.EstadoLetras").catch(() => ({ activo })));
+  };
+
+  // Portadas (0.6.2): de fábrica encendido.
+  const swP = raiz.querySelector("#portadas-activo");
+  const pintarPortadas = (e) => {
+    swP.setAttribute("aria-checked", String(!!e?.activo));
+    raiz.querySelector("#portadas-estado").textContent = !e?.activo ? "" : e.andando && e.total ? `· revisando ${e.hechos} de ${e.total}` : "· menos de 600 px: original o IA";
+  };
+  llamar("musica.Servicio.EstadoPortadas").then(pintarPortadas).catch(() => {});
+  swP.onclick = async () => {
+    const activo = swP.getAttribute("aria-checked") !== "true";
+    await llamar("musica.Servicio.PonerPortadasAutomaticas", activo).catch(() => {});
+    confirmar(swP, activo ? "Mejora de portadas encendida" : "Mejora de portadas apagada");
+    pintarPortadas(await llamar("musica.Servicio.EstadoPortadas").catch(() => ({ activo })));
   };
 }

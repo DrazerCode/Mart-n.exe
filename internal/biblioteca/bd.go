@@ -172,6 +172,21 @@ var migraciones = []string{
 		etiquetas  TEXT NOT NULL                -- JSON de metadatos.Etiquetas antes del cambio
 	);
 	CREATE INDEX respaldo_arreglo ON respaldo_etiquetas(arreglo_id);`,
+	// 7: letras (v0.7). letra_buscada: 0 = falta buscar, 1 = listo (tiene o es instrumental), -1 = LRCLIB no la tiene.
+	`ALTER TABLE canciones ADD COLUMN letra_buscada INTEGER NOT NULL DEFAULT 0;`,
+	// 8: portadas mejoradas (v0.7, 0.6.2): original más grande o agrandada con IA, con respaldo.
+	`CREATE TABLE portadas_mejoradas (
+		id            INTEGER PRIMARY KEY,
+		disco_id      INTEGER NOT NULL,
+		estado        TEXT NOT NULL,            -- mejorada | sin_mejora | al_dia | deshecha
+		fuente        TEXT NOT NULL DEFAULT '', -- MusicBrainz | Apple Music | IA
+		antes_lado    INTEGER NOT NULL DEFAULT 0,
+		despues_lado  INTEGER NOT NULL DEFAULT 0,
+		portada_vieja TEXT NOT NULL DEFAULT '', -- archivo en respaldos/ ('' = no tenía)
+		nota          TEXT NOT NULL DEFAULT '',
+		fecha         INTEGER NOT NULL
+	);
+	CREATE INDEX portadas_mejoradas_disco ON portadas_mejoradas(disco_id);`,
 }
 
 // migrar aplica las migraciones que falten. SQLite guarda el número en "user_version".
