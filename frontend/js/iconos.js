@@ -24,6 +24,7 @@ export const iconos = {
   aContinuacion: svg('<path d="M4 6h10M4 12h10M4 18h6"/><path d="M16 15l4 3-4 3z" fill="currentColor"/>'),
   alFinal: svg('<path d="M4 6h16M4 12h16M4 18h9M18 15v6M15 18h6"/>'),
   quitar: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  microfono: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/>'),
   letra: svg('<path d="M4 6h16M4 11h16M4 16h10"/><path d="M17 15v5l3-1.5"/>'),
   acordes: svg('<path d="M6 3v18M10 3v18M14 3v18M18 3v18M6 7h12M6 11h12"/><circle cx="10" cy="9" r="1.4" fill="currentColor"/><circle cx="14" cy="13" r="1.4" fill="currentColor"/>'),
   filtro: svg('<path d="M3 5h18l-7 8v6l-4-2v-4z"/>'),
