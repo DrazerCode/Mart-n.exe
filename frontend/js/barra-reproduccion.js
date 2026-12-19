@@ -10,6 +10,7 @@ import { iconos } from "./iconos.js";
 import { texto } from "./formato.js";
 import { llamar, escuchar } from "./go.js";
 import { pintarLetra, moverLetra } from "./letra-panel.js";
+import { abrirKaraoke } from "./karaoke.js";
 import { ir } from "./rutas.js";
 import { confirmar, menuContextual } from "./aviso.js";
 import { opcionesDeListas, crearListaCon } from "./coleccion/agregar-a-lista.js";
@@ -49,6 +50,7 @@ export function montarBarraReproduccion() {
       <button class="br-boton" id="br-silencio" title="Volumen">${iconos.volumen}</button>
       <input type="range" class="deslizador br-volumen" id="br-volumen" min="0" max="100" aria-label="Volumen">
       <button class="br-boton" id="br-letra" title="Letra" aria-pressed="false">${iconos.letra}</button>
+      <button class="br-boton" id="br-karaoke" title="Karaoke">${iconos.microfono}</button>
       <button class="br-boton" id="br-sonido" title="Sonido">${iconos.sonido}</button>
       <button class="br-boton" id="br-cola" title="Cola" aria-expanded="false">${iconos.subir}</button>
     </div>`;
@@ -108,6 +110,11 @@ export function montarBarraReproduccion() {
     if (panel.hidden) $("br-cola").click();
     else pintarCola();
     marcarLetra();
+  };
+  $("br-karaoke").onclick = (e) => {
+    confirmar(e.currentTarget);
+    if (!panel.hidden) $("br-cola").click();
+    abrirKaraoke();
   };
   const marcarLetra = () => {
     const on = !panel.hidden && vistaPanel === "letra";

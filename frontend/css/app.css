@@ -886,3 +886,38 @@ button.volver svg { width: 18px; height: 18px; }
 .comparar-portadas figure { margin: 0; flex: 1 1 0; max-width: 320px; }
 .comparar-portadas img, .comparar-portadas .sin-portada { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; display: grid; place-items: center; box-shadow: 0 2px 8px rgb(0 0 0 / .25); }
 .comparar-portadas figcaption { margin-top: 6px; font-size: 12px; text-align: center; }
+
+/* Karaoke (0.6.3): escenario oscuro siempre, letra grande, la línea se pinta en mostaza. */
+.karaoke { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; background: #0d0c09; color: #ECE8D9; overflow: hidden; }
+.karaoke-fondo { position: absolute; inset: -60px; background: center / cover no-repeat; filter: blur(48px) saturate(1.2) brightness(.35); transform: scale(1.1); }
+.karaoke > :not(.karaoke-fondo) { position: relative; }
+.karaoke .apagado { color: #ADA896; }
+.karaoke .br-boton { color: #ECE8D9; }
+.karaoke-cabecera { display: flex; align-items: center; justify-content: space-between; padding: 20px 28px 0; }
+.karaoke-cancion { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.karaoke-cancion .mini-portada { width: 56px; height: 56px; flex-basis: 56px; }
+.karaoke-cancion .mini-portada img { width: 100%; height: 100%; object-fit: cover; }
+.karaoke-cancion .fila-titulo { font-size: 17px; font-weight: 600; }
+.karaoke-letra { flex: 1; overflow-y: auto; padding: 0 8vw; scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent); }
+.karaoke-letra::-webkit-scrollbar { display: none; }
+.karaoke-lineas { padding: 40vh 0; text-align: center; }
+.karaoke-lineas p { margin: 0; padding: 10px 0; font-family: "Bricolage Grotesque", var(--sans, sans-serif); font-size: clamp(22px, 2.6vw, 36px);
+  font-weight: 700; line-height: 1.25; color: #ECE8D9; opacity: .32; transition: opacity .3s, transform .3s; }
+.karaoke-letra.sincronizada .karaoke-lineas p { cursor: pointer; }
+.karaoke-lineas p.proxima { opacity: .6; }
+.karaoke-lineas p.pasada { opacity: .2; }
+.karaoke-lineas p.actual { opacity: 1; transform: scale(1.12); }
+.karaoke-lineas p.actual span { background: linear-gradient(90deg, #DAA339 var(--avance, 0%), #ECE8D9 var(--avance, 0%));
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.karaoke-letra:not(.sincronizada) .karaoke-lineas { padding: 6vh 0; }
+.karaoke-letra:not(.sincronizada) .karaoke-lineas p { opacity: .85; font-size: clamp(18px, 1.8vw, 26px); padding: 4px 0; }
+.karaoke-aviso { text-align: center; margin-top: 38vh; font-size: 18px; }
+.karaoke-controles { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 28px 26px; }
+.karaoke-controles .br-boton.grande { width: 52px; height: 52px; border-radius: 50%; background: #DAA339; color: #23190A; }
+.karaoke-controles .br-boton.grande svg { width: 24px; height: 24px; }
+.karaoke-separador { width: 24px; }
+.karaoke .boton.chico { background: rgb(255 255 255 / .08); color: #ECE8D9; border-color: rgb(255 255 255 / .14); }
+.karaoke .boton.chico.encendido { background: #DAA339; color: #23190A; border-color: #DAA339; }
+.karaoke-desfase { display: inline-flex; gap: 2px; align-items: center; }
+.karaoke-desfase #k-desfase { min-width: 64px; justify-content: center; font-variant-numeric: tabular-nums; }

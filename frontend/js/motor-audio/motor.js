@@ -6,6 +6,14 @@
 //                                       ├─► entrada ─► preamplificador ─► 10 filtros (ecualizador) ─► volumen ─► salida elegida
 //   <audio> B ─► nivel B ─► ganancia B ─┘
 //
+// Entre «entrada» y el preamplificador está «quitar voz» (karaoke, v0.7): la voz
+// casi siempre va al centro (igual en los dos canales), así que restar un canal
+// del otro (izquierdo − derecho) la borra. Eso también borraría el bajo y el
+// bombo (que van al centro), por eso lo de menos de 150 Hz pasa intacto.
+//   entrada ─┬─► seco ──────────────────────────────────────────┬─► preamplificador
+//            └─► (izq − der) > 150 Hz + original < 150 Hz ─► voz ─┘
+// Apagado, «seco» = 1 y «voz» = 0; al encenderlo se cruzan en 0,3 s.
+//
 // «nivel» es la nivelación de volumen de esa canción (ReplayGain, ver nivelacion.js).
 //
 // Transiciones (ver transiciones.js): con crossfade o «sin pausas», la siguiente
@@ -58,6 +66,7 @@ export class Motor extends EventTarget {
     this.nivel = 1;
     this.curva = { bandas: new Array(10).fill(0), preamp: 0, activo: true };
     this.salida = ""; // "" = la de Windows
+    this.sinVoz = false;
     this.usarBlob = location.protocol === "wails:"; // solo Linux
     this.cargando = new WeakMap(); // reproductor → promesa de la carga en curso
     this.ganancias = new Map();    // reproductor → su GainNode (para los fundidos)
@@ -288,7 +297,8 @@ export class Motor extends EventTarget {
     });
     this.volumen = this.contexto.createGain();
     this.volumen.gain.value = this.remoto ? 1 : this.nivel ** 2;
-    let nodo = this.entrada.connect(this.preamp);
+    this.#armarQuitarVoz();
+    let nodo = this.preamp;
     for (const f of this.filtros) nodo = nodo.connect(f);
     nodo.connect(this.volumen);
     this.#rutear().catch((e) => this.#avisar("error", { motivo: e.message }));
@@ -301,6 +311,47 @@ export class Motor extends EventTarget {
       this.#ponerNivel(r, Number(r.dataset.nivel || 0));
     }
     this.#aplicarCurva();
+  }
+
+  #armarQuitarVoz() {
+    const c = this.contexto;
+    this.seco = c.createGain();
+    this.voz = c.createGain();
+    this.seco.gain.value = this.sinVoz ? 0 : 1;
+    this.voz.gain.value = this.sinVoz ? 1 : 0;
+    this.entrada.connect(this.seco).connect(this.preamp);
+    // Lados: izquierdo − derecho, sin graves, a los dos canales.
+    const separar = c.createChannelSplitter(2);
+    const izq = c.createGain();
+    const der = c.createGain();
+    der.gain.value = -1;
+    const lados = c.createGain();
+    lados.channelCount = 1;
+    lados.channelCountMode = "explicit";
+    const sinGraves = c.createBiquadFilter();
+    sinGraves.type = "highpass";
+    sinGraves.frequency.value = 150;
+    this.entrada.connect(separar);
+    separar.connect(izq, 0);
+    separar.connect(der, 1);
+    izq.connect(lados);
+    der.connect(lados);
+    lados.connect(sinGraves).connect(this.voz);
+    // Graves originales (en estéreo).
+    const graves = c.createBiquadFilter();
+    graves.type = "lowpass";
+    graves.frequency.value = 150;
+    this.entrada.connect(graves).connect(this.voz);
+    this.voz.connect(this.preamp);
+  }
+
+  // quitarVoz enciende o apaga el «quitar voz» del karaoke.
+  quitarVoz(si) {
+    this.sinVoz = !!si;
+    if (!this.contexto) return;
+    const t = this.contexto.currentTime;
+    this.seco.gain.setTargetAtTime(this.sinVoz ? 0 : 1, t, 0.1);
+    this.voz.gain.setTargetAtTime(this.sinVoz ? 1 : 0, t, 0.1);
   }
 
   #crearReproductor() {
