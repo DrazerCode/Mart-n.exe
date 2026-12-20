@@ -338,6 +338,14 @@ func (s *Servicio) Resumen() (biblioteca.Resumen, error) { return s.bib.Resumen(
 // Inicio: lo que muestra la página de inicio de Música.
 func (s *Servicio) Inicio() (biblioteca.Inicio, error) { return s.bib.Inicio(time.Now()) }
 
+// Descubrir: la página Descubridor (v0.8). La elección cambia cada día; vuelta > 0 es
+// «Actualizar» (otra elección el mismo día).
+func (s *Servicio) Descubrir(vuelta int) (biblioteca.Descubrimientos, error) {
+	ahora := time.Now()
+	dia := uint64(ahora.Year())*1000 + uint64(ahora.YearDay())
+	return s.bib.Descubrir(ahora, dia*1000+uint64(max(0, vuelta)))
+}
+
 // Historial: las últimas 100 canciones escuchadas (más de la mitad), la más reciente primero.
 func (s *Servicio) Historial() ([]biblioteca.Escuchada, error) { return s.bib.Historial(100) }
 

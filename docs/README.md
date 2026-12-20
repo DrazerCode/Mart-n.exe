@@ -852,3 +852,21 @@ La app se ponía lenta y llegaba a ocupar ~2 GB. Causas y arreglos:
 Letras, portadas mejoradas, karaoke con letra, edición de letras, quitar la voz con IA, modo
 fiesta y fluidez. Whisper (letras sincronizadas con IA para canciones sin LRC) quedó para más
 adelante: se revisa cerca de cerrar la v1.0 si hace falta.
+
+## Descubridor (v0.8)
+
+### Tus gustos (0.7.1)
+
+`biblioteca/gustos.go` → `Descubrir(ahora, semilla)`; la página es `frontend/js/paginas/descubridor.js`.
+
+- **Perfil**: cada escucha suma 1 y pierde la mitad de su peso cada 90 días; las estrellas
+  suman como escuchas extra (5★ +3, 4★ +1,5, 2★ −1, 1★ −2). Se suma por artista y por género
+  del disco y se normaliza (el favorito vale 1). «Artista desconocido» no cuenta.
+- **Afinidad** de un disco = 55 % artista + 45 % género (+8 si tiene 4★ o más de promedio).
+- **Redescubre** (3): discos que no sonaron el último mes y se parecen a lo que escuchas
+  (afinidad ≥ 30 %, o artista/género fuerte). **Para arriesgarse** (3): los de afinidad baja.
+  Se elige al azar entre los mejores 9, sin repetir artista.
+- **Favoritas olvidadas** (8): canciones con 3 o más escuchas y ninguna en 90 días.
+- La semilla es el día: la elección no cambia en todo el día; «Actualizar» suma una vuelta
+  (`localStorage descubridor.vuelta`, se reinicia al cambiar el día).
+- La ⓘ de cada tarjeta (componente `.info`, norma: arriba a la derecha) dice «Segura/Arriesgada · N % afinidad».

@@ -19,7 +19,7 @@ export function opcionesDeListas(obtener, nombre) {
   ];
 }
 
-async function agregarAPendientes(obtener, nombre) {
+export async function agregarAPendientes(obtener, nombre) {
   const listas = await llamar("musica.Servicio.Listas");
   const p = listas.find((l) => l.tipo === "pendientes");
   if (p) agregar(p, obtener, nombre);
