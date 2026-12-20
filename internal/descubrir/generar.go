@@ -31,6 +31,8 @@ type Pedido struct {
 	Discos    int    // de la semana (0 = no buscar)
 	PeriodoC  string // «2026-12-20»
 	PeriodoD  string // «2026-W51»
+	// AlParecidos recibe la lista de parecidos de cada gusto (para las Mezclas). Opcional.
+	AlParecidos func(origen string, l []Parecido)
 }
 
 // sinLB: ListenBrainz pidió clave en esta vuelta; el resto se le pide a Apple.
@@ -66,6 +68,9 @@ func Generar(ctx context.Context, p Pedido) (canciones, discos []biblioteca.Desc
 			}
 			fallas++
 			continue
+		}
+		if p.AlParecidos != nil {
+			p.AlParecidos(g.Nombre, l)
 		}
 		mayor := 1
 		for _, x := range l {

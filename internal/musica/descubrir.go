@@ -241,6 +241,18 @@ func BuscarMusicaNueva(ctx context.Context, bib *biblioteca.Biblioteca, ahora ti
 	if pedido.Evitar, err = bib.ArtistasYaRecomendados(ahora.Add(-noRepetirArtista)); err != nil {
 		return err
 	}
+	// Los parecidos se guardan (con nombre) para armar las Mezclas con tus artistas que se parecen.
+	pedido.AlParecidos = func(origen string, l []descubrir.Parecido) {
+		mayor := 1
+		for _, x := range l {
+			mayor = max(mayor, x.Puntaje)
+		}
+		m := make(map[string]float64, len(l))
+		for _, x := range l {
+			m[x.Nombre] = float64(x.Puntaje) / float64(mayor)
+		}
+		bib.GuardarParecidos(origen, m)
+	}
 	canciones, discos, err := descubrir.Generar(ctx, pedido)
 	if err != nil {
 		return err

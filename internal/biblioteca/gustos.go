@@ -85,74 +85,11 @@ func (b *Biblioteca) Descubrir(ahora time.Time, semilla uint64) (Descubrimientos
 		porID[d.ID] = d
 	}
 
-	// 1. Peso de cada disco: escuchas con desgaste + estrellas.
-	pesoDisco := map[int64]float64{}
-	ultimaDisco := map[int64]int64{}
-	filas, err := b.bd.Query(`SELECT c.disco_id, e.fecha FROM escuchas e JOIN canciones c ON c.id = e.cancion_id`)
+	pf, err := b.perfil(ahora, porID)
 	if err != nil {
 		return r, err
 	}
-	for filas.Next() {
-		var disco, fecha int64
-		if err := filas.Scan(&disco, &fecha); err != nil {
-			filas.Close()
-			return r, err
-		}
-		edad := ahora.Sub(time.Unix(fecha, 0))
-		pesoDisco[disco] += math.Pow(0.5, max(0, edad.Hours())/vidaMediaEscucha.Hours())
-		ultimaDisco[disco] = max(ultimaDisco[disco], fecha)
-	}
-	filas.Close()
-	estrellas := map[int]float64{5: 3, 4: 1.5, 2: -1, 1: -2}
-	filas, err = b.bd.Query(`SELECT disco_id, calificacion FROM canciones WHERE calificacion > 0 AND oculta = 0`)
-	if err != nil {
-		return r, err
-	}
-	for filas.Next() {
-		var disco int64
-		var cal int
-		if err := filas.Scan(&disco, &cal); err != nil {
-			filas.Close()
-			return r, err
-		}
-		pesoDisco[disco] += estrellas[cal]
-	}
-	filas.Close()
-
-	// 2. Peso de artistas y géneros (suma de sus discos), normalizado.
-	artistas, generos := map[string]float64{}, map[string]float64{}
-	nombre := map[string]string{} // clave → cómo se escribe
-	for id, p := range pesoDisco {
-		d, ok := porID[id]
-		if !ok {
-			continue
-		}
-		if !desconocido(d.Artista) {
-			artistas[clave(d.Artista)] += p
-			nombre[clave(d.Artista)] = d.Artista
-		}
-		if g := clave(d.Genero); g != "" {
-			generos[g] += p
-			if _, ya := nombre["g:"+g]; !ya {
-				nombre["g:"+g] = strings.TrimSpace(d.Genero)
-			}
-		}
-	}
-	normalizar := func(m map[string]float64) {
-		mayor := 0.0
-		for _, p := range m {
-			mayor = max(mayor, p)
-		}
-		for k, p := range m {
-			if mayor > 0 {
-				m[k] = max(0, p/mayor)
-			} else {
-				m[k] = 0
-			}
-		}
-	}
-	normalizar(artistas)
-	normalizar(generos)
+	artistas, generos, nombre, ultimaDisco := pf.artistas, pf.generos, pf.nombre, pf.ultimaDisco
 	ordenados := func(m map[string]float64, prefijo string) []Gusto {
 		l := []Gusto{}
 		for k, p := range m {
@@ -250,7 +187,7 @@ func (b *Biblioteca) Descubrir(ahora time.Time, semilla uint64) (Descubrimientos
 
 	// 5. Favoritas olvidadas.
 	olvido := ahora.Add(-olvidoMinimo).Unix()
-	filas, err = b.bd.Query(`SELECT `+columnasCancion+`, d.id, d.titulo, d.portada, d.color, d.genero, count(*) n, max(e.fecha) u
+	filas, err := b.bd.Query(`SELECT `+columnasCancion+`, d.id, d.titulo, d.portada, d.color, d.genero, count(*) n, max(e.fecha) u
 		FROM escuchas e JOIN canciones c ON c.id = e.cancion_id JOIN discos d ON d.id = c.disco_id
 		WHERE c.oculta = 0 GROUP BY c.id HAVING n >= ? AND u < ? ORDER BY n DESC, u DESC LIMIT ?`,
 		minVecesOlvidada, olvido, nOlvidadas*3)
@@ -277,4 +214,90 @@ func (b *Biblioteca) Descubrir(ahora time.Time, semilla uint64) (Descubrimientos
 	sort.SliceStable(olvidadas, func(i, j int) bool { return olvidadas[i].Veces > olvidadas[j].Veces })
 	r.Olvidadas = append(r.Olvidadas, olvidadas...)
 	return r, nil
+}
+
+// perfil: cuánto te gusta cada artista y cada género (0–1), según escuchas y estrellas.
+type perfil struct {
+	artistas, generos map[string]float64 // clave → peso normalizado
+	nombre            map[string]string  // clave → cómo se escribe (géneros con «g:»)
+	pesoDisco         map[int64]float64
+	ultimaDisco       map[int64]int64
+	pesoCancion       map[int64]float64 // escuchas con desgaste + estrellas, por canción
+}
+
+func (b *Biblioteca) perfil(ahora time.Time, porID map[int64]Disco) (perfil, error) {
+	var pf perfil
+	// 1. Peso de cada disco: escuchas con desgaste + estrellas.
+	pesoDisco, pesoCancion := map[int64]float64{}, map[int64]float64{}
+	ultimaDisco := map[int64]int64{}
+	filas, err := b.bd.Query(`SELECT c.disco_id, c.id, e.fecha FROM escuchas e JOIN canciones c ON c.id = e.cancion_id`)
+	if err != nil {
+		return pf, err
+	}
+	for filas.Next() {
+		var disco, cancion, fecha int64
+		if err := filas.Scan(&disco, &cancion, &fecha); err != nil {
+			filas.Close()
+			return pf, err
+		}
+		edad := ahora.Sub(time.Unix(fecha, 0))
+		p := math.Pow(0.5, max(0, edad.Hours())/vidaMediaEscucha.Hours())
+		pesoDisco[disco] += p
+		pesoCancion[cancion] += p
+		ultimaDisco[disco] = max(ultimaDisco[disco], fecha)
+	}
+	filas.Close()
+	estrellas := map[int]float64{5: 3, 4: 1.5, 2: -1, 1: -2}
+	filas, err = b.bd.Query(`SELECT disco_id, id, calificacion FROM canciones WHERE calificacion > 0 AND oculta = 0`)
+	if err != nil {
+		return pf, err
+	}
+	for filas.Next() {
+		var disco, cancion int64
+		var cal int
+		if err := filas.Scan(&disco, &cancion, &cal); err != nil {
+			filas.Close()
+			return pf, err
+		}
+		pesoDisco[disco] += estrellas[cal]
+		pesoCancion[cancion] += estrellas[cal]
+	}
+	filas.Close()
+
+	// 2. Peso de artistas y géneros (suma de sus discos), normalizado.
+	artistas, generos := map[string]float64{}, map[string]float64{}
+	nombre := map[string]string{} // clave → cómo se escribe
+	for id, p := range pesoDisco {
+		d, ok := porID[id]
+		if !ok {
+			continue
+		}
+		if !desconocido(d.Artista) {
+			artistas[clave(d.Artista)] += p
+			nombre[clave(d.Artista)] = d.Artista
+		}
+		if g := clave(d.Genero); g != "" {
+			generos[g] += p
+			if _, ya := nombre["g:"+g]; !ya {
+				nombre["g:"+g] = strings.TrimSpace(d.Genero)
+			}
+		}
+	}
+	normalizar := func(m map[string]float64) {
+		mayor := 0.0
+		for _, p := range m {
+			mayor = max(mayor, p)
+		}
+		for k, p := range m {
+			if mayor > 0 {
+				m[k] = max(0, p/mayor)
+			} else {
+				m[k] = 0
+			}
+		}
+	}
+	normalizar(artistas)
+	normalizar(generos)
+	pf = perfil{artistas: artistas, generos: generos, nombre: nombre, pesoDisco: pesoDisco, ultimaDisco: ultimaDisco, pesoCancion: pesoCancion}
+	return pf, nil
 }
