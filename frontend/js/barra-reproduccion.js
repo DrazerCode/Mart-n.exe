@@ -4,6 +4,7 @@
 // y Letra (v0.7, letra-panel.js; también se abre con el botón de letra de la barra).
 //
 // Solo muestra y manda órdenes: todo lo que suena lo decide motor-audio/reproductor.js.
+import { opcionKaraoke } from "./coleccion/preparar-karaoke.js";
 import { tonoDe } from "./tono.js";
 import { reproductor, urlPortada } from "./motor-audio/reproductor.js";
 import { iconos } from "./iconos.js";
@@ -243,6 +244,7 @@ export function montarBarraReproduccion() {
         { texto: "Reproducir ahora", icono: iconos.reproducir, accion: () => reproductor.reproducir([c], 0) },
         { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: () => { reproductor.reproducirAContinuacion([c]); confirmar(li, `«${c.titulo}» sonará a continuación`); } },
         { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => { reproductor.agregarAlFinal([c]); confirmar(li, `«${c.titulo}» agregada al final de la cola`); } },
+        opcionKaraoke([c], `«${c.titulo}»`, li),
         { texto: "Ver el disco", icono: iconos.coleccion, accion: () => ir(`#/musica/coleccion/${c.discoId}`) },
         ...opcionesDeListas(() => [c], `«${c.titulo}»`),
       ]);

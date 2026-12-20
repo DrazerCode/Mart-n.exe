@@ -6,6 +6,8 @@
 // 3. La pista sin voz se guarda en Go (/medios/sinvoz/<id>, FLAC): la próxima vez
 //    está al tiro.
 // Va una canción a la vez; si se pide otra mientras tanto, se hace después.
+// «Preparar» (modo fiesta, clic derecho › Preparar para karaoke) pone canciones al
+// final de la fila; lo que se pide para cantar ahora siempre pasa adelante.
 import { llamar, escuchar } from "./go.js";
 
 let trabajador = null;
@@ -117,3 +119,31 @@ export async function separarVoz(id) {
   }
   return esperando.get(id).promesa;
 }
+
+// prepararParaKaraoke: deja canciones separadas de antemano (al final de la fila).
+// Devuelve cuántas quedaron en la fila (las que ya estaban listas no cuentan).
+export async function prepararParaKaraoke(ids) {
+  let n = 0;
+  for (const id of ids) {
+    if (esperando.has(id) || enCurso?.id === id) { n++; continue; }
+    if (await tieneSinVoz(id)) continue;
+    let w;
+    const p = new Promise((resolver, rechazar) => { w = { resolver, rechazar }; });
+    p.catch(() => {}); // si falla una, la fila sigue
+    w.promesa = p;
+    esperando.set(id, w);
+    cola.push(id);
+    n++;
+  }
+  avisarFila();
+  siguiente();
+  return n;
+}
+
+// enFila: cuántas canciones faltan por separar (la que va + las que esperan).
+export const enFila = () => cola.length + (enCurso ? 1 : 0);
+
+function avisarFila() {
+  for (const f of oyentes) f(estado);
+}
+

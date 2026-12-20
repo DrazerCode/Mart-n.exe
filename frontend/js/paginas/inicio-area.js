@@ -6,6 +6,7 @@
 //   - Agregados recientemente: los discos más nuevos de la colección
 //   - Lo más escuchado: las canciones que más sonaron en 30 días
 // Clic en una portada abre el disco en Colección; su botón ▶ lo hace sonar.
+import { opcionKaraoke } from "../coleccion/preparar-karaoke.js";
 import { llamar, escuchar } from "../go.js";
 import { filaArreglado, filaRevisar, conectarFilas, htmlAvance, seguirArreglo } from "../coleccion/arreglos.js";
 import { numero, texto, hace, horas } from "../formato.js";
@@ -171,6 +172,7 @@ export function activarInicioArea(raiz, area) {
         { texto: "Reproducir ahora", icono: iconos.reproducir, accion: () => reproductor.reproducir(top, i) },
         { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: () => { reproductor.reproducirAContinuacion([top[i]]); confirmar(f, `«${top[i].titulo}» sonará a continuación`); } },
         { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => { reproductor.agregarAlFinal([top[i]]); confirmar(f, `«${top[i].titulo}» agregada al final de la cola`); } },
+        opcionKaraoke([top[i]], `«${top[i].titulo}»`, f),
         { texto: "Ver el disco", icono: iconos.coleccion, accion: () => ir(`#/musica/coleccion/${top[i].discoId}`) },
         ...opcionesDeListas(() => [top[i]], `«${top[i].titulo}»`),
       ]);
@@ -188,6 +190,7 @@ export function activarInicioArea(raiz, area) {
         { texto: "Reproducir disco", icono: iconos.reproducir, accion: () => tocarDisco(d, 0) },
         { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: async () => { reproductor.reproducirAContinuacion(await cancionesDe(d)); confirmar(t, `«${d.titulo}» sonará a continuación`); } },
         { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: async () => { reproductor.agregarAlFinal(await cancionesDe(d)); confirmar(t, `«${d.titulo}» agregado al final de la cola`); } },
+        opcionKaraoke(() => cancionesDe(d), `«${d.titulo}»`, t),
         { texto: "Ver el disco", icono: iconos.coleccion, accion: () => ir(`#/musica/coleccion/${d.id}`) },
         ...opcionesDeListas(() => cancionesDe(d), `«${d.titulo}»`),
       ]);

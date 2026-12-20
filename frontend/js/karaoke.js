@@ -15,7 +15,7 @@ import { iconos } from "./iconos.js";
 import { texto } from "./formato.js";
 import { confirmar } from "./aviso.js";
 import { leerLetra, lineaActual } from "./coleccion/letra.js";
-import { separarVoz, seguirSeparacion, tieneSinVoz, urlSinVoz } from "./separar-voz.js";
+import { separarVoz, seguirSeparacion, tieneSinVoz, urlSinVoz, prepararParaKaraoke, enFila } from "./separar-voz.js";
 
 let abierto = null; // función para cerrar
 
@@ -45,6 +45,7 @@ export function abrirKaraoke() {
       <button class="br-boton" id="k-siguiente" title="Siguiente">${iconos.siguiente}</button>
       <span class="karaoke-separador"></span>
       <button class="boton chico" id="k-voz" aria-pressed="false">${iconos.microfono}Quitar voz</button>
+      <button class="boton chico" id="k-fiesta" aria-pressed="false" title="Quitar la voz de todo lo que viene en la cola">Modo fiesta</button>
       <span class="karaoke-ia apagado" id="k-ia"></span>
       <span class="karaoke-desfase" title="Desfase de la letra (se recuerda por canción)">
         <button class="boton chico" id="k-menos" aria-label="Letra antes">−</button>
@@ -75,12 +76,13 @@ export function abrirKaraoke() {
     reproductor.quitarVoz(sinVoz);
     pintarVoz();
     confirmar(e.currentTarget, sinVoz ? "Voz quitada" : "Voz de vuelta");
-    if (sinVoz) usarIA();
+    if (sinVoz) { usarIA(); prepararCola(); }
     else reproductor.ponerPistaSinVoz(null);
     pintarIA();
   };
 
   // ----- Quitar voz con IA -----
+  let fiesta = localStorage.getItem("karaoke.fiesta") === "si";
   let estadoIA = { fase: "libre" };
   const pct = (x) => `${Math.round((x || 0) * 100)} %`;
   function pintarIA() {
@@ -95,10 +97,33 @@ export function abrirKaraoke() {
     else if (e.fase === "separando") t = `Separando la voz con IA · ${pct(e.avance)}${e.gpu === false ? " · sin tarjeta de video, va lento" : ""}`;
     else if (e.fase === "guardando") t = "Guardando…";
     else if (e.fase === "error") t = "La IA no pudo con esta canción";
+    const faltan = enFila() - (e.id === id && !["lista", "error"].includes(e.fase) ? 1 : 0);
+    if (fiesta && sinVoz && faltan > 0) t = [t, `${faltan} ${faltan === 1 ? "canción" : "canciones"} en preparación`].filter(Boolean).join(" · ");
     $("k-ia").textContent = t;
     $("k-ia").title = e.fase === "error" && e.id === id ? e.mensaje || "" : "";
   }
   const dejarIA = seguirSeparacion((e) => { estadoIA = e; pintarIA(); });
+
+  // ----- Modo fiesta (0.6.6): lo que viene en la cola se va separando antes de que suene -----
+  const pintarFiesta = () => {
+    $("k-fiesta").setAttribute("aria-pressed", String(fiesta));
+    $("k-fiesta").classList.toggle("encendido", fiesta);
+  };
+  const proximas = () => {
+    const { orden, pos } = reproductor.cola;
+    return orden.slice(pos + 1).map((e) => e.cancion.id);
+  };
+  const prepararCola = () => { if (fiesta && sinVoz) prepararParaKaraoke(proximas()); };
+  $("k-fiesta").onclick = (e) => {
+    fiesta = !fiesta;
+    localStorage.setItem("karaoke.fiesta", fiesta ? "si" : "no");
+    if (fiesta && !sinVoz) $("k-voz").click(); // la fiesta es sin voz
+    pintarFiesta();
+    prepararCola();
+    pintarIA();
+    confirmar(e.currentTarget, fiesta ? "Modo fiesta: la cola se va preparando" : "Modo fiesta apagado");
+  };
+  pintarFiesta();
   async function usarIA() {
     const mio = id;
     if (mio == null || !sinVoz) return;
@@ -216,7 +241,7 @@ export function abrirKaraoke() {
   const animar = () => { mover(); cuadro = requestAnimationFrame(animar); };
   cuadro = requestAnimationFrame(animar);
 
-  const alCambio = () => cargar();
+  const alCambio = () => { cargar(); prepararCola(); };
   const alEstado = () => pintarTocar();
   reproductor.addEventListener("cambio", alCambio);
   reproductor.addEventListener("estado", alEstado);
@@ -240,6 +265,7 @@ export function abrirKaraoke() {
   abierto = cerrar;
   pintarTocar();
   cargar();
+  prepararCola();
   $("k-tocar").focus();
   document.dispatchEvent(new CustomEvent("karaoke", { detail: { abierto: true } }));
 }

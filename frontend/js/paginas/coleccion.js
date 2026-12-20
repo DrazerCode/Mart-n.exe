@@ -6,6 +6,7 @@
 //   filtros.js     los filtros (menú «Filtros» y los 3 accesos rápidos fijados)
 //   canciones.js   la tabla de canciones de un disco
 // Cuando hay un filtro o una búsqueda, el Cover Flow pasa a lista con portada.
+import { opcionKaraoke } from "../coleccion/preparar-karaoke.js";
 import { llamar, escuchar } from "../go.js";
 import { texto, numero } from "../formato.js";
 import { iconos } from "../iconos.js";
@@ -193,6 +194,7 @@ export function activarColeccion(raiz, ruta) {
       { texto: "Reproducir disco", icono: iconos.reproducir, accion: () => reproducirDisco(d) },
       { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: () => conCanciones((l) => { reproductor.reproducirAContinuacion(l); confirmar(null, `«${d.titulo}» sonará a continuación`); }) },
       { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => conCanciones((l) => { reproductor.agregarAlFinal(l); confirmar(null, `«${d.titulo}» agregado al final de la cola`); }) },
+      opcionKaraoke(() => llamar("musica.Servicio.Canciones", d.id), `«${d.titulo}»`),
       ...opcionesDeListas(() => llamar("musica.Servicio.Canciones", d.id), `«${d.titulo}»`),
       { texto: "Editar metadatos", icono: iconos.editar, accion: () => ir(`#/musica/metadatos/${d.id}`) },
     ]);

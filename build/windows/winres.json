@@ -9,7 +9,7 @@
       "0409": {
         "identity": {
           "name": "MartinExe",
-          "version": "0.6.5.0"
+          "version": "0.6.6.0"
         },
         "description": "Martín.exe",
         "minimum-os": "win10",
@@ -23,16 +23,16 @@
     "#1": {
       "0000": {
         "fixed": {
-          "file_version": "0.6.5.0",
-          "product_version": "0.6.5.0"
+          "file_version": "0.6.6.0",
+          "product_version": "0.6.6.0"
         },
         "info": {
           "0409": {
             "FileDescription": "Martín.exe",
             "ProductName": "Martín.exe",
-            "ProductVersion": "0.6.5 · Voz con IA",
+            "ProductVersion": "0.6.6 · Modo fiesta",
             "OriginalFilename": "Martin.exe",
-            "FileVersion": "0.6.5.0"
+            "FileVersion": "0.6.6.0"
           }
         }
       }
