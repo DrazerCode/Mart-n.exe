@@ -923,3 +923,9 @@ Listas que se arman solas cada día con canciones de tu colección, arriba en el
   el día se guardan en memoria para que no se muevan mientras escuchas.
 - Clic en la tarjeta abre sus canciones debajo (Reproducir, Aleatorio, a continuación, al final,
   **Guardar como lista** → lista manual «Mezcla de … · 20 dic»); ▶ la toca al tiro.
+
+## v0.8 cerrada (0.8.0)
+
+Descubridor completo: tus gustos (Redescubre, Para arriesgarse, Favoritas olvidadas), música nueva
+(ListenBrainz + muestras de Apple que suenan en la salida elegida + YouTube Music) y tus mezclas.
+Si las muestras de Apple no bastan, se evalúa la API de YouTube.
