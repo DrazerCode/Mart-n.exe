@@ -4,6 +4,7 @@
 // tenues cuando faltan (llegarán con Metadatos, Karaoke y Cancionero).
 // Los encabezados ordenan con el ciclo de 3 toques (orden-columnas.js).
 // Clic en una fila: suena el disco desde ahí, en el orden que se ve.
+import { opcionKaraoke } from "./preparar-karaoke.js";
 import { texto, numero } from "../formato.js";
 import { iconos } from "../iconos.js";
 import { reproductor } from "../motor-audio/reproductor.js";
@@ -125,6 +126,7 @@ function conectarFilas(caja, filas) {
       { texto: "Reproducir ahora", icono: iconos.reproducir, accion: () => reproductor.reproducir(filas, Number(f.dataset.i)) },
       { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: () => aContinuacion() },
       { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => alFinal() },
+      opcionKaraoke([c], `«${c.titulo}»`, f),
       ...opcionesDeListas(() => [c], `«${c.titulo}»`),
     ]);
   });

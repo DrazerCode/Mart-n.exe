@@ -74,6 +74,7 @@ Mart-n.exe/
     js/separar-voz.js     quitar la voz con IA (descarga, decodifica, guarda la pista sin voz)
     js/separar-voz-trabajo.js  el Web Worker que corre el modelo (WebGPU)
     js/vendor/demucs/     demucs-web (MIT), recortado para calcular solo la voz
+    js/coleccion/preparar-karaoke.js  opción de menú «Preparar para karaoke»
     js/karaoke.js         la pantalla Karaoke (letra grande, quitar voz, desfase)
     js/actualizador.js    indicador de versión (verde «Actualizado» / ámbar «Actualizar a…»)
     js/rutas.js           direcciones tipo #/musica/coleccion
@@ -811,4 +812,18 @@ actual más esto»).
   horas** de la última vez que se usó (`DuracionSinVoz`; al usarla se renueva su fecha; se revisa
   al abrir la app y cada hora). En Ajustes se ve cuánto ocupan, con «Liberar espacio» (borra todas)
   y «Quitar la IA» (borra los ~215 MB descargados; se vuelve a bajar si se usa).
+
+### Modo fiesta (0.6.6)
+
+Pedido de Martin: dejar canciones listas sin voz de antemano y que lo que se agrega a la cola
+también se vaya preparando.
+
+- **Modo fiesta** (botón en el karaoke, se recuerda en `localStorage karaoke.fiesta`): enciende
+  «Quitar voz» y pone en la fila de la IA **todo lo que viene en la cola**, en orden. Cada vez que
+  la cola cambia (se agrega algo, se salta), lo nuevo entra a la fila. Al lado se ve cuántas
+  canciones quedan en preparación.
+- **Preparar para karaoke** (clic derecho en canciones, discos, listas, la cola y el inicio):
+  separa de antemano en segundo plano (`prepararParaKaraoke` en `separar-voz.js`).
+- La fila va de a una canción; lo que se canta ahora siempre pasa adelante. Las pistas preparadas
+  siguen la regla de las 24 horas.
 

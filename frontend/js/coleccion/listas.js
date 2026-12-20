@@ -6,6 +6,7 @@
 // si hay una columna ordenada, el asa se oculta).
 // Las listas inteligentes se arman solas con reglas (editor-reglas.js): no se
 // arrastran ni se les quitan canciones a mano.
+import { opcionKaraoke } from "./preparar-karaoke.js";
 import { llamar, escuchar } from "../go.js";
 import { texto, numero, duracionLarga } from "../formato.js";
 import { iconos } from "../iconos.js";
@@ -110,6 +111,7 @@ export function activarListas(raiz) {
       { texto: "Aleatorio", icono: iconos.aleatorio, accion: () => tocarLista(l, true) },
       { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: async () => { reproductor.reproducirAContinuacion(await cancionesDe(l)); confirmar(boton, `«${l.nombre}» sonará a continuación`); } },
       { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: async () => { reproductor.agregarAlFinal(await cancionesDe(l)); confirmar(boton, `«${l.nombre}» agregada al final de la cola`); } },
+      opcionKaraoke(() => cancionesDe(l), `«${l.nombre}»`, boton),
       ...(fija ? [] : ["-",
         ...(l.tipo === "inteligente" ? [{ texto: "Editar reglas…", icono: iconos.inteligente, accion: () => { memoria.listaId = l.id; pintarPanel(); editar(l); } }] : []),
         { texto: "Renombrar…", icono: iconos.editar, accion: () => renombrar(l) },
@@ -262,6 +264,7 @@ export function activarListas(raiz) {
         { texto: "Reproducir ahora", icono: iconos.reproducir, accion: () => reproductor.reproducir(filas, i) },
         { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: () => aContinuacion() },
         { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => alFinal() },
+        opcionKaraoke([c], `«${c.titulo}»`, f),
         { texto: "Ver el disco", icono: iconos.coleccion, accion: () => ir(`#/musica/coleccion/${c.discoId}`) },
         ...(aMano ? [{ texto: "Quitar de esta lista", icono: iconos.quitar, accion: () => quitar(l, c) }] : []),
         ...opcionesDeListas(() => [c], `«${c.titulo}»`),
