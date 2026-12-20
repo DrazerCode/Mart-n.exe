@@ -50,6 +50,7 @@ type Servicio struct {
 	arreglo      arreglador     // arreglo automático de metadatos (arreglo.go)
 	letras       buscadorLetras // letras automáticas (letras.go)
 	portadas     mejorador      // portadas mejoradas (portadas.go)
+	separador    preparador     // IA para quitar la voz del karaoke (sinvoz.go)
 
 	muSalida    sync.Mutex
 	transmision *salidas.Transmision // aparato de la red elegido como salida (nil = ninguno)
@@ -649,14 +650,21 @@ func (s *Servicio) ImportarAhora() (biblioteca.Importacion, error) {
 //	/medios/portada/<huella>/300   miniatura de 300 px (también 600)
 //	/medios/audio/<id>             archivo de la canción (permite adelantar)
 //	/medios/salida                 (POST) sonido de la app hacia el aparato de la red
+//	/medios/ia/<archivo>           ONNX Runtime y el modelo para quitar la voz (sinvoz.go)
+//	/medios/sinvoz/<id>            pista sin voz del karaoke (GET) o guardarla (POST)
 func (s *Servicio) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	partes := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
-	for len(partes) > 0 && partes[0] != "portada" && partes[0] != "audio" && partes[0] != "salida" {
+	for len(partes) > 0 && partes[0] != "portada" && partes[0] != "audio" && partes[0] != "salida" &&
+		partes[0] != "ia" && partes[0] != "sinvoz" {
 		partes = partes[1:] // quitar el prefijo /medios si llega
 	}
 	switch {
 	case len(partes) == 1 && partes[0] == "salida":
 		s.recibirSalida(w, r)
+	case len(partes) == 2 && partes[0] == "ia":
+		s.servirIA(w, r, partes[1])
+	case len(partes) == 2 && partes[0] == "sinvoz":
+		s.servirSinVoz(w, r, partes[1])
 	case len(partes) == 3 && partes[0] == "portada":
 		lado, _ := strconv.Atoi(partes[2])
 		if lado != 300 && lado != 600 {

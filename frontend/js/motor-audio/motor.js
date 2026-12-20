@@ -14,6 +14,11 @@
 //            └─► (izq − der) > 150 Hz + original < 150 Hz ─► voz ─┘
 // Apagado, «seco» = 1 y «voz» = 0; al encenderlo se cruzan en 0,3 s.
 //
+// Pista sin voz con IA (0.6.5, ver separar-voz.js): cuando la canción ya la tiene,
+// un tercer <audio> la toca en paralelo, sincronizado con el original, y entra
+// directo al preamplificador; el original sigue sonando pero en silencio (seco y
+// voz a 0), así todo lo demás (tiempo, fin, cola) sigue funcionando igual.
+//
 // «nivel» es la nivelación de volumen de esa canción (ReplayGain, ver nivelacion.js).
 //
 // Transiciones (ver transiciones.js): con crossfade o «sin pausas», la siguiente
@@ -348,10 +353,66 @@ export class Motor extends EventTarget {
   // quitarVoz enciende o apaga el «quitar voz» del karaoke.
   quitarVoz(si) {
     this.sinVoz = !!si;
+    this.#mezclaVoz();
+  }
+
+  #mezclaVoz() {
     if (!this.contexto) return;
     const t = this.contexto.currentTime;
+    const ia = this.sinVoz && !!this.pista?.dataset.url;
     this.seco.gain.setTargetAtTime(this.sinVoz ? 0 : 1, t, 0.1);
-    this.voz.gain.setTargetAtTime(this.sinVoz ? 1 : 0, t, 0.1);
+    this.voz.gain.setTargetAtTime(this.sinVoz && !ia ? 1 : 0, t, 0.1);
+    if (this.gananciaPista) {
+      const nivel = this.niveles.get(this.activo)?.gain.value ?? 1;
+      this.gananciaPista.gain.setTargetAtTime(ia ? nivel : 0, t, 0.1);
+    }
+  }
+
+  get conPistaSinVoz() { return !!this.pista?.dataset.url; }
+
+  // ponerPistaSinVoz: url de la pista sin voz de la canción que suena (null = quitarla).
+  async ponerPistaSinVoz(url) {
+    this.#prepararContexto();
+    if (!this.pista) {
+      this.pista = new Audio();
+      this.pista.preload = "auto";
+      this.gananciaPista = this.contexto.createGain();
+      this.gananciaPista.gain.value = 0;
+      this.contexto.createMediaElementSource(this.pista).connect(this.gananciaPista).connect(this.preamp);
+    }
+    const p = this.pista;
+    if (!url) {
+      delete p.dataset.url;
+      p.pause();
+      p.removeAttribute("src");
+      p.load();
+      this.#mezclaVoz();
+      return;
+    }
+    if (p.dataset.url === url) return;
+    p.dataset.url = url;
+    p.src = url;
+    await new Promise((listo) => {
+      p.addEventListener("canplay", listo, { once: true });
+      p.addEventListener("error", listo, { once: true });
+    });
+    if (p.dataset.url !== url) return;
+    if (p.error) {
+      delete p.dataset.url;
+      return this.#mezclaVoz();
+    }
+    this.#seguirPista(true);
+    this.#mezclaVoz();
+  }
+
+  // La pista sin voz sigue al original: mismo punto (si se aleja más de 60 ms) y mismo estado.
+  #seguirPista(forzar = false) {
+    const p = this.pista;
+    if (!p?.dataset.url) return;
+    const a = this.activo;
+    if (forzar || Math.abs(p.currentTime - a.currentTime) > 0.06) p.currentTime = a.currentTime;
+    if (a.paused && !p.paused) p.pause();
+    else if (!a.paused && p.paused) p.play().catch(() => {});
   }
 
   #crearReproductor() {
@@ -359,12 +420,14 @@ export class Motor extends EventTarget {
     r.preload = "auto";
     const delActivo = (fn) => (e) => { if (e.target === this.activo) fn(e); };
     r.addEventListener("timeupdate", delActivo(() => {
+      this.#seguirPista();
       this.#avisar("tiempo", { actual: this.actual, total: this.total });
       this.#vigilarFinal();
     }));
     r.addEventListener("durationchange", delActivo(() => this.#avisar("tiempo", { actual: this.actual, total: this.total })));
-    r.addEventListener("play", delActivo(() => this.#avisar("estado", { sonando: true })));
-    r.addEventListener("pause", delActivo(() => this.#avisar("estado", { sonando: false })));
+    r.addEventListener("play", delActivo(() => { this.#seguirPista(true); this.#avisar("estado", { sonando: true }); }));
+    r.addEventListener("pause", delActivo(() => { this.#seguirPista(); this.#avisar("estado", { sonando: false }); }));
+    r.addEventListener("seeked", delActivo(() => this.#seguirPista(true)));
     r.addEventListener("ended", delActivo(() => this.#avisar("fin", {})));
     r.addEventListener("error", (e) => {
       if (e.target === this.activo && r.dataset.url) this.#avisar("error", { motivo: r.error?.message || "archivo ilegible" });

@@ -935,3 +935,4 @@ dialog.ventana textarea { width: 100%; box-sizing: border-box; padding: 10px 12p
   background: var(--bg); color: var(--tx); font: 14px/1.5 var(--mono, monospace); resize: vertical; outline: none; user-select: text; }
 dialog.ventana textarea:focus { border-color: var(--acc); }
 dialog.ventana .botones .separa { flex: 1; }
+.karaoke-ia { font-size: 13px; min-width: 0; max-width: 380px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

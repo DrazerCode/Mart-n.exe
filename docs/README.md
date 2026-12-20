@@ -56,6 +56,7 @@ Mart-n.exe/
       portadas_grandes.go buscar la portada original en grande (MusicBrainz/Cover Art y Apple Music)
       agrandar.go         agrandar una portada x4 con IA en el PC (Real-ESRGAN, se descarga solo)
       huella.go           huella acústica (fpcalc) y AcoustID
+    sinvoz/sinvoz.go      descargar ONNX Runtime Web + modelo HTDemucs (SHA-256) y guardar la pista sin voz en FLAC
     remoto/remoto.go      la página para el iPhone/iPad en la red de la casa (no depende de Wails; ver «Remoto»)
     musica/servicio.go    conecta la biblioteca con la interfaz (métodos, eventos, /medios)
     musica/arreglo.go     arreglo automático de metadatos en segundo plano (ArreglarDisco)
@@ -70,6 +71,9 @@ Mart-n.exe/
     js/app.js             arranque: lee la dirección y dibuja la página
     js/areas.js           las 4 áreas y sus secciones  ← aquí se agregan secciones nuevas
     js/barra-lateral.js   desplegables de cada área
+    js/separar-voz.js     quitar la voz con IA (descarga, decodifica, guarda la pista sin voz)
+    js/separar-voz-trabajo.js  el Web Worker que corre el modelo (WebGPU)
+    js/vendor/demucs/     demucs-web (MIT), recortado para calcular solo la voz
     js/karaoke.js         la pantalla Karaoke (letra grande, quitar voz, desfase)
     js/actualizador.js    indicador de versión (verde «Actualizado» / ámbar «Actualizar a…»)
     js/rutas.js           direcciones tipo #/musica/coleccion
@@ -775,4 +779,32 @@ Pedidos de Martin para la página de Metadatos:
   Sello, Compositor y Tono ofrecen lo ya usado (al escribir «R» aparecen Rock, Rap, R&B…). Géneros
   y artistas salen de la colección; además se recuerda lo que se guarda en el editor
   (`localStorage metadatos.usados`).
+
+## Quitar la voz con IA (0.6.5)
+
+El «Quitar voz» del karaoke (restar canales) solo sirve si la voz está grabada justo al centro.
+Por eso ahora, al activarlo, **suena al tiro con ese método y en paralelo la IA separa la
+canción**; cuando termina, se cambia sola a la pista de la IA (pedido de Martin: «mezclar lo
+actual más esto»).
+
+- **Modelo**: HTDemucs (Meta), exportado a ONNX por el proyecto libre
+  [demucs-web](https://github.com/timcsy/demucs-web) (MIT). Corre **dentro de la interfaz** con
+  ONNX Runtime Web usando la tarjeta de video (WebGPU de WebView2), en un Web Worker
+  (`separar-voz-trabajo.js`) para que la pantalla no se trabe. Sin tarjeta de video usa el
+  procesador (WASM): funciona, pero tarda varios minutos por canción.
+- **Descarga** (`internal/sinvoz`): la primera vez, Go baja ONNX Runtime Web 1.31.1 desde el
+  registro de npm (~35 MB, se sacan 3 archivos) y el modelo desde Hugging Face fijado a una
+  versión (~180 MB). Ambos se comprueban con SHA-256. Quedan en `herramientas/demucs/` y la
+  interfaz los pide por `/medios/ia/<archivo>` (solo esos nombres).
+- **Cálculo**: se decodifica la canción a 44,1 kHz, el modelo calcula la **voz** y se resta del
+  original (así queda todo lo demás tal cual). La copia de demucs-web está recortada para calcular
+  solo la voz (ahorra ~250 MB de memoria).
+- **Guardado**: la pista sin voz va por `POST /medios/sinvoz/<id>` y Go la guarda como FLAC en
+  `<datos>/karaoke/<id>.flac`. La próxima vez está al tiro. Si el archivo de la canción cambia,
+  se vuelve a calcular.
+- **Cómo suena** (`motor.js`, `ponerPistaSinVoz`): un tercer `<audio>` toca la pista sin voz
+  sincronizada con el original (si se separan más de 60 ms, se corrige); el original sigue
+  sonando en silencio, así la barra, el tiempo y la cola funcionan igual.
+- Al lado del botón se ve en qué va: descargando la IA, separando (con %), «Voz quitada con IA».
+  Va una canción a la vez; la última pedida va primero.
 
