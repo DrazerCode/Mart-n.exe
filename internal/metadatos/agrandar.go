@@ -128,7 +128,10 @@ func Agrandar(ctx context.Context, programa string, imagen []byte) ([]byte, erro
 	trabajo, cancelar := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancelar()
 	cmd := exec.CommandContext(trabajo, programa, "-i", entrada, "-o", salida, "-n", ModeloESRGAN,
-		"-m", filepath.Join(filepath.Dir(programa), "models"), "-f", "png")
+		"-m", filepath.Join(filepath.Dir(programa), "models"), "-f", "png",
+		// Trozos chicos y un hilo por paso: la tarjeta de video queda libre a ratos para
+		// dibujar la app (si no, desplazarse se traba mientras se agranda una portada).
+		"-t", "96", "-j", "1:1:1")
 	cmd.Dir = filepath.Dir(programa)
 	ocultarVentana(cmd)
 	var errores bytes.Buffer

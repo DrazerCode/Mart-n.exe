@@ -45,6 +45,7 @@ type Servicio struct {
 	bib          *biblioteca.Biblioteca
 	ctx          context.Context
 	cancelar     context.CancelFunc
+	aviso        avisoCambio    // junta los avisos de «la colección cambió» (ver avisarCambio)
 	analizando   atomic.Bool    // hay un análisis de volumen en curso
 	otraVez      atomic.Bool    // llegaron canciones nuevas mientras se analizaba
 	arreglo      arreglador     // arreglo automático de metadatos (arreglo.go)
@@ -101,15 +102,53 @@ func (s *Servicio) ServiceShutdown() error {
 	return nil
 }
 
+// avisoCambio junta los avisos: el arreglo automático y las portadas cambian un disco
+// tras otro, y cada aviso hace que la página abierta se vuelva a dibujar. El primero
+// sale al tiro; los que llegan dentro de EsperaAviso se juntan en uno solo al final.
+type avisoCambio struct {
+	mu        sync.Mutex
+	ultimo    time.Time
+	pendiente bool
+}
+
+// EsperaAviso es el mínimo entre dos avisos de cambio a la interfaz.
+var EsperaAviso = 2 * time.Second
+
 func (s *Servicio) avisarCambio() {
-	if r, err := s.bib.Resumen(); err == nil {
-		application.Get().Event.Emit(EventoCambio, r)
-	}
+	s.emitirCambio()
 	s.analizar()     // canciones nuevas: medir su volumen
 	s.arreglar()     // y arreglar sus metadatos
 	s.buscarLetras() // y buscar sus letras
 	s.mejorarPortadas()
 }
+
+func (s *Servicio) emitirCambio() {
+	a := &s.aviso
+	a.mu.Lock()
+	if a.pendiente {
+		a.mu.Unlock()
+		return // ya hay uno esperando: ese llevará el resumen al día
+	}
+	if falta := EsperaAviso - time.Since(a.ultimo); falta > 0 {
+		a.pendiente = true
+		a.mu.Unlock()
+		time.AfterFunc(falta, func() {
+			a.mu.Lock()
+			a.pendiente = false
+			a.mu.Unlock()
+			s.emitirCambio()
+		})
+		return
+	}
+	a.ultimo = time.Now()
+	a.mu.Unlock()
+	if r, err := s.bib.Resumen(); err == nil {
+		emitirAviso(r)
+	}
+}
+
+// emitirAviso manda el resumen a la interfaz (variable para las pruebas).
+var emitirAviso = func(r any) { application.Get().Event.Emit(EventoCambio, r) }
 
 // analizar mide en segundo plano el volumen de las canciones que aún no lo tienen
 // (ver biblioteca/nivelacion.go). Si ya hay un análisis en curso, al terminar da otra vuelta.

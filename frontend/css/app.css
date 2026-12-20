@@ -421,11 +421,15 @@ html[data-tono="no"] { --tono: transparent !important; }
 }
 #barra-reproduccion .br-portada { box-shadow: 0 0 0 1px rgb(0 0 0 / .1), 0 4px 22px color-mix(in srgb, var(--tono) 75%, transparent); }
 /* Toda la app: un resplandor arriba de la página y un velo en la barra lateral */
+/* El resplandor va en un ::before que se desplaza con la página (antes era
+   background-attachment: local, que obliga a repintar todo en cada paso del desplazamiento). */
 html[data-tono="app"] #pagina {
-  background:
-    radial-gradient(120% 60% at 50% -10%, color-mix(in srgb, var(--tono) 22%, transparent), transparent 70%),
-    linear-gradient(0deg, color-mix(in srgb, var(--tono) 7%, transparent), transparent 40%);
-  background-attachment: local;
+  position: relative; z-index: 0;
+  background: linear-gradient(0deg, color-mix(in srgb, var(--tono) 7%, transparent), transparent 40%);
+}
+html[data-tono="app"] #pagina::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 60%; z-index: -1; pointer-events: none;
+  background: radial-gradient(120% 100% at 50% -16%, color-mix(in srgb, var(--tono) 22%, transparent), transparent 70%);
 }
 html[data-tono="app"] #barra-lateral {
   background: linear-gradient(180deg, var(--side) 40%, color-mix(in srgb, var(--tono) 28%, var(--side)));

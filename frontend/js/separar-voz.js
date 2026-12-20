@@ -87,9 +87,24 @@ function terminar(id, error) {
   siguiente();
 }
 
+// La IA cargada ocupa más de 1 GB de memoria (modelo + cálculo). Cuando la fila queda
+// vacía se espera un poco (por si llega otra canción) y se cierra el trabajador.
+export const ESPERA_CIERRE = 20_000;
+let cierre = 0;
+function cerrarSiQuieto() {
+  clearTimeout(cierre);
+  cierre = setTimeout(() => {
+    if (enCurso || cola.length || !trabajador) return;
+    trabajador.terminate();
+    trabajador = null;
+  }, ESPERA_CIERRE);
+}
+
 let cola = [];
 function siguiente() {
-  if (enCurso || !cola.length) return;
+  if (enCurso) return;
+  if (!cola.length) return cerrarSiQuieto();
+  clearTimeout(cierre);
   const id = cola.shift();
   enCurso = { id };
   (async () => {

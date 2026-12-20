@@ -251,8 +251,16 @@ export function activarInicioArea(raiz, area) {
   $("arreglar-todo").onclick = (e) => { confirmar(e.currentTarget); ir("#/musica/metadatos/automatico"); };
   const dejarArreglo = seguirArreglo(escuchar, (e, lista) => { estadoArreglo = e; pintarArreglar(lista); });
 
+  // Solo se redibuja si algo cambió de verdad: rehacer las portadas en cada aviso
+  // (el arreglo automático manda uno por disco) trababa el desplazamiento.
+  let ultimo = "";
   const cargar = () => {
-    llamar("musica.Servicio.Inicio").then(dibujar).catch(() => {});
+    llamar("musica.Servicio.Inicio").then((r) => {
+      const json = JSON.stringify(r);
+      if (json === ultimo || !raiz.isConnected) return;
+      ultimo = json;
+      dibujar(r);
+    }).catch(() => {});
     pintarArreglar();
   };
   cargar();

@@ -827,3 +827,22 @@ también se vaya preparando.
 - La fila va de a una canción; lo que se canta ahora siempre pasa adelante. Las pistas preparadas
   siguen la regla de las 24 horas.
 
+
+## Fluidez y memoria (0.6.7)
+
+La app se ponía lenta y llegaba a ocupar ~2 GB. Causas y arreglos:
+
+- **La IA del karaoke quedaba cargada.** El trabajador (`separar-voz-trabajo.js`) guarda el modelo
+  y su cálculo en memoria (en la prueba: ~3,1 GB del navegador con la IA cargada, ~0,6 GB sin ella).
+  Ahora `separar-voz.js` lo cierra 20 s (`ESPERA_CIERRE`) después de vaciarse la fila; si llega
+  otra canción antes, se reutiliza.
+- **Avisos «la colección cambió» en ráfaga.** El arreglo automático y las portadas avisan un disco
+  tras otro y cada aviso redibujaba la página. `avisarCambio` (Go) ahora manda el primero al tiro
+  y junta los que llegan dentro de 2 s (`EsperaAviso`) en uno solo. Además, Inicio no se
+  redibuja si los datos son los mismos.
+- **Trabajo pesado en segundo plano con menos prioridad.** fpcalc y el agrandador de portadas
+  corren en Windows con prioridad baja (`IDLE_PRIORITY_CLASS`, en `ventana_windows.go`); el
+  agrandador usa trozos chicos (`-t 96 -j 1:1:1`) y descansa 4 s entre portadas para dejar la
+  tarjeta de video libre; medir el volumen usa un cuarto de los núcleos (antes la mitad).
+- **Desplazamiento.** El resplandor de «Toda la app» usaba `background-attachment: local`, que
+  repinta toda la página en cada paso; ahora es un `::before` que se desplaza con ella.

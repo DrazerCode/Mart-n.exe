@@ -86,8 +86,8 @@ func (b *Biblioteca) EstadoVolumen() (EstadoVolumen, error) {
 	return e, err
 }
 
-// AnalizarVolumen mide todas las canciones pendientes (en paralelo, con la mitad
-// de los núcleos para no trabar el equipo). avisar se llama cada tanto con el
+// AnalizarVolumen mide todas las canciones pendientes (en paralelo, con un cuarto
+// de los núcleos para no trabar el equipo ni la app). avisar se llama cada tanto con el
 // avance. Termina cuando no quedan pendientes o se cancela ctx.
 func (b *Biblioteca) AnalizarVolumen(ctx context.Context, avisar func(EstadoVolumen)) error {
 	b.analizador.Lock() // un solo análisis a la vez
@@ -124,7 +124,7 @@ func (b *Biblioteca) AnalizarVolumen(ctx context.Context, avisar func(EstadoVolu
 		filas.Close()
 	}
 
-	hilos := max(1, runtime.NumCPU()/2)
+	hilos := max(1, runtime.NumCPU()/4) // un cuarto: medir es pesado y la app debe seguir fluida
 	trabajos := make(chan trabajo)
 	var wg sync.WaitGroup
 	var mu sync.Mutex
