@@ -996,3 +996,22 @@ dialog.ventana .botones .separa { flex: 1; }
 .tarjeta-nueva .descubre-botones .boton.chico svg, .fila-top .boton.chico svg { width: 14px; height: 14px; }
 .fila-top .boton.chico { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; }
 .rejilla-nuevas > .panel + .panel, .rejilla-descubre > .panel + .panel { margin-top: 0; }
+
+/* Tus mezclas (Descubridor, v0.8 etapa 3) */
+.tarjeta-mezcla { cursor: pointer; transition: transform .12s, box-shadow .12s; }
+.tarjeta-mezcla:hover { transform: translateY(-2px); }
+.tarjeta-mezcla:active { transform: scale(.98); }
+.tarjeta-mezcla:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.tarjeta-mezcla.abierta { box-shadow: 0 0 0 2px var(--acc); }
+.tarjeta-mezcla > .nueva-portada { width: 100%; background: var(--tinte); }
+.tarjeta-mezcla .mosaico { width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+.tarjeta-mezcla .mezcla-desc { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.35; min-height: 2.7em; }
+.tarjeta-mezcla .mezcla-cuenta { font-size: 12px; margin-top: 2px; }
+.mezcla-detalle { margin-top: 16px; }
+.inicio-bloque > .panel.mezcla-detalle { margin-top: 16px; }
+.rejilla-mezclas { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+.rejilla-mezclas > .panel + .panel { margin-top: 0; }
+.rejilla-mezclas .tarjeta-mezcla { padding: 10px; }
+.rejilla-mezclas .tarjeta-mezcla > .fila-titulo { font-size: 14px; margin-top: 6px; }
+.rejilla-mezclas .tarjeta-mezcla .mezcla-desc { font-size: 12px; }
+.rejilla-mezclas .tocar-muestra { width: 36px; height: 36px; }

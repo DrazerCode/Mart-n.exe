@@ -6,6 +6,7 @@
 //   - Redescubre: discos de tu colección que casi no suenan y se parecen a lo que más escuchas
 //   - Para arriesgarse: discos de tu colección fuera de tu zona
 //   - Favoritas olvidadas: canciones que sonaron mucho y hace meses que no
+// Tus mezclas (etapa 3, paginas/mezclas.js): listas que se arman solas con tu colección.
 // La elección cambia cada día; «Actualizar» pide otra (se recuerda hasta que cambia el día).
 import { llamar, escuchar } from "../go.js";
 import { iconos } from "../iconos.js";
@@ -16,6 +17,7 @@ import { confirmar, menuContextual, avisar } from "../aviso.js";
 import { opcionesDeListas, agregarAPendientes } from "../coleccion/agregar-a-lista.js";
 import { opcionKaraoke } from "../coleccion/preparar-karaoke.js";
 import { ir } from "../rutas.js";
+import { htmlMezclas, activarMezclas } from "./mezclas.js";
 
 // «hace 4 meses», «hace más de un año»
 function haceTiempo(unix) {
@@ -40,6 +42,7 @@ export function paginaDescubridor() {
       </div>
       <button class="boton" id="desc-actualizar">${iconos.actualizar}Actualizar</button>
     </div>
+    ${htmlMezclas()}
     <p class="apagado desc-estado" id="desc-estado" hidden></p>
     <section class="inicio-bloque" id="desc-bloque-hoy" hidden>
       <h2 class="titulo-bloque titulo-icono"><span class="icono-bloque nuevo">${iconos.nuevo}</span>Música nueva para hoy <span class="apagado">Artistas que no tienes, parecidos a los tuyos</span></h2>
@@ -311,7 +314,7 @@ export function activarDescubridor(raiz) {
     $("desc-arriesgar").innerHTML = arriesgar.map((x, i) => tarjeta(x, i, "arriesgada")).join("");
     activarTarjetas($("desc-arriesgar"), arriesgar);
     pintarOlvidadas();
-    $("desc-vacio").hidden = !!(seguras.length || arriesgar.length || r.olvidadas?.length || nueva?.hoy?.length);
+    $("desc-vacio").hidden = !!(mezclas.hay() || seguras.length || arriesgar.length || r.olvidadas?.length || nueva?.hoy?.length);
   }
 
   const cargar = () => llamar("musica.Servicio.Descubrir", vuelta()).then((r) => {
@@ -321,17 +324,20 @@ export function activarDescubridor(raiz) {
     dibujar(r);
   }).catch(() => {});
 
-  $("desc-actualizar").onclick = (e) => { confirmar(e.currentTarget); otraVuelta(); cargar(); };
+  const mezclas = activarMezclas(raiz, vuelta);
+  const cargarTodo = () => { cargar(); mezclas.cargar(); };
+  $("desc-actualizar").onclick = (e) => { confirmar(e.currentTarget); otraVuelta(); cargarTodo(); };
   cargar();
   cargarNueva();
   reproductor.addEventListener("cambio", pintarOlvidadas);
   // La muestra terminó o volvió a sonar la canción: el botón vuelve a ▶.
   const alMuestra = (e) => { if (!e.detail.sonando) marcarBoton(null); };
   reproductor.addEventListener("muestra", alMuestra);
-  const dejar = escuchar("musica:cambio", cargar);
+  const dejar = escuchar("musica:cambio", cargarTodo);
   const dejarNueva = escuchar("musica:descubridor", cargarNueva);
   return () => {
     pararMuestra();
+    mezclas.quitar();
     reproductor.removeEventListener("cambio", pintarOlvidadas);
     reproductor.removeEventListener("muestra", alMuestra);
     dejar?.(); dejarNueva?.();

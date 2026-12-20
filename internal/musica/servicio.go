@@ -47,13 +47,18 @@ type Servicio struct {
 	cancelar     context.CancelFunc
 	nuevos       buscadorNuevos // música nueva del Descubridor (descubrir.go)
 	muestras     muestrasRecientes
-	aviso        avisoCambio    // junta los avisos de «la colección cambió» (ver avisarCambio)
-	analizando   atomic.Bool    // hay un análisis de volumen en curso
-	otraVez      atomic.Bool    // llegaron canciones nuevas mientras se analizaba
-	arreglo      arreglador     // arreglo automático de metadatos (arreglo.go)
-	letras       buscadorLetras // letras automáticas (letras.go)
-	portadas     mejorador      // portadas mejoradas (portadas.go)
-	separador    preparador     // IA para quitar la voz del karaoke (sinvoz.go)
+	mezclas      struct {
+		mu      sync.Mutex
+		semilla uint64
+		lista   []biblioteca.Mezcla
+	}
+	aviso      avisoCambio    // junta los avisos de «la colección cambió» (ver avisarCambio)
+	analizando atomic.Bool    // hay un análisis de volumen en curso
+	otraVez    atomic.Bool    // llegaron canciones nuevas mientras se analizaba
+	arreglo    arreglador     // arreglo automático de metadatos (arreglo.go)
+	letras     buscadorLetras // letras automáticas (letras.go)
+	portadas   mejorador      // portadas mejoradas (portadas.go)
+	separador  preparador     // IA para quitar la voz del karaoke (sinvoz.go)
 
 	muSalida    sync.Mutex
 	transmision *salidas.Transmision // aparato de la red elegido como salida (nil = ninguno)
@@ -346,6 +351,24 @@ func (s *Servicio) Descubrir(vuelta int) (biblioteca.Descubrimientos, error) {
 	ahora := time.Now()
 	dia := uint64(ahora.Year())*1000 + uint64(ahora.YearDay())
 	return s.bib.Descubrir(ahora, dia*1000+uint64(max(0, vuelta)))
+}
+
+// Mezclas: las listas que se arman solas en el Descubridor (v0.8, etapa 3). Se guardan
+// por día y vuelta: así no cambian mientras escuchas (cada escucha mueve tus gustos).
+func (s *Servicio) Mezclas(vuelta int) ([]biblioteca.Mezcla, error) {
+	ahora := time.Now()
+	dia := uint64(ahora.Year())*1000 + uint64(ahora.YearDay())
+	semilla := dia*1000 + uint64(max(0, vuelta))
+	s.mezclas.mu.Lock()
+	defer s.mezclas.mu.Unlock()
+	if s.mezclas.lista != nil && s.mezclas.semilla == semilla {
+		return s.mezclas.lista, nil
+	}
+	l, err := s.bib.Mezclas(ahora, semilla)
+	if err == nil && len(l) > 0 { // vacía (colección recién agregada): se vuelve a intentar
+		s.mezclas.semilla, s.mezclas.lista = semilla, l
+	}
+	return l, err
 }
 
 // Historial: las últimas 100 canciones escuchadas (más de la mitad), la más reciente primero.

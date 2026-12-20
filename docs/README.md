@@ -899,3 +899,27 @@ HomePod (AirPlay), Chromecast o radio DLNA. Web Audio no acepta sonido de otro s
 la trae de Apple y la entrega en `/medios/muestra?u=…` (solo direcciones `*.apple.com` /
 `*.mzstatic.com`; guarda las últimas 12 en memoria). Con un parlante: al empezar se bota lo que
 quedaba de la canción (`vaciar`) y al terminar se pausa (`pausar`); al volver a la canción, `reanudar`.
+
+### Tus mezclas (0.7.4)
+
+Listas que se arman solas cada día con canciones de tu colección, arriba en el Descubridor
+(`biblioteca/mezclas.go` → `musica.Servicio.Mezclas` → `paginas/mezclas.js`):
+
+| Mezcla | Qué lleva |
+|---|---|
+| Tus favoritas | Lo que más suena y mejor calificaste (máx. 4 por artista) |
+| Por descubrir | Canciones con 0–1 escuchas de artistas/géneros que te gustan (afinidad ≥ 25 %, máx. 2 por artista) |
+| Mezcla de *artista* (×3) | Tus 3 artistas favoritos: hasta 8 canciones suyas + artistas de tu colección que se le parecen |
+| Mezcla *género* (×2) | Tus 2 géneros favoritos |
+
+- **Gustos:** el mismo perfil del Descubridor (`perfil()` en `gustos.go`: escuchas con vida media de
+  90 días + estrellas), ahora también por canción.
+- **Parecidos:** al buscar música nueva, la lista de artistas parecidos de ListenBrainz se guarda en
+  la tabla `parecidos` (migración 10). Así «Mezcla de Soda Stereo» puede sumar a Virus aunque su
+  género diga Pop. Si aún no hay datos, basta compartir el género principal.
+- **Sorteo con peso:** lo que más te gusta sale más seguido, pero no siempre (Efraimidis–Spirakis),
+  con tope por artista; luego `intercalar` evita dos canciones seguidas del mismo artista.
+- Una mezcla con menos de 10 canciones no se muestra. Cambian cada día y con «Actualizar»; durante
+  el día se guardan en memoria para que no se muevan mientras escuchas.
+- Clic en la tarjeta abre sus canciones debajo (Reproducir, Aleatorio, a continuación, al final,
+  **Guardar como lista** → lista manual «Mezcla de … · 20 dic»); ▶ la toca al tiro.

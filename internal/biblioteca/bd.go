@@ -214,6 +214,16 @@ var migraciones = []string{
 		creado      INTEGER NOT NULL
 	);
 	CREATE INDEX descubrimientos_periodo ON descubrimientos(periodo);`,
+	// 10: Mezclas (v0.8): artistas parecidos según ListenBrainz (claves en minúsculas),
+	// guardados al buscar música nueva. Sirven para juntar en una mezcla a tus artistas
+	// que se parecen aunque tengan otro género escrito.
+	`CREATE TABLE parecidos (
+		origen   TEXT NOT NULL,
+		parecido TEXT NOT NULL,
+		puntaje  REAL NOT NULL,             -- 0–1 (1 = el más parecido)
+		fecha    INTEGER NOT NULL,
+		PRIMARY KEY (origen, parecido)
+	);`,
 }
 
 // migrar aplica las migraciones que falten. SQLite guarda el número en "user_version".

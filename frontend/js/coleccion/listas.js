@@ -23,7 +23,7 @@ const memoria = { listaId: null }; // lista abierta (se recuerda mientras la app
 const TIPOS = { pendientes: "Lista fija", manual: "Lista manual", inteligente: "Lista inteligente" };
 
 // Mosaico de portadas: 1 portada entera o 4 en cuadrícula.
-function mosaico(lista, clase) {
+export function mosaico(lista, clase) {
   const img = (p) => `<img src="/medios/portada/${p}/300" alt="" loading="lazy">`;
   const p = lista.portadas || [];
   const dentro = p.length >= 4 ? p.slice(0, 4).map(img).join("")
