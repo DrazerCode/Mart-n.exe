@@ -80,6 +80,7 @@ class Reproductor extends EventTarget {
 
   reproducir(canciones, inicio = 0) { this.#pasar(this.cola.reemplazar(canciones, inicio)); }
   alternar() { return this.motor.alternar(); }
+  quitarVoz(si) { this.motor.quitarVoz(si); }
   siguiente() { this.#pasar(this.cola.siguiente()); }
   irA(posicion) { this.#pasar(this.cola.irA(posicion)); }
 

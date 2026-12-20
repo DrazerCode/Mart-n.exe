@@ -69,6 +69,7 @@ Mart-n.exe/
     js/app.js             arranque: lee la dirección y dibuja la página
     js/areas.js           las 4 áreas y sus secciones  ← aquí se agregan secciones nuevas
     js/barra-lateral.js   desplegables de cada área
+    js/karaoke.js         la pantalla Karaoke (letra grande, quitar voz, desfase)
     js/actualizador.js    indicador de versión (verde «Actualizado» / ámbar «Actualizar a…»)
     js/rutas.js           direcciones tipo #/musica/coleccion
     js/modo.js            claro / oscuro / como Windows
@@ -735,4 +736,22 @@ Sin internet se detiene y reintenta en 10 minutos.
 con antes → después; un clic la abre en grande para comparar, y **Deshacer** pone la de antes
 (o la quita, si no tenía). En el inicio de Música, el bloque Metadatos cuenta cuántas van. Se
 apaga en Ajustes › «Mejorar portadas solas». Evento `musica:portadas` con el avance.
+
+## Karaoke (v0.7, 0.6.3)
+
+Botón de micrófono en la barra de reproducción → pantalla completa (`js/karaoke.js`), siempre
+oscura, con la portada difuminada de fondo. Esc la cierra; espacio pausa.
+
+- **Letra**: la misma de la pestaña Letra (dentro del archivo). La línea que suena va al centro,
+  más grande, y se **pinta en mostaza de izquierda a derecha** según el tiempo que falta para la
+  siguiente (un reloj propio con `requestAnimationFrame`, para que avance suave). Las que vienen se
+  ven un poco más claras que las que ya pasaron. Clic en una línea = saltar ahí. Sin tiempos, la
+  letra se muestra entera para leerla.
+- **Quitar voz** (`motor.js`, `quitarVoz`): la voz suele ir al centro (igual en los dos canales);
+  restando el canal derecho del izquierdo desaparece. Como eso también se lleva el bajo y el bombo,
+  lo que está bajo 150 Hz pasa intacto. Funciona mejor o peor según la mezcla de cada disco (los
+  ecos de la voz suelen quedar). Solo actúa con el karaoke abierto; la elección se recuerda.
+- **Desfase**: − / + mueven la letra de a 0,1 s (si se adelanta o atrasa); clic en el número vuelve
+  a 0. Se guarda por canción (`localStorage karaoke.desfase.<id>`). Útil también con parlantes de la
+  red, que suenan con retraso.
 
