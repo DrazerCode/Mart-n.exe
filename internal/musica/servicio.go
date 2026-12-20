@@ -46,6 +46,7 @@ type Servicio struct {
 	ctx          context.Context
 	cancelar     context.CancelFunc
 	nuevos       buscadorNuevos // música nueva del Descubridor (descubrir.go)
+	muestras     muestrasRecientes
 	aviso        avisoCambio    // junta los avisos de «la colección cambió» (ver avisarCambio)
 	analizando   atomic.Bool    // hay un análisis de volumen en curso
 	otraVez      atomic.Bool    // llegaron canciones nuevas mientras se analizaba
@@ -704,7 +705,7 @@ func (s *Servicio) ImportarAhora() (biblioteca.Importacion, error) {
 func (s *Servicio) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	partes := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
 	for len(partes) > 0 && partes[0] != "portada" && partes[0] != "audio" && partes[0] != "salida" &&
-		partes[0] != "ia" && partes[0] != "sinvoz" {
+		partes[0] != "ia" && partes[0] != "sinvoz" && partes[0] != "muestra" {
 		partes = partes[1:] // quitar el prefijo /medios si llega
 	}
 	switch {
@@ -712,6 +713,8 @@ func (s *Servicio) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.recibirSalida(w, r)
 	case len(partes) == 2 && partes[0] == "ia":
 		s.servirIA(w, r, partes[1])
+	case len(partes) == 1 && partes[0] == "muestra":
+		s.servirMuestra(w, r)
 	case len(partes) == 2 && partes[0] == "sinvoz":
 		s.servirSinVoz(w, r, partes[1])
 	case len(partes) == 3 && partes[0] == "portada":

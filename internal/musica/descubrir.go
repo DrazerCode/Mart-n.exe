@@ -5,9 +5,12 @@ package musica
 // tienes (paquete descubrir) y se guardan en la base: la página solo los lee.
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"io"
+	"net/http"
 	"net/url"
 	"strings"
 	"sync"
@@ -108,6 +111,54 @@ func (s *Servicio) AbrirEnlace(u string) error {
 		return errors.New("ese sitio no se abre desde aquí")
 	}
 	return application.Get().Browser.OpenURL(u)
+}
+
+// servirMuestra: /medios/muestra?u=<muestra de Apple>. Go la descarga y la entrega
+// desde la misma dirección que la app: así puede pasar por el motor de audio (Web Audio
+// no deja usar sonido de otro sitio) y sonar donde suena todo, también en AirPlay o Cast.
+func (s *Servicio) servirMuestra(w http.ResponseWriter, r *http.Request) {
+	u := r.URL.Query().Get("u")
+	p, err := url.Parse(u)
+	if err != nil || p.Scheme != "https" || !(strings.HasSuffix(p.Host, ".apple.com") || strings.HasSuffix(p.Host, ".mzstatic.com")) {
+		http.Error(w, "muestra no válida", http.StatusBadRequest)
+		return
+	}
+	s.muestras.mu.Lock()
+	datos, ok := s.muestras.guardadas[u]
+	s.muestras.mu.Unlock()
+	if !ok {
+		ctx, fin := context.WithTimeout(r.Context(), 20*time.Second)
+		defer fin()
+		req, _ := http.NewRequestWithContext(ctx, "GET", u, nil)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			http.Error(w, "sin conexión", http.StatusBadGateway)
+			return
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != 200 {
+			http.Error(w, resp.Status, http.StatusBadGateway)
+			return
+		}
+		if datos, err = io.ReadAll(io.LimitReader(resp.Body, 8<<20)); err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		s.muestras.mu.Lock()
+		if s.muestras.guardadas == nil || len(s.muestras.guardadas) >= 12 {
+			s.muestras.guardadas = map[string][]byte{} // se guardan pocas: son de un rato
+		}
+		s.muestras.guardadas[u] = datos
+		s.muestras.mu.Unlock()
+	}
+	w.Header().Set("Content-Type", "audio/mp4")
+	http.ServeContent(w, r, "muestra.m4a", time.Time{}, bytes.NewReader(datos))
+}
+
+// muestrasRecientes: las últimas muestras descargadas (para volver a oírlas al tiro).
+type muestrasRecientes struct {
+	mu        sync.Mutex
+	guardadas map[string][]byte
 }
 
 func (s *Servicio) buscarNuevos() {

@@ -59,6 +59,7 @@ class Reproductor extends EventTarget {
       if ("mediaSession" in navigator) navigator.mediaSession.playbackState = e.detail.sonando ? "playing" : "paused";
       this.#avisar("estado", e.detail);
     });
+    this.motor.addEventListener("muestra", (e) => this.#avisar("muestra", e.detail));
     this.motor.addEventListener("fin", () => this.#pasar(this.cola.siguiente({ automatico: true })));
     // Un cruce ya hizo sonar la siguiente: solo falta avanzar la cola.
     this.motor.addEventListener("transicion", () => this.#pasar(this.cola.siguiente({ automatico: true }), { yaSuena: true }));
@@ -81,6 +82,9 @@ class Reproductor extends EventTarget {
   reproducir(canciones, inicio = 0) { this.#pasar(this.cola.reemplazar(canciones, inicio)); }
   alternar() { return this.motor.alternar(); }
   quitarVoz(si) { this.motor.quitarVoz(si); }
+  // Muestra de 30 s (Descubridor): suena donde suena todo; la canción queda en pausa.
+  tocarMuestra(url) { return this.motor.tocarMuestra(`/medios/muestra?u=${encodeURIComponent(url)}`); }
+  pararMuestra() { this.motor.pararMuestra(); }
   ponerPistaSinVoz(url) { return this.motor.ponerPistaSinVoz(url); }
   get conPistaSinVoz() { return this.motor.conPistaSinVoz; }
   siguiente() { this.#pasar(this.cola.siguiente()); }

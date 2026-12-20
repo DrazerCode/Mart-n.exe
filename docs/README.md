@@ -890,3 +890,12 @@ Artistas que **no** tienes, parecidos a tus favoritos. Paquete `internal/descubr
   Bandcamp, MusicBrainz y ListenBrainz en el navegador.
 - La muestra suena en un `<audio>` aparte y pausa el reproductor; si este vuelve a sonar, la muestra se calla.
 - Prueba en vivo (opcional): `DESCUBRIR_VIVO=1 go test ./internal/descubrir -run TestVivo -v`.
+
+### La muestra suena donde suena todo (0.7.3)
+
+Antes la muestra de 30 s usaba un `<audio>` propio y salía siempre por el PC. Ahora pasa por el
+motor (`motor.tocarMuestra` → nodo `volumen`), así que va a la salida elegida: parlantes del PC,
+HomePod (AirPlay), Chromecast o radio DLNA. Web Audio no acepta sonido de otro sitio, por eso Go
+la trae de Apple y la entrega en `/medios/muestra?u=…` (solo direcciones `*.apple.com` /
+`*.mzstatic.com`; guarda las últimas 12 en memoria). Con un parlante: al empezar se bota lo que
+quedaba de la canción (`vaciar`) y al terminar se pausa (`pausar`); al volver a la canción, `reanudar`.
