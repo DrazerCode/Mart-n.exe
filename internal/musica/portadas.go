@@ -138,8 +138,19 @@ func (s *Servicio) vueltaPortadas(ctx context.Context) {
 			s.avisarCambio()
 		}
 		s.avisarPortadas()
+		// Un respiro entre discos: agrandar ocupa la tarjeta de video, que también dibuja la app.
+		if mejorada {
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(PausaPortadas):
+			}
+		}
 	}
 }
+
+// PausaPortadas es el descanso tras mejorar una portada (variable para las pruebas).
+var PausaPortadas = 4 * time.Second
 
 // MejorarPortadaDe revisa la portada de un disco y, si es chica, la mejora.
 // conIA = se puede agrandar con IA si no hay original. No depende de Wails.
