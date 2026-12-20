@@ -1,7 +1,7 @@
 {
-  "version": "0.6.4",
-  "nombre": "Edición",
-  "url": "https://github.com/DrazerCode/Mart-n.exe/releases/download/v0.6.4/Martin.exe",
-  "sha256": "876ff210af627c492b0c4569fde81a36f294c6eff9c8b8932f2ce4fe9f8aece0",
-  "tamano": 20552192
+  "version": "0.6.5",
+  "nombre": "Voz con IA",
+  "url": "https://github.com/DrazerCode/Mart-n.exe/releases/download/v0.6.5/Martin.exe",
+  "sha256": "f3f2d168d33ef80d1646ae780255a8db35af2cdd993ab5136be7bd9f5b76da26",
+  "tamano": 20684800
 }
