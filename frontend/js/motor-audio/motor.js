@@ -126,6 +126,7 @@ export class Motor extends EventTarget {
 
   async reproducir() {
     if (!this.activo.dataset.url) return;
+    if (this.muestra && !this.muestra.paused) this.pararMuestra(false);
     this.#prepararContexto();
     if (this.contexto.state === "suspended") await this.contexto.resume();
     if (this.remoto && this.remotoPausado) {
@@ -152,6 +153,51 @@ export class Motor extends EventTarget {
   }
 
   alternar() { return this.sonando ? this.pausar() : this.reproducir(); }
+
+  // Muestra de 30 s del Descubridor (v0.8): suena por la misma cadena (volumen y salida
+  // elegida: PC, AirPlay, Cast…), con la canción en pausa. url = /medios/muestra?u=…
+  // (Go la trae de Apple, así es del mismo sitio y Web Audio la acepta).
+  async tocarMuestra(url) {
+    this.#prepararContexto();
+    if (!this.muestra) {
+      this.muestra = new Audio();
+      this.muestra.addEventListener("ended", () => this.pararMuestra());
+      this.contexto.createMediaElementSource(this.muestra).connect(this.volumen);
+    }
+    if (this.contexto.state === "suspended") await this.contexto.resume();
+    this.#cortarCruce();
+    this.activo.pause();
+    if (this.remoto) {
+      // Lo que quedaba de la canción en el parlante se bota y el parlante sigue andando.
+      clearTimeout(this.relojVaciar);
+      this.remoto.vaciar();
+      if (this.remotoPausado) { this.remotoPausado = false; this.remoto.reanudar(); }
+    }
+    let fuente = url;
+    if (this.usarBlob) fuente = URL.createObjectURL(await (await fetch(url)).blob());
+    if (this.muestraBlob) URL.revokeObjectURL(this.muestraBlob);
+    this.muestraBlob = this.usarBlob ? fuente : null;
+    this.muestra.src = fuente;
+    try {
+      await this.muestra.play();
+      this.#avisar("muestra", { sonando: true, url });
+    } catch (e) {
+      this.pararMuestra();
+      throw e;
+    }
+  }
+
+  // pausarParlante = false cuando enseguida vuelve a sonar la canción.
+  pararMuestra(pausarParlante = true) {
+    if (!this.muestra) return;
+    this.muestra.pause();
+    this.#avisar("muestra", { sonando: false });
+    if (this.remoto && pausarParlante && !this.sonando) {
+      this.remotoPausado = true;
+      clearTimeout(this.relojVaciar);
+      this.relojVaciar = setTimeout(() => this.remoto?.pausar(), 150);
+    }
+  }
 
   detener() {
     this.#cortarCruce();

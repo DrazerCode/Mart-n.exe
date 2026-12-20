@@ -151,26 +151,22 @@ function tarjetaDiscoNuevo(d, i) {
     </article>`;
 }
 
-// La muestra de 30 s suena aparte del reproductor (que se pausa mientras tanto).
-const muestra = new Audio();
-muestra.preload = "none";
+// La muestra de 30 s pasa por el motor (reproductor.tocarMuestra): suena en la salida
+// elegida, también en el HomePod o el Chromecast, con la canción en pausa.
 let muestraBoton = null;
-function pararMuestra() {
-  muestra.pause();
-  muestraBoton?.classList.remove("sonando");
-  if (muestraBoton) muestraBoton.innerHTML = iconos.reproducir;
-  muestraBoton = null;
+function marcarBoton(boton) {
+  if (muestraBoton) { muestraBoton.classList.remove("sonando"); muestraBoton.innerHTML = iconos.reproducir; }
+  muestraBoton = boton;
+  if (boton) { boton.classList.add("sonando"); boton.innerHTML = iconos.pausa; }
 }
-muestra.addEventListener("ended", pararMuestra);
+function pararMuestra() {
+  if (muestraBoton) reproductor.pararMuestra();
+  marcarBoton(null);
+}
 function tocarMuestra(url, boton) {
   if (muestraBoton === boton) return pararMuestra();
-  pararMuestra();
-  if (reproductor.sonando) reproductor.alternar();
-  muestra.src = url;
-  muestra.play().catch(() => pararMuestra());
-  muestraBoton = boton;
-  boton.classList.add("sonando");
-  boton.innerHTML = iconos.pausa;
+  marcarBoton(boton);
+  reproductor.tocarMuestra(url).catch(() => marcarBoton(null));
 }
 
 const abrir = (url) => url && llamar("musica.Servicio.AbrirEnlace", url).catch(() => {});
@@ -329,15 +325,15 @@ export function activarDescubridor(raiz) {
   cargar();
   cargarNueva();
   reproductor.addEventListener("cambio", pintarOlvidadas);
-  // Si vuelve a sonar el reproductor, la muestra se calla.
-  const alEstado = () => { if (reproductor.sonando) pararMuestra(); };
-  reproductor.addEventListener("estado", alEstado);
+  // La muestra terminó o volvió a sonar la canción: el botón vuelve a ▶.
+  const alMuestra = (e) => { if (!e.detail.sonando) marcarBoton(null); };
+  reproductor.addEventListener("muestra", alMuestra);
   const dejar = escuchar("musica:cambio", cargar);
   const dejarNueva = escuchar("musica:descubridor", cargarNueva);
   return () => {
     pararMuestra();
     reproductor.removeEventListener("cambio", pintarOlvidadas);
-    reproductor.removeEventListener("estado", alEstado);
+    reproductor.removeEventListener("muestra", alMuestra);
     dejar?.(); dejarNueva?.();
   };
 }
