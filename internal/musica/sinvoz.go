@@ -7,6 +7,7 @@ package musica
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"os"
@@ -14,6 +15,7 @@ import (
 	"slices"
 	"strconv"
 	"sync"
+	"time"
 
 	"github.com/DrazerCode/Mart-n.exe/internal/sinvoz"
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -143,5 +145,87 @@ func (s *Servicio) servirSinVoz(w http.ResponseWriter, r *http.Request, crudo st
 		return
 	}
 	w.Header().Set("Content-Type", "audio/flac")
+	ahora := time.Now()
+	os.Chtimes(s.rutaSinVoz(id), ahora, ahora) // usada ahora: las 24 horas corren desde aquí
 	http.ServeFile(w, r, s.rutaSinVoz(id))
+}
+
+// DuracionSinVoz: una pista sin voz se borra sola si no se usa en este tiempo (pedido de Martin).
+const DuracionSinVoz = 24 * time.Hour
+
+// limpiarSinVoz borra las pistas sin voz que no se usan hace más de DuracionSinVoz.
+func (s *Servicio) limpiarSinVoz() int {
+	dir := filepath.Join(s.carpetaDatos, "karaoke")
+	entradas, _ := os.ReadDir(dir)
+	borradas := 0
+	for _, e := range entradas {
+		info, err := e.Info()
+		if err != nil || e.IsDir() || time.Since(info.ModTime()) < DuracionSinVoz {
+			continue
+		}
+		if os.Remove(filepath.Join(dir, e.Name())) == nil {
+			borradas++
+		}
+	}
+	return borradas
+}
+
+// vigilarSinVoz limpia al iniciar y luego cada hora.
+func (s *Servicio) vigilarSinVoz(ctx context.Context) {
+	s.limpiarSinVoz()
+	t := time.NewTicker(time.Hour)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			s.limpiarSinVoz()
+		}
+	}
+}
+
+// EspacioKaraoke: cuánto ocupan las pistas sin voz guardadas y la IA descargada.
+type EspacioKaraoke struct {
+	Pistas      int   `json:"pistas"`
+	BytesPistas int64 `json:"bytesPistas"`
+	BytesIA     int64 `json:"bytesIA"`
+}
+
+func tamanoCarpeta(dir, ext string) (n int, total int64) {
+	entradas, _ := os.ReadDir(dir)
+	for _, e := range entradas {
+		if e.IsDir() || (ext != "" && filepath.Ext(e.Name()) != ext) {
+			continue
+		}
+		if info, err := e.Info(); err == nil {
+			n++
+			total += info.Size()
+		}
+	}
+	return n, total
+}
+
+func (s *Servicio) EspacioKaraoke() EspacioKaraoke {
+	n, b := tamanoCarpeta(filepath.Join(s.carpetaDatos, "karaoke"), ".flac")
+	_, ia := tamanoCarpeta(s.carpetaIA(), "")
+	return EspacioKaraoke{Pistas: n, BytesPistas: b, BytesIA: ia}
+}
+
+// BorrarPistasSinVoz libera el espacio de las pistas sin voz (se vuelven a calcular si se piden).
+func (s *Servicio) BorrarPistasSinVoz() (EspacioKaraoke, error) {
+	err := os.RemoveAll(filepath.Join(s.carpetaDatos, "karaoke"))
+	return s.EspacioKaraoke(), err
+}
+
+// BorrarIA quita también la IA descargada (~215 MB); se vuelve a descargar si se usa.
+func (s *Servicio) BorrarIA() (EspacioKaraoke, error) {
+	s.separador.mu.Lock()
+	ocupada := s.separador.estado.Descargando
+	s.separador.mu.Unlock()
+	if ocupada {
+		return s.EspacioKaraoke(), errors.New("la IA se está descargando")
+	}
+	err := os.RemoveAll(s.carpetaIA())
+	return s.EspacioKaraoke(), err
 }

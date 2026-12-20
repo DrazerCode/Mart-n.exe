@@ -79,6 +79,7 @@ func (s *Servicio) ServiceStartup(ctx context.Context, _ application.ServiceOpti
 		s.arreglar()
 		s.buscarLetras()
 		s.mejorarPortadas()
+		go s.vigilarSinVoz(ctx)
 		go bib.VigilarEntrada(ctx, s.alImportar)
 		bib.Vigilar(ctx, func(biblioteca.Resultado) { s.avisarCambio() })
 	}()

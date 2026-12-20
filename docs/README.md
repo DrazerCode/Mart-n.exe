@@ -807,4 +807,8 @@ actual más esto»).
   sonando en silencio, así la barra, el tiempo y la cola funcionan igual.
 - Al lado del botón se ve en qué va: descargando la IA, separando (con %), «Voz quitada con IA».
   Va una canción a la vez; la última pedida va primero.
+- **Espacio** (pedido de Martin): cada pista ocupa ~20–30 MB, así que se **borra sola a las 24
+  horas** de la última vez que se usó (`DuracionSinVoz`; al usarla se renueva su fecha; se revisa
+  al abrir la app y cada hora). En Ajustes se ve cuánto ocupan, con «Liberar espacio» (borra todas)
+  y «Quitar la IA» (borra los ~215 MB descargados; se vuelve a bajar si se usa).
 
