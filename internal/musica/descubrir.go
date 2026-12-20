@@ -1,0 +1,198 @@
+package musica
+
+// Música nueva del Descubridor (v0.8, etapa 2). Una vez al día (canciones) y una vez a la
+// semana (discos) se buscan en segundo plano artistas parecidos a tus favoritos que no
+// tienes (paquete descubrir) y se guardan en la base: la página solo los lee.
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/url"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/DrazerCode/Mart-n.exe/internal/biblioteca"
+	"github.com/DrazerCode/Mart-n.exe/internal/descubrir"
+	"github.com/DrazerCode/Mart-n.exe/internal/metadatos"
+	"github.com/wailsapp/wails/v3/pkg/application"
+)
+
+// EventoDescubridor avisa que hay música nueva (o que cambió el estado de la búsqueda).
+const EventoDescubridor = "musica:descubridor"
+
+const (
+	cancionesDelDia  = 4
+	discosDeSemana   = 3
+	noRepetirArtista = 60 * 24 * time.Hour
+)
+
+// NuevaMusica: lo que muestra la parte «Música nueva» del Descubridor.
+type NuevaMusica struct {
+	Hoy       []biblioteca.Descubrimiento `json:"hoy"`
+	Semana    []biblioteca.Descubrimiento `json:"semana"`
+	Guardados []biblioteca.Descubrimiento `json:"guardados"`
+	Buscando  bool                        `json:"buscando"`
+	Problema  string                      `json:"problema"`
+	SinGustos bool                        `json:"sinGustos"` // aún no hay escuchas para saber qué buscar
+}
+
+type buscadorNuevos struct {
+	mu        sync.Mutex
+	andando   bool
+	problema  string
+	sinGustos bool
+	reintento time.Time
+}
+
+var emitirDescubridor = func() {
+	if app := application.Get(); app != nil {
+		app.Event.Emit(EventoDescubridor, nil)
+	}
+}
+
+func periodos(t time.Time) (dia, semana string) {
+	a, s := t.ISOWeek()
+	return t.Format("2006-01-02"), fmt.Sprintf("%d-W%02d", a, s)
+}
+
+// MusicaNueva devuelve lo encontrado para hoy y esta semana; si falta algo, lo busca
+// en segundo plano y avisa con EventoDescubridor al terminar.
+func (s *Servicio) MusicaNueva() (NuevaMusica, error) {
+	dia, semana := periodos(time.Now())
+	var r NuevaMusica
+	var err error
+	if r.Hoy, err = s.bib.DescubrimientosDe(dia); err != nil {
+		return r, err
+	}
+	if r.Semana, err = s.bib.DescubrimientosDe(semana); err != nil {
+		return r, err
+	}
+	if r.Guardados, err = s.bib.DescubrimientosGuardados(); err != nil {
+		return r, err
+	}
+	if !s.bib.HayDescubrimientos(dia) || !s.bib.HayDescubrimientos(semana) {
+		s.buscarNuevos()
+	}
+	n := &s.nuevos
+	n.mu.Lock()
+	r.Buscando, r.Problema, r.SinGustos = n.andando, n.problema, n.sinGustos
+	n.mu.Unlock()
+	return r, nil
+}
+
+// MarcarDescubrimiento: «Guardar» (guardado), «No me interesa» (descartado) o deshacer (”).
+func (s *Servicio) MarcarDescubrimiento(id int64, estado string) error {
+	err := s.bib.MarcarDescubrimiento(id, estado)
+	emitirDescubridor()
+	return err
+}
+
+// Sitios que se pueden abrir en el navegador desde el Descubridor.
+var sitiosPermitidos = []string{"music.youtube.com", "music.apple.com", "bandcamp.com", "musicbrainz.org", "listenbrainz.org"}
+
+// AbrirEnlace abre en el navegador una página para escuchar o conseguir la música.
+func (s *Servicio) AbrirEnlace(u string) error {
+	p, err := url.Parse(u)
+	if err != nil || p.Scheme != "https" {
+		return errors.New("enlace no válido")
+	}
+	permitido := false
+	for _, sitio := range sitiosPermitidos {
+		if p.Host == sitio || strings.HasSuffix(p.Host, "."+sitio) {
+			permitido = true
+		}
+	}
+	if !permitido {
+		return errors.New("ese sitio no se abre desde aquí")
+	}
+	return application.Get().Browser.OpenURL(u)
+}
+
+func (s *Servicio) buscarNuevos() {
+	if s.ctx == nil {
+		return
+	}
+	n := &s.nuevos
+	n.mu.Lock()
+	if n.andando || time.Now().Before(n.reintento) {
+		n.mu.Unlock()
+		return
+	}
+	n.andando, n.problema = true, ""
+	n.mu.Unlock()
+	emitirDescubridor()
+	go func() {
+		err := BuscarMusicaNueva(s.ctx, s.bib, time.Now())
+		n.mu.Lock()
+		n.andando, n.sinGustos = false, errors.Is(err, ErrSinGustos)
+		switch {
+		case err == nil || errors.Is(err, ErrSinGustos):
+			// Si no salió nada (sin parecidos que no tengas), no se insiste hasta en un rato.
+			n.reintento = time.Now().Add(2 * time.Hour)
+		case errors.Is(err, descubrir.ErrSinConexion):
+			n.problema = "Sin conexión: se volverá a intentar más tarde"
+			n.reintento = time.Now().Add(30 * time.Minute)
+		default:
+			n.problema = err.Error()
+			n.reintento = time.Now().Add(30 * time.Minute)
+		}
+		n.mu.Unlock()
+		emitirDescubridor()
+	}()
+}
+
+// ErrSinGustos: todavía no hay escuchas para saber qué recomendar.
+var ErrSinGustos = errors.New("sin gustos")
+
+// BuscarMusicaNueva busca lo que falte de hoy y de esta semana. No depende de Wails.
+func BuscarMusicaNueva(ctx context.Context, bib *biblioteca.Biblioteca, ahora time.Time) error {
+	dia, semana := periodos(ahora)
+	pedido := descubrir.Pedido{PeriodoC: dia, PeriodoD: semana, Semilla: uint64(ahora.Year()*1000 + ahora.YearDay())}
+	if !bib.HayDescubrimientos(dia) {
+		pedido.Canciones = cancionesDelDia
+	}
+	if !bib.HayDescubrimientos(semana) {
+		pedido.Discos = discosDeSemana
+	}
+	if pedido.Canciones == 0 && pedido.Discos == 0 {
+		return nil
+	}
+	gustos, err := bib.Descubrir(ahora, 0)
+	if err != nil {
+		return err
+	}
+	for _, g := range gustos.Artistas {
+		mbid, ok := bib.ArtistaMB(g.Nombre)
+		if !ok {
+			if mbid, err = metadatos.BuscarArtista(ctx, g.Nombre); err != nil {
+				if ctx.Err() != nil {
+					return ctx.Err()
+				}
+				continue // sin conexión: se intenta la próxima vez
+			}
+			bib.PonerArtistaMB(g.Nombre, mbid)
+		}
+		if mbid != "" {
+			pedido.Gustos = append(pedido.Gustos, descubrir.Gusto{Nombre: g.Nombre, MBID: mbid, Peso: g.Peso})
+		}
+	}
+	if len(pedido.Gustos) == 0 {
+		if len(gustos.Artistas) == 0 {
+			return ErrSinGustos
+		}
+		return descubrir.ErrSinConexion
+	}
+	if pedido.Tienes, err = bib.ArtistasDeLaColeccion(); err != nil {
+		return err
+	}
+	if pedido.Evitar, err = bib.ArtistasYaRecomendados(ahora.Add(-noRepetirArtista)); err != nil {
+		return err
+	}
+	canciones, discos, err := descubrir.Generar(ctx, pedido)
+	if err != nil {
+		return err
+	}
+	return bib.AgregarDescubrimientos(append(canciones, discos...))
+}

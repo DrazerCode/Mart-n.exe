@@ -8,6 +8,7 @@ import { aplicarAlcance } from "./tono.js";
 import { llamar, escuchar } from "./go.js";
 import { paginaInicioArea, activarInicioArea } from "./paginas/inicio-area.js";
 import { paginaSeccion, activarPestanas } from "./paginas/seccion.js";
+import { paginaDescubridor, activarDescubridor } from "./paginas/descubridor.js";
 import { paginaAjustes, activarAjustes } from "./paginas/ajustes.js";
 import { paginaColeccion, activarColeccion } from "./paginas/coleccion.js";
 import { paginaSonido, activarSonido } from "./paginas/sonido.js";
@@ -66,6 +67,9 @@ function mostrar() {
       // Editar metadatos de un disco: se abre desde la Colección o desde «Por arreglar».
       pagina.innerHTML = paginaMetadatos();
       salirDePagina = activarMetadatos(pagina, ruta);
+    } else if (area.id === "musica" && seccion?.id === "descubridor") {
+      pagina.innerHTML = paginaDescubridor();
+      salirDePagina = activarDescubridor(pagina);
     } else if (area.id === "musica" && seccion?.id === "coleccion") {
       pagina.innerHTML = paginaColeccion(seccion);
       salirDePagina = activarColeccion(pagina, ruta);
