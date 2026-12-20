@@ -187,6 +187,33 @@ var migraciones = []string{
 		fecha         INTEGER NOT NULL
 	);
 	CREATE INDEX portadas_mejoradas_disco ON portadas_mejoradas(disco_id);`,
+	// 9: Descubridor, música nueva (v0.8): identificadores de MusicBrainz de tus artistas
+	// y las recomendaciones de cada día/semana (guardadas para no repetir ni buscar de nuevo).
+	`CREATE TABLE artistas_mb (
+		clave    TEXT PRIMARY KEY,           -- nombre en minúsculas
+		mbid     TEXT NOT NULL DEFAULT '',   -- '' = MusicBrainz no lo conoce
+		revisado INTEGER NOT NULL
+	);
+	CREATE TABLE descubrimientos (
+		id          INTEGER PRIMARY KEY,
+		periodo     TEXT NOT NULL,              -- 2026-12-20 (canciones del día) | 2026-W51 (discos de la semana)
+		tipo        TEXT NOT NULL,              -- cancion | disco
+		artista     TEXT NOT NULL,
+		artista_mbid TEXT NOT NULL DEFAULT '',
+		titulo      TEXT NOT NULL,
+		disco       TEXT NOT NULL DEFAULT '',
+		anio        INTEGER NOT NULL DEFAULT 0,
+		portada     TEXT NOT NULL DEFAULT '',   -- URL de la imagen
+		muestra     TEXT NOT NULL DEFAULT '',   -- URL de la muestra de 30 s
+		enlaces     TEXT NOT NULL DEFAULT '{}', -- JSON {apple, youtube, bandcamp, gratis}
+		afinidad    INTEGER NOT NULL DEFAULT 0,
+		segura      INTEGER NOT NULL DEFAULT 1,
+		motivo      TEXT NOT NULL DEFAULT '',
+		puente      TEXT NOT NULL DEFAULT '',   -- tu artista que lo conecta
+		estado      TEXT NOT NULL DEFAULT '',   -- '' | guardado | descartado
+		creado      INTEGER NOT NULL
+	);
+	CREATE INDEX descubrimientos_periodo ON descubrimientos(periodo);`,
 }
 
 // migrar aplica las migraciones que falten. SQLite guarda el número en "user_version".

@@ -1,5 +1,8 @@
-// Descubridor (v0.8, etapa 1 «Tus gustos»). Los datos los calcula Go
-// (biblioteca/gustos.go → musica.Servicio.Descubrir):
+// Descubridor (v0.8).
+// Música nueva (etapa 2, musica.Servicio.MusicaNueva): 4 canciones del día y 3 discos de
+// la semana de artistas que no tienes, con muestra de 30 s (Apple), «YouTube Music»
+// (se abre en el navegador), Guardar y «No me interesa».
+// En tu colección (etapa 1, musica.Servicio.Descubrir → biblioteca/gustos.go):
 //   - Redescubre: discos de tu colección que casi no suenan y se parecen a lo que más escuchas
 //   - Para arriesgarse: discos de tu colección fuera de tu zona
 //   - Favoritas olvidadas: canciones que sonaron mucho y hace meses que no
@@ -9,7 +12,7 @@ import { iconos } from "../iconos.js";
 import { texto, numero } from "../formato.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 import { paraReproducir, reloj } from "../coleccion/canciones.js";
-import { confirmar, menuContextual } from "../aviso.js";
+import { confirmar, menuContextual, avisar } from "../aviso.js";
 import { opcionesDeListas, agregarAPendientes } from "../coleccion/agregar-a-lista.js";
 import { opcionKaraoke } from "../coleccion/preparar-karaoke.js";
 import { ir } from "../rutas.js";
@@ -37,6 +40,15 @@ export function paginaDescubridor() {
       </div>
       <button class="boton" id="desc-actualizar">${iconos.actualizar}Actualizar</button>
     </div>
+    <p class="apagado desc-estado" id="desc-estado" hidden></p>
+    <section class="inicio-bloque" id="desc-bloque-hoy" hidden>
+      <h2 class="titulo-bloque titulo-icono"><span class="icono-bloque nuevo">${iconos.nuevo}</span>Música nueva para hoy <span class="apagado">Artistas que no tienes, parecidos a los tuyos</span></h2>
+      <div class="rejilla-nuevas" id="desc-hoy"></div>
+    </section>
+    <section class="inicio-bloque" id="desc-bloque-semana" hidden>
+      <h2 class="titulo-bloque titulo-icono"><span class="icono-bloque nuevo">${iconos.coleccion}</span>Discos de la semana</h2>
+      <div class="rejilla-descubre" id="desc-semana"></div>
+    </section>
     <section class="inicio-bloque" id="desc-bloque-seguras" hidden>
       <h2 class="titulo-bloque titulo-icono"><span class="icono-bloque seguro">${iconos.escudo}</span>Redescubre <span class="apagado">En tu colección, muy cerca de lo que escuchas</span></h2>
       <div class="rejilla-descubre" id="desc-seguras"></div>
@@ -48,6 +60,10 @@ export function paginaDescubridor() {
     <section class="inicio-bloque panel" id="desc-bloque-olvidadas" hidden>
       <h2 class="titulo-bloque titulo-icono"><span class="icono-bloque">${iconos.recuerdo}</span>Favoritas olvidadas <span class="apagado">Sonaron mucho y hace meses que no</span></h2>
       <div class="lista-top" id="desc-olvidadas"></div>
+    </section>
+    <section class="inicio-bloque panel" id="desc-bloque-guardados" hidden>
+      <h2 class="titulo-bloque titulo-icono"><span class="icono-bloque">${iconos.pendiente}</span>Guardados para conseguir</h2>
+      <div class="lista-top" id="desc-guardados"></div>
     </section>
     <p class="apagado vacio" id="desc-vacio" hidden>Agrega tu carpeta de música en <a href="#/ajustes"><u>Ajustes</u></a>.</p>`;
 }
@@ -84,6 +100,80 @@ function tarjeta(r, i, tipo) {
       </div>
     </article>`;
 }
+
+// ---------- Música nueva ----------
+const ext = (u) => (u ? `<img src="${texto(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="sin-portada">${iconos.nota}</div>`);
+const infoNueva = (d) => `${d.segura ? "Segura" : "Arriesgada"} · ${d.afinidad}% afinidad`;
+
+function tarjetaNueva(d, i) {
+  return `
+    <article class="tarjeta-nueva panel ${d.estado === "guardado" ? "guardada" : ""}" data-i="${i}">
+      <span class="info" tabindex="0" aria-label="${infoNueva(d)}">${iconos.info}<span class="globo" role="tooltip">${infoNueva(d)}</span></span>
+      <div class="nueva-portada">${ext(d.portada)}
+        <button class="boton-redondo acento tocar-muestra" data-muestra ${d.muestra ? "" : "disabled"} title="${d.muestra ? "Escuchar muestra" : "Sin muestra"}">${iconos.reproducir}</button>
+      </div>
+      <div class="fila-titulo">${texto(d.titulo)}</div>
+      <div class="apagado">${texto(d.artista)}${d.anio ? ` · ${d.anio}` : ""}</div>
+      <p class="descubre-motivo">${motivoNuevo(d)}</p>
+      <div class="descubre-botones">
+        <button class="boton chico" data-youtube title="Abrir en YouTube Music">${iconos.externo}YouTube Music</button>
+        <button class="boton-redondo" data-guardar aria-pressed="${d.estado === "guardado"}" title="Guardar">${iconos.pendiente}</button>
+        <button class="boton-redondo" data-descartar title="No me interesa">${iconos.quitar}</button>
+      </div>
+    </article>`;
+}
+
+function motivoNuevo(d) {
+  const m = texto(d.motivo);
+  return d.puente ? m.replace(texto(d.puente), `<strong>${texto(d.puente)}</strong>`) : m;
+}
+
+function tarjetaDiscoNuevo(d, i) {
+  return `
+    <article class="tarjeta-descubre tarjeta-nueva panel ${d.estado === "guardado" ? "guardada" : ""}" data-i="${i}">
+      <span class="info" tabindex="0" aria-label="${infoNueva(d)}">${iconos.info}<span class="globo" role="tooltip">${infoNueva(d)}</span></span>
+      <div class="descubre-cabeza">
+        <div class="descubre-portada nueva-portada">${ext(d.portada)}
+          <button class="boton-redondo acento tocar-muestra" data-muestra ${d.muestra ? "" : "disabled"} title="${d.muestra ? "Escuchar muestra" : "Sin muestra"}">${iconos.reproducir}</button>
+        </div>
+        <div class="descubre-textos">
+          <div class="fila-titulo">${texto(d.titulo)}</div>
+          <div class="apagado">${texto(d.artista)}${d.anio ? ` · ${d.anio}` : ""}</div>
+          <span class="chip">Disco nuevo para ti</span>
+        </div>
+      </div>
+      <p class="descubre-motivo">${motivoNuevo(d)}</p>
+      <div class="descubre-botones">
+        <button class="boton chico" data-youtube title="Abrir en YouTube Music">${iconos.externo}YouTube Music</button>
+        <button class="boton-redondo" data-guardar aria-pressed="${d.estado === "guardado"}" title="Guardar">${iconos.pendiente}</button>
+        <button class="boton-redondo" data-descartar title="No me interesa">${iconos.quitar}</button>
+      </div>
+    </article>`;
+}
+
+// La muestra de 30 s suena aparte del reproductor (que se pausa mientras tanto).
+const muestra = new Audio();
+muestra.preload = "none";
+let muestraBoton = null;
+function pararMuestra() {
+  muestra.pause();
+  muestraBoton?.classList.remove("sonando");
+  if (muestraBoton) muestraBoton.innerHTML = iconos.reproducir;
+  muestraBoton = null;
+}
+muestra.addEventListener("ended", pararMuestra);
+function tocarMuestra(url, boton) {
+  if (muestraBoton === boton) return pararMuestra();
+  pararMuestra();
+  if (reproductor.sonando) reproductor.alternar();
+  muestra.src = url;
+  muestra.play().catch(() => pararMuestra());
+  muestraBoton = boton;
+  boton.classList.add("sonando");
+  boton.innerHTML = iconos.pausa;
+}
+
+const abrir = (url) => url && llamar("musica.Servicio.AbrirEnlace", url).catch(() => {});
 
 export function activarDescubridor(raiz) {
   const $ = (id) => raiz.querySelector("#" + id);
@@ -142,6 +232,77 @@ export function activarDescubridor(raiz) {
     });
   }
 
+  let nueva = null, ultimaNueva = "";
+  function enlacesMenu(d) {
+    const e = d.enlaces || {};
+    return [
+      d.muestra && { texto: "Escuchar muestra", icono: iconos.reproducir, accion: () => tocarMuestra(d.muestra, raiz.querySelector(`[data-id="${d.id}"] [data-muestra]`)) },
+      { texto: "Abrir en YouTube Music", icono: iconos.externo, accion: () => abrir(e.youtube) },
+      e.apple && { texto: "Abrir en Apple Music", icono: iconos.externo, accion: () => abrir(e.apple) },
+      e.bandcamp && { texto: "Buscar en Bandcamp", icono: iconos.externo, accion: () => abrir(e.bandcamp) },
+      e.gratis && { texto: "Descarga gratis", icono: iconos.externo, accion: () => abrir(e.gratis) },
+      "-",
+      { texto: d.estado === "guardado" ? "Quitar de guardados" : "Guardar", icono: iconos.pendiente, accion: () => marcar(d, d.estado === "guardado" ? "" : "guardado") },
+      { texto: "No me interesa", icono: iconos.quitar, accion: () => marcar(d, "descartado") },
+    ].filter(Boolean);
+  }
+  async function marcar(d, estado) {
+    await llamar("musica.Servicio.MarcarDescubrimiento", d.id, estado).catch(() => {});
+    if (estado === "guardado") avisar(`«${d.titulo}» guardado para conseguir`);
+    if (estado === "descartado") avisar(`No se volverá a recomendar ${d.artista}`);
+    cargarNueva();
+  }
+  function activarNuevas(caja, lista) {
+    caja.querySelectorAll(".tarjeta-nueva").forEach((t) => {
+      const d = lista[Number(t.dataset.i)];
+      t.dataset.id = d.id;
+      t.querySelector("[data-muestra]").onclick = (e) => { e.stopPropagation(); tocarMuestra(d.muestra, e.currentTarget); };
+      t.querySelector("[data-youtube]").onclick = (e) => { confirmar(e.currentTarget); abrir(d.enlaces?.youtube); };
+      t.querySelector("[data-guardar]").onclick = (e) => { confirmar(e.currentTarget); marcar(d, d.estado === "guardado" ? "" : "guardado"); };
+      t.querySelector("[data-descartar]").onclick = (e) => { confirmar(e.currentTarget); marcar(d, "descartado"); };
+      t.oncontextmenu = (e) => menuContextual(e, enlacesMenu(d));
+    });
+  }
+  function dibujarNueva(r) {
+    nueva = r;
+    const hoy = r.hoy || [], semana = r.semana || [], guardados = r.guardados || [];
+    const estado = $("desc-estado");
+    estado.hidden = !(r.buscando || r.problema || r.sinGustos);
+    estado.innerHTML = r.buscando ? `<span class="md-girando"></span>Buscando música nueva para ti…`
+      : r.problema ? texto(r.problema)
+      : r.sinGustos ? "Escucha un poco más de tu colección y aquí aparecerá música nueva para ti." : "";
+    $("desc-bloque-hoy").hidden = !hoy.length;
+    $("desc-hoy").innerHTML = hoy.map(tarjetaNueva).join("");
+    activarNuevas($("desc-hoy"), hoy);
+    $("desc-bloque-semana").hidden = !semana.length;
+    $("desc-semana").innerHTML = semana.map(tarjetaDiscoNuevo).join("");
+    activarNuevas($("desc-semana"), semana);
+    $("desc-bloque-guardados").hidden = !guardados.length;
+    $("desc-guardados").innerHTML = guardados.map((d, i) => `
+      <div class="fila-top" data-i="${i}">
+        <div class="mini-portada">${ext(d.portada)}</div>
+        <div class="fila-textos"><div class="fila-titulo">${texto(d.titulo)}</div><div class="apagado">${texto(d.artista)}${d.tipo === "disco" ? " · disco" : ""}</div></div>
+        <button class="boton chico" data-youtube>${iconos.externo}YouTube Music</button>
+        ${d.enlaces?.apple ? `<button class="boton chico" data-apple>${iconos.externo}Apple Music</button>` : ""}
+        <button class="boton-redondo" data-quitar title="Quitar de guardados">${iconos.quitar}</button>
+      </div>`).join("");
+    $("desc-guardados").querySelectorAll(".fila-top").forEach((f) => {
+      const d = guardados[Number(f.dataset.i)];
+      f.querySelector("[data-youtube]").onclick = (e) => { confirmar(e.currentTarget); abrir(d.enlaces?.youtube); };
+      const ap = f.querySelector("[data-apple]");
+      if (ap) ap.onclick = (e) => { confirmar(e.currentTarget); abrir(d.enlaces.apple); };
+      f.querySelector("[data-quitar]").onclick = (e) => { confirmar(e.currentTarget); marcar(d, ""); };
+      f.oncontextmenu = (e) => menuContextual(e, enlacesMenu(d));
+    });
+  }
+  const cargarNueva = () => llamar("musica.Servicio.MusicaNueva").then((r) => {
+    const json = JSON.stringify(r);
+    if (json === ultimaNueva || !raiz.isConnected) return;
+    ultimaNueva = json;
+    pararMuestra();
+    dibujarNueva(r);
+  }).catch(() => {});
+
   function dibujar(r) {
     datos = r;
     const generos = (r.generos || []).slice(0, 4).map((g) => texto(g.nombre));
@@ -154,7 +315,7 @@ export function activarDescubridor(raiz) {
     $("desc-arriesgar").innerHTML = arriesgar.map((x, i) => tarjeta(x, i, "arriesgada")).join("");
     activarTarjetas($("desc-arriesgar"), arriesgar);
     pintarOlvidadas();
-    $("desc-vacio").hidden = !!(seguras.length || arriesgar.length || r.olvidadas?.length);
+    $("desc-vacio").hidden = !!(seguras.length || arriesgar.length || r.olvidadas?.length || nueva?.hoy?.length);
   }
 
   const cargar = () => llamar("musica.Servicio.Descubrir", vuelta()).then((r) => {
@@ -166,7 +327,17 @@ export function activarDescubridor(raiz) {
 
   $("desc-actualizar").onclick = (e) => { confirmar(e.currentTarget); otraVuelta(); cargar(); };
   cargar();
+  cargarNueva();
   reproductor.addEventListener("cambio", pintarOlvidadas);
+  // Si vuelve a sonar el reproductor, la muestra se calla.
+  const alEstado = () => { if (reproductor.sonando) pararMuestra(); };
+  reproductor.addEventListener("estado", alEstado);
   const dejar = escuchar("musica:cambio", cargar);
-  return () => { reproductor.removeEventListener("cambio", pintarOlvidadas); dejar?.(); };
+  const dejarNueva = escuchar("musica:descubridor", cargarNueva);
+  return () => {
+    pararMuestra();
+    reproductor.removeEventListener("cambio", pintarOlvidadas);
+    reproductor.removeEventListener("estado", alEstado);
+    dejar?.(); dejarNueva?.();
+  };
 }

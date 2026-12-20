@@ -45,6 +45,7 @@ type Servicio struct {
 	bib          *biblioteca.Biblioteca
 	ctx          context.Context
 	cancelar     context.CancelFunc
+	nuevos       buscadorNuevos // música nueva del Descubridor (descubrir.go)
 	aviso        avisoCambio    // junta los avisos de «la colección cambió» (ver avisarCambio)
 	analizando   atomic.Bool    // hay un análisis de volumen en curso
 	otraVez      atomic.Bool    // llegaron canciones nuevas mientras se analizaba

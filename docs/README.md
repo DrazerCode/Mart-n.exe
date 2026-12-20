@@ -870,3 +870,23 @@ adelante: se revisa cerca de cerrar la v1.0 si hace falta.
 - La semilla es el día: la elección no cambia en todo el día; «Actualizar» suma una vuelta
   (`localStorage descubridor.vuelta`, se reinicia al cambiar el día).
 - La ⓘ de cada tarjeta (componente `.info`, norma: arriba a la derecha) dice «Segura/Arriesgada · N % afinidad».
+
+### Música nueva (0.7.2)
+
+Artistas que **no** tienes, parecidos a tus favoritos. Paquete `internal/descubrir` (sin Wails):
+
+- **Tus artistas → MBID**: `metadatos.BuscarArtista` (MusicBrainz), guardado en la tabla `artistas_mb`.
+- **Parecidos**: ListenBrainz «labs» (`similar-artists`, sin clave). El pozo se arma por turnos entre
+  tus artistas (sus 5 mejores cada uno) para que no lo copen los famosos que se parecen a todos.
+  Puesto < 20 en la lista = **segura** (afinidad 70–97 %); desde el 20 = **arriesgada** (40–65 %).
+- **Canciones y discos de cada artista**: popularidad de ListenBrainz; si pide clave (desde 2025 lo
+  hace con consultas que no tiene en caché), se usa Apple (iTunes Search), que además trae la
+  **muestra de 30 s**, la portada y el enlace a Apple Music.
+- **Cada día** 4 canciones (3 seguras + 1 arriesgada) y **cada semana** 3 discos (2 + 1), en la
+  tabla `descubrimientos` (migración 9). Un artista recomendado no se repite en 60 días; «No me
+  interesa» lo quita para siempre. «Guardar» lo deja en «Guardados para conseguir».
+- `musica/descubrir.go`: `MusicaNueva()` lee la base y, si falta lo de hoy o de la semana, busca en
+  segundo plano y avisa con `musica:descubridor`. `AbrirEnlace` solo abre YouTube Music, Apple Music,
+  Bandcamp, MusicBrainz y ListenBrainz en el navegador.
+- La muestra suena en un `<audio>` aparte y pausa el reproductor; si este vuelve a sonar, la muestra se calla.
+- Prueba en vivo (opcional): `DESCUBRIR_VIVO=1 go test ./internal/descubrir -run TestVivo -v`.

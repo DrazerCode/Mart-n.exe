@@ -71,3 +71,35 @@ func TestDescubrir(t *testing.T) {
 		t.Fatalf("ya no está olvidada: %+v", r.Olvidadas)
 	}
 }
+
+func TestDescubrimientosGuardados(t *testing.T) {
+	b := abrir(t)
+	if b.HayDescubrimientos("2026-12-20") {
+		t.Fatal("no debería haber nada")
+	}
+	if err := b.AgregarDescubrimientos([]Descubrimiento{
+		{Periodo: "2026-12-20", Tipo: "cancion", Artista: "Café Tacvba", Titulo: "Eres", Afinidad: 90, Segura: true, Enlaces: map[string]string{"youtube": "https://music.youtube.com/search?q=x"}},
+		{Periodo: "2026-12-20", Tipo: "cancion", Artista: "Lucybell", Titulo: "Mil caminos", Afinidad: 50},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	l, err := b.DescubrimientosDe("2026-12-20")
+	if err != nil || len(l) != 2 || !l[0].Segura || l[0].Enlaces["youtube"] == "" {
+		t.Fatalf("%+v %v", l, err)
+	}
+	b.MarcarDescubrimiento(l[0].ID, "guardado")
+	b.MarcarDescubrimiento(l[1].ID, "descartado")
+	l, _ = b.DescubrimientosDe("2026-12-20")
+	g, _ := b.DescubrimientosGuardados()
+	if len(l) != 1 || len(g) != 1 || g[0].Artista != "Café Tacvba" || !b.HayDescubrimientos("2026-12-20") {
+		t.Fatalf("tras marcar: %+v / %+v", l, g)
+	}
+	evitar, _ := b.ArtistasYaRecomendados(time.Now().Add(-time.Hour))
+	if !evitar["café tacvba"] || !evitar["lucybell"] {
+		t.Fatalf("evitar: %v", evitar)
+	}
+	b.PonerArtistaMB("Soda Stereo", "mbid-1")
+	if m, ok := b.ArtistaMB("soda stereo "); !ok || m != "mbid-1" {
+		t.Fatalf("mbid: %q %v", m, ok)
+	}
+}
