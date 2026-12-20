@@ -66,6 +66,15 @@ export function paginaAjustes() {
     </div>
     <div class="panel">
       <div class="fila-ajuste">
+        <span>Pistas sin voz del karaoke <span class="apagado" id="karaoke-espacio"></span></span>
+        <div class="botones">
+          <button class="boton" id="karaoke-liberar">Liberar espacio</button>
+          <button class="boton" id="karaoke-quitar-ia">Quitar la IA</button>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="fila-ajuste">
         <span>Registro de errores <span class="apagado" id="registro-cuenta"></span></span>
         <div class="botones">
           <button class="boton" id="registro-ver" aria-expanded="false" hidden>Ver últimos</button>
@@ -213,5 +222,28 @@ function activarAcoustID(raiz) {
     await llamar("musica.Servicio.PonerPortadasAutomaticas", activo).catch(() => {});
     confirmar(swP, activo ? "Mejora de portadas encendida" : "Mejora de portadas apagada");
     pintarPortadas(await llamar("musica.Servicio.EstadoPortadas").catch(() => ({ activo })));
+  };
+
+  // Karaoke (0.6.5): las pistas sin voz se borran solas a las 24 horas sin usarse.
+  const mb = (b) => `${numero(Math.round(b / 1e6))} MB`;
+  const pintarEspacio = (e) => {
+    if (!e) return;
+    raiz.querySelector("#karaoke-espacio").textContent =
+      `· ${e.pistas ? `${numero(e.pistas)} ${e.pistas === 1 ? "pista" : "pistas"}, ${mb(e.bytesPistas)}` : "ninguna guardada"} · se borran solas a las 24 horas${e.bytesIA ? ` · IA ${mb(e.bytesIA)}` : ""}`;
+    raiz.querySelector("#karaoke-liberar").disabled = !e.pistas;
+    raiz.querySelector("#karaoke-quitar-ia").hidden = !e.bytesIA;
+  };
+  llamar("musica.Servicio.EspacioKaraoke").then(pintarEspacio).catch(() => {});
+  raiz.querySelector("#karaoke-liberar").onclick = async (e) => {
+    const b = e.currentTarget;
+    const r = await llamar("musica.Servicio.BorrarPistasSinVoz").catch(() => null);
+    confirmar(b, "Espacio liberado");
+    pintarEspacio(r);
+  };
+  raiz.querySelector("#karaoke-quitar-ia").onclick = async (e) => {
+    const b = e.currentTarget;
+    const r = await llamar("musica.Servicio.BorrarIA").catch((err) => { confirmar(b, err?.message || "No se pudo"); return null; });
+    if (r) confirmar(b, "IA quitada: se vuelve a descargar si la usas");
+    pintarEspacio(r);
   };
 }

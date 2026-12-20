@@ -2,8 +2,10 @@
 //
 // Letra grande al centro con la portada difuminada de fondo. La línea que suena
 // se va «pintando» de izquierda a derecha según el tiempo hasta la siguiente.
-// - Quitar voz: el motor resta un canal del otro (ver motor.js). Solo mientras el
-//   karaoke está abierto; la elección se recuerda (localStorage karaoke.sinVoz).
+// - Quitar voz: al tiro, el motor resta un canal del otro (ver motor.js); en paralelo
+//   la IA separa la canción (separar-voz.js) y, cuando termina, suena la pista sin
+//   voz de la IA. La próxima vez ya está guardada. Solo mientras el karaoke está
+//   abierto; la elección se recuerda (localStorage karaoke.sinVoz).
 // - Desfase: si la letra va adelantada o atrasada, se corrige de a 0,1 s y se
 //   recuerda por canción (localStorage karaoke.desfase.<id>).
 // Esc cierra; espacio pausa.
@@ -13,6 +15,7 @@ import { iconos } from "./iconos.js";
 import { texto } from "./formato.js";
 import { confirmar } from "./aviso.js";
 import { leerLetra, lineaActual } from "./coleccion/letra.js";
+import { separarVoz, seguirSeparacion, tieneSinVoz, urlSinVoz } from "./separar-voz.js";
 
 let abierto = null; // función para cerrar
 
@@ -42,6 +45,7 @@ export function abrirKaraoke() {
       <button class="br-boton" id="k-siguiente" title="Siguiente">${iconos.siguiente}</button>
       <span class="karaoke-separador"></span>
       <button class="boton chico" id="k-voz" aria-pressed="false">${iconos.microfono}Quitar voz</button>
+      <span class="karaoke-ia apagado" id="k-ia"></span>
       <span class="karaoke-desfase" title="Desfase de la letra (se recuerda por canción)">
         <button class="boton chico" id="k-menos" aria-label="Letra antes">−</button>
         <button class="boton chico" id="k-desfase" title="Volver a 0"></button>
@@ -71,7 +75,44 @@ export function abrirKaraoke() {
     reproductor.quitarVoz(sinVoz);
     pintarVoz();
     confirmar(e.currentTarget, sinVoz ? "Voz quitada" : "Voz de vuelta");
+    if (sinVoz) usarIA();
+    else reproductor.ponerPistaSinVoz(null);
+    pintarIA();
   };
+
+  // ----- Quitar voz con IA -----
+  let estadoIA = { fase: "libre" };
+  const pct = (x) => `${Math.round((x || 0) * 100)} %`;
+  function pintarIA() {
+    const e = estadoIA;
+    let t = "";
+    if (!sinVoz || id == null) t = "";
+    else if (reproductor.conPistaSinVoz) t = "Voz quitada con IA";
+    else if (e.fase === "descargando") t = `Descargando la IA · ${pct(e.avance)}`;
+    else if (e.id !== id) t = "";
+    else if (e.fase === "cargando") t = "Preparando la IA…";
+    else if (e.fase === "leyendo") t = "Leyendo la canción…";
+    else if (e.fase === "separando") t = `Separando la voz con IA · ${pct(e.avance)}${e.gpu === false ? " · sin tarjeta de video, va lento" : ""}`;
+    else if (e.fase === "guardando") t = "Guardando…";
+    else if (e.fase === "error") t = "La IA no pudo con esta canción";
+    $("k-ia").textContent = t;
+    $("k-ia").title = e.fase === "error" && e.id === id ? e.mensaje || "" : "";
+  }
+  const dejarIA = seguirSeparacion((e) => { estadoIA = e; pintarIA(); });
+  async function usarIA() {
+    const mio = id;
+    if (mio == null || !sinVoz) return;
+    if (!(await tieneSinVoz(mio))) {
+      try {
+        await separarVoz(mio);
+      } catch {
+        return pintarIA(); // queda el método de siempre
+      }
+    }
+    if (mio !== id || !sinVoz || !caja.isConnected) return;
+    await reproductor.ponerPistaSinVoz(urlSinVoz(mio));
+    pintarIA();
+  }
 
   // ----- Desfase -----
   const pintarDesfase = () => { $("k-desfase").textContent = textoDesfase(desfase); };
@@ -102,6 +143,8 @@ export function abrirKaraoke() {
     const c = reproductor.actual;
     if (c?.id === id) return;
     id = c?.id ?? null;
+    reproductor.ponerPistaSinVoz(null);
+    usarIA();
     desfase = id != null ? leerDesfase(id) : 0;
     pintarDesfase();
     $("k-titulo").textContent = c?.titulo || "No suena nada";
@@ -188,6 +231,8 @@ export function abrirKaraoke() {
     reproductor.removeEventListener("estado", alEstado);
     document.removeEventListener("keydown", teclas, true);
     reproductor.quitarVoz(false);
+    reproductor.ponerPistaSinVoz(null);
+    dejarIA();
     caja.remove();
     abierto = null;
     document.dispatchEvent(new CustomEvent("karaoke", { detail: { abierto: false } }));
