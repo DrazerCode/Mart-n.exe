@@ -846,3 +846,9 @@ La app se ponía lenta y llegaba a ocupar ~2 GB. Causas y arreglos:
   tarjeta de video libre; medir el volumen usa un cuarto de los núcleos (antes la mitad).
 - **Desplazamiento.** El resplandor de «Toda la app» usaba `background-attachment: local`, que
   repinta toda la página en cada paso; ahora es un `::before` que se desplaza con ella.
+
+## v0.7 cerrada (0.7.0)
+
+Letras, portadas mejoradas, karaoke con letra, edición de letras, quitar la voz con IA, modo
+fiesta y fluidez. Whisper (letras sincronizadas con IA para canciones sin LRC) quedó para más
+adelante: se revisa cerca de cerrar la v1.0 si hace falta.
