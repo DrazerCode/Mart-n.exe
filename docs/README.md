@@ -60,6 +60,7 @@ Mart-n.exe/
     musica/servicio.go    conecta la biblioteca con la interfaz (métodos, eventos, /medios)
     musica/arreglo.go     arreglo automático de metadatos en segundo plano (ArreglarDisco)
     musica/letras.go      letras automáticas en segundo plano (BuscarLetraDe)
+    musica/completar.go   datos del disco a las canciones que no los tienen; valores usados; guardar letra
     musica/portadas.go    mejorar portadas chicas en segundo plano (MejorarPortadaDe)
   frontend/               la interfaz (va metida dentro del .exe)
     index.html            esqueleto: barra lateral + página + barra de reproducción
@@ -754,4 +755,24 @@ oscura, con la portada difuminada de fondo. Esc la cierra; espacio pausa.
 - **Desfase**: − / + mueven la letra de a 0,1 s (si se adelanta o atrasa); clic en el número vuelve
   a 0. Se guarda por canción (`localStorage karaoke.desfase.<id>`). Útil también con parlantes de la
   red, que suenan con retraso.
+
+## Letra a mano, datos del disco y sugerencias (0.6.4)
+
+Pedidos de Martin para la página de Metadatos:
+
+- **Letra**: cada canción tiene un botón de letra (en «Revisar» al final de la fila; en «Más
+  campos» junto al título de la canción). Abre una ventana para escribirla o pegarla; con tiempos
+  `[mm:ss.xx]` queda sincronizada. Se guarda al tiro dentro del archivo (`GuardarLetra`), aparte
+  del botón Guardar. «Quitar letra» la borra. El botón se ve en mostaza si la canción ya tiene.
+- **Datos del disco para todas las canciones**: artista del disco, año, género, sello, total de
+  discos y portada son del disco. Si unas canciones los tienen y otras no, las vacías toman el
+  valor de las otras (solo cuando hay uno solo; lo que ya tienen no se toca):
+  - al abrir el editor (`completarDisco` en `coleccion/metadatos.js`, se ve como cambio por guardar);
+  - y solo, en segundo plano, con las canciones que llegan después (`biblioteca/completar.go`,
+    tras cada vuelta del arreglo automático; recuerda hasta cuándo revisó en el ajuste
+    `completar.desde`).
+- **Sugerencias al escribir** (`coleccion/sugerencias.js`): Género, Artista, Artista del disco,
+  Sello, Compositor y Tono ofrecen lo ya usado (al escribir «R» aparecen Rock, Rap, R&B…). Géneros
+  y artistas salen de la colección; además se recuerda lo que se guarda en el editor
+  (`localStorage metadatos.usados`).
 

@@ -78,6 +78,7 @@ func (s *Servicio) arreglar() {
 		defer parar()
 		for {
 			s.vueltaArreglo(ctx)
+			s.vueltaCompletar(ctx)
 			a.mu.Lock()
 			seguir := a.otraVez && ctx.Err() == nil
 			a.otraVez = false

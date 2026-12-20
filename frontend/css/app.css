@@ -921,3 +921,17 @@ button.volver svg { width: 18px; height: 18px; }
 .karaoke .boton.chico.encendido { background: #DAA339; color: #23190A; border-color: #DAA339; }
 .karaoke-desfase { display: inline-flex; gap: 2px; align-items: center; }
 .karaoke-desfase #k-desfase { min-width: 64px; justify-content: center; font-variant-numeric: tabular-nums; }
+
+/* Letra en Metadatos (0.6.4): botón por canción y ventana para editarla. */
+.md-letra:not(.boton) { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 6px;
+  background: none; color: var(--mut); opacity: .45; cursor: pointer; }
+.md-letra:not(.boton):hover { background: var(--soft); opacity: 1; }
+.md-letra svg { width: 16px; height: 16px; }
+.md-letra.con-letra { opacity: 1; color: var(--accTx); }
+.md-letra.boton { margin-left: auto; margin-right: 8px; }
+.md-cancion .panel-cabecera { display: flex; align-items: center; }
+dialog.ventana.ancha { width: min(640px, 92vw); }
+dialog.ventana textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--tx); font: 14px/1.5 var(--mono, monospace); resize: vertical; outline: none; user-select: text; }
+dialog.ventana textarea:focus { border-color: var(--acc); }
+dialog.ventana .botones .separa { flex: 1; }

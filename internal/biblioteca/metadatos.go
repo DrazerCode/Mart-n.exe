@@ -26,6 +26,7 @@ type CancionEditable struct {
 	Error        string              `json:"error,omitempty"` // por qué no se pudo leer
 	Calificacion int                 `json:"calificacion"`
 	ConFLAC      bool                `json:"conFlac"` // tiene gemelo FLAC (se edita junto)
+	TieneLetra   bool                `json:"tieneLetra"`
 	Etiquetas    metadatos.Etiquetas `json:"etiquetas"`
 	Estado       string              `json:"estado"` // completa | incompleta | sinPortada
 	Faltan       []string            `json:"faltan"`
@@ -80,7 +81,7 @@ func (b *Biblioteca) FichaDisco(disco int64) (FichaDisco, error) {
 	if err != nil {
 		return f, err
 	}
-	filas, err := b.bd.Query(`SELECT id, ruta, calificacion, flac_id IS NOT NULL FROM canciones
+	filas, err := b.bd.Query(`SELECT id, ruta, calificacion, flac_id IS NOT NULL, tiene_letra FROM canciones
 		WHERE disco_id = ? AND oculta = 0 ORDER BY num_disco, pista, titulo`, disco)
 	if err != nil {
 		return f, err
@@ -89,7 +90,7 @@ func (b *Biblioteca) FichaDisco(disco int64) (FichaDisco, error) {
 	for filas.Next() {
 		var c CancionEditable
 		var rel string
-		if err := filas.Scan(&c.ID, &rel, &c.Calificacion, &c.ConFLAC); err != nil {
+		if err := filas.Scan(&c.ID, &rel, &c.Calificacion, &c.ConFLAC, &c.TieneLetra); err != nil {
 			filas.Close()
 			return f, err
 		}
