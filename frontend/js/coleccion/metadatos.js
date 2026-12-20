@@ -106,9 +106,25 @@ export function armarEditado(canciones, original, propuesta, manual) {
       for (const { i, valor } of c.aplicar) editado[i][c.clave] = valor;
     }
   }
+  completarDisco(canciones, editado);
   for (const [llave, valor] of manual) {
     const [i, clave] = llave.split(":");
     if (editado[i]) editado[i][clave] = valor;
+  }
+  return editado;
+}
+
+// Los datos propios del disco son de todas sus canciones: si unas los tienen y otras
+// no, las vacías toman el valor de las otras (solo cuando hay uno solo). Igual que
+// biblioteca/completar.go, que lo hace solo con las canciones que llegan después.
+export function completarDisco(canciones, editado) {
+  for (const { clave } of CAMPOS_DISCO) {
+    if (clave === "disco") continue;
+    const idx = editado.map((_, i) => i).filter((i) => canciones[i]?.editable !== false);
+    const llenos = new Set(idx.map((i) => editado[i][clave]).filter((v) => v !== "" && v !== 0 && v != null));
+    if (llenos.size !== 1) continue;
+    const [valor] = llenos;
+    for (const i of idx) if (!editado[i][clave]) editado[i][clave] = valor;
   }
   return editado;
 }

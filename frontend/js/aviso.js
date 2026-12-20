@@ -88,6 +88,28 @@ function ventana(html, alAbrir) {
   });
 }
 
+// pedirLetra: la letra de una canción para editar (con o sin tiempos [mm:ss.xx]).
+// Devuelve el texto (vacío = sin letra) o null si se canceló.
+export function pedirLetra({ titulo, valor = "" }) {
+  return ventana(`
+    <form method="dialog" class="ventana-letra">
+      <h3>${escapar(titulo)}</h3>
+      <textarea rows="16" spellcheck="false" aria-label="Letra">${escapar(valor)}</textarea>
+      <div class="botones">
+        <button type="button" class="boton" data-vaciar>Quitar letra</button>
+        <span class="separa"></span>
+        <button type="button" class="boton" data-cancelar>Cancelar</button>
+        <button type="submit" class="boton principal">Guardar</button>
+      </div>
+    </form>`, (d, cerrar) => {
+    d.classList.add("ancha");
+    const area = d.querySelector("textarea");
+    d.querySelector("form").onsubmit = (e) => { e.preventDefault(); cerrar(area.value); };
+    d.querySelector("[data-vaciar]").onclick = () => { area.value = ""; area.focus(); };
+    setTimeout(() => area.focus(), 0);
+  });
+}
+
 // pedirTexto: devuelve el texto escrito o null si se canceló.
 export function pedirTexto({ titulo, valor = "", boton = "Guardar" }) {
   return ventana(`

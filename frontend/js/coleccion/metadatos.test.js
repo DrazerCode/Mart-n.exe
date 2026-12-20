@@ -71,3 +71,19 @@ test("armarEditado: archivos + propuesta + lo tocado a mano, en ese orden", asyn
   assert.equal(esRecopilatorio([{ artista: "A" }, { artista: "A" }], [0, 1]), false);
   assert.equal(esRecopilatorio([{ artista: "A" }, { artista: "B" }], [0, 1]), true);
 });
+
+test("completarDisco: las canciones sin año/género toman el del disco", async () => {
+  const { completarDisco } = await import("./metadatos.js");
+  const canciones = [{ editable: true }, { editable: true }, { editable: true }, { editable: false }];
+  const e = [
+    { anio: 1986, genero: "Rock", sello: "EMI" },
+    { anio: 0, genero: "", sello: "Otro" },
+    { anio: 0, genero: "" },
+    { anio: 0, genero: "" },
+  ];
+  completarDisco(canciones, e);
+  assert.equal(e[1].anio, 1986);
+  assert.equal(e[2].genero, "Rock");
+  assert.equal(e[2].sello, undefined, "sello no es común: no se copia");
+  assert.equal(e[3].genero, "", "las que no se pueden editar no se tocan");
+});

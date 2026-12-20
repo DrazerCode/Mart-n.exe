@@ -17,9 +17,10 @@
 import { llamar } from "../go.js";
 import { iconos } from "../iconos.js";
 import { texto } from "../formato.js";
-import { avisar, confirmar, preguntar } from "../aviso.js";
+import { avisar, confirmar, preguntar, pedirLetra } from "../aviso.js";
 import { htmlEstrellas, conectarEstrellas } from "../estrellas.js";
 import { ir } from "../rutas.js";
+import { listaDe, pintarSugerencias, recordarUsados } from "../coleccion/sugerencias.js";
 import {
   faltantes, valorComun, contarCambios, CAMPOS_DISCO, CAMPOS_CANCION,
   armarEditado, esRecopilatorio,
@@ -57,13 +58,14 @@ export function paginaMetadatos() {
       <button class="boton con-icono" id="md-deshacer">${iconos.restablecer}<span>Deshacer</span></button>
       <button class="boton con-icono" id="md-saltar" hidden>${iconos.siguiente}<span>Saltar</span></button>
       <button class="boton principal con-icono" id="md-guardar">${iconos.guardar}<span>Guardar</span></button>
-    </div>`;
+    </div>
+    <div id="md-sugerencias" hidden></div>`;
 }
 
 // Un campo de texto. valor undefined = las canciones elegidas tienen valores distintos.
 function campo(c, valor, clase = "", bloqueado = false) {
   return `<label class="md-campo ${clase}"><span>${c.nombre}</span>
-    <input type="text" data-campo="${c.clave}" value="${texto(String(mostrar(valor)))}" ${c.numero ? 'inputmode="numeric" maxlength="4"' : ""}
+    <input type="text" data-campo="${c.clave}"${listaDe(c.clave)} value="${texto(String(mostrar(valor)))}" ${c.numero ? 'inputmode="numeric" maxlength="4"' : ""}
       placeholder="${valor === undefined ? "Varios" : ""}" spellcheck="false" autocomplete="off" ${bloqueado ? "disabled" : ""}></label>`;
 }
 
@@ -87,6 +89,34 @@ export function activarMetadatos(raiz, ruta) {
   let vivo = true;
 
   const $ = (sel) => raiz.querySelector(sel);
+  pintarSugerencias($("#md-sugerencias"));
+
+  // Letra (0.6.4): se edita en una ventana y se guarda al tiro, aparte del resto.
+  const botonLetra = (c, i, conTexto = false) =>
+    `<button type="button" class="md-letra ${conTexto ? "boton chico" : ""} ${c.tieneLetra ? "con-letra" : ""}" data-letra="${i}"
+      title="${c.tieneLetra ? "Editar la letra" : "Agregar letra"}" aria-label="${c.tieneLetra ? "Editar la letra" : "Agregar letra"}">${iconos.letra}${conTexto ? (c.tieneLetra ? "Letra" : "Agregar letra") : ""}</button>`;
+  $("#md-cuerpo").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-letra]");
+    if (!b || !ficha) return;
+    e.stopPropagation();
+    const i = Number(b.dataset.letra);
+    const c = ficha.canciones[i];
+    const actual = await llamar("musica.Servicio.Letra", c.id).catch(() => "");
+    const nueva = await pedirLetra({ titulo: `Letra · ${editado[i]?.titulo || c.archivo}`, valor: actual });
+    if (nueva === null || nueva === actual) return;
+    try {
+      await llamar("musica.Servicio.GuardarLetra", c.id, nueva);
+      c.tieneLetra = nueva.trim() !== "";
+      raiz.querySelectorAll(`[data-letra="${i}"]`).forEach((x) => {
+        x.classList.toggle("con-letra", c.tieneLetra);
+        x.title = c.tieneLetra ? "Editar la letra" : "Agregar letra";
+        if (x.classList.contains("boton")) x.innerHTML = iconos.letra + (c.tieneLetra ? "Letra" : "Agregar letra");
+      });
+      confirmar(b.isConnected ? b : null, c.tieneLetra ? "Letra guardada" : "Letra quitada");
+    } catch (err) {
+      avisar(err?.message || "No se pudo guardar la letra");
+    }
+  });
   $("#md-volver").onclick = () => salirSiSePuede(() => ir(asistente ? "#/musica/metadatos/automatico" : "#/musica/coleccion"));
   $("#md-volver span").textContent = asistente ? "Volver a Metadatos" : "Volver a la Colección";
 
@@ -328,7 +358,7 @@ export function activarMetadatos(raiz, ruta) {
     return `<div class="md-rev-fila ${cambiada ? "cambiada" : ""}" data-fila="${clave}">
       <span class="md-rev-nombre">${nombre}</span>
       <div class="md-rev-valor ${ancho ? "" : "corto"}">
-        <input type="text" data-campo="${clave}" value="${texto(String(mostrar(valor)))}" placeholder="${valor === undefined ? "Varios" : ""}"
+        <input type="text" data-campo="${clave}"${listaDe(clave)} value="${texto(String(mostrar(valor)))}" placeholder="${valor === undefined ? "Varios" : ""}"
           ${numero ? 'inputmode="numeric" maxlength="4"' : ""} spellcheck="false" autocomplete="off">
         <small class="md-antes">${cambiada ? `antes: <s>${texto(legible(antes))}</s>` : ""}</small>
       </div>
@@ -410,9 +440,10 @@ export function activarMetadatos(raiz, ruta) {
             <input type="text" data-campo="titulo" value="${texto(e.titulo || "")}" placeholder="${texto(c.archivo)}" spellcheck="false" autocomplete="off" aria-label="Título">
             <small class="md-antes">${cambiada ? `antes: <s>${texto(antes)}</s>` : ""}</small>
           </div>
-          ${recop ? `<div class="md-rev-valor"><input type="text" data-campo="artista" value="${texto(e.artista || "")}" spellcheck="false" autocomplete="off" aria-label="Artista"></div>` : ""}
+          ${recop ? `<div class="md-rev-valor"><input type="text" data-campo="artista"${listaDe("artista")} value="${texto(e.artista || "")}" spellcheck="false" autocomplete="off" aria-label="Artista"></div>` : ""}
           <span class="md-rev-fin">
             ${c.conFlac ? '<span class="marca-flac">FLAC</span>' : ""}
+            ${botonLetra(c, i)}
             <i class="md-punto ${estado}" title="${texto(faltan.length ? `Falta: ${faltan.join(", ")}` : "Completa")}"></i>
             <button class="md-revertir" data-revertir title="Dejar como estaba" aria-label="Dejar la canción como estaba" ${cambiada ? "" : "hidden"}>${iconos.restablecer}</button>
           </span>
@@ -495,7 +526,7 @@ export function activarMetadatos(raiz, ruta) {
           </div>
         </section>
         <section class="panel md-cancion">
-          <div class="panel-cabecera"><h3 id="md-titulo-cancion"></h3><span id="md-estrellas"></span></div>
+          <div class="panel-cabecera"><h3 id="md-titulo-cancion"></h3><span id="md-letra-detalle"></span><span id="md-estrellas"></span></div>
           <div class="md-faltan apagado" id="md-faltan"></div>
           <div class="md-campos" id="md-campos-cancion"></div>
           <div class="apagado md-archivo" id="md-archivo"></div>
@@ -588,6 +619,7 @@ export function activarMetadatos(raiz, ruta) {
     $("#md-titulo-cancion").textContent = una
       ? `Canción ${editado[idx[0]].pista || ""}${editado[idx[0]].pista ? " · " : ""}${editado[idx[0]].titulo || una.archivo}`
       : `${idx.length} canciones`;
+    $("#md-letra-detalle").innerHTML = una ? botonLetra(una, idx[0], true) : "";
     $("#md-estrellas").innerHTML = una ? htmlEstrellas({ id: una.id, calificacion: una.calificacion }) : "";
     if (una) conectarEstrellas($("#md-estrellas"));
     const faltan = una ? faltantes(editado[idx[0]], portadaNueva()).faltan : [];
@@ -752,6 +784,7 @@ export function activarMetadatos(raiz, ruta) {
       if (!vivo) return;
       id = r.disco || disco;
       ok = !r.errores?.length;
+      recordarUsados(lista.map((x) => x.etiquetas), $("#md-sugerencias"));
       let mensaje = r.errores?.length ? r.errores[0] : `${r.guardadas} ${r.guardadas === 1 ? "canción guardada" : "canciones guardadas"}`;
       if (vista === "revision" && localStorage.getItem("metadatos.ordenar") === "si") {
         await cargarPatrones();
