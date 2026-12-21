@@ -1015,3 +1015,62 @@ dialog.ventana .botones .separa { flex: 1; }
 .rejilla-mezclas .tarjeta-mezcla > .fila-titulo { font-size: 14px; margin-top: 6px; }
 .rejilla-mezclas .tarjeta-mezcla .mezcla-desc { font-size: 12px; }
 .rejilla-mezclas .tocar-muestra { width: 36px; height: 36px; }
+
+/* ---------- Ensayo › Afinador (v0.9) ---------- */
+.afinador { display: flex; flex-direction: column; gap: 16px; max-width: 1100px; }
+.af-cabecera { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.af-afinaciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 480px; }
+.af-afinaciones > .apagado { margin-right: 4px; font-size: 14px; }
+.af-medidor { display: flex; flex-direction: column; align-items: center; padding: 18px 18px 14px; }
+.af-svg { width: 100%; max-width: 460px; height: auto; display: block; }
+.af-arco { fill: none; stroke: var(--line); stroke-width: 8; stroke-linecap: round; }
+.af-arco-ok { fill: none; stroke: var(--pri); stroke-width: 8; stroke-linecap: round; }
+.af-marcas line { stroke: var(--mut); stroke-width: 1.5; stroke-linecap: round; }
+.af-marcas line.mayor { stroke-width: 3; }
+.af-limite { fill: var(--mut); font-size: 15px; font-family: var(--fuente-mono); }
+.af-nota { fill: var(--tx); font-family: var(--fuente-titulos); font-weight: 700; font-size: 104px; }
+.af-octava { fill: var(--mut); font-family: var(--fuente-mono); font-size: 22px; }
+.af-aguja { transform-box: view-box; transform-origin: 210px 214px; transition: transform .12s ease-out; }
+.af-aguja line { stroke: var(--acc); stroke-width: 5; stroke-linecap: round; }
+.af-aguja circle { fill: var(--acc); }
+.af-medidor.ok .af-aguja line { stroke: var(--pri); }
+.af-medidor.ok .af-aguja circle { fill: var(--pri); }
+.af-medidor.ok .af-nota { fill: var(--pri); }
+.af-medidor.reposo .af-aguja { opacity: .35; }
+.af-lectura { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin: 4px 0 0; font-size: 17px; min-height: 26px; }
+.af-lectura strong { color: var(--accTx); }
+.af-medidor.ok .af-lectura strong { color: var(--pri); }
+.af-cuerdas { display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); gap: 12px; }
+.af-cuerda {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px; border-radius: 14px;
+  background: var(--panel); border: 1px solid var(--line); color: var(--tx); cursor: pointer;
+}
+.af-cuerda strong { font-size: 24px; }
+.af-cuerda .af-estado { font-size: 13px; color: var(--mut); white-space: nowrap; }
+.af-cuerda:hover { border-color: var(--acc); }
+.af-cuerda.afinada { border-color: var(--pri); }
+.af-cuerda.afinada .af-estado { color: var(--pri); }
+.af-cuerda.actual { background: var(--acc); border-color: var(--acc); color: var(--onAcc); }
+.af-cuerda.actual .af-estado { color: var(--onAcc); }
+.af-cuerda.actual.afinada { background: var(--pri); border-color: var(--pri); color: var(--onPri); }
+.af-cuerda.actual.afinada .af-estado { color: var(--onPri); }
+.af-cuerda.fija { box-shadow: 0 0 0 3px var(--accSoft); }
+.af-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.af-pie .boton-herramienta[aria-pressed="true"] { border-color: var(--pri); color: var(--pri); }
+.af-micro { min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--tx); max-width: 320px; }
+.af-la { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.af-la .mono { min-width: 92px; text-align: center; }
+.af-editor { display: flex; flex-direction: column; gap: 14px; }
+.af-editor-cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.af-editor-cabeza h3 { margin: 0; font-family: var(--fuente-titulos); }
+.af-editor-cabeza input { font: inherit; flex: 0 1 320px; min-height: 38px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--tx); }
+.af-ed-cuerdas { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+.af-ed-cuerda { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border-radius: 12px; background: var(--soft); min-width: 74px; }
+.af-ed-cuerda strong { font-size: 18px; }
+.af-ed-cuerda .apagado { font-size: 12px; }
+.af-ed-probar { border: 0; background: transparent; color: var(--mut); cursor: pointer; width: 28px; height: 28px; display: grid; place-items: center; }
+.af-ed-probar svg { width: 14px; height: 14px; }
+.af-ed-probar:hover { color: var(--acc); }
+.af-ed-mas { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+.af-editor .botones { display: flex; justify-content: flex-end; gap: 8px; }
+@media (max-width: 760px) { .af-cuerdas { grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); } }
