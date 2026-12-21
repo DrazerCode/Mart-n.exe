@@ -14,6 +14,7 @@ import { paginaColeccion, activarColeccion } from "./paginas/coleccion.js";
 import { paginaSonido, activarSonido } from "./paginas/sonido.js";
 import { paginaMetadatos, activarMetadatos } from "./paginas/metadatos.js";
 import { paginaArreglos, activarArreglos } from "./paginas/arreglos.js";
+import { paginaEnsayo, activarEnsayo } from "./paginas/ensayo.js";
 import { sonido } from "./motor-audio/sonido.js";
 import { montarBarraReproduccion } from "./barra-reproduccion.js";
 import { reproductor } from "./motor-audio/reproductor.js";
@@ -70,6 +71,9 @@ function mostrar() {
     } else if (area.id === "musica" && seccion?.id === "descubridor") {
       pagina.innerHTML = paginaDescubridor();
       salirDePagina = activarDescubridor(pagina);
+    } else if (area.id === "musica" && seccion?.id === "ensayo") {
+      pagina.innerHTML = paginaEnsayo();
+      salirDePagina = activarEnsayo(pagina, ruta);
     } else if (area.id === "musica" && seccion?.id === "coleccion") {
       pagina.innerHTML = paginaColeccion(seccion);
       salirDePagina = activarColeccion(pagina, ruta);

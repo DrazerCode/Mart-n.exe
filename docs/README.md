@@ -929,3 +929,46 @@ Listas que se arman solas cada día con canciones de tu colección, arriba en el
 Descubridor completo: tus gustos (Redescubre, Para arriesgarse, Favoritas olvidadas), música nueva
 (ListenBrainz + muestras de Apple que suenan en la salida elegida + YouTube Music) y tus mezclas.
 Si las muestras de Apple no bastan, se evalúa la API de YouTube.
+
+## Ensayo › Afinador (v0.9, 0.8.1)
+
+Ensayo ahora tiene sus propias pestañas: **Afinador | Metrónomo | Acordes | Cancionero | Tablaturas**
+(`frontend/js/paginas/ensayo.js`). La dirección `#/musica/ensayo/<pestaña>` abre una directo; sin
+pestaña vuelve a la última usada. El micrófono solo está abierto mientras se ve el Afinador.
+
+Las piezas, todas en `frontend/js/ensayo/` y sin nada de Go (así se pueden sacar después como
+herramienta aparte):
+
+| Archivo | Qué hace |
+|---|---|
+| `afinaciones.js` | Notas ↔ números MIDI ↔ frecuencias, el catálogo de afinaciones (guitarra 16, ukelele 5, bajo 8, incluidas 7 cuerdas y bajos de 5 y 6), la cuerda más cercana y la indicación («sube un poquito»). |
+| `deteccion.js` | Encuentra la nota en lo que entra por el micrófono. |
+| `microfono.js` | Abre el micrófono sin los filtros de voz de Windows (eco, ruido, volumen automático: deforman la nota) y lee ~25 veces por segundo. |
+| `cuerda.js` | Nota de referencia con sonido de cuerda pulsada (Karplus-Strong). Servirá también para escuchar acordes. |
+
+**Cómo se detecta la nota** (`deteccion.js`), en dos pasadas:
+
+1. *Gruesa*: se promedia la señal de a 6–8 muestras y se busca el período con el método McLeod
+   (la señal comparada consigo misma corrida τ muestras; en el período se parece casi del todo).
+   Se toma el primer pico que llega al 90 % del más alto, para no confundirse una octava.
+2. *Fina*: con todas las muestras, alrededor de ese período, se usa la «diferencia» de YIN
+   (Σ(x[i] − x[i+τ])², que vale casi 0 justo en el período) y una parábola para afinar la
+   décima de cent. Los puntos de la parábola van separados 1/16, 1/32 y 1/64 de período:
+   pegados, el ruido del micrófono pesaría más que la curva (sobre todo en el bajo).
+
+La ventana que se escucha depende de la cuerda más grave (el bajo de 5 cuerdas pide ~0,17 s).
+Cada lectura tarda ~1 ms. Las pruebas (`node --test`) afinan con tonos de mentira todas las
+cuerdas de todas las afinaciones a 44,1 y 48 kHz, con −30, 0 y +17 cents de desvío, y exigen
+menos de 1 cent de error; también comprueban que la nota de referencia de `cuerda.js` suena afinada.
+
+**En pantalla:** la aguja va de −50 a +50 cents (verde cuando está a ±4). La cuerda que se está
+afinando se pinta mostaza; si se mantiene afinada 0,6 s queda marcada con ✓. Clic en una cuerda =
+suena su nota y queda **fija** (se mide contra ella aunque esté muy lejos); otro clic la suelta.
+Abajo: pausar el micrófono, elegir cuál usar y el La de referencia (415–466 Hz, de fábrica 440).
+
+**Plantillas propias:** «+ Nueva plantilla» parte de la afinación actual; cada cuerda sube o baja
+de a semitono (suena al cambiarla) y se pueden agregar o quitar cuerdas. Clic derecho en una
+plantilla propia: Editar o Borrar. De las de fábrica se ven 6 y el resto va en «Más…».
+
+Se recuerda en `localStorage`: `afinador.instrumento`, `afinador.afinacion.<instrumento>`,
+`afinador.la`, `afinador.micro`, `afinador.plantillas` y `ensayo.pestana`.

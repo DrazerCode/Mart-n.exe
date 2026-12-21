@@ -11,7 +11,7 @@ export const areas = [
     secciones: [
       { id: "coleccion", nombre: "Colección", icono: iconos.coleccion, pestanas: ["Discos", "Listas"] },
       { id: "descubridor", nombre: "Descubridor", icono: iconos.descubridor },
-      { id: "ensayo", nombre: "Ensayo", icono: iconos.ensayo, pestanas: ["Afinador", "Cancionero", "Tablaturas"] },
+      { id: "ensayo", nombre: "Ensayo", icono: iconos.ensayo, pestanas: ["Afinador", "Metrónomo", "Acordes", "Cancionero", "Tablaturas"] },
     ],
   },
   { id: "videojuegos", nombre: "Videojuegos", color: "var(--area-videojuegos)", sobreColor: "#FFFFFF", secciones: [] },
