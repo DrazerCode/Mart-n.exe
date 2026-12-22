@@ -65,6 +65,10 @@ export const FILTROS = {
   },
 };
 
+// El artista tal como está escrito en los discos (sin importar mayúsculas ni tildes), o null
+// si no tiene discos propios.
+export const artistaDeDiscos = (discos, nombre) => discos.find((d) => texto(d.artista, nombre) === 0)?.artista ?? null;
+
 export const FIJADOS_POR_DEFECTO = ["artista", "anio", "genero"];
 export const MAX_FIJADOS = 3;
 

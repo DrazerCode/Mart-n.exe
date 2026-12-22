@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ordenar, ORDENES } from "./ordenes.js";
-import { filtrar, FILTROS, alternarFijado, incompleto } from "./filtros.js";
+import { filtrar, artistaDeDiscos, FILTROS, alternarFijado, incompleto } from "./filtros.js";
 
 const ahora = 1_800_000_000;
 const discos = [
@@ -64,4 +64,10 @@ test("fijar como acceso rápido: máximo 3", () => {
   assert.deepEqual(f, ["artista", "anio", "genero"]);
   assert.deepEqual(alternarFijado(f, "decada"), f, "no deja fijar un cuarto");
   assert.deepEqual(alternarFijado(f, "anio"), ["artista", "genero"]);
+});
+
+test("el artista de una canción se reconoce sin mayúsculas ni tildes; un invitado no tiene discos", () => {
+  assert.equal(artistaDeDiscos(discos, "los prisioneros"), "Los Prisioneros");
+  assert.equal(artistaDeDiscos(discos, "Ana Tijóux"), "Ana Tijoux");
+  assert.equal(artistaDeDiscos(discos, "Invitada"), null);
 });

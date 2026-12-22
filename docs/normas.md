@@ -17,6 +17,7 @@ Si una maqueta antigua dice otra cosa, manda este archivo.
 - **Sin textos de ayuda** ni explicaciones de uso. Si Martin pide una, va en una ⓘ.
 - **ⓘ** para información secundaria: siempre arriba a la derecha de la sección a la que pertenece; se abre al pasar el mouse o con Tab (componente `.info`).
 - **Todo botón responde**: se achica al pulsarlo y muestra el foco. Acciones como «agregar a la cola» dan además un aviso corto (`frontend/js/aviso.js`).
+- **Todo se puede hacer con el teclado**: los botones, enlaces y campos ya funcionan solos con las flechas. Una fila o tarjeta clicable nueva se agrega a `FILAS` o `TARJETAS` en `frontend/js/teclado/foco.js` (y su clic va en `onclick`).
 - **Paneles y menús flotantes** se cierran al hacer clic fuera.
 - **Tablas**: los encabezados ordenan en tres toques: verde ↑ ascendente, rojo ↓ descendente, orden original. Una sola columna activa (`frontend/js/orden-columnas.js`).
 - **Ajustes**: nada desplegado por defecto.

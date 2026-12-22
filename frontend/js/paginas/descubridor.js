@@ -14,6 +14,7 @@ import { texto, numero } from "../formato.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 import { paraReproducir, reloj } from "../coleccion/canciones.js";
 import { confirmar, menuContextual, avisar } from "../aviso.js";
+import { htmlCorazon } from "../favoritos.js";
 import { opcionesDeListas, agregarAPendientes } from "../coleccion/agregar-a-lista.js";
 import { opcionKaraoke } from "../coleccion/preparar-karaoke.js";
 import { ir } from "../rutas.js";
@@ -99,7 +100,7 @@ function tarjeta(r, i, tipo) {
       <p class="descubre-motivo">${motivo(r)}</p>
       <div class="descubre-botones">
         <button class="boton" data-tocar>${iconos.reproducir}Reproducir</button>
-        <button class="boton-redondo" data-guardar title="Guardar en Pendientes">${iconos.pendiente}</button>
+        <button class="boton-redondo" data-guardar aria-pressed="false" title="Guardar en Pendientes">${iconos.pendiente}</button>
       </div>
     </article>`;
 }
@@ -187,12 +188,38 @@ export function activarDescubridor(raiz) {
     reproductor.reproducir(lista, 0);
   }
 
+  // Discos de tu colección en Pendientes: el botón queda marcado mientras alguna de sus
+  // canciones siga en la lista (salen solas al escucharlas) y, pulsado de nuevo, las saca.
+  let pendientes = { lista: null, canciones: [] };
+  async function cargarPendientes() {
+    const lista = (await llamar("musica.Servicio.Listas").catch(() => [])).find((l) => l.tipo === "pendientes");
+    if (!lista) return;
+    pendientes = { lista, canciones: await llamar("musica.Servicio.CancionesDeLista", lista.id).catch(() => []) };
+    pintarPendientes();
+  }
+  function pintarPendientes() {
+    raiz.querySelectorAll(".tarjeta-descubre[data-disco]").forEach((t) => {
+      const si = pendientes.canciones.some((c) => c.discoId === Number(t.dataset.disco));
+      const b = t.querySelector("[data-guardar]");
+      t.classList.toggle("guardada", si);
+      b.setAttribute("aria-pressed", String(si));
+      b.title = si ? "Quitar de Pendientes" : "Guardar en Pendientes";
+    });
+  }
+  async function alternarPendiente(d) {
+    const dentro = pendientes.canciones.filter((c) => c.discoId === d.id).map((c) => c.id);
+    if (!dentro.length) return agregarAPendientes(() => cancionesDe(d), `«${d.titulo}»`);
+    await llamar("musica.Servicio.QuitarDeLista", pendientes.lista.id, dentro);
+    avisar(`«${d.titulo}» fuera de Pendientes`);
+  }
+
   function activarTarjetas(caja, lista) {
     caja.querySelectorAll(".tarjeta-descubre").forEach((t) => {
       const d = lista[Number(t.dataset.i)];
       t.querySelector("[data-abrir]").onclick = () => ir(`#/musica/coleccion/${d.id}`);
       t.querySelector("[data-tocar]").onclick = (e) => { confirmar(e.currentTarget); tocarDisco(d); };
-      t.querySelector("[data-guardar]").onclick = (e) => { confirmar(e.currentTarget); agregarAPendientes(() => cancionesDe(d), `«${d.titulo}»`); };
+      t.dataset.disco = d.id;
+      t.querySelector("[data-guardar]").onclick = (e) => { confirmar(e.currentTarget); alternarPendiente(d); };
       t.oncontextmenu = (e) => menuContextual(e, [
         { texto: "Reproducir disco", icono: iconos.reproducir, accion: () => tocarDisco(d) },
         { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: async () => { reproductor.reproducirAContinuacion(await cancionesDe(d)); confirmar(t, `«${d.titulo}» sonará a continuación`); } },
@@ -213,6 +240,7 @@ export function activarDescubridor(raiz) {
         <div class="mini-portada">${portada(c)}</div>
         <div class="fila-textos"><div class="fila-titulo">${texto(c.titulo)}</div><div class="apagado">${texto(c.artista)} · ${texto(c.disco)}</div></div>
         ${c.id === sonando ? `<span class="etiqueta-sonando">Sonando</span>` : ""}
+        ${htmlCorazon(c)}
         <span class="apagado">${numero(c.veces)} veces · ${haceTiempo(c.ultimaVez)}</span>
         <span class="apagado mono">${reloj(c.duracionMs)}</span>
         <button class="boton-redondo" data-tocar title="Reproducir">${iconos.reproducir}</button>
@@ -226,7 +254,7 @@ export function activarDescubridor(raiz) {
         { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => { reproductor.agregarAlFinal([l[i]]); confirmar(f, `«${l[i].titulo}» agregada al final de la cola`); } },
         opcionKaraoke([l[i]], `«${l[i].titulo}»`, f),
         { texto: "Ver el disco", icono: iconos.coleccion, accion: () => ir(`#/musica/coleccion/${l[i].discoId}`) },
-        ...opcionesDeListas(() => [l[i]], `«${l[i].titulo}»`),
+        ...opcionesDeListas(() => [l[i]], `«${l[i].titulo}»`, l[i]),
       ]);
     });
   }
@@ -313,6 +341,7 @@ export function activarDescubridor(raiz) {
     $("desc-bloque-arriesgar").hidden = !arriesgar.length;
     $("desc-arriesgar").innerHTML = arriesgar.map((x, i) => tarjeta(x, i, "arriesgada")).join("");
     activarTarjetas($("desc-arriesgar"), arriesgar);
+    pintarPendientes();
     pintarOlvidadas();
     $("desc-vacio").hidden = !!(mezclas.hay() || seguras.length || arriesgar.length || r.olvidadas?.length || nueva?.hoy?.length);
   }
@@ -329,17 +358,19 @@ export function activarDescubridor(raiz) {
   $("desc-actualizar").onclick = (e) => { confirmar(e.currentTarget); otraVuelta(); cargarTodo(); };
   cargar();
   cargarNueva();
+  cargarPendientes();
   reproductor.addEventListener("cambio", pintarOlvidadas);
   // La muestra terminó o volvió a sonar la canción: el botón vuelve a ▶.
   const alMuestra = (e) => { if (!e.detail.sonando) marcarBoton(null); };
   reproductor.addEventListener("muestra", alMuestra);
   const dejar = escuchar("musica:cambio", cargarTodo);
+  const dejarListas = escuchar("musica:listas", cargarPendientes);
   const dejarNueva = escuchar("musica:descubridor", cargarNueva);
   return () => {
     pararMuestra();
     mezclas.quitar();
     reproductor.removeEventListener("cambio", pintarOlvidadas);
     reproductor.removeEventListener("muestra", alMuestra);
-    dejar?.(); dejarNueva?.();
+    dejar?.(); dejarNueva?.(); dejarListas?.();
   };
 }

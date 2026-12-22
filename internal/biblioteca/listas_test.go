@@ -33,12 +33,12 @@ func TestListas(t *testing.T) {
 	todas, _ := b.TodasLasCanciones()
 	ids := idsDe(todas)
 
-	// Pendientes existe desde el comienzo y va primero.
+	// Favoritas y Pendientes existen desde el comienzo y van primero, en ese orden.
 	listas, err := b.Listas()
-	if err != nil || len(listas) != 1 || listas[0].Tipo != TipoPendientes {
-		t.Fatalf("se esperaba solo Pendientes: %+v %v", listas, err)
+	if err != nil || len(listas) != 2 || listas[1].Tipo != TipoPendientes {
+		t.Fatalf("se esperaban solo las dos fijas: %+v %v", listas, err)
 	}
-	pendientes := listas[0].ID
+	pendientes := listas[1].ID
 	if b.RenombrarLista(pendientes, "Otra") != ErrListaFija || b.BorrarLista(pendientes) != ErrListaFija {
 		t.Error("Pendientes no se debe poder renombrar ni borrar")
 	}
@@ -79,7 +79,7 @@ func TestListas(t *testing.T) {
 
 	b.RenombrarLista(id, "Fogata")
 	listas, _ = b.Listas()
-	if len(listas) != 2 || listas[1].Nombre != "Fogata" || listas[1].Canciones != 3 || listas[1].DuracionMs == 0 {
+	if len(listas) != 3 || listas[2].Nombre != "Fogata" || listas[2].Canciones != 3 || listas[2].DuracionMs == 0 {
 		t.Errorf("listas: %+v", listas)
 	}
 
@@ -98,7 +98,7 @@ func TestListas(t *testing.T) {
 	if err := b.BorrarLista(id); err != nil {
 		t.Fatal(err)
 	}
-	if listas, _ = b.Listas(); len(listas) != 1 {
+	if listas, _ = b.Listas(); len(listas) != 2 {
 		t.Errorf("tras borrar quedan %d listas", len(listas))
 	}
 	if r, _ := b.Resumen(); r.Canciones != 5 {

@@ -80,15 +80,18 @@ export function crearCoverFlow(escenario, { alCambiar, alPulsarCentro }) {
     if (avisar) alCambiar?.(discos[idx], idx);
   }
 
-  // Teclado (con el foco en el escenario o en la página, pero no escribiendo).
+  // Teclado
   function alTeclear(e) {
-    if (!escenario.isConnected || e.target.closest?.("input, textarea, select, [role=menu]")) return;
-    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    // Solo si se ve y el foco está en él o en ninguna parte (en un botón, las flechas mueven
+    // el foco: teclado/foco.js).
+    const libre = e.target === document.body || e.target.id === "pagina" || escenario.contains(e.target);
+    if (!libre || !escenario.getClientRects().length) return;
+    if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
     const pasos = { ArrowLeft: -1, ArrowRight: 1, PageUp: -5, PageDown: 5 };
     if (e.key in pasos) { e.preventDefault(); irA(idx + pasos[e.key]); }
     else if (e.key === "Home") { e.preventDefault(); irA(0); }
     else if (e.key === "End") { e.preventDefault(); irA(discos.length - 1); }
-    else if (e.key === "Enter" && e.target === escenario) alPulsarCentro?.(discos[idx]);
+    else if (e.key === "Enter" && e.target.tagName !== "BUTTON") alPulsarCentro?.(discos[idx]);
   }
   document.addEventListener("keydown", alTeclear);
 

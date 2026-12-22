@@ -24,6 +24,8 @@ export const iconos = {
   aleatorio: svg('<path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>'),
   repetir: svg('<path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>'),
   repetirUna: svg('<path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><path d="M11 10h1v5"/>'),
+  atras5: svg('<path d="M12 5a8 8 0 1 1-8 8"/><path d="M12 1.8L8.6 5 12 8.2"/><text x="12" y="16.8" text-anchor="middle" font-size="10.5" font-weight="700" fill="currentColor" stroke="none">5</text>'),
+  adelante5: svg('<path d="M12 5a8 8 0 1 0 8 8"/><path d="M12 1.8L15.4 5 12 8.2"/><text x="12" y="16.8" text-anchor="middle" font-size="10.5" font-weight="700" fill="currentColor" stroke="none">5</text>'),
   volumen: svg('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'),
   silencio: svg('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/>'),
   subir: svg('<path d="M6 15l6-6 6 6"/>'),
@@ -39,6 +41,7 @@ export const iconos = {
   buscar: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
   chincheta: svg('<path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/>'),
   abajo: svg('<path d="M6 9l6 6 6-6"/>'),
+  corazon: svg('<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/>'),
   // Listas
   lista: svg('<path d="M4 6h11M4 11h11M4 16h7"/><path d="M19 13v6"/><circle cx="17" cy="19" r="2"/><path d="M19 13l2 1"/>'),
   inteligente: svg('<path d="M4 6h9M4 11h7M4 16h5"/><path d="M17 12l1.2 2.8L21 16l-2.8 1.2L17 20l-1.2-2.8L13 16l2.8-1.2z"/>'),

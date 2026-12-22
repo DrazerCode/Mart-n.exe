@@ -15,6 +15,7 @@ import { reproductor } from "../motor-audio/reproductor.js";
 import { paraReproducir, reloj } from "../coleccion/canciones.js";
 import { confirmar, menuContextual } from "../aviso.js";
 import { opcionesDeListas } from "../coleccion/agregar-a-lista.js";
+import { htmlCorazon } from "../favoritos.js";
 import { ir } from "../rutas.js";
 
 // Dibujo de fondo del banner de Música (como en las maquetas): un vinilo con sus surcos
@@ -160,6 +161,7 @@ export function activarInicioArea(raiz, area) {
         <div class="mini-portada">${portada(c)}</div>
         <div class="fila-textos"><div class="fila-titulo">${texto(c.titulo)}</div><div class="apagado">${texto(c.artista)} · ${texto(c.disco)}</div></div>
         ${c.id === sonando ? `<span class="etiqueta-sonando">Sonando</span>` : ""}
+        ${htmlCorazon(c)}
         <span class="apagado mono">${numero(c.veces)} ${c.veces === 1 ? "vez" : "veces"}</span>
         <span class="apagado mono">${reloj(c.duracionMs)}</span>
         <button class="boton-redondo" data-tocar title="Reproducir">${iconos.reproducir}</button>
@@ -174,7 +176,7 @@ export function activarInicioArea(raiz, area) {
         { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => { reproductor.agregarAlFinal([top[i]]); confirmar(f, `«${top[i].titulo}» agregada al final de la cola`); } },
         opcionKaraoke([top[i]], `«${top[i].titulo}»`, f),
         { texto: "Ver el disco", icono: iconos.coleccion, accion: () => ir(`#/musica/coleccion/${top[i].discoId}`) },
-        ...opcionesDeListas(() => [top[i]], `«${top[i].titulo}»`),
+        ...opcionesDeListas(() => [top[i]], `«${top[i].titulo}»`, top[i]),
       ]);
     });
   }

@@ -13,12 +13,12 @@ import { iconos } from "../iconos.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 import { crearCoverFlow } from "../coleccion/cover-flow.js";
 import { ORDENES, ordenar, olvidarAzar } from "../coleccion/ordenes.js";
-import { FILTROS, FIJADOS_POR_DEFECTO, filtrar, alternarFijado, MAX_FIJADOS } from "../coleccion/filtros.js";
+import { FILTROS, artistaDeDiscos, FIJADOS_POR_DEFECTO, filtrar, alternarFijado, MAX_FIJADOS } from "../coleccion/filtros.js";
 import { tablaCanciones, tablaPorCancion, paraReproducir, reloj } from "../coleccion/canciones.js";
 import { confirmar, menuContextual } from "../aviso.js";
 import { opcionesDeListas } from "../coleccion/agregar-a-lista.js";
 import { htmlListas, activarListas } from "../coleccion/listas.js";
-import { ir } from "../rutas.js";
+import { ir, artistaDeRuta } from "../rutas.js";
 
 // Se recuerdan mientras la app está abierta (al volver a Colección queda donde estaba).
 const memoria = { centroId: null, detalle: false, activo: null, busqueda: "", porCancion: false, pestana: "0" };
@@ -68,6 +68,7 @@ export function activarColeccion(raiz, ruta) {
   let fijados = guardado("col.fijados", FIJADOS_POR_DEFECTO);
   let encontrados = null; // ids que encontró el buscador (o null)
   let tabla = null;       // tabla de canciones abierta (para limpiarla)
+  let llegada = ruta.detalle; // disco o artista que pidió la dirección
   let abierto = null;     // en la lista filtrada: disco desplegado
   let todasCanciones = null; // para la lista «Por canción» (se pide la primera vez)
 
@@ -469,11 +470,19 @@ export function activarColeccion(raiz, ruta) {
     todos = discos;
     todasCanciones = null; // la colección pudo cambiar
     if (resumen) $("resumen").textContent = `${numero(resumen.canciones)} canciones · ${numero(resumen.discos)} discos · ${numero(resumen.artistas)} artistas`;
-    if (ruta.detalle && ruta.detalle !== "listas") {
-      // Llegar a un disco desde otra página (p. ej. el inicio): mostrarlo sin filtros.
-      memoria.centroId = Number(ruta.detalle); memoria.detalle = true;
-      memoria.activo = null; memoria.busqueda = ""; $("buscar").value = "";
+    if (llegada && llegada !== "listas") {
+      memoria.activo = null; memoria.busqueda = "";
+      const artista = artistaDeRuta(llegada);
+      if (artista === null) { // un disco (p. ej. desde el inicio): mostrarlo sin filtros
+        memoria.centroId = Number(llegada); memoria.detalle = true;
+      } else {
+        const propio = artistaDeDiscos(todos, artista);
+        if (propio) memoria.activo = { tipo: "artista", valor: propio };
+        else { memoria.busqueda = artista; memoria.porCancion = true; } // solo aparece de invitado: sus canciones
+      }
+      $("buscar").value = memoria.busqueda;
     }
+    llegada = ""; // solo al llegar: si la colección cambia después, no se pisa lo que se eligió
     if (memoria.busqueda) encontrados = new Set(await llamar("musica.Servicio.BuscarDiscos", memoria.busqueda).catch(() => []));
     actualizar();
   }

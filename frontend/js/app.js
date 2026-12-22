@@ -19,11 +19,13 @@ import { sonido } from "./motor-audio/sonido.js";
 import { montarBarraReproduccion } from "./barra-reproduccion.js";
 import { reproductor } from "./motor-audio/reproductor.js";
 import { avisar } from "./aviso.js";
+import { activarTeclado } from "./teclado/atajos.js";
 import "./remoto-puente.js";
 
 aplicarModo();
 aplicarAlcance();
 montarBarraReproduccion();
+activarTeclado(); // antes que el «hashchange» de abajo: así sabe que la página va a cambiar
 reproductor.registrar = (id) => llamar("musica.Servicio.RegistrarEscucha", id);
 // Si se desconecta la salida de audio elegida (audífonos, USB), se vuelve a la de Windows.
 sonido.addEventListener("salida-perdida", (e) => avisar(`${e.detail.nombre || "La salida elegida"} se desconectó: suena por la de Windows`));

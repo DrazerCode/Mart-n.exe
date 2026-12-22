@@ -93,10 +93,13 @@ type Cancion struct {
 	// Modo FLAC (ver flac.go): el gemelo en FLAC de este MP3, y si el archivo mismo es FLAC.
 	FlacID *int64 `json:"flacId,omitempty"`
 	Flac   bool   `json:"flac,omitempty"`
+	// ¿Está en la lista fija «Favoritas»? (ver favoritas.go)
+	Favorita bool `json:"favorita,omitempty"`
 }
 
 const columnasCancion = `c.id, c.titulo, c.artista, c.pista, c.num_disco, c.duracion_ms, c.escuchas, c.calificacion,
-	c.tiene_letra, c.tiene_acordes, c.ganancia_pista, c.ganancia_disco, c.pico, c.flac_id, lower(c.ruta) LIKE '%.flac'`
+	c.tiene_letra, c.tiene_acordes, c.ganancia_pista, c.ganancia_disco, c.pico, c.flac_id, lower(c.ruta) LIKE '%.flac',
+	EXISTS (SELECT 1 FROM lista_canciones lf JOIN listas f ON f.id = lf.lista_id WHERE lf.cancion_id = c.id AND f.tipo = 'favoritas')`
 
 // TodasLasCanciones sirve para "Aleatorio en toda la colección".
 func (b *Biblioteca) TodasLasCanciones() ([]Cancion, error) {
@@ -110,7 +113,7 @@ func (b *Biblioteca) TodasLasCanciones() ([]Cancion, error) {
 	for filas.Next() {
 		var c Cancion
 		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
-			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.FlacID, &c.Flac, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero); err != nil {
+			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.FlacID, &c.Flac, &c.Favorita, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero); err != nil {
 			return nil, err
 		}
 		lista = append(lista, c)
@@ -154,7 +157,7 @@ func (b *Biblioteca) Canciones(disco int64) ([]Cancion, error) {
 	for filas.Next() {
 		var c Cancion
 		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
-			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.FlacID, &c.Flac); err != nil {
+			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.FlacID, &c.Flac, &c.Favorita); err != nil {
 			return nil, err
 		}
 		lista = append(lista, c)

@@ -102,6 +102,11 @@ class Reproductor extends EventTarget {
     this.ultimoTiempo = segundos;
   }
 
+  // Adelanta (o retrocede, si es negativo) sin salirse de la canción.
+  adelantar(segundos) {
+    if (this.actual) this.buscar(Math.max(0, Math.min(this.motor.total, this.motor.actual + segundos)));
+  }
+
   ponerVolumen(nivel) {
     this.motor.ponerVolumen(nivel);
     localStorage.setItem("rep.volumen", String(this.motor.nivel));

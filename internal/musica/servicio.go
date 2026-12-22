@@ -486,6 +486,13 @@ func (s *Servicio) QuitarDePendientes(cancion int64) (bool, error) {
 
 // ---------- Estrellas y listas inteligentes ----------
 
+// MarcarFavoritas pone o saca canciones de la lista fija «Favoritas».
+// Devuelve cuántas cambiaron.
+func (s *Servicio) MarcarFavoritas(canciones []int64, si bool) (int, error) {
+	defer s.avisarListas()
+	return s.bib.MarcarFavoritas(canciones, si)
+}
+
 // Calificar pone de 0 a 5 estrellas (las listas inteligentes pueden cambiar).
 func (s *Servicio) Calificar(cancion int64, estrellas int) error {
 	defer s.avisarListas()
