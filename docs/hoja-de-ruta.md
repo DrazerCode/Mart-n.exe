@@ -1,7 +1,7 @@
 # Hoja de ruta
 
 Dónde va Martín.exe y qué sigue. El detalle técnico de lo ya hecho está en [README.md](README.md).
-Se actualiza al cerrar cada etapa. Última revisión: 22-12-2026, versión 0.8.10.
+Se actualiza al cerrar cada etapa. Última revisión: 22-12-2026, versión 0.9.0.
 
 ## Música
 
@@ -15,22 +15,10 @@ Se actualiza al cerrar cada etapa. Última revisión: 22-12-2026, versión 0.8.1
 | v0.6 | Metadatos: editor, autocompletar, arreglo automático | Buena por ahora; Martin irá anotando mejoras |
 | v0.7 | Letras, portadas mejoradas y karaoke | Cerrada |
 | v0.8 | Descubridor: tus gustos, música nueva, mezclas | Cerrada |
-| **v0.9** | **Ensayo: afinador, metrónomo y acordes** | **En curso** |
-| v0.10 | Cancionero | Pendiente |
+| v0.9 | Ensayo: afinador, metrónomo y acordes | Cerrada |
+| **v0.10** | **Cancionero** | **Sigue** |
 | v0.11 | Tablaturas | Pendiente |
 | v1.0 | Música completa | Pendiente |
-
-### v0.9, por etapas
-
-Cada etapa toma el siguiente número 0.8.x libre al publicarse.
-
-1. **Afinador** (0.8.1): hecho; 0.8.2 a 0.8.5 arreglan el sonido de la nota de referencia (desde la 0.8.5 suena como archivo WAV, sin Web Audio); 0.8.6 suma el modo manual para entrenar el oído.
-2. **Favoritas y teclado** (0.8.7): hecho, a pedido de Martin y antes del Metrónomo. Corazón y lista fija «Favoritas», ±5 segundos, artista y disco clicables en la barra, y toda la app manejable con el teclado.
-3. **Metrónomo** (0.8.8): hecho.
-4. **Remoto al día** (0.8.9): hecho; falta que Martin lo pruebe en su iPhone y iPad. Listas, Favoritas, estrellas, letra, ±5 segundos, Descubridor, Metrónomo y Afinador de oído en el teléfono.
-   El Afinador **con micrófono** va en una página https propia en GitHub Pages (Martin la eligió el 2026-12-22 frente a un certificado propio o Tailscale): Safari no da el micrófono por http. Falta activar Pages y probarla.
-5. **Acordes** (0.8.10): hecho; falta que Martin lo pruebe. Diccionario calculado para cualquier afinación de guitarra, ukelele y bajo, con sonido, favoritos y acordes propios.
-6. **0.9.0** cierra la versión.
 
 Orden de prioridad de instrumentos: guitarra, ukelele, bajo.
 
@@ -53,6 +41,7 @@ Editor de tablaturas del estilo de Guitar Pro.
 
 ## Después de Música
 
+- **App propia para iPhone**: Martin la quiere tras cerrar la v0.9, instalada con BloomBox (lo está probando). Sobre el Remoto suma micrófono directo y música guardada en el teléfono, sin PC.
 - **Inicio general** de todas las áreas, cuando haya al menos dos hechas: se abre al iniciar la app y con clic en el chucao de la barra lateral. Se diseña en conjunto con Martin.
 - **Videojuegos**: catálogo con portadas y filtros, como la Colección, que lanza los juegos en emuladores desde la app. Propuesta para jugar en TV, celular o iPad: lo retro con un emulador web; lo pesado, emulado en el PC y transmitido (Sunshine + Moonlight).
 - **Biblioteca**: libros, cómics, manga y documentos. Integrará la app de traducción de EPUB que Martin ya tiene.

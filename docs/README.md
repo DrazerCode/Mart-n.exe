@@ -1229,3 +1229,9 @@ agrega su forma a `CLASICAS`; las pruebas (`acordes.test.js`) cuidan que las con
 
 Se recuerda en `localStorage`: `acordes` (instrumento, afinación de cada uno, nota y tipo),
 `acordes.favoritos` y `acordes.propios`.
+
+## v0.9 cerrada (0.9.0)
+
+Ensayo completo para esta versión: Afinador (0.8.1 a 0.8.6), Metrónomo (0.8.8) y Acordes (0.8.10). También
+entraron Favoritas y el control por teclado (0.8.7) y el Remoto al día, con el Afinador con micrófono en su
+propia página (0.8.9). Sigue la v0.10, el Cancionero, que usa `js/ensayo/acordes.js` y `diagrama.js`.
