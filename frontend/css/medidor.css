@@ -1,0 +1,16 @@
+/* La aguja del Afinador (js/ensayo/medidor.js): la usan la app de escritorio y el Remoto. */
+.af-svg { width: 100%; max-width: 460px; height: auto; display: block; }
+.af-arco { fill: none; stroke: var(--line); stroke-width: 8; stroke-linecap: round; }
+.af-arco-ok { fill: none; stroke: var(--pri); stroke-width: 8; stroke-linecap: round; }
+.af-marcas line { stroke: var(--mut); stroke-width: 1.5; stroke-linecap: round; }
+.af-marcas line.mayor { stroke-width: 3; }
+.af-limite { fill: var(--mut); font-size: 15px; font-family: var(--fuente-mono); }
+.af-nota { fill: var(--tx); font-family: var(--fuente-titulos); font-weight: 700; font-size: 104px; }
+.af-octava { fill: var(--mut); font-family: var(--fuente-mono); font-size: 22px; }
+.af-aguja { transform-box: view-box; transform-origin: 210px 214px; transition: transform .12s ease-out; }
+.af-aguja line { stroke: var(--acc); stroke-width: 5; stroke-linecap: round; }
+.af-aguja circle { fill: var(--acc); }
+.af-medidor.ok .af-aguja line { stroke: var(--pri); }
+.af-medidor.ok .af-aguja circle { fill: var(--pri); }
+.af-medidor.ok .af-nota { fill: var(--pri); }
+.af-medidor.reposo .af-aguja { opacity: .35; }

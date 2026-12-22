@@ -1,19 +1,24 @@
-// remoto.js: la página del iPhone o el iPad (v0.5 Remoto).
+// remoto.js: la página del iPhone o el iPad (v0.5 Remoto; al día en la v0.9).
 //
 // Recibe el estado del PC por «estado» (Server-Sent Events: el PC avisa cada cambio) y
 // manda órdenes por POST a «orden». Todas las rutas son relativas a /<clave>/, así la
 // clave queda en la dirección y no hay que escribirla en ningún lado.
+//
+// Aquí van la conexión, la pantalla Sonando y las pestañas. Lo demás:
+//   comun.js        avisos, hojas, favoritas y menús que usan todas
+//   coleccion.js    discos, listas y el detalle de un disco, lista o mezcla
+//   descubridor.js  el Descubridor
+//   afinador.js, metronomo.js   Ensayo
+//   local.js        el reproductor propio del teléfono («Dónde suena» › Este iPhone)
 import { iconos } from "../js/iconos.js";
 import { tonoDe } from "../js/tono.js";
+import { leerLetra, lineaActual } from "../js/coleccion/letra.js";
 import { Local, nombreAparato } from "./local.js";
-
-const $ = (id) => document.getElementById(id);
-const reloj = (s) => {
-  s = Math.max(0, Math.floor(s || 0));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-};
-const texto = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const portadaURL = (c, lado = 300) => (c?.portada ? `portada/${c.portada}/${lado}` : "");
+import { $, app, texto, reloj, portadaURL, fondo, puntos, avisar, abrirHoja, hojaAbierta, esFavorita, corazon, alLlegarEstado, leer, menuCancion } from "./comun.js";
+import { abrirDisco, alAbrirDetalle, buscarEnColeccion, marcarSonando, mostrarColeccion } from "./coleccion.js";
+import { mostrarDescubridor, alCambiarEstado, pararMuestra } from "./descubridor.js";
+import { activarAfinador } from "./afinador.js";
+import { activarMetronomo } from "./metronomo.js";
 
 // Modo claro u oscuro: el del teléfono.
 const oscuro = matchMedia("(prefers-color-scheme: dark)");
@@ -25,6 +30,10 @@ oscuro.addEventListener("change", aplicarModo);
 $("anterior").innerHTML = iconos.anterior;
 $("siguiente").innerHTML = iconos.siguiente;
 $("aleatorio").innerHTML = iconos.aleatorio;
+$("atras5").innerHTML = iconos.atras5;
+$("adelante5").innerHTML = iconos.adelante5;
+$("ver-letra").innerHTML = iconos.letra;
+$("opciones").innerHTML = puntos;
 $("vol-icono").innerHTML = iconos.volumen;
 
 let est = null;          // último estado recibido
@@ -45,21 +54,37 @@ const LOCALES = {
   aleatorio: () => local.alternarAleatorio(),
   repetir: () => local.cambiarRepetir(),
   volumen: () => {}, // en iOS el volumen es el de los botones del teléfono
-  reproducirDisco: (v) => {
-    const cs = cancionesDelDisco();
-    local.reproducir(cs, Math.max(0, cs.findIndex((c) => c.id === v.cancion)));
-  },
-  aContinuacion: (v) => local.aContinuacion(cancionesDelDisco(v.cancion)),
-  alFinal: (v) => local.alFinal(cancionesDelDisco(v.cancion)),
+  adelantar: (v) => local.adelantar(v),
+  reproducir: (v, cs) => local.reproducir(cs, Math.max(0, cs.findIndex((c) => c.id === v.inicio)), 0, v.alAzar),
+  aContinuacion: (v, cs) => local.aContinuacion(cs),
+  alFinal: (v, cs) => local.alFinal(cs),
+  muestra: (url) => tocarMuestraAqui(url),
 };
 
 // La música suena en un solo lugar: si el teléfono empieza a sonar, el PC se pausa
 // (alSonar en crearLocal) y al revés (ver «conectar»).
-function mandar(accion, valor) {
-  if (local && LOCALES[accion]) {
-    return LOCALES[accion](valor);
-  }
+function mandar(accion, valor, canciones) {
+  if (local && LOCALES[accion]) return LOCALES[accion](valor, canciones);
+  // El botón de la muestra cambia al instante, sin esperar al PC.
+  if (accion === "muestra" && remoto) { remoto.muestra = valor; mezclar(); }
   return enviarPC(accion, valor);
+}
+app.mandar = mandar;
+
+// Muestras del Descubridor cuando la música suena en el teléfono: directo desde Apple.
+let muestraAqui = null; // { audio, url }
+function tocarMuestraAqui(url) {
+  muestraAqui?.audio.pause();
+  muestraAqui = null;
+  if (url) {
+    const m = { audio: new Audio(url), url };
+    const fin = () => { if (muestraAqui === m) { muestraAqui = null; mezclar(); } };
+    m.audio.addEventListener("ended", fin);
+    muestraAqui = m;
+    if (local.sonando) local.alternar();
+    m.audio.play().catch(() => { if (muestraAqui === m) avisar("No se pudo tocar la muestra"); fin(); });
+  }
+  mezclar();
 }
 
 async function enviarPC(accion, valor) {
@@ -81,6 +106,11 @@ pulsar("anterior", "anterior");
 pulsar("siguiente", "siguiente");
 pulsar("aleatorio", "aleatorio");
 pulsar("repetir", "repetir");
+$("atras5").onclick = () => mandar("adelantar", -5);
+$("adelante5").onclick = () => mandar("adelantar", 5);
+$("ir-artista").onclick = () => est?.cancion && app.verArtista(est.cancion.artista);
+$("ir-disco").onclick = () => est?.cancion?.discoId && app.verDisco(est.cancion.discoId);
+$("opciones").onclick = () => est?.cancion && menuCancion(est.cancion, { sonando: true });
 
 // El botón grande cambia al instante (no espera al PC) para que se sienta inmediato.
 $("alternar").addEventListener("click", () => {
@@ -100,10 +130,7 @@ barra.addEventListener("input", () => {
 barra.addEventListener("change", () => {
   arrastrando = false;
   if (!est?.total) return;
-  const s = (barra.value / 1000) * est.total;
-  est.actual = s;
-  est.hora = Date.now();
-  mandar("buscar", s);
+  saltar((barra.value / 1000) * est.total);
 });
 
 const volumen = $("volumen");
@@ -151,7 +178,11 @@ function pintarCancion(c) {
   if (clave === portadaActual) return;
   portadaActual = clave;
   $("titulo").textContent = c ? c.titulo || "Sin título" : "Nada sonando";
-  $("subtitulo").textContent = c ? [c.artista, c.disco].filter(Boolean).join(" · ") : "";
+  $("ir-artista").textContent = c?.artista || "";
+  $("ir-disco").textContent = c?.disco || "";
+  $("opciones").hidden = !c;
+  $("mi-corazon").innerHTML = c ? corazon(c, "grande") : "";
+  if (letraVisible) cargarLetra();
   const p = $("portada");
   const url = portadaURL(c, 600);
   p.style.backgroundImage = url ? `url("${url}")` : "";
@@ -181,6 +212,56 @@ function teñir(c) {
   tonoDe(c, "portada/").then(poner, () => poner(null));
 }
 
+// ---------- Letra ----------
+// Toma el lugar de la portada. Si está sincronizada, sigue la canción y un toque en una
+// línea salta a ese momento.
+let letraVisible = localStorage.getItem("remoto.letra") === "si";
+let letra = { sincronizada: false, lineas: [] };
+let letraPedida = null;
+async function cargarLetra() {
+  const c = est?.cancion;
+  if (letraPedida === (c?.id ?? null)) return;
+  letraPedida = c?.id ?? null;
+  letra = { sincronizada: false, lineas: [] };
+  $("letra").innerHTML = "";
+  if (!c) return;
+  let crudo = "";
+  try { crudo = await leer(`letra/${c.id}`); } catch { /* sin conexión: como si no tuviera */ }
+  if (letraPedida !== c.id) return;
+  letra = leerLetra(crudo);
+  letra.vista = -1;
+  $("letra").classList.toggle("sincronizada", letra.sincronizada);
+  $("letra").innerHTML = letra.lineas.map((l, i) => `<p data-linea="${i}">${texto(l.texto) || "&nbsp;"}</p>`).join("") || `<p class="vacio">Esta canción no tiene letra</p>`;
+  $("letra").scrollTop = 0;
+}
+function mostrarLetra(si) {
+  letraVisible = si;
+  localStorage.setItem("remoto.letra", si ? "si" : "no");
+  $("ver-letra").setAttribute("aria-pressed", String(si));
+  $("portada").hidden = si;
+  $("letra").hidden = !si;
+  if (si) cargarLetra();
+}
+$("ver-letra").onclick = () => mostrarLetra(!letraVisible);
+$("letra").onclick = (e) => {
+  const l = letra.sincronizada && letra.lineas[e.target.closest("[data-linea]")?.dataset.linea];
+  if (l) saltar(l.t);
+};
+function seguirLetra(t) {
+  if (!letraVisible || !letra.sincronizada) return;
+  const i = lineaActual(letra.lineas, t);
+  if (i === letra.vista) return;
+  letra.vista = i;
+  $("letra").querySelectorAll("p").forEach((p, k) => p.classList.toggle("ahora", k === i));
+  const p = $("letra").children[i];
+  if (p) $("letra").scrollTo({ top: p.offsetTop - $("letra").clientHeight / 2 + p.clientHeight / 2, behavior: "smooth" });
+}
+function saltar(s) {
+  est.actual = s;
+  est.hora = Date.now();
+  mandar("buscar", s);
+}
+
 function pintarCola(cola) {
   const ol = $("cola");
   if (!cola?.length) {
@@ -190,7 +271,7 @@ function pintarCola(cola) {
   ol.innerHTML = cola.map((c, i) => {
     const url = portadaURL(c);
     return `<li data-i="${i}">
-      <div class="mini" style="${url ? `background-image:url('${url}')` : ""}"></div>
+      <div class="mini" ${fondo(url)}></div>
       <div class="txt"><b>${texto(c.titulo || "Sin título")}</b><span>${texto(c.artista)}</span></div>
     </li>`;
   }).join("");
@@ -204,10 +285,11 @@ function pintar() {
   document.querySelector(".volumen").hidden = !!est.local;
   $("salida").innerHTML = `${iconos.volumen}<span>${texto(est.salida || "")}</span>`;
   pintarMini();
-  if (vista === "disco" && disco) {
-    $("pistas").querySelectorAll("li[data-i]").forEach((li) => li.classList.toggle("sonando", pistas[li.dataset.i]?.id === est.cancion?.id));
-  }
-  if (hojaSalidas && !$("hoja").hidden) pintarHojaSalidas();
+  marcarSonando(est.cancion?.id);
+  const corazonAhora = $("mi-corazon").firstElementChild;
+  if (corazonAhora) corazonAhora.classList.toggle("lleno", esFavorita(est.cancion));
+  alCambiarEstado();
+  if (hojaAbierta() === "salidas") pintarHojaSalidas();
   $("aleatorio").setAttribute("aria-pressed", String(!!est.aleatorio));
   const rep = $("repetir");
   rep.innerHTML = est.repetir === "una" ? iconos.repetirUna : iconos.repetir;
@@ -233,176 +315,81 @@ function pintarTiempo() {
   $("total").textContent = reloj(total);
   barra.value = total ? Math.round((actual / total) * 1000) : 0;
   rellenar(barra);
+  seguirLetra(actual);
 }
 setInterval(pintarTiempo, 250);
 
-// ---------- Pestañas: Sonando | Discos (y la vista de un disco) ----------
-const puntos = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
-$("tab-sonando").innerHTML = `${iconos.nota}<span>Sonando</span>`;
-$("tab-discos").innerHTML = `${iconos.coleccion}<span>Discos</span>`;
-$("volver").innerHTML = `${iconos.volver}<span>Discos</span>`;
-$("disco-reproducir").innerHTML = `${iconos.reproducir}<span>Reproducir</span>`;
-$("disco-siguiente").innerHTML = `${iconos.aContinuacion}<span>Después</span>`;
-$("disco-final").innerHTML = `${iconos.alFinal}<span>A la cola</span>`;
+// ---------- Pestañas: Sonando | Colección | Descubridor | Ensayo (y el detalle) ----------
+const PESTANAS = [
+  { id: "sonando", nombre: "Sonando", icono: iconos.nota },
+  { id: "coleccion", nombre: "Colección", icono: iconos.coleccion },
+  { id: "descubridor", nombre: "Descubridor", icono: iconos.descubridor },
+  { id: "ensayo", nombre: "Ensayo", icono: iconos.ensayo },
+];
+const VISTAS = [...PESTANAS.map((p) => p.id), "detalle"];
+$("pestanas").innerHTML = PESTANAS.map((p) => `<button data-vista="${p.id}">${p.icono}<span>${p.nombre}</span></button>`).join("");
+$("pestanas").onclick = (e) => {
+  const id = e.target.closest("[data-vista]")?.dataset.vista;
+  if (!id) return;
+  mostrar(id);
+  if (id === "coleccion") mostrarColeccion();
+  if (id === "descubridor") mostrarDescubridor();
+  if (id === "ensayo") mostrarHerramienta(herramienta);
+};
 
 let vista = "sonando";
+let origen = "coleccion"; // la pestaña desde donde se abrió el detalle
 const scrolls = {};
 function mostrar(v) {
   scrolls[vista] = scrollY;
+  if (vista === "descubridor" && v !== vista) pararMuestra();
+  if (vista === "ensayo" && v !== vista) apagarHerramienta();
+  if (v === "detalle" && vista !== "detalle") origen = vista;
   vista = v;
-  for (const x of ["sonando", "discos", "disco"]) $(`vista-${x}`).hidden = x !== v;
-  $("tab-sonando").setAttribute("aria-pressed", String(v === "sonando"));
-  $("tab-discos").setAttribute("aria-pressed", String(v !== "sonando"));
-  $("mini").hidden = v === "sonando" || !est?.cancion;
-  scrollTo(0, v === "disco" ? 0 : scrolls[v] || 0);
-  if (v !== "sonando" && !discos) cargarDiscos();
+  for (const x of VISTAS) $(`vista-${x}`).hidden = x !== v;
+  const pestana = v === "detalle" ? origen : v;
+  $("pestanas").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.vista === pestana)));
+  $("volver").innerHTML = `${iconos.volver}<span>${PESTANAS.find((p) => p.id === origen).nombre}</span>`;
+  pintarMini();
+  scrollTo(0, v === "detalle" ? 0 : scrolls[v] || 0);
 }
-$("tab-sonando").onclick = () => mostrar("sonando");
-$("tab-discos").onclick = () => mostrar("discos");
-$("volver").onclick = () => mostrar("discos");
+alAbrirDetalle(() => mostrar("detalle"));
+$("volver").onclick = () => mostrar(origen);
 $("mini").addEventListener("click", (e) => { if (!e.target.closest("#mini-alternar")) mostrar("sonando"); });
 $("mini-alternar").onclick = () => $("alternar").click();
+app.verDisco = abrirDisco;
+app.verArtista = (nombre) => { mostrar("coleccion"); buscarEnColeccion(nombre); };
 
-// Aviso corto («Agregado a la cola»), como el de la app de escritorio.
-let avisoReloj = null;
-function avisar(t) {
-  const a = $("aviso");
-  a.textContent = t;
-  a.hidden = false;
-  a.style.animation = "none";
-  void a.offsetWidth;
-  a.style.animation = "";
-  clearTimeout(avisoReloj);
-  avisoReloj = setTimeout(() => { a.hidden = true; }, 1800);
+for (const [id, icono] of [["detalle-azar", "aleatorio"], ["detalle-siguiente", "aContinuacion"], ["detalle-final", "alFinal"]]) $(id).innerHTML = iconos[icono];
+$("detalle-tocar").innerHTML = `${iconos.reproducir}<span>Reproducir</span>`;
+$("detalle-mas").innerHTML = puntos;
+
+// ---------- Ensayo ----------
+// Solo trabaja la herramienta que se ve: al salir se calla el metrónomo o se cierra el micrófono.
+const HERRAMIENTAS = {
+  afinador: (caja) => activarAfinador(caja, { sonando: () => !!est?.sonando, pausar: () => mandar("alternar") }),
+  metronomo: activarMetronomo,
+};
+let herramienta = HERRAMIENTAS[localStorage.getItem("ensayo.pestana")] ? localStorage.getItem("ensayo.pestana") : "afinador";
+let apagar = null;
+function apagarHerramienta() { apagar?.(); apagar = null; }
+function mostrarHerramienta(id) {
+  if (apagar && id === herramienta) return;
+  apagarHerramienta();
+  herramienta = id;
+  localStorage.setItem("ensayo.pestana", id);
+  document.querySelectorAll("[data-herramienta]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.herramienta === id)));
+  apagar = HERRAMIENTAS[id]($("ensayo"));
 }
+document.querySelectorAll("[data-herramienta]").forEach((b) => { b.onclick = () => mostrarHerramienta(b.dataset.herramienta); });
 
-// ---------- Discos ----------
-let discos = null;
-const sinAcentos = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-async function cargarDiscos() {
-  $("discos").innerHTML = `<p class="vacio">Cargando…</p>`;
-  try {
-    discos = await (await fetch("discos")).json();
-    discos.sort((a, b) => sinAcentos(a.artistaOrden || a.artista).localeCompare(sinAcentos(b.artistaOrden || b.artista)) || a.anio - b.anio);
-  } catch {
-    discos = null;
-    $("discos").innerHTML = `<p class="vacio">No se pudo leer la colección</p>`;
-    return;
-  }
-  pintarDiscos();
-}
-
-function pintarDiscos() {
-  const q = sinAcentos($("buscar").value.trim());
-  const lista = q ? discos.filter((d) => sinAcentos(`${d.titulo} ${d.artista} ${d.anio || ""} ${d.genero}`).includes(q)) : discos;
-  $("discos").innerHTML = lista.length ? lista.map((d) => {
-    const url = portadaURL(d);
-    return `<button class="tarjeta" data-disco="${d.id}">
-      <div class="tapa" style="${url ? `background-image:url('${url}')` : ""}">${url ? "" : iconos.nota}</div>
-      <b>${texto(d.titulo || "Sin título")}</b><span>${texto(d.artista)}</span>
-    </button>`;
-  }).join("") : `<p class="vacio">Nada con «${texto($("buscar").value.trim())}»</p>`;
-}
-$("buscar").addEventListener("input", () => discos && pintarDiscos());
-$("discos").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-disco]");
-  if (b) abrirDisco(Number(b.dataset.disco));
-});
-
-// ---------- Un disco ----------
-let disco = null;
-let pistas = [];
-async function abrirDisco(id) {
-  disco = discos.find((d) => d.id === id);
-  if (!disco) return;
-  const url = portadaURL(disco, 600);
-  $("disco-portada").style.backgroundImage = url ? `url("${url}")` : "";
-  $("disco-portada").innerHTML = url ? "" : iconos.nota;
-  $("disco-titulo").textContent = disco.titulo || "Sin título";
-  $("disco-datos").textContent = [disco.artista, disco.anio || "", disco.genero].filter(Boolean).join(" · ");
-  $("pistas").innerHTML = "";
-  mostrar("disco");
-  try {
-    pistas = await (await fetch(`disco/${id}`)).json();
-  } catch {
-    pistas = [];
-  }
-  pintarPistas();
-}
-
-function pintarPistas() {
-  const variosCD = new Set(pistas.map((c) => c.numDisco || 1)).size > 1;
-  $("pistas").innerHTML = pistas.map((c, i) => `
-    <li data-i="${i}" class="${est?.cancion?.id === c.id ? "sonando" : ""}">
-      <button class="tocar"><span class="num mono">${variosCD ? `${c.numDisco || 1}.` : ""}${c.pista || i + 1}</span>
-        <span><b>${texto(c.titulo || "Sin título")}</b>${c.artista && c.artista !== disco.artista ? `<small>${texto(c.artista)}</small>` : ""}</span>
-        <small class="mono">${reloj((c.duracionMs || 0) / 1000)}</small></button>
-      <button class="mas" aria-label="Más opciones">${puntos}</button>
-    </li>`).join("");
-}
-
-$("pistas").addEventListener("click", (e) => {
-  const li = e.target.closest("li[data-i]");
-  if (!li) return;
-  const c = pistas[Number(li.dataset.i)];
-  if (e.target.closest(".mas")) {
-    return abrirHoja(c.titulo || "Canción", [
-      { icono: iconos.reproducir, texto: "Reproducir desde aquí", hacer: () => tocarDisco(c.id) },
-      { icono: iconos.aContinuacion, texto: "Reproducir a continuación", hacer: () => { mandar("aContinuacion", { disco: disco.id, cancion: c.id }); avisar("Suena después de la actual"); } },
-      { icono: iconos.alFinal, texto: "Agregar al final de la cola", hacer: () => { mandar("alFinal", { disco: disco.id, cancion: c.id }); avisar("Agregada a la cola"); } },
-    ]);
-  }
-  tocarDisco(c.id);
-});
-
-// Las canciones del disco abierto, con los datos del disco (como paraReproducir en el PC).
-function cancionesDelDisco(soloId) {
-  return pistas.filter((c) => !soloId || c.id === soloId).map((c) => ({
-    ...c, discoId: disco.id, disco: disco.titulo, portada: disco.portada, color: disco.color, genero: disco.genero,
-  }));
-}
-
-function tocarDisco(cancion) {
-  mandar("reproducirDisco", { disco: disco.id, cancion });
-  avisar("Sonando");
-}
-$("disco-reproducir").onclick = () => tocarDisco(pistas[0]?.id);
-$("disco-siguiente").onclick = () => { mandar("aContinuacion", { disco: disco.id }); avisar("El disco suena después de la actual"); };
-$("disco-final").onclick = () => { mandar("alFinal", { disco: disco.id }); avisar("Disco agregado a la cola"); };
-
-// ---------- Hojas (menú de una canción, salidas) ----------
-let hojaActual = null;
-function abrirHoja(titulo, opciones, nota = "") {
-  hojaActual = opciones;
-  $("hoja-titulo").textContent = titulo;
-  $("hoja-contenido").innerHTML = opciones.map((o, i) => `
-    <button class="opcion" data-o="${i}" ${o.marcada !== undefined ? `role="radio" aria-checked="${o.marcada}"` : ""}>
-      ${o.icono}<span>${texto(o.texto)}${o.detalle ? `<small>· ${texto(o.detalle)}</small>` : ""}</span>${o.marcada ? `<span class="marca">✓</span>` : ""}
-    </button>`).join("") + (nota ? `<p class="nota">${texto(nota)}</p>` : "");
-  $("hoja").hidden = $("hoja-fondo").hidden = false;
-}
-function cerrarHoja() {
-  hojaActual = null;
-  $("hoja").hidden = $("hoja-fondo").hidden = true;
-}
-$("hoja-fondo").onclick = cerrarHoja;
-$("hoja-contenido").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-o]");
-  if (!b || !hojaActual) return;
-  const o = hojaActual[Number(b.dataset.o)];
-  cerrarHoja();
-  o.hacer();
-});
-
+// ---------- Dónde suena ----------
 // Salidas: el PC las busca cuando se abre la hoja (los aparatos de la red tardan unos segundos).
-let hojaSalidas = false;
 $("salida").onclick = () => {
-  hojaSalidas = true;
   mandar("salidas");
   pintarHojaSalidas();
 };
 function pintarHojaSalidas() {
-  if (!hojaSalidas) return;
   const lista = [
     { id: "tel", nombre: nombreAparato(), tipo: "tel", activa: !!local },
     ...(remoto?.salidas || []).map((x) => ({ ...x, activa: !local && x.activa })),
@@ -414,16 +401,14 @@ function pintarHojaSalidas() {
     detalle: x.tipo === "pc" || x.tipo === "tel" ? "" : x.tipo,
     marcada: !!x.activa,
     hacer: () => {
-      hojaSalidas = false;
       if (x.activa) return;
       if (x.tipo === "tel") return escucharAqui();
       if (local) dejarDeEscucharAqui();
       enviarPC("salida", x.id);
       avisar(`Cambiando a ${x.nombre}…`);
     },
-  })), nota);
+  })), { nombre: "salidas", nota });
 }
-$("hoja-fondo").addEventListener("click", () => { hojaSalidas = false; });
 
 // ---------- Escuchar en el teléfono ----------
 function crearLocal() {
@@ -435,6 +420,7 @@ function crearLocal() {
     alSonar: () => {
       tomadaEn = Date.now();
       vecesPC = remoto?.vecesSono ?? 0;
+      if (muestraAqui) tocarMuestraAqui("");
       enviarPC("pausar");
     },
   });
@@ -455,6 +441,7 @@ function escucharAqui() {
 }
 
 function dejarDeEscucharAqui() {
+  if (muestraAqui) tocarMuestraAqui("");
   local.detener();
   local = null;
   vecesPC = null;
@@ -464,15 +451,21 @@ function dejarDeEscucharAqui() {
 // El estado que se ve: el del teléfono si suena aquí (las salidas siempre vienen del PC).
 function mezclar() {
   if (local && remoto) local.continuar = remoto.continuar !== false;
-  est = local ? { ...local.estado(), salidas: remoto?.salidas, buscando: remoto?.buscando, tono: remoto?.tono } : remoto;
+  est = local ? { ...local.estado(), salidas: remoto?.salidas, buscando: remoto?.buscando, tono: remoto?.tono, vuelta: remoto?.vuelta, muestra: muestraAqui?.url || "" } : remoto;
+  app.est = est;
   pintar();
 }
 
+let version = null; // la de la app del PC, para recargar esta página si cambia
 // Llega un estado del PC (en vivo o preguntando por /ahora).
 function recibir(nuevo) {
   if (!nuevo) return;
   remoto = nuevo;
   remoto.hora = Date.now();
+  if (version && remoto.version && remoto.version !== version && !local) return location.reload(); // la app se actualizó
+  version ||= remoto.version;
+  if (remoto.plantillas !== undefined) localStorage.setItem("afinador.plantillas", remoto.plantillas);
+  alLlegarEstado(remoto);
   revisarPC();
   mezclar();
 }
@@ -534,5 +527,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && fuente?.readyState !== EventSource.OPEN) conectar();
 });
 
+mostrar("sonando");
+mostrarLetra(letraVisible);
 pintarBotones();
 pintarCola([]);

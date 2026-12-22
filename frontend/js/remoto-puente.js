@@ -8,8 +8,13 @@ import { reproductor } from "./motor-audio/reproductor.js";
 import { sonido } from "./motor-audio/sonido.js";
 import { llamar, escuchar } from "./go.js";
 import { paraReproducir } from "./coleccion/canciones.js";
+import { esFavorita, marcarFavoritas } from "./favoritos.js";
+import { vuelta, otraVuelta } from "./paginas/descubridor.js";
 
 const MAX_COLA = 40; // canciones que se mandan de la cola (las siguientes)
+
+let version = "";
+llamar("app.Servicio.InfoVersion").then((v) => { version = JSON.stringify(v); }).catch(() => {});
 
 let mirando = false;
 let reloj = null;
@@ -27,8 +32,16 @@ let parlantes = [];
 let buscando = false;
 
 const resumen = (c) => c && {
-  id: c.id, titulo: c.titulo, artista: c.artista, disco: c.disco, portada: c.portada || "", duracionMs: c.duracionMs || 0,
+  id: c.id, titulo: c.titulo, artista: c.artista, disco: c.disco, discoId: c.discoId, portada: c.portada || "", color: c.color,
+  genero: c.genero, duracionMs: c.duracionMs || 0, favorita: esFavorita(c), calificacion: c.calificacion || 0, tieneLetra: !!c.tieneLetra,
 };
+
+// Muestra del Descubridor que está sonando (la dirección de Apple; "" = ninguna).
+let muestra = "";
+reproductor.addEventListener("muestra", (e) => {
+  muestra = e.detail.sonando ? new URL(e.detail.url, location.href).searchParams.get("u") : "";
+  if (mirando) pronto();
+});
 
 function estado() {
   const lista = reproductor.cola.lista();
@@ -48,7 +61,11 @@ function estado() {
     salidas: listaSalidas(),
     buscando,
     continuar: reproductor.continuar, // el teléfono hace lo mismo cuando suena allá
+    muestra,
+    vuelta: vuelta(), // «Actualizar» del Descubridor
     tono: localStorage.getItem("tono") || "barra", // Ajustes › Color de la portada (el teléfono se tiñe salvo «Apagado»)
+    plantillas: localStorage.getItem("afinador.plantillas") || "[]", // las afinaciones propias, para el Afinador del teléfono
+    version, // si cambia, el teléfono recarga su página
     hora: Date.now(),
   };
 }
@@ -83,12 +100,16 @@ async function elegirSalida(id) {
   if (tipo === "red" && parlantes[i] && parlantes[i].nombre !== sonido.parlante?.nombre) await sonido.usarParlante(parlantes[i]);
 }
 
-// Canciones de un disco, listas para el reproductor.
-async function delDisco(id) {
-  const discos = await llamar("musica.Servicio.Discos");
-  const d = discos.find((x) => x.id === Number(id));
+// Las canciones que nombra una orden: { canciones: [ids] } (listas, mezclas…) o
+// { disco, cancion? }. Llegan solo los ids y aquí se buscan enteras, con los datos de hoy.
+async function pedidas(v) {
+  if (v?.canciones) {
+    const todas = new Map((await llamar("musica.Servicio.TodasLasCanciones")).map((c) => [c.id, c]));
+    return v.canciones.map((id) => todas.get(id)).filter(Boolean);
+  }
+  const d = (await llamar("musica.Servicio.Discos")).find((x) => x.id === Number(v?.disco));
   if (!d) return [];
-  return paraReproducir(await llamar("musica.Servicio.Canciones", d.id), d);
+  return paraReproducir(await llamar("musica.Servicio.Canciones", d.id), d).filter((c) => !v.cancion || c.id === v.cancion);
 }
 
 async function publicar() {
@@ -108,6 +129,7 @@ function pronto() {
 
 for (const ev of ["cambio", "estado"]) reproductor.addEventListener(ev, () => mirando && pronto());
 sonido.addEventListener("cambio", () => mirando && pronto());
+for (const ev of ["favoritas", "calificada"]) window.addEventListener(ev, () => mirando && pronto());
 // El tiempo avanza: una vez por segundo basta (el teléfono interpola entre medio).
 setInterval(() => { if (mirando && reproductor.sonando) pronto(); }, 1000);
 
@@ -123,19 +145,30 @@ const ORDENES = {
   irA: (v) => reproductor.irA(reproductor.cola.pos + 1 + Number(v)), // v = índice en la cola mandada
   aleatorio: () => reproductor.alternarAleatorio(),
   repetir: () => reproductor.cambiarRepetir(),
-  // Desde la colección del teléfono: valor = { disco, cancion? (id), inicio? }
-  reproducirDisco: async (v) => {
-    const cs = await delDisco(v?.disco);
-    if (cs.length) reproductor.reproducir(cs, Math.max(0, cs.findIndex((c) => c.id === v.cancion)));
+  adelantar: (v) => reproductor.adelantar(Number(v)),
+  // Desde la colección del teléfono: valor = { canciones: [ids], inicio?, alAzar? }
+  reproducir: async (v) => {
+    const cs = await pedidas(v);
+    if (!cs.length) return;
+    if (v.alAzar !== undefined && reproductor.aleatorio !== v.alAzar) reproductor.alternarAleatorio();
+    reproductor.reproducir(cs, Math.max(0, cs.findIndex((c) => c.id === v.inicio)));
   },
   alFinal: async (v) => {
-    const cs = (await delDisco(v?.disco)).filter((c) => !v.cancion || c.id === v.cancion);
+    const cs = await pedidas(v);
     if (cs.length) reproductor.agregarAlFinal(cs);
   },
   aContinuacion: async (v) => {
-    const cs = (await delDisco(v?.disco)).filter((c) => !v.cancion || c.id === v.cancion);
+    const cs = await pedidas(v);
     if (cs.length) reproductor.reproducirAContinuacion(cs);
   },
+  // El corazón y las estrellas pasan por la app (y no directo a Go) para que se repinten aquí también.
+  favorita: (v) => marcarFavoritas(v.canciones, !!v.si),
+  calificar: async (v) => {
+    await llamar("musica.Servicio.Calificar", Number(v.id), Number(v.n));
+    window.dispatchEvent(new CustomEvent("calificada", { detail: { id: Number(v.id), n: Number(v.n) } }));
+  },
+  muestra: (url) => (url ? reproductor.tocarMuestra(url) : reproductor.pararMuestra()),
+  otraVuelta: () => otraVuelta(),
   salidas: () => buscarSalidas(),
   salida: (v) => elegirSalida(v),
 };

@@ -2,6 +2,7 @@ package remoto
 
 import (
 	"bufio"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -23,6 +24,19 @@ func (sinPortadas) RutaCancion(id int64) (string, error) {
 		return "", os.ErrNotExist
 	}
 	return cancionPrueba, nil
+}
+
+func (sinPortadas) Leer(que string, n int64) (any, error) {
+	if que != "lista" {
+		return nil, ErrNoExiste
+	}
+	return map[string]any{"lista": n}, nil
+}
+func (sinPortadas) Hacer(accion string, v json.RawMessage) (any, error) {
+	if accion != "agregar" {
+		return nil, ErrNoExiste
+	}
+	return v, nil
 }
 
 var cancionPrueba string
@@ -74,6 +88,33 @@ func TestRemoto(t *testing.T) {
 	}
 	if c := estado("/" + clave + "/disco/x"); c != 404 {
 		t.Errorf("disco inválido: %d", c)
+	}
+	// Lecturas y cambios que pasan directo a la Fuente.
+	for url, quiero := range map[string]string{"/leer/lista/5": `{"lista":5}`, "/leer/lista": `{"lista":0}`} {
+		r, err := http.Get(srv.URL + "/" + clave + url)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := io.ReadAll(r.Body)
+		r.Body.Close()
+		if strings.TrimSpace(string(b)) != quiero {
+			t.Errorf("%s: %s", url, b)
+		}
+	}
+	for url, quiero := range map[string]int{"/leer/otra": 404, "/leer/lista/x": 404, "/hacer/agregar": 405, "/js/coleccion/listas.js": 404} {
+		if c := estado("/" + clave + url); c != quiero {
+			t.Errorf("%s: %d, quería %d", url, c, quiero)
+		}
+	}
+	for cuerpo, quiero := range map[string]int{`{"a":1}`: 200, `{`: 400} {
+		h, err := http.Post(srv.URL+"/"+clave+"/hacer/agregar", "application/json", strings.NewReader(cuerpo))
+		if err != nil {
+			t.Fatal(err)
+		}
+		h.Body.Close()
+		if h.StatusCode != quiero {
+			t.Errorf("hacer %s: %d, quería %d", cuerpo, h.StatusCode, quiero)
+		}
 	}
 	// Audio: por partes (Range), como lo pide Safari.
 	pedido, _ := http.NewRequest("GET", srv.URL+"/"+clave+"/audio/3", nil)
@@ -143,5 +184,24 @@ func TestRemoto(t *testing.T) {
 	s.NuevaClave()
 	if c := estado("/" + clave + "/"); c != 404 {
 		t.Errorf("clave vieja: %d, quería 404", c)
+	}
+}
+
+// Cerrar la app no debe apagar el remoto para siempre (pasaba hasta la 0.8.8).
+func TestCerrarRecuerdaEncendido(t *testing.T) {
+	carpeta := t.TempDir()
+	nuevo := func() *Servidor { return Nuevo(carpeta, fstest.MapFS{}, sinPortadas{}, func(Orden) {}) }
+	s := nuevo()
+	if i := s.Activar(true); !i.Activo {
+		t.Skipf("puerto %d ocupado: %s", Puerto, i.Error)
+	}
+	s.Cerrar()
+	s = nuevo()
+	if !s.Iniciar().Activo {
+		t.Error("al volver a abrir quedó apagado")
+	}
+	s.Activar(false)
+	if nuevo().Iniciar().Activo {
+		t.Error("se apagó en Ajustes y volvió encendido")
 	}
 }

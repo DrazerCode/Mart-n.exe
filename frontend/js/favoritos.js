@@ -44,6 +44,7 @@ export async function marcarFavoritas(canciones, si) {
   try {
     await llamar("musica.Servicio.MarcarFavoritas", canciones.map((c) => c.id), si);
     const que = canciones.length === 1 ? `«${canciones[0].titulo}»` : `${canciones.length} canciones`;
+    window.dispatchEvent(new CustomEvent("favoritas")); // el Remoto actualiza el teléfono
     avisar(si ? `${que} en Favoritas` : `${que} fuera de Favoritas`);
   } catch {
     for (const [id, era] of antes) { marcadas.set(id, era); pintar(id, era, false); }

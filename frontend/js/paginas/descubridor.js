@@ -27,12 +27,13 @@ function haceTiempo(unix) {
   return meses <= 1 ? "hace un mes" : `hace ${meses} meses`;
 }
 
+// La vuelta de hoy también la usa el Remoto (remoto-puente.js): el teléfono muestra lo mismo.
 const hoy = () => new Date().toDateString();
-function vuelta() {
+export function vuelta() {
   const v = JSON.parse(localStorage.getItem("descubridor.vuelta") || "null");
   return v?.dia === hoy() ? v.n : 0;
 }
-const otraVuelta = () => localStorage.setItem("descubridor.vuelta", JSON.stringify({ dia: hoy(), n: vuelta() + 1 }));
+export const otraVuelta = () => localStorage.setItem("descubridor.vuelta", JSON.stringify({ dia: hoy(), n: vuelta() + 1 }));
 
 export function paginaDescubridor() {
   return `

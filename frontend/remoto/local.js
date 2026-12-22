@@ -72,7 +72,9 @@ export class Local extends EventTarget {
   }
 
   // Empieza con estas canciones. `desde`: segundos (para seguir donde iba el PC).
-  reproducir(canciones, inicio = 0, desde = 0) {
+  // alAzar: true o false lo cambia; sin decir nada queda como estaba.
+  reproducir(canciones, inicio = 0, desde = 0, alAzar) {
+    if (alAzar !== undefined && alAzar !== this.cola.aleatorio) this.cola.ponerAleatorio(alAzar);
     this.#pasar(this.cola.reemplazar(canciones, inicio), { desde });
   }
 
@@ -88,6 +90,9 @@ export class Local extends EventTarget {
     this.#pasar(this.cola.anterior());
   }
   buscar(s) { this.audio.currentTime = Math.max(0, Number(s) || 0); this.ultimo = this.audio.currentTime; }
+  adelantar(s) {
+    if (this.cola.actual()) this.buscar(Math.min(this.audio.duration || Infinity, this.audio.currentTime + Number(s)));
+  }
   irA(relativo) { this.#pasar(this.cola.irA(this.cola.pos + 1 + Number(relativo))); }
   alternarAleatorio() { this.cola.ponerAleatorio(!this.cola.aleatorio); this.#avisar(true); }
   cambiarRepetir() { this.cola.cambiarRepetir(); this.#avisar(true); }
