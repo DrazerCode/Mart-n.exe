@@ -227,19 +227,31 @@ function activarAfinador(caja) {
     });
   }
 
-  // Mientras suena la nota de referencia el micrófono se pausa (si no, se mediría a sí
-  // mismo por los parlantes y en Windows el sonido se ensucia) y vuelve solo al terminar.
+  // Micrófono y sonido no van juntos: en Windows, con el micrófono abierto lo que suena en
+  // la app se ensucia o no se oye (Martin, 0.8.2). Por eso:
+  //   - la nota de referencia cierra el micrófono, suena y lo vuelve a abrir al terminar;
+  //   - si empieza una canción, el micrófono se pausa; «Escuchar» pausa la canción.
   let relojVolver = null;
+  let relojNota = null;
   let pausadoPorNota = false;
   function sonar(midi, segundos = 2.5) {
+    clearTimeout(relojVolver);
+    clearTimeout(relojNota);
+    const tocar = () => tocarNota(midi, { la, segundos }).catch((e) => avisar(`No se pudo tocar la nota: ${e.message}`));
     if (escucha.activo || pausadoPorNota) {
+      const estabaAbierto = escucha.activo;
       escucha.cerrar();
       reposo();
       pausadoPorNota = true;
-      clearTimeout(relojVolver);
-      relojVolver = setTimeout(() => { pausadoPorNota = false; if (!saliendo) abrirMicrofono(); }, segundos * 1000 + 150);
-    }
-    tocarNota(midi, { la, segundos }).catch((e) => avisar(`No se pudo tocar la nota: ${e.message}`));
+      // Se le da un momento a Windows para soltar el micrófono antes de sonar.
+      if (estabaAbierto) relojNota = setTimeout(tocar, 250); else tocar();
+      relojVolver = setTimeout(() => { pausadoPorNota = false; if (!saliendo) abrirMicrofono(); }, segundos * 1000 + 450);
+    } else tocar();
+  }
+
+  function marcarPausado() {
+    $("af-escuchar").setAttribute("aria-pressed", "false");
+    $("af-escuchar").querySelector("span").textContent = "Escuchar";
   }
 
   // ---------- Lecturas del micrófono ----------
@@ -291,12 +303,13 @@ function activarAfinador(caja) {
     marcarCuerdas(cuerda);
   }
 
-  const escucha = new Escucha(alLeer, () => reproductor.motor.contextoCompartido);
+  const escucha = new Escucha(alLeer);
   let saliendo = false;
 
   // ---------- Micrófono ----------
   async function abrirMicrofono() {
     const boton = $("af-escuchar");
+    if (reproductor.sonando) { marcarPausado(); return; } // con música no se abre solo
     try {
       const usado = await escucha.abrir(localStorage.getItem("afinador.micro") || "");
       escucha.ponerRango(rango(afinacion.cuerdas, la));
@@ -326,10 +339,12 @@ function activarAfinador(caja) {
     if (pausadoPorNota) { clearTimeout(relojVolver); pausadoPorNota = false; }
     if (escucha.activo) {
       escucha.cerrar();
-      $("af-escuchar").setAttribute("aria-pressed", "false");
-      $("af-escuchar").querySelector("span").textContent = "Pausado";
+      marcarPausado();
       reposo();
-    } else abrirMicrofono();
+    } else {
+      if (reproductor.sonando) reproductor.motor.pausar();
+      setTimeout(abrirMicrofono, 150);
+    }
   };
 
   // ---------- La de referencia ----------
@@ -436,10 +451,25 @@ function activarAfinador(caja) {
     $("af-editor").innerHTML = "";
   }
 
+  // Si empieza a sonar una canción con el micrófono abierto, se pausa el micrófono.
+  const alCambiarEstado = (e) => {
+    if (!e.detail?.sonando) return;
+    clearTimeout(relojVolver);
+    pausadoPorNota = false;
+    if (escucha.activo) { escucha.cerrar(); marcarPausado(); reposo(); }
+  };
+  reproductor.motor.addEventListener("estado", alCambiarEstado);
+
   // ---------- Arranque ----------
   ponerLa(la);
   elegirInstrumento(instrumento);
   abrirMicrofono();
 
-  return () => { saliendo = true; clearTimeout(relojVolver); escucha.cerrar(); };
+  return () => {
+    saliendo = true;
+    clearTimeout(relojVolver);
+    clearTimeout(relojNota);
+    reproductor.motor.removeEventListener("estado", alCambiarEstado);
+    escucha.cerrar();
+  };
 }
