@@ -1,7 +1,7 @@
 {
-  "version": "0.8.3",
-  "nombre": "Afinador sin cortes",
-  "url": "https://github.com/DrazerCode/Mart-n.exe/releases/download/v0.8.3/Martin.exe",
-  "sha256": "02d889d19ef549d4845ef7079569d26729ce34d88b42f7c80af2c9b57dc9b1d5",
-  "tamano": 20965888
+  "version": "0.8.4",
+  "nombre": "Micrófono y sonido",
+  "url": "https://github.com/DrazerCode/Mart-n.exe/releases/download/v0.8.4/Martin.exe",
+  "sha256": "2a2fe7015ef6d474c073dc8c8e174afa1c38b2b5e307b32f4c50f3355659b8e3",
+  "tamano": 20966400
 }
