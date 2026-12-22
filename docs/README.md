@@ -984,11 +984,16 @@ recibe una salida con `ponerSalida()` y `paginas/ensayo.js` la conecta a `motor.
 (mismo volumen y misma salida que la música, también HomePod/Cast). Además, **cada clic** en una
 cuerda hace sonar su nota (antes, el segundo clic solo la soltaba), para practicar el oído.
 
-### Micrófono y sonido a la vez, sin cortes (0.8.3)
+### Micrófono y sonido no van juntos (0.8.3 y 0.8.4)
 
-Martin notó que con el micrófono abierto la nota de referencia no se oía y la música sonaba mal
-(con parlantes del PC). Causa: el Afinador abría un **segundo `AudioContext`** (48 kHz) además del
-motor (44,1 kHz); en Windows eso abre una segunda salida y el audio de la app se ensucia o se corta.
-Ahora `Escucha` recibe el contexto del motor (`motor.contextoCompartido`) y solo conecta ahí el
-micrófono a un analizador (no a los parlantes). Además, mientras suena la nota de referencia el
-micrófono se pausa y vuelve solo al terminar: así no se mide a sí mismo por los parlantes.
+En Windows, con el micrófono abierto, lo que suena en la app se ensucia o no se oye (Martin lo
+probó con parlantes del PC: con el micrófono en pausa todo sonaba bien). La 0.8.3 intentó que
+el micrófono usara el `AudioContext` del motor y fue peor: en Windows no se pudo leer y el
+micrófono quedaba abierto, así que la app enmudecía incluso «en pausa». La 0.8.4 vuelve al
+contexto propio (solo para analizar, sin salida) y separa micrófono y sonido:
+
+- Clic en una cuerda: se cierra el micrófono, a los 0,25 s suena la nota y al terminar se
+  vuelve a abrir solo.
+- Si empieza una canción, el micrófono se pausa. Al entrar al Afinador con música sonando no
+  se abre; «Escuchar» pausa la canción y lo abre.
+- Si algo falla al abrir el micrófono, se cierra igual (antes podía quedar abierto).
