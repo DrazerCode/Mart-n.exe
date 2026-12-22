@@ -261,12 +261,6 @@ func (s *Servidor) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	clave := s.ajustes.Clave
 	s.mu.Unlock()
-	// fuentes.css pide las tipografías con ruta absoluta (/fuentes/…): se sirven sin
-	// clave porque son públicas (licencia OFL) y no dicen nada de la colección.
-	if f, ok := strings.CutPrefix(r.URL.Path, "/fuentes/"); ok && !strings.Contains(f, "/") {
-		s.servirArchivo(w, r, "fuentes/"+f)
-		return
-	}
 	resto, ok := strings.CutPrefix(r.URL.Path, "/"+clave)
 	if !ok {
 		http.NotFound(w, r)

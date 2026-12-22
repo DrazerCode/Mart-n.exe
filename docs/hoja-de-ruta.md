@@ -28,7 +28,7 @@ Cada etapa toma el siguiente número 0.8.x libre al publicarse.
 2. **Favoritas y teclado** (0.8.7): hecho, a pedido de Martin y antes del Metrónomo. Corazón y lista fija «Favoritas», ±5 segundos, artista y disco clicables en la barra, y toda la app manejable con el teclado.
 3. **Metrónomo** (0.8.8): hecho.
 4. **Remoto al día** (0.8.9): hecho; falta que Martin lo pruebe en su iPhone y iPad. Listas, Favoritas, estrellas, letra, ±5 segundos, Descubridor, Metrónomo y Afinador de oído en el teléfono.
-   Pendiente: el Afinador **con micrófono**. Ya está escrito, pero Safari solo da el micrófono en https y el Remoto va por http. Opciones: página propia en GitHub Pages (recomendada), certificado propio en el iPhone o Tailscale. Decide Martin.
+   El Afinador **con micrófono** va en una página https propia en GitHub Pages (Martin la eligió el 2026-12-22 frente a un certificado propio o Tailscale): Safari no da el micrófono por http. Falta activar Pages y probarla.
 5. **Acordes**: diccionario calculado para cualquier afinación, con sonido, favoritos y acordes propios.
 6. **0.9.0** cierra la versión.
 

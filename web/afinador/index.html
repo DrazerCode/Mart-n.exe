@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es" data-modo="oscuro">
+<head>
+  <meta charset="utf-8">
+  <!-- El Afinador como página https propia (v0.9): Safari solo da el micrófono en https.
+       La arma herramientas/armar_afinador.py con los archivos de frontend/ y la publica
+       .github/workflows/afinador.yml en GitHub Pages. No habla con el PC ni guarda nada
+       fuera del teléfono: el sonido se analiza en la misma página. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Afinador">
+  <meta name="robots" content="noindex">
+  <title>Afinador</title>
+  <link rel="apple-touch-icon" href="remoto/icono.png">
+  <link rel="stylesheet" href="css/fuentes.css">
+  <link rel="stylesheet" href="css/paleta.css">
+  <link rel="stylesheet" href="css/medidor.css">
+  <link rel="stylesheet" href="remoto/remoto.css">
+</head>
+<body>
+  <header class="cabecera"><img class="logo" src="img/logo-blanco.svg" alt=""><span class="marca">Afinador</span></header>
+  <div class="ensayo" id="ensayo"></div>
+  <div class="hoja-fondo" id="hoja-fondo" hidden></div>
+  <div class="hoja" id="hoja" role="dialog" hidden><h2 id="hoja-titulo"></h2><div id="hoja-contenido"></div></div>
+  <div class="aviso" id="aviso" hidden></div>
+  <script type="module" src="pagina.js"></script>
+</body>
+</html>

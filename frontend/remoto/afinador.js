@@ -1,7 +1,8 @@
 // afinador.js: Ensayo › Afinador en el teléfono. Dos modos, como en el PC:
 //   - Manual: cada cuerda hace sonar su nota (para afinar de oído).
 //   - Automático: escucha por el micrófono y mueve la aguja. Safari solo entrega el
-//     micrófono en páginas https; donde no lo hay, solo se muestra el manual.
+//     micrófono en páginas https y el Remoto va por http: ahí queda solo el manual, con un
+//     botón que abre la página propia del afinador (web/afinador/, en GitHub Pages).
 // Las notas, la detección, el sonido y el dibujo de la aguja son los de js/ensayo/.
 import { iconos } from "../js/iconos.js";
 import {
@@ -15,6 +16,7 @@ import { svgMedidor, giro } from "../js/ensayo/medidor.js";
 import { texto, avisar, abrirHoja } from "./comun.js";
 
 const hayMicrofono = () => !!navigator.mediaDevices?.getUserMedia;
+const PAGINA = "https://drazercode.github.io/Mart-n.exe/afinador/";
 const conComa = (hz) => `${hz.toFixed(1).replace(".", ",")} Hz`;
 
 const html = () => `
@@ -28,10 +30,12 @@ const html = () => `
     <div class="af-la"><button class="redondo" id="af-la-menos" aria-label="Bajar La">−</button><span class="mono" id="af-la"></span><button class="redondo" id="af-la-mas" aria-label="Subir La">+</button></div>
     <div class="segmentos" id="af-modo" role="group" aria-label="Modo"><button data-modo="auto">Automático</button><button data-modo="manual">Manual</button></div>
     <button class="chip-boton" id="af-escuchar">${iconos.microfono}<span></span></button>
+    <a class="chip-boton" id="af-pagina" target="_blank" rel="noreferrer" hidden>${iconos.microfono}<span>Con micrófono</span></a>
   </div>`;
 
 // musica: { sonando(), pausar() }, para no escuchar una canción por el micrófono.
-export function activarAfinador(caja, musica) {
+// abrirSolo: abre el micrófono al entrar; si no, espera el toque en «Escuchar».
+export function activarAfinador(caja, musica, { abrirSolo = true } = {}) {
   caja.innerHTML = html();
   const $ = (id) => caja.querySelector(`#${id}`);
   const guardar = (k, v) => localStorage.setItem(`afinador.${k}`, String(v));
@@ -186,9 +190,14 @@ export function activarAfinador(caja, musica) {
     reposo();
     caja.querySelectorAll("[data-modo]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.modo === "manual") === manual)));
     pintarEscuchar();
-    if (!manual && !musica.sonando()) abrirMicrofono();
+    if (!manual && abrirSolo && !musica.sonando()) abrirMicrofono();
+    abrirSolo = true;
   }
   $("af-modo").hidden = !hayMicrofono();
+  // Las plantillas viajan después del «#», que el navegador no manda a ningún servidor.
+  $("af-pagina").hidden = hayMicrofono();
+  $("af-pagina").href = PAGINA + (plantillas.length ? `#plantillas=${encodeURIComponent(JSON.stringify(plantillas))}` : "");
+  $("af-pagina").onclick = () => { if (musica.sonando()) musica.pausar(); };
   caja.querySelectorAll("[data-modo]").forEach((b) => { b.onclick = () => { guardar("modo", b.dataset.modo); ponerModo(b.dataset.modo === "manual"); }; });
 
   ponerLa(la);

@@ -467,10 +467,25 @@ Ensayo**. La página se partió en un archivo por pantalla:
   dedo, y el metrónomo estrena uno en cada cambio de tempo; por eso hay cuatro que se «desbloquean» con el
   primer Iniciar y se turnan (`pedirElemento` y `devolverElemento` de `Metronomo`). El volumen es el de los
   botones del teléfono.
-- **Afinador**: de oído (cada cuerda suena). El modo con micrófono está hecho, pero solo aparece si el
-  navegador lo entrega, y Safari exige https. Las plantillas propias del PC llegan con el estado.
+- **Afinador**: de oído (cada cuerda suena), con las plantillas propias del PC, que llegan con el estado. Para
+  usar el micrófono, «Con micrófono» abre su página propia (abajo).
 - **Arreglado**: al cerrar la app, el Remoto quedaba apagado también para la próxima vez. Ahora `Cerrar`
   deja de atender sin tocar lo elegido en Ajustes.
+
+### El Afinador en su página propia
+
+Safari solo entrega el micrófono en páginas https, y el Remoto va por http dentro de la casa. Por eso el
+Afinador con micrófono vive en <https://drazercode.github.io/Mart-n.exe/afinador/> (GitHub Pages). Funciona con el
+PC apagado y se puede agregar a la pantalla de inicio.
+
+- Es el mismo `frontend/remoto/afinador.js`: donde hay micrófono muestra Automático | Manual; donde no, el botón
+  «Con micrófono», que lleva a la página.
+- `web/afinador/` tiene solo la portada (`index.html`) y el arranque (`pagina.js`).
+  `herramientas/armar_afinador.py` le suma los archivos de `frontend/` que usa, y
+  `.github/workflows/afinador.yml` la publica cuando cambian en `main`.
+- **Privacidad**: la página es pública, pero no lleva nada de la colección ni habla con el PC. El sonido se
+  analiza en el teléfono. Las plantillas viajan en la dirección después del `#`, que el navegador no manda al servidor.
+- **Activarla** (una vez): en GitHub, Settings › Pages › Source: «GitHub Actions».
 
 ## Historial
 

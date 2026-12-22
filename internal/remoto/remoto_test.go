@@ -131,7 +131,7 @@ func TestRemoto(t *testing.T) {
 	if c := estado("/" + clave + "/audio/4"); c != 404 {
 		t.Errorf("audio inexistente: %d", c)
 	}
-	if c := estado("/fuentes/a.woff2"); c != 200 {
+	if c := estado("/" + clave + "/fuentes/a.woff2"); c != 200 {
 		t.Errorf("fuente: %d", c)
 	}
 

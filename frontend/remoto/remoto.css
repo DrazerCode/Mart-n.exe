@@ -274,7 +274,7 @@ input { -webkit-user-select: text; user-select: text; }
 .af-cuerda.afinada { border-color: var(--pri); color: var(--pri); }
 .af-la { display: flex; align-items: center; justify-content: center; gap: 14px; }
 .af-la .redondo, .mt-tempo .redondo { font-size: 22px; }
-#af-escuchar { align-self: center; }
+#af-escuchar, #af-pagina { align-self: center; min-height: 44px; padding: 8px 20px; font-size: 16px; color: var(--tx); text-decoration: none; }
 .chips { margin: 0 -16px; padding: 0 16px; }
 .mt-tempo { display: flex; align-items: center; justify-content: center; gap: 22px; text-align: center; }
 .mt-tempo .redondo { width: 56px; height: 56px; }
