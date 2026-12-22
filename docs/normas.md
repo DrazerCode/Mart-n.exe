@@ -1,0 +1,41 @@
+# Normas de Martín.exe
+
+Decisiones de Martin que valen para toda la app, también para las áreas futuras.
+Si una maqueta antigua dice otra cosa, manda este archivo.
+
+## Navegación
+
+- La barra lateral no lleva ítem «Inicio»: al entrar a un área se abre su página de inicio, con un solo clic.
+- Cada área es un desplegable, contraído por defecto. Responde toda la fila (punto, nombre y flecha), con hover en toda la fila.
+- Cada área tiene nombre de una palabra: Música, Videojuegos, Biblioteca, Cartelera.
+- Música tiene solo tres secciones: **Colección** (Discos, Listas), **Descubridor** y **Ensayo** (Afinador, Metrónomo, Acordes, Cancionero, Tablaturas). Las herramientas musicales nuevas van en Ensayo. Reproductor, Sonido y Karaoke se abren desde la barra de reproducción.
+- La página de inicio de un área debe verse viva: banner con su nombre e iconografía, portadas, resúmenes y accesos rápidos.
+- La app abre maximizada; F11 es pantalla completa.
+
+## Interfaz
+
+- **Sin textos de ayuda** ni explicaciones de uso. Si Martin pide una, va en una ⓘ.
+- **ⓘ** para información secundaria: siempre arriba a la derecha de la sección a la que pertenece; se abre al pasar el mouse o con Tab (componente `.info`).
+- **Todo botón responde**: se achica al pulsarlo y muestra el foco. Acciones como «agregar a la cola» dan además un aviso corto (`frontend/js/aviso.js`).
+- **Paneles y menús flotantes** se cierran al hacer clic fuera.
+- **Tablas**: los encabezados ordenan en tres toques: verde ↑ ascendente, rojo ↓ descendente, orden original. Una sola columna activa (`frontend/js/orden-columnas.js`).
+- **Ajustes**: nada desplegado por defecto.
+- **Rendimiento**: el desplazamiento no se traba y el trabajo en segundo plano no se nota.
+
+## Identidad visual
+
+- Paleta musgo y mostaza, en claro y oscuro. Usa las variables de `frontend/css/paleta.css`, no colores sueltos.
+- Acentos: Música mostaza `#B5820A`, Videojuegos morado `#865988`, Biblioteca piedra `#89867D`, Cartelera teja `#A74D39`.
+- Tipografías: IBM Plex Sans y Mono, y Bricolage Grotesque; van dentro del .exe.
+- Logo del chucao en blanco y negro: blanco sobre oscuro, negro sobre claro. A color, solo si Martin lo pide.
+- Íconos de trazo 2 (`frontend/js/iconos.js`).
+- La portada que suena puede teñir la barra o la app, sin reemplazar el mostaza de la identidad.
+- Las [maquetas](../maquetas/README.md) del repositorio son de la primera etapa de diseño: sirven de referencia visual, pero su navegación quedó antigua.
+
+## Producto
+
+- **Sin descargas desde plataformas** como YouTube o Spotify. Sí: enlaces para comprar o descargar legalmente, y guardar en Pendientes.
+- **Automático antes que manual**: la app arregla sola lo seguro y deja a Martin solo lo dudoso, siempre con Deshacer.
+- **Los archivos de Martin se cuidan**: lo que editó a mano no se pisa.
+- **Módulos independientes**: cada uno debe poder ser también una herramienta aparte, con su propio repositorio.
+- **Reutilizar** lo que Martin ya tiene, como el [Actualizador](https://github.com/DrazerCode/Actualizador), antes de rehacerlo.
