@@ -1,7 +1,7 @@
 # Hoja de ruta
 
 Dónde va Martín.exe y qué sigue. El detalle técnico de lo ya hecho está en [README.md](README.md).
-Se actualiza al cerrar cada etapa. Última revisión: 22-12-2026, versión 0.8.6.
+Se actualiza al cerrar cada etapa. Última revisión: 22-12-2026, versión 0.8.7.
 
 ## Música
 
@@ -25,11 +25,12 @@ Se actualiza al cerrar cada etapa. Última revisión: 22-12-2026, versión 0.8.6
 Cada etapa toma el siguiente número 0.8.x libre al publicarse.
 
 1. **Afinador** (0.8.1): hecho; 0.8.2 a 0.8.5 arreglan el sonido de la nota de referencia (desde la 0.8.5 suena como archivo WAV, sin Web Audio); 0.8.6 suma el modo manual para entrenar el oído.
-2. **Metrónomo**: sigue.
-3. **Remoto al día**: afinador y metrónomo en iPhone/iPad, más lo nuevo de Colección, Reproductor, Listas y Descubridor.
+2. **Favoritas y teclado** (0.8.7): hecho, a pedido de Martin y antes del Metrónomo. Corazón y lista fija «Favoritas», ±5 segundos, artista y disco clicables en la barra, y toda la app manejable con el teclado.
+3. **Metrónomo**: sigue.
+4. **Remoto al día**: afinador y metrónomo en iPhone/iPad, más lo nuevo de Colección (incluidas las Favoritas), Reproductor, Listas y Descubridor.
    Safari solo da el micrófono en https y el Remoto va por http: hay que resolver el certificado (por ejemplo, uno propio instalado como perfil en iOS). `frontend/js/ensayo/` no depende de Go para poder reutilizarlo ahí.
-4. **Acordes**: diccionario calculado para cualquier afinación, con sonido, favoritos y acordes propios.
-5. **0.9.0** cierra la versión.
+5. **Acordes**: diccionario calculado para cualquier afinación, con sonido, favoritos y acordes propios.
+6. **0.9.0** cierra la versión.
 
 Orden de prioridad de instrumentos: guitarra, ukelele, bajo.
 

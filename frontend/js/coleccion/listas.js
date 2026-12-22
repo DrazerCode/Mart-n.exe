@@ -1,6 +1,6 @@
 // listas.js: la pestaña Colección › Listas.
 //
-// A la izquierda, las listas (Pendientes por escuchar primero, luego las manuales);
+// A la izquierda, las listas (Favoritas y Pendientes por escuchar primero, luego las manuales);
 // a la derecha, la lista elegida con su mosaico de portadas, botones y canciones.
 // Las canciones se reordenan arrastrando el asa ⠿ (solo con el orden original:
 // si hay una columna ordenada, el asa se oculta).
@@ -14,13 +14,17 @@ import { reproductor } from "../motor-audio/reproductor.js";
 import { crearOrden } from "../orden-columnas.js";
 import { confirmar, menuContextual, menuEn, pedirTexto, preguntar, avisar } from "../aviso.js";
 import { ir } from "../rutas.js";
+import { enfocar } from "../teclado/foco.js";
 import { reloj } from "./canciones.js";
 import { opcionesDeListas, crearListaCon } from "./agregar-a-lista.js";
+import { htmlCorazon } from "../favoritos.js";
 import { htmlEstrellas, conectarEstrellas } from "../estrellas.js";
 import { abrirEditor, cargarCampos, describirReglas } from "./editor-reglas.js";
 
+const esFija = (l) => l.tipo === "pendientes" || l.tipo === "favoritas"; // no se renombra ni se borra
+const iconoDe = (l) => ({ pendientes: iconos.pendiente, favoritas: iconos.corazon })[l.tipo] || iconos.lista;
 const memoria = { listaId: null }; // lista abierta (se recuerda mientras la app está abierta)
-const TIPOS = { pendientes: "Lista fija", manual: "Lista manual", inteligente: "Lista inteligente" };
+const TIPOS = { favoritas: "Lista fija", pendientes: "Lista fija", manual: "Lista manual", inteligente: "Lista inteligente" };
 
 // Mosaico de portadas: 1 portada entera o 4 en cuadrícula.
 export function mosaico(lista, clase) {
@@ -28,7 +32,7 @@ export function mosaico(lista, clase) {
   const p = lista.portadas || [];
   const dentro = p.length >= 4 ? p.slice(0, 4).map(img).join("")
     : p.length ? img(p[0])
-    : `<span class="sin-portada">${lista.tipo === "pendientes" ? iconos.pendiente : iconos.lista}</span>`;
+    : `<span class="sin-portada">${iconoDe(lista)}</span>`;
   return `<div class="mosaico ${clase} ${p.length >= 4 ? "cuatro" : ""}">${dentro}</div>`;
 }
 
@@ -105,7 +109,7 @@ export function activarListas(raiz) {
   }
 
   function opcionesLista(l, boton) {
-    const fija = l.tipo === "pendientes";
+    const fija = esFija(l);
     return [
       { texto: "Reproducir", icono: iconos.reproducir, accion: () => tocarLista(l, false) },
       { texto: "Aleatorio", icono: iconos.aleatorio, accion: () => tocarLista(l, true) },
@@ -178,7 +182,7 @@ export function activarListas(raiz) {
   function pintarDetalle(l) {
     const caja = $("lista-detalle");
     caja.dataset.lista = l.id;
-    const fija = l.tipo === "pendientes";
+    const fija = esFija(l);
     const inteligente = l.tipo === "inteligente";
     const reglas = inteligente ? reglasDe.get(l.id) : null;
     caja.innerHTML = `
@@ -218,7 +222,7 @@ export function activarListas(raiz) {
     const caja = $("tabla-lista");
     if (!caja) return;
     if (!canciones.length) {
-      caja.innerHTML = `<p class="apagado vacio">${l.tipo === "pendientes" ? "Nada pendiente." : l.tipo === "inteligente" ? "Ninguna canción cumple las reglas." : "Lista vacía."}</p>`;
+      caja.innerHTML = `<p class="apagado vacio">${l.tipo === "favoritas" ? "Ninguna canción favorita." : l.tipo === "pendientes" ? "Nada pendiente." : l.tipo === "inteligente" ? "Ninguna canción cumple las reglas." : "Lista vacía."}</p>`;
       return;
     }
     const filas = orden.filas();
@@ -227,7 +231,7 @@ export function activarListas(raiz) {
     const conAsa = aMano && !orden.activa();
     caja.innerHTML = `
       <div class="fila encabezados en-lista">
-        <span class="col-orden num">#</span><span></span>${orden.encabezado("titulo", "Canción")}${orden.encabezado("disco", "Disco")}${orden.encabezado("estrellas", "Estrellas")}
+        <span class="col-orden num">#</span><span></span>${orden.encabezado("titulo", "Canción")}${orden.encabezado("disco", "Disco")}${orden.encabezado("estrellas", "Estrellas")}<span></span>
         ${orden.encabezado("escuchas", "Escuchas", "centro")}${orden.encabezado("duracion", "Dur.", "der")}<span></span>
       </div>
       ${filas.map((c, i) => `
@@ -237,12 +241,13 @@ export function activarListas(raiz) {
           <span class="titulo-cancion">${texto(c.titulo)}<small>${texto(c.artista)}</small></span>
           <span class="titulo-cancion apagado">${texto(c.disco)}</span>
           ${htmlEstrellas(c)}
+          ${htmlCorazon(c)}
           <span class="centro apagado mono">${numero(c.escuchas)}</span>
           <span class="der apagado mono">${reloj(c.duracionMs)}</span>
           <span class="acciones">
             <button class="br-boton chico" data-accion="siguiente" title="Reproducir a continuación">${iconos.aContinuacion}</button>
             <button class="br-boton chico" data-accion="final" title="Agregar al final de la cola">${iconos.alFinal}</button>
-            ${aMano ? `<button class="br-boton chico" data-accion="quitar" title="Quitar de la lista">${iconos.quitar}</button>` : ""}
+            ${aMano && l.tipo !== "favoritas" ? `<button class="br-boton chico" data-accion="quitar" title="Quitar de la lista">${iconos.quitar}</button>` : ""}
           </span>
         </div>`).join("")}`;
     orden.activar(caja, () => pintarTabla(l));
@@ -266,9 +271,18 @@ export function activarListas(raiz) {
         { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => alFinal() },
         opcionKaraoke([c], `«${c.titulo}»`, f),
         { texto: "Ver el disco", icono: iconos.coleccion, accion: () => ir(`#/musica/coleccion/${c.discoId}`) },
-        ...(aMano ? [{ texto: "Quitar de esta lista", icono: iconos.quitar, accion: () => quitar(l, c) }] : []),
-        ...opcionesDeListas(() => [c], `«${c.titulo}»`),
+        ...(aMano && l.tipo !== "favoritas" ? [{ texto: "Quitar de esta lista", icono: iconos.quitar, accion: () => quitar(l, c) }] : []),
+        ...opcionesDeListas(() => [c], `«${c.titulo}»`, c),
       ]);
+      // Con el teclado: Alt + ↑ / ↓ mueve la canción un lugar.
+      f.onkeydown = (e) => {
+        const paso = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+        if (!conAsa || !paso || !e.altKey || e.ctrlKey) return;
+        e.preventDefault();
+        if (i + paso < 0 || i + paso >= canciones.length) return;
+        moverCancion(l, i, i + paso);
+        enfocar($("tabla-lista").querySelector(`.fila[data-i="${i + paso}"]`));
+      };
       f.querySelector(".asa")?.addEventListener("pointerdown", (e) => arrastrar(e, f, l));
     });
   }
@@ -276,6 +290,14 @@ export function activarListas(raiz) {
   async function quitar(l, c) {
     await llamar("musica.Servicio.QuitarDeLista", l.id, [c.id]).catch(() => {});
     avisar(`«${c.titulo}» quitada de «${l.nombre}»`);
+  }
+
+  function moverCancion(l, desde, hacia) {
+    const [movida] = canciones.splice(desde, 1);
+    canciones.splice(hacia, 0, movida);
+    orden = crearOrdenLista(canciones);
+    pintarTabla(l); // se ve al instante; Go guarda en segundo plano
+    return llamar("musica.Servicio.OrdenarLista", l.id, canciones.map((c) => c.id)).catch(() => {});
   }
 
   // ---------- Arrastrar para reordenar ----------
@@ -308,11 +330,7 @@ export function activarListas(raiz) {
       fila.classList.remove("arrastrada");
       caja.classList.remove("arrastrando");
       if (hacia === desde) return marcar();
-      const [movida] = canciones.splice(desde, 1);
-      canciones.splice(hacia, 0, movida);
-      orden = crearOrdenLista(canciones);
-      pintarTabla(l); // se ve al instante; Go guarda en segundo plano
-      await llamar("musica.Servicio.OrdenarLista", l.id, canciones.map((c) => c.id)).catch(() => {});
+      await moverCancion(l, desde, hacia);
     };
     window.addEventListener("pointermove", mover);
     window.addEventListener("pointerup", soltar);

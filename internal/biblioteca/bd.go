@@ -224,6 +224,9 @@ var migraciones = []string{
 		fecha    INTEGER NOT NULL,
 		PRIMARY KEY (origen, parecido)
 	);`,
+	// 11: lista fija «Favoritas» (0.8.7). Ser favorita es estar en esta lista.
+	`INSERT INTO listas (nombre, tipo, creada, modificada)
+		VALUES ('Favoritas', 'favoritas', unixepoch(), unixepoch());`,
 }
 
 // migrar aplica las migraciones que falten. SQLite guarda el número en "user_version".

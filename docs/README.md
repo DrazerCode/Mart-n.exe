@@ -31,6 +31,7 @@ Mart-n.exe/
       consultas.go        lo que pide la interfaz: resumen, discos, canciones, escuchas
       inicio.go           inicio de Música (escuchado últimamente, agregados, lo más escuchado) e historial
       listas.go           listas de reproducción y «Pendientes por escuchar»
+      favoritas.go        la lista fija «Favoritas» (el corazón)
       inteligentes.go     estrellas y listas inteligentes (reglas → SQL)
       entrada.go          carpeta de entrada: mueve lo que llega a la Colección, ordenado
       metadatos.go        editor de metadatos: ficha del disco y guardar (archivos + base al día)
@@ -92,6 +93,12 @@ Mart-n.exe/
     js/barra-reproduccion.js  la barra de abajo y el panel de la cola (botón ↑): pestañas Cola e Historial
     js/tono.js            color vivo de la portada que suena (tiñe la barra o toda la app; Ajustes)
     js/estrellas.js       calificar con 1 a 5 estrellas (tablas y barra de reproducción)
+    js/favoritos.js       el corazón: marcar canciones como favoritas (barra, tablas, cola, menús)
+    js/teclado/           manejar toda la app con el teclado (ver «Teclado»)
+      atajos.js           qué hace cada tecla
+      ayuda.js            la ventanita de F1 con la lista de atajos
+      foco.js             mover el foco con las flechas y no perderlo al redibujar
+      geometria.js        cuál es el elemento más cercano hacia un lado (con pruebas)
     js/orden-columnas.js  encabezados que ordenan con 3 toques (verde ↑, rojo ↓, original)
     js/coleccion/         piezas de Colección › Discos (ver «La Colección»)
       cover-flow.js       el carrusel 3D
@@ -189,7 +196,7 @@ motor.js:  <audio> A ─┐
   barra no suma; repetir una canción sí cuenta otra vez.
 - **Teclas multimedia** del teclado y el recuadro de Windows usan `navigator.mediaSession`.
 - Volumen, aleatorio y repetir se recuerdan entre sesiones (`localStorage`).
-- Atajos: espacio = reproducir/pausa, Ctrl + ← / → = anterior / siguiente, Esc cierra la cola.
+- Atajos: ver «Teclado».
 - «Anterior» vuelve al inicio de la canción si ya pasaron 3 s; si no, va a la de antes.
 - Si un archivo no se puede leer (USB desconectado), se salta; si fallan 5 seguidas, se detiene.
 
@@ -448,6 +455,7 @@ elegida: mosaico con hasta 4 portadas, Reproducir, aleatorio, a continuación, a
 - **Reordenar**: arrastrar el asa ⠿ que aparece al pasar el mouse por el número. Solo con el orden
   original: si hay una columna ordenada, el asa se oculta. Se hace con el puntero (no con el arrastre
   del sistema) para que funcione igual en Windows y Linux.
+- **Favoritas** y **Pendientes por escuchar** son listas fijas y van primero.
 - **Pendientes por escuchar**: lista fija (no se renombra ni borra). Cuando una canción suya se escucha
   casi entera (90 %, sin contar lo adelantado), sale sola (`reproductor.alTerminar` → `QuitarDePendientes`).
 - Go avisa con el evento `musica:listas` cuando una lista cambia, y la pestaña se redibuja.
@@ -459,6 +467,22 @@ Columna **Estrellas** en todas las tablas de canciones y bajo el nombre en la ba
 Un clic en la estrella 4 deja 4; un clic en la estrella que ya tiene, la borra. Se guarda en
 `canciones.calificacion` (`Calificar`) y todas las tablas abiertas se enteran por el evento
 `calificada` de `window`.
+
+### Favoritas (0.8.7)
+
+El corazón está en la barra de reproducción, en todas las tablas de canciones, en la cola, en el historial,
+en «Lo más escuchado» y en los menús de clic derecho (ahí también sirve para un disco entero). Marcarlo
+pone la canción al instante en la lista fija **Favoritas**; desmarcarlo la saca.
+
+- **No hay una columna «favorita»**: ser favorita es estar en esa lista (`favoritas.go`, migración 11).
+  Así el dato vive en un solo lugar y hereda lo que ya hacían las listas, como sobrevivir a que el
+  archivo se mueva. `Cancion.Favorita` se calcula al consultar.
+- La última marcada queda arriba: toma la posición más baja menos uno. Se puede arrastrar u ordenar por columna.
+- Es independiente de las estrellas: ellas califican, el corazón guarda.
+- En la interfaz, `favoritos.js` atiende todos los corazones con un solo oyente y recuerda lo marcado
+  en la sesión, porque la cola y las tablas guardan copias de cada canción.
+- En el Descubridor, el botón de guardar de un disco **tuyo** queda marcado mientras alguna de sus
+  canciones siga en Pendientes; pulsarlo de nuevo las saca (`alternarPendiente` en `paginas/descubridor.js`).
 
 ### Listas inteligentes
 
@@ -1015,3 +1039,59 @@ Pedido de Martin para entrenar el oído. Abajo a la izquierda: **Automático | M
 cada clic en una cuerda **solo** hace sonar su nota (no fija ni marca nada), la tarjeta se ilumina
 mientras suena y el medidor muestra la nota y su frecuencia. Todo vive en `tocarManual()` y
 `ponerModo()` de `paginas/ensayo.js`.
+
+## Barra de reproducción: ±5 segundos, artista y disco (0.8.7)
+
+- Los botones a los lados de ▶ retroceden o adelantan 5 segundos (`reproductor.adelantar`), sin salirse de la canción.
+- El **disco** abre ese disco en la Colección con sus canciones (`#/musica/coleccion/<id>`).
+- El **artista** abre la Colección filtrada por él (`#/musica/coleccion/artista:<nombre>`), donde
+  «Por canción» muestra todas sus canciones juntas. Si solo aparece como invitado y no tiene discos
+  propios, se busca su nombre y se muestran directamente sus canciones.
+
+## Teclado (0.8.7)
+
+Toda la app se maneja sin mouse. Las flechas mueven el foco (el borde mostaza) y los atajos
+funcionan en cualquier página mientras no estés escribiendo.
+
+| Moverse | |
+| --- | --- |
+| ← ↑ ↓ → | Ir a lo más cercano hacia ese lado. En una fila, → entra a sus botones y ← vuelve |
+| Intro | Pulsar lo enfocado (en una canción: que suene) |
+| O, Mayús + F10 o la tecla Menú | Menú de clic derecho de lo enfocado |
+| Inicio, Fin, Re Pág, Av Pág | Primera, última, 10 arriba, 10 abajo (en el Cover Flow, 5) |
+| F6, Mayús + F6 | Saltar entre barra lateral, página, cola y barra de reproducción |
+| Esc | Cerrar el menú, la cola, el karaoke o la ventanita |
+| Alt + ←, Alt + → | Página anterior o siguiente |
+| Ctrl + 0 | Inicio del área |
+| Ctrl + 1, 2, 3 | Secciones del área (Colección, Descubridor, Ensayo) |
+| Alt + 1, 2, 3, 4 | Áreas (Música, Videojuegos, Biblioteca, Cartelera) |
+| Ctrl + Tab | Pestaña siguiente (Discos y Listas, por ejemplo); con Mayús, la anterior |
+| Ctrl + F o / | Buscar; Intro baja a los resultados |
+| Ctrl + , | Ajustes |
+| Alt + ↑, Alt + ↓ | En una lista: mover la canción de lugar |
+| F11 | Pantalla completa |
+| F1 | Ver esta lista en la app (`js/teclado/ayuda.js`); F1 o Esc la cierra |
+
+| Lo que suena | |
+| --- | --- |
+| Espacio | Reproducir o pausar |
+| Mayús + ←, Mayús + → | Retroceder o adelantar 5 segundos |
+| Ctrl + ←, Ctrl + → | Canción anterior o siguiente |
+| Ctrl + ↑, Ctrl + ↓ | Volumen |
+| M | Silencio |
+| F | Favorita la que suena (Mayús + F: la enfocada) |
+| A, R | Aleatorio, repetir |
+| Q, L, K, S | Cola, letra, karaoke, sonido |
+
+Cómo está hecho (`js/teclado/`):
+
+- **Nada se programa página por página.** `foco.js` mira qué hay en pantalla y elige lo más cercano
+  hacia la flecha (`geometria.js`, pura y con pruebas). Una página nueva funciona sola; solo las filas y
+  tarjetas que no son botones de verdad se declaran en `FILAS` y `TARJETAS`.
+- **El foco no se pierde.** Las tablas se dibujan de nuevo cada vez que cambia la canción, y eso borra el
+  elemento enfocado. `foco.js` recuerda su lugar y, con un `MutationObserver`, se lo devuelve al que
+  aparece ahí. Lo mismo hace entrar el foco a los menús y volver al cerrarlos.
+- Con el mouse nada de esto actúa: se enciende con la primera tecla y se apaga con el primer clic.
+- **Espacio siempre es reproducir/pausar**, aunque haya un botón enfocado (los botones se pulsan con
+  Intro). Las excepciones son los menús, las ventanitas y las casillas.
+- ← → mueven el Cover Flow solo si el foco está en él o en ninguna parte.

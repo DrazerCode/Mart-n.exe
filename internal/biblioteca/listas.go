@@ -2,10 +2,11 @@ package biblioteca
 
 // Listas de reproducción (v0.2).
 //
-// Hay tres tipos:
+// Hay cuatro tipos:
 //   manual       las arma Martin a mano (agregar, quitar, reordenar)
 //   pendientes   una sola, fija: «Pendientes por escuchar». Una canción sale
 //                sola de ahí cuando se escucha entera (lo pide la interfaz).
+//   favoritas    una sola, fija: las canciones con el corazón (favoritas.go)
 //   inteligente  se arman solas con reglas (Etapa 2)
 //
 // Las canciones de una lista se guardan en lista_canciones con su posición.
@@ -21,12 +22,13 @@ import (
 const (
 	TipoManual      = "manual"
 	TipoPendientes  = "pendientes"
+	TipoFavoritas   = "favoritas"
 	TipoInteligente = "inteligente"
 )
 
 var (
 	ErrListaNoExiste = errors.New("esa lista ya no existe")
-	ErrListaFija     = errors.New("«Pendientes por escuchar» no se puede renombrar ni borrar")
+	ErrListaFija     = errors.New("esa lista es fija: no se puede renombrar ni borrar")
 	ErrNombreVacio   = errors.New("la lista necesita un nombre")
 )
 
@@ -42,7 +44,7 @@ type Lista struct {
 	Modificada int64    `json:"modificada"`
 }
 
-// Listas devuelve todas: primero Pendientes, luego el resto por fecha de creación.
+// Listas devuelve todas: primero Favoritas y Pendientes, luego el resto por fecha de creación.
 // Las inteligentes no guardan canciones: se cuentan aplicando sus reglas.
 func (b *Biblioteca) Listas() ([]Lista, error) {
 	filas, err := b.bd.Query(`SELECT l.id, l.nombre, l.tipo, l.creada, l.modificada,
@@ -51,7 +53,7 @@ func (b *Biblioteca) Listas() ([]Lista, error) {
 		LEFT JOIN lista_canciones lc ON lc.lista_id = l.id
 		LEFT JOIN canciones c ON c.id = lc.cancion_id
 		GROUP BY l.id
-		ORDER BY l.tipo <> 'pendientes', l.creada, l.id`)
+		ORDER BY l.tipo <> 'favoritas', l.tipo <> 'pendientes', l.creada, l.id`)
 	if err != nil {
 		return nil, err
 	}
@@ -161,7 +163,7 @@ func (b *Biblioteca) RenombrarLista(id int64, nombre string) error {
 	if err != nil {
 		return err
 	}
-	if tipo == TipoPendientes {
+	if tipo == TipoPendientes || tipo == TipoFavoritas {
 		return ErrListaFija
 	}
 	_, err = b.bd.Exec(`UPDATE listas SET nombre = ?, modificada = ? WHERE id = ?`, nombre, time.Now().Unix(), id)
@@ -174,7 +176,7 @@ func (b *Biblioteca) BorrarLista(id int64) error {
 	if err != nil {
 		return err
 	}
-	if tipo == TipoPendientes {
+	if tipo == TipoPendientes || tipo == TipoFavoritas {
 		return ErrListaFija
 	}
 	_, err = b.bd.Exec(`DELETE FROM listas WHERE id = ?`, id)
@@ -204,7 +206,7 @@ func (b *Biblioteca) CancionesDeLista(id int64) ([]Cancion, error) {
 	for filas.Next() {
 		var c Cancion
 		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
-			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.FlacID, &c.Flac, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero); err != nil {
+			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.FlacID, &c.Flac, &c.Favorita, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero); err != nil {
 			return nil, err
 		}
 		lista = append(lista, c)
@@ -221,6 +223,9 @@ func (b *Biblioteca) AgregarALista(id int64, canciones []int64) (int, error) {
 	}
 	if tipo == TipoInteligente {
 		return 0, errors.New("a una lista inteligente no se le agregan canciones a mano")
+	}
+	if tipo == TipoFavoritas {
+		return b.agregarFavoritas(id, canciones)
 	}
 	tx, err := b.bd.Begin()
 	if err != nil {

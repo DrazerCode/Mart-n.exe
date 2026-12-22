@@ -1,19 +1,22 @@
-// agregar-a-lista.js: las opciones «Agregar a Pendientes» y «Agregar a lista…» que
+// agregar-a-lista.js: las opciones «Agregar a Favoritas», «Agregar a Pendientes» y «Agregar a lista…» que
 // aparecen en todos los menús de clic derecho (canciones, discos, historial, inicio).
 //
 //   menuContextual(e, [...otras, ...opcionesDeListas(() => canciones, "«Quillay»")])
 //
 // obtener: función que devuelve (o promete) las canciones; así un disco solo pide sus
 // canciones a Go si de verdad se elige la opción.
+// cancion (opcional): si es una sola, para que «Favoritas» diga agregar o quitar.
 import { llamar } from "../go.js";
 import { iconos } from "../iconos.js";
+import { opcionFavorita } from "../favoritos.js";
 import { avisar, menuEn, pedirTexto } from "../aviso.js";
 
 const ids = (canciones) => canciones.map((c) => (typeof c === "object" ? c.id : c));
 
-export function opcionesDeListas(obtener, nombre) {
+export function opcionesDeListas(obtener, nombre, cancion = null) {
   return [
     "-",
+    opcionFavorita(obtener, cancion),
     { texto: "Agregar a Pendientes", icono: iconos.pendiente, accion: () => agregarAPendientes(obtener, nombre) },
     { texto: "Agregar a lista…", icono: iconos.lista, accion: (donde) => elegirLista(donde, obtener, nombre) },
   ];
@@ -32,7 +35,7 @@ async function elegirLista(donde, obtener, nombre) {
   const dentro = canciones.length === 1
     ? new Set(await llamar("musica.Servicio.ListasDeCancion", ids(canciones)[0]).catch(() => []))
     : new Set();
-  const elegibles = listas.filter((l) => l.tipo !== "inteligente");
+  const elegibles = listas.filter((l) => l.tipo !== "inteligente" && l.tipo !== "favoritas"); // Favoritas tiene su propia opción
   menuEn(donde, [
     { texto: "Nueva lista…", icono: iconos.mas, accion: () => crearListaCon(canciones) },
     ...(elegibles.length ? ["-"] : []),

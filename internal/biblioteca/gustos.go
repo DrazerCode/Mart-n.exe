@@ -200,7 +200,7 @@ func (b *Biblioteca) Descubrir(ahora time.Time, semilla uint64) (Descubrimientos
 		var o Olvidada
 		c := &o.Cancion
 		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
-			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.FlacID, &c.Flac,
+			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.FlacID, &c.Flac, &c.Favorita,
 			&c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero, &o.Veces, &o.UltimaVez); err != nil {
 			return r, err
 		}

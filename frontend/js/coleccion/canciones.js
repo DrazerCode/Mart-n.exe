@@ -1,6 +1,6 @@
 // canciones.js: la tabla de canciones de un disco («Ver canciones» y la lista filtrada).
 //
-// Columnas: #, Canción, Estrellas, Letra, Acordes, Escuchas, Dur. Letra y Acordes se ven
+// Columnas: #, Canción, Estrellas, corazón (Favoritas), Letra, Acordes, Escuchas, Dur. Letra y Acordes se ven
 // tenues cuando faltan (llegarán con Metadatos, Karaoke y Cancionero).
 // Los encabezados ordenan con el ciclo de 3 toques (orden-columnas.js).
 // Clic en una fila: suena el disco desde ahí, en el orden que se ve.
@@ -11,6 +11,7 @@ import { reproductor } from "../motor-audio/reproductor.js";
 import { crearOrden } from "../orden-columnas.js";
 import { confirmar, menuContextual } from "../aviso.js";
 import { opcionesDeListas } from "./agregar-a-lista.js";
+import { htmlCorazon } from "../favoritos.js";
 import { htmlEstrellas, conectarEstrellas, alCalificar, actualizarCalificacion } from "../estrellas.js";
 
 export const reloj = (ms) => {
@@ -38,7 +39,7 @@ export function tablaCanciones(caja, disco, canciones) {
     const sonando = reproductor.actual?.id;
     caja.innerHTML = `
       <div class="fila encabezados">
-        ${orden.encabezado("pista", "#", "num")}${orden.encabezado("titulo", "Canción")}${orden.encabezado("estrellas", "Estrellas")}
+        ${orden.encabezado("pista", "#", "num")}${orden.encabezado("titulo", "Canción")}${orden.encabezado("estrellas", "Estrellas")}<span></span>
         <span class="col-fija">Letra</span><span class="col-fija">Acordes</span>
         ${orden.encabezado("escuchas", "Escuchas", "centro")}${orden.encabezado("duracion", "Dur.", "der")}<span></span>
       </div>
@@ -47,6 +48,7 @@ export function tablaCanciones(caja, disco, canciones) {
           <span class="num">${c.id === sonando ? iconos.volumen : c.pista || "·"}</span>
           <span class="titulo-cancion">${texto(c.titulo)}${c.flacId || c.flac ? ` <span class="marca-flac" title="${c.flacId ? "También en FLAC" : "FLAC"}">FLAC</span>` : ""}${c.artista !== disco.artista ? `<small>${texto(c.artista)}</small>` : ""}</span>
           ${htmlEstrellas(c)}
+          ${htmlCorazon(c)}
           <span class="col-fija ${c.tieneLetra ? "" : "falta"}" title="${c.tieneLetra ? "Tiene letra" : "Sin letra"}">${iconos.letra}</span>
           <span class="col-fija ${c.tieneAcordes ? "" : "falta"}" title="${c.tieneAcordes ? "Tiene acordes" : "Sin acordes"}">${iconos.acordes}</span>
           <span class="centro apagado mono">${numero(c.escuchas)}</span>
@@ -69,7 +71,7 @@ export function tablaCanciones(caja, disco, canciones) {
 }
 
 // Lista «Por canción» (Colección filtrada): canciones de varios discos juntas.
-// Columnas: portada, Canción (y artista), Disco, Estrellas, Escuchas, Dur. Cada canción trae su disco
+// Columnas: portada, Canción (y artista), Disco, Estrellas, corazón, Escuchas, Dur. Cada canción trae su disco
 // (viene de TodasLasCanciones).
 export function tablaPorCancion(caja, canciones) {
   const orden = crearOrden(canciones, {
@@ -84,7 +86,7 @@ export function tablaPorCancion(caja, canciones) {
     const sonando = reproductor.actual?.id;
     caja.innerHTML = `
       <div class="fila encabezados por-cancion">
-        <span></span>${orden.encabezado("titulo", "Canción")}${orden.encabezado("disco", "Disco")}${orden.encabezado("estrellas", "Estrellas")}
+        <span></span>${orden.encabezado("titulo", "Canción")}${orden.encabezado("disco", "Disco")}${orden.encabezado("estrellas", "Estrellas")}<span></span>
         ${orden.encabezado("escuchas", "Escuchas", "centro")}${orden.encabezado("duracion", "Dur.", "der")}<span></span>
       </div>
       ${filas.length ? filas.map((c, i) => `
@@ -93,6 +95,7 @@ export function tablaPorCancion(caja, canciones) {
           <span class="titulo-cancion">${texto(c.titulo)}<small>${texto(c.artista)}</small></span>
           <span class="titulo-cancion apagado">${texto(c.disco)}</span>
           ${htmlEstrellas(c)}
+          ${htmlCorazon(c)}
           <span class="centro apagado mono">${numero(c.escuchas)}</span>
           <span class="der apagado mono">${reloj(c.duracionMs)}</span>
           <span class="acciones">
@@ -127,7 +130,7 @@ function conectarFilas(caja, filas) {
       { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: () => aContinuacion() },
       { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => alFinal() },
       opcionKaraoke([c], `«${c.titulo}»`, f),
-      ...opcionesDeListas(() => [c], `«${c.titulo}»`),
+      ...opcionesDeListas(() => [c], `«${c.titulo}»`, c),
     ]);
   });
 }

@@ -114,7 +114,6 @@ export function activarMezclas(raiz, vuelta) {
       const m = mezclas[Number(t.dataset.i)];
       t.querySelector("[data-tocar]").onclick = (e) => { e.stopPropagation(); confirmar(e.currentTarget); tocar(m); };
       t.onclick = () => abrir(m);
-      t.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(m); } };
       t.oncontextmenu = (e) => menuContextual(e, menu(m, t));
     });
     if (!mezclas.some((m) => m.clave === abierta)) abierta = null;

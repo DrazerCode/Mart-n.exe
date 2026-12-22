@@ -12,9 +12,11 @@ import { texto } from "./formato.js";
 import { llamar, escuchar } from "./go.js";
 import { pintarLetra, moverLetra } from "./letra-panel.js";
 import { abrirKaraoke } from "./karaoke.js";
-import { ir } from "./rutas.js";
+import { ir, rutaArtista } from "./rutas.js";
 import { confirmar, menuContextual } from "./aviso.js";
 import { opcionesDeListas, crearListaCon } from "./coleccion/agregar-a-lista.js";
+import { encima } from "./teclado/foco.js";
+import { htmlCorazon } from "./favoritos.js";
 import { htmlEstrellas, conectarEstrellas, alCalificar, actualizarCalificacion } from "./estrellas.js";
 
 const reloj = (s) => {
@@ -37,7 +39,9 @@ export function montarBarraReproduccion() {
       <div class="br-controles">
         <button class="br-boton" id="br-aleatorio" title="Aleatorio">${iconos.aleatorio}</button>
         <button class="br-boton" id="br-anterior" title="Anterior">${iconos.anterior}</button>
+        <button class="br-boton" id="br-atras5" title="Retroceder 5 segundos">${iconos.atras5}</button>
         <button class="br-boton br-play" id="br-play" title="Reproducir">${iconos.reproducir}</button>
+        <button class="br-boton" id="br-adelante5" title="Adelantar 5 segundos">${iconos.adelante5}</button>
         <button class="br-boton" id="br-siguiente" title="Siguiente">${iconos.siguiente}</button>
         <button class="br-boton" id="br-repetir" title="Repetir">${iconos.repetir}</button>
       </div>
@@ -68,6 +72,8 @@ export function montarBarraReproduccion() {
   // ----- Órdenes -----
   $("br-play").onclick = () => reproductor.alternar();
   $("br-anterior").onclick = () => reproductor.anterior();
+  $("br-atras5").onclick = () => reproductor.adelantar(-5);
+  $("br-adelante5").onclick = () => reproductor.adelantar(5);
   $("br-siguiente").onclick = () => reproductor.siguiente();
   $("br-aleatorio").onclick = () => reproductor.alternarAleatorio();
   $("br-repetir").onclick = () => reproductor.cambiarRepetir();
@@ -146,12 +152,19 @@ export function montarBarraReproduccion() {
          <div class="br-textos"><div class="br-titulo">${texto(c.titulo)}${reproductor.tieneFlac
            ? ` <button class="marca-flac boton-flac ${reproductor.suenaFlac ? "encendido" : ""}" id="br-flac" aria-pressed="${reproductor.suenaFlac}" title="${reproductor.suenaFlac ? "Sonando en FLAC" : "Sonando en MP3 · pulsa para FLAC"}">FLAC</button>`
            : reproductor.suenaFlac ? ` <span class="marca-flac">FLAC</span>` : ""}</div>
-         <div class="br-artista">${texto(c.artista)}${c.disco ? " · " + texto(c.disco) : ""}</div>
-         ${htmlEstrellas(c, "br-estrellas")}</div>`
+         <div class="br-artista">${c.artista ? `<button class="enlace" id="br-ver-artista" title="Ver ${texto(c.artista)}">${texto(c.artista)}</button>` : ""}${
+           c.disco ? `${c.artista ? " · " : ""}<button class="enlace" id="br-ver-disco" title="Ver ${texto(c.disco)}">${texto(c.disco)}</button>` : ""}</div>
+         ${htmlEstrellas(c, "br-estrellas")}</div>
+         ${htmlCorazon(c, "br-boton")}`
       : `<div class="br-portada sin-portada">${iconos.nota}</div><div class="br-textos"><div class="br-artista">Nada sonando</div></div>`;
     const botonFlac = $("br-cancion").querySelector("#br-flac");
     if (botonFlac) botonFlac.onclick = (e) => { e.stopPropagation(); reproductor.alternarFlac(); };
     conectarEstrellas($("br-cancion"));
+    // Artista y disco llevan a la Colección: el disco abierto, o la lista filtrada por el artista.
+    const verArtista = $("br-cancion").querySelector("#br-ver-artista");
+    if (verArtista) verArtista.onclick = () => ir(rutaArtista(c.artista));
+    const verDisco = $("br-cancion").querySelector("#br-ver-disco");
+    if (verDisco) verDisco.onclick = () => ir(`#/musica/coleccion/${c.discoId}`);
     $("br-aleatorio").classList.toggle("encendido", reproductor.aleatorio);
     $("br-repetir").classList.toggle("encendido", reproductor.repetir !== "no");
     $("br-repetir").innerHTML = reproductor.repetir === "una" ? iconos.repetirUna : iconos.repetir;
@@ -166,6 +179,7 @@ export function montarBarraReproduccion() {
       <li class="${i === pos ? "sonando" : ""}" data-pos="${i}">
         ${portadaHTML(c, "cola-portada")}
         <div class="cola-textos"><div>${texto(c.titulo)}</div><div class="apagado">${texto(c.artista)}</div></div>
+        ${htmlCorazon(c)}
         <span class="apagado mono">${reloj(c.duracionMs / 1000)}</span>
         ${i === pos ? "" : `<button class="br-boton chico" data-quitar="${i}" title="Quitar">${iconos.quitar}</button>`}
       </li>`;
@@ -195,7 +209,7 @@ export function montarBarraReproduccion() {
         { texto: "Reproducir ahora", icono: iconos.reproducir, accion: () => reproductor.irA(i) },
         ...(i === pos ? [] : [{ texto: "Quitar de la cola", icono: iconos.quitar, accion: () => reproductor.quitar(i) }]),
         ...(lista[i].discoId ? [{ texto: "Ver el disco", icono: iconos.coleccion, accion: () => ir(`#/musica/coleccion/${lista[i].discoId}`) }] : []),
-        ...opcionesDeListas(() => [lista[i]], `«${lista[i].titulo}»`),
+        ...opcionesDeListas(() => [lista[i]], `«${lista[i].titulo}»`, lista[i]),
       ]);
     });
   }
@@ -230,6 +244,7 @@ export function montarBarraReproduccion() {
       return `${titulo}<li data-i="${i}" class="${c.id === reproductor.actual?.id ? "sonando" : ""}">
         ${portadaHTML(c, "cola-portada")}
         <div class="cola-textos"><div>${texto(c.titulo)}</div><div class="apagado">${texto(c.artista)} · ${texto(c.disco)}</div></div>
+        ${htmlCorazon(c)}
         <span class="apagado mono">${fecha.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</span>
       </li>`;
     }).join("");
@@ -246,7 +261,7 @@ export function montarBarraReproduccion() {
         { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => { reproductor.agregarAlFinal([c]); confirmar(li, `«${c.titulo}» agregada al final de la cola`); } },
         opcionKaraoke([c], `«${c.titulo}»`, li),
         { texto: "Ver el disco", icono: iconos.coleccion, accion: () => ir(`#/musica/coleccion/${c.discoId}`) },
-        ...opcionesDeListas(() => [c], `«${c.titulo}»`),
+        ...opcionesDeListas(() => [c], `«${c.titulo}»`, c),
       ]);
     });
   }
@@ -275,15 +290,12 @@ export function montarBarraReproduccion() {
     if (!panel.hidden && !e.target.closest("#panel-cola, #br-cola, #br-letra, .menu-contextual, dialog")) $("br-cola").click();
   });
 
-  // Atajos: espacio = reproducir/pausa; Ctrl + ← / → = anterior / siguiente;
-  // Esc cierra el panel de la cola.
+  // Esc cierra el panel de la cola (si no hay un menú o una ventanita encima, que se cierran
+  // antes). Los demás atajos están en teclado/atajos.js. En fase de captura: así se mira si
+  // hay un menú antes de que se cierre con esta misma tecla.
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !panel.hidden) return $("br-cola").click();
-    if (e.target.closest?.("input, textarea, button, a, select")) return;
-    if (e.code === "Space") { e.preventDefault(); reproductor.alternar(); }
-    else if (e.ctrlKey && e.key === "ArrowRight") reproductor.siguiente();
-    else if (e.ctrlKey && e.key === "ArrowLeft") reproductor.anterior();
-  });
+    if (e.key === "Escape" && !panel.hidden && !encima()) $("br-cola").click();
+  }, true);
 
   // La búsqueda automática encontró la letra de lo que suena: se muestra al tiro.
   escuchar("musica:letras", (e) => {
