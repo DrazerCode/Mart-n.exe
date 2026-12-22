@@ -1083,6 +1083,12 @@ funcionan en cualquier página mientras no estés escribiendo.
 | A, R | Aleatorio, repetir |
 | Q, L, K, S | Cola, letra, karaoke, sonido |
 
+| Metrónomo (solo mientras se ve) | |
+| --- | --- |
+| P | Iniciar o detener |
+| T | Marcar el tempo (Tap) |
+| +, − | Subir o bajar el tempo de a 1 (se pueden mantener apretadas) |
+
 Cómo está hecho (`js/teclado/`):
 
 - **Nada se programa página por página.** `foco.js` mira qué hay en pantalla y elige lo más cercano
@@ -1095,3 +1101,33 @@ Cómo está hecho (`js/teclado/`):
 - **Espacio siempre es reproducir/pausar**, aunque haya un botón enfocado (los botones se pulsan con
   Intro). Las excepciones son los menús, las ventanitas y las casillas.
 - ← → mueven el Cover Flow solo si el foco está en él o en ninguna parte.
+
+## Ensayo › Metrónomo (v0.9, 0.8.8)
+
+| Archivo | Qué hace |
+|---|---|
+| `js/ensayo/metronomo.js` | Los compases, el tempo a golpes, el dibujo del sonido y la clase `Metronomo` que lo toca. Sin Go ni pantalla, para reutilizarlo en el Remoto. |
+| `js/paginas/metronomo.js` | La pantalla: botones, luces y lo que se recuerda (`localStorage`, clave `metronomo`). |
+
+**Por qué no se atrasa.** Lo fácil sería lanzar cada golpe con un temporizador, pero esos se atrasan
+varios milisegundos cuando la app está ocupada. Aquí se arma un audio con cada golpe ya puesto en su
+muestra exacta y se deja correr: el tiempo lo lleva la tarjeta de sonido. Grabado en el navegador a
+120 BPM, todos los golpes salieron a 500,00 ms.
+
+**Por qué es un WAV de una hora.** Como la nota del Afinador, suena en un elemento `<audio>` (Web Audio
+no se oía ahí en el Windows de Martin). Repetir un WAV corto deja un hueco en cada vuelta; por eso el
+archivo dura una hora. No ocupa esa memoria: es un `Blob` hecho con la misma vuelta de unos 8 segundos
+repetida cientos de veces, y el navegador guarda la vuelta una sola vez.
+
+**Al cambiar algo mientras suena** se arma otro WAV y entra en el mismo punto del compás en que iba el
+anterior; el golpe del cambio puede correrse unos 20 ms y los siguientes ya van exactos.
+
+**Las luces** leen el reloj del audio (`posicion`), no uno aparte. Con un parlante de red (HomePod, Cast,
+DLNA) el sonido va por el motor (`motor.tocarSonido`) y llega con el retraso del parlante: ahí las
+luces van adelantadas.
+
+- El tempo (30 a 300) cuenta los pulsos que se ven: en 6/8 y los otros «/8» son corcheas.
+- Clic en un pulso: acento → normal → silencio. Cada compás recuerda los suyos.
+- El volumen propio se multiplica por el de la música, para equilibrarlo al tocar sobre una canción.
+- Se calla al salir de la pestaña.
+- Para agregar un compás o un sonido basta una línea en `COMPASES`, o en `SONIDOS` y `muestrasGolpe()`.

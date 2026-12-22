@@ -1073,6 +1073,31 @@ dialog.ventana .botones .separa { flex: 1; }
 .af-ed-probar { border: 0; background: transparent; color: var(--mut); cursor: pointer; width: 28px; height: 28px; display: grid; place-items: center; }
 .af-ed-probar svg { width: 14px; height: 14px; }
 .af-ed-probar:hover { color: var(--acc); }
+
+/* ---------- Ensayo › Metrónomo (v0.9) ---------- */
+.metronomo { display: flex; flex-direction: column; gap: 16px; max-width: 1100px; }
+.mt-sub button { display: grid; place-items: center; padding: 5px 14px; }
+.mt-panel { display: flex; flex-direction: column; align-items: center; gap: 26px; padding: 30px 18px 34px; }
+.mt-tempo { display: flex; align-items: center; justify-content: center; gap: 36px; text-align: center; }
+.mt-tempo .boton-redondo { width: 56px; height: 56px; font-size: 24px; }
+.mt-bpm {
+  width: 270px; height: 124px; padding: 0; border: 0; border-radius: 14px; background: transparent; color: var(--tx); text-align: center;
+  font-family: var(--fuente-titulos); font-weight: 700; font-size: 132px; line-height: 1; font-variant-numeric: tabular-nums;
+}
+.mt-tempo p { margin: 4px 0 0; font-size: 17px; color: var(--mut); }
+.mt-panel .deslizador { width: min(560px, 100%); }
+.mt-pulsos { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 76px; }
+.mt-pulso { width: 72px; height: 76px; display: grid; place-items: center; border: 0; border-radius: 14px; background: transparent; cursor: pointer; }
+.mt-pulso span { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); background: var(--line); transition: background .25s, border-color .25s; }
+.mt-pulso[data-nivel="2"] span { width: 52px; height: 52px; border-color: var(--acc); }
+.mt-pulso[data-nivel="0"] span { background: transparent; border-style: dashed; border-color: var(--mut); }
+.mt-pulso:hover span { border-color: var(--acc); }
+.mt-pulso.ahora span { background: var(--acc); border-color: var(--acc); transition: none; }
+.mt-pulso.ahora[data-nivel="0"] span { background: transparent; }
+.af-pie .mt-iniciar { min-width: 124px; justify-content: center; background: var(--acc); border-color: var(--acc); color: var(--onAcc); font-weight: 600; }
+.mt-volumen { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; color: var(--mut); }
+.mt-volumen svg { width: 18px; height: 18px; }
+.mt-volumen .deslizador { width: 140px; }
 .af-ed-mas { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
 .af-editor .botones { display: flex; justify-content: flex-end; gap: 8px; }
 @media (max-width: 760px) { .af-cuerdas { grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); } }

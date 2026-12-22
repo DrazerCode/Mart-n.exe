@@ -83,6 +83,7 @@ export class Motor extends EventTarget {
     this.precargaPendiente = undefined; // precarga pedida en pleno cruce (se hace al terminar)
     this.remoto = null;            // parlante: { enviar(ArrayBuffer), volumen(0-1), vaciar(), pausar(), reanudar() }
     this.remotoPausado = false;
+    this.sonidos = 0;              // sonidos de Ensayo sonando ahora (nota, metrónomo)
   }
 
   get sonando() { return !this.activo.paused; }
@@ -145,7 +146,7 @@ export class Motor extends EventTarget {
   pausar() {
     this.#cortarCruce();
     this.activo.pause();
-    if (!this.remoto) return;
+    if (!this.remoto || this.sonidos) return; // el metrónomo sigue: el parlante no se pausa
     // Deja pasar lo último que ya va camino al parlante y luego lo pausa.
     this.remotoPausado = true;
     clearTimeout(this.relojVaciar);
@@ -203,7 +204,9 @@ export class Motor extends EventTarget {
     fuente.buffer = crear(this.contexto);
     fuente.connect(this.volumen);
     fuente.start(this.contexto.currentTime + retraso);
+    this.sonidos++;
     fuente.onended = () => {
+      if (--this.sonidos) return;
       // Con un parlante de red y nada más sonando, se vuelve a pausar como antes.
       if (this.remoto && !this.sonando && !this.remotoPausado) {
         this.remotoPausado = true;

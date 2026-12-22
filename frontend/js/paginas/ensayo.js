@@ -2,6 +2,8 @@
 // Cancionero | Tablaturas. La dirección #/musica/ensayo/<pestaña> abre una en particular;
 // sin pestaña se abre la última usada.
 //
+// Metrónomo (etapa 2, 0.8.8): su pantalla está en paginas/metronomo.js.
+//
 // Afinador (etapa 1, 0.8.1):
 //   - ensayo/afinaciones.js: notas, catálogo de afinaciones y plantillas propias
 //   - ensayo/deteccion.js: encontrar la nota en lo que entra por el micrófono
@@ -19,6 +21,7 @@ import {
 import { Escucha, listarMicrofonos } from "../ensayo/microfono.js";
 import { Suavizador } from "../ensayo/deteccion.js";
 import { tocarNota, ponerSalida } from "../ensayo/cuerda.js";
+import { activarMetronomo } from "./metronomo.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 
 // La nota de referencia suena en la salida y con el volumen de la música; si la música
@@ -31,11 +34,14 @@ ponerSalida({
 
 const PESTANAS = [
   { id: "afinador", nombre: "Afinador" },
-  { id: "metronomo", nombre: "Metrónomo", llega: "0.8.2" },
-  { id: "acordes", nombre: "Acordes", llega: "0.8.3" },
+  { id: "metronomo", nombre: "Metrónomo" },
+  { id: "acordes", nombre: "Acordes", llega: "la v0.9" },
   { id: "cancionero", nombre: "Cancionero", llega: "la v0.10" },
   { id: "tablaturas", nombre: "Tablaturas", llega: "la v0.11" },
 ];
+
+// Cada una arma su pantalla y devuelve cómo apagarla.
+const HERRAMIENTAS = { afinador: activarAfinador, metronomo: activarMetronomo };
 
 export function paginaEnsayo() {
   return `
@@ -49,16 +55,17 @@ export function paginaEnsayo() {
 export function activarEnsayo(raiz, ruta) {
   let pestana = PESTANAS.some((p) => p.id === ruta.detalle) ? ruta.detalle : localStorage.getItem("ensayo.pestana") || "afinador";
   if (!PESTANAS.some((p) => p.id === pestana)) pestana = "afinador";
-  let salirAfinador = null;
+  let salir = null; // apaga la herramienta que se está viendo
 
   function mostrar(id) {
+    if (salir && id === pestana) return; // ya se está viendo
     pestana = id;
     localStorage.setItem("ensayo.pestana", id);
     raiz.querySelectorAll("[data-pestana]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.pestana === id)));
     PESTANAS.forEach((p) => { raiz.querySelector(`#ensayo-${p.id}`).hidden = p.id !== id; });
-    // El micrófono solo queda abierto mientras se ve el Afinador.
-    if (id === "afinador" && !salirAfinador) salirAfinador = activarAfinador(raiz.querySelector("#ensayo-afinador"));
-    if (id !== "afinador" && salirAfinador) { salirAfinador(); salirAfinador = null; }
+    // Solo trabaja la pestaña que se ve: al salir se cierra el micrófono o se calla el metrónomo.
+    if (salir) salir();
+    salir = HERRAMIENTAS[id]?.(raiz.querySelector(`#ensayo-${id}`)) || null;
   }
   raiz.querySelectorAll("[data-pestana]").forEach((b) => {
     b.onclick = () => {
@@ -67,7 +74,7 @@ export function activarEnsayo(raiz, ruta) {
     };
   });
   mostrar(pestana);
-  return () => { if (salirAfinador) salirAfinador(); };
+  return () => { if (salir) salir(); };
 }
 
 // ======================================================================

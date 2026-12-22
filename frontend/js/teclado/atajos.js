@@ -78,6 +78,9 @@ const DE_LA_APP = {
   "/": () => buscarAlgo(),
 };
 
+// Solo con el Metrónomo a la vista. + y − se pueden mantener apretadas.
+const DEL_METRONOMO = { p: "mt-iniciar", t: "mt-tap", "+": "mt-mas", "-": "mt-menos" };
+
 // ¿Se está escribiendo? (los deslizadores y casillas no cuentan)
 const NO_ESCRIBEN = ["range", "checkbox", "radio", "button", "submit", "color", "file"];
 const escribe = (el) => el.matches?.("textarea, select, [contenteditable=true]") || (el.tagName === "INPUT" && !NO_ESCRIBEN.includes(el.type));
@@ -178,8 +181,14 @@ function alTeclear(e) {
     if (!e.repeat) reproductor.alternar();
     return hecho(); // que no pulse además el botón enfocado ni desplace la página
   }
-  if (enMenu || e.repeat) return;
   const letra = e.key.toLowerCase();
+  const delMetronomo = !sobre && document.getElementById(DEL_METRONOMO[letra]);
+  if (delMetronomo && seVe(delMetronomo)) {
+    hecho();
+    if (!e.repeat || letra === "+" || letra === "-") delMetronomo.click();
+    return;
+  }
+  if (enMenu || e.repeat) return;
   if (e.shiftKey && letra === "f") { hecho(); return marcarEnfocada(); }
   const accion = DE_SONIDO[letra] || (!enKaraoke && DE_LA_APP[letra]);
   if (accion && (!e.shiftKey || letra === "/")) { hecho(); accion(); }
