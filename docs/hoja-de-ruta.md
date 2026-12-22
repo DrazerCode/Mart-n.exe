@@ -22,11 +22,13 @@ Se actualiza al cerrar cada etapa. Última revisión: 22-12-2026, versión 0.8.1
 
 ### v0.9, por etapas
 
-1. **0.8.1 Afinador**: hecho. Falta que Martin lo pruebe con una guitarra real.
-2. **0.8.2 Metrónomo**: sigue.
-3. **0.8.3 Remoto al día**: afinador y metrónomo en iPhone/iPad, más lo nuevo de Colección, Reproductor, Listas y Descubridor.
+Cada etapa toma el siguiente número 0.8.x libre al publicarse.
+
+1. **Afinador** (0.8.1): hecho; sus ajustes siguen en 0.8.x.
+2. **Metrónomo**: sigue.
+3. **Remoto al día**: afinador y metrónomo en iPhone/iPad, más lo nuevo de Colección, Reproductor, Listas y Descubridor.
    Safari solo da el micrófono en https y el Remoto va por http: hay que resolver el certificado (por ejemplo, uno propio instalado como perfil en iOS). `frontend/js/ensayo/` no depende de Go para poder reutilizarlo ahí.
-4. **0.8.4 Acordes**: diccionario calculado para cualquier afinación, con sonido, favoritos y acordes propios.
+4. **Acordes**: diccionario calculado para cualquier afinación, con sonido, favoritos y acordes propios.
 5. **0.9.0** cierra la versión.
 
 Orden de prioridad de instrumentos: guitarra, ukelele, bajo.
