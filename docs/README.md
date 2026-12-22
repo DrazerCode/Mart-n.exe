@@ -693,7 +693,10 @@ El primer comando pone el ícono del chucao y el nombre en el .exe; sin él, el 
 
 ## Hoja de ruta
 
-[Martín.exe: Hoja de ruta hacia la v0.1](https://claude.ai/artifact/Ku53WivyL1pL6ehHHDsaJB)
+Estado y próximas etapas: [hoja-de-ruta.md](hoja-de-ruta.md). Normas de diseño y de producto: [normas.md](normas.md).
+Trabajar con Claude Code en el PC: [claude-code.md](claude-code.md).
+
+Documento original del plan: [Martín.exe: Hoja de ruta hacia la v0.1](https://claude.ai/artifact/Ku53WivyL1pL6ehHHDsaJB)
 
 ## Letras (v0.7, 0.6.1)
 
