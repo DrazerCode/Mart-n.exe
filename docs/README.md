@@ -972,3 +972,11 @@ plantilla propia: Editar o Borrar. De las de fábrica se ven 6 y el resto va en 
 
 Se recuerda en `localStorage`: `afinador.instrumento`, `afinador.afinacion.<instrumento>`,
 `afinador.la`, `afinador.micro`, `afinador.plantillas` y `ensayo.pestana`.
+
+### La nota de referencia suena donde suena la música (0.8.2)
+
+En la 0.8.1 la nota de la cuerda usaba un `AudioContext` propio, que en Windows sale por la
+salida de fábrica: si en la app elegiste audífonos u otro parlante, no se oía. Ahora `cuerda.js`
+recibe una salida con `ponerSalida()` y `paginas/ensayo.js` la conecta a `motor.tocarSonido()`
+(mismo volumen y misma salida que la música, también HomePod/Cast). Además, **cada clic** en una
+cuerda hace sonar su nota (antes, el segundo clic solo la soltaba), para practicar el oído.

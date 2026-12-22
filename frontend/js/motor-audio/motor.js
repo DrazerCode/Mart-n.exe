@@ -187,6 +187,33 @@ export class Motor extends EventTarget {
     }
   }
 
+  // Sonidos cortos de Ensayo (nota de referencia del afinador, 0.8.2): pasan por el
+  // volumen y la salida elegida, igual que la música (si no, en Windows salían por la
+  // salida de fábrica y no se oían con audífonos u otro parlante elegido en la app).
+  // crear(contexto) devuelve el AudioBuffer a tocar.
+  async tocarSonido(crear, retraso = 0) {
+    this.#prepararContexto();
+    if (this.contexto.state === "suspended") await this.contexto.resume();
+    if (this.remoto && this.remotoPausado) {
+      clearTimeout(this.relojVaciar);
+      this.remotoPausado = false;
+      this.remoto.reanudar();
+    }
+    const fuente = this.contexto.createBufferSource();
+    fuente.buffer = crear(this.contexto);
+    fuente.connect(this.volumen);
+    fuente.start(this.contexto.currentTime + retraso);
+    fuente.onended = () => {
+      // Con un parlante de red y nada más sonando, se vuelve a pausar como antes.
+      if (this.remoto && !this.sonando && !this.remotoPausado) {
+        this.remotoPausado = true;
+        clearTimeout(this.relojVaciar);
+        this.relojVaciar = setTimeout(() => this.remoto?.pausar(), 150);
+      }
+    };
+    return fuente;
+  }
+
   // pausarParlante = false cuando enseguida vuelve a sonar la canción.
   pararMuestra(pausarParlante = true) {
     if (!this.muestra) return;
