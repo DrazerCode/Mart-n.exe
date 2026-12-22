@@ -11,14 +11,18 @@
 // afinador.la, afinador.micro, afinador.plantillas, ensayo.pestana.
 import { iconos } from "../iconos.js";
 import { texto } from "../formato.js";
-import { confirmar, menuContextual, preguntar } from "../aviso.js";
+import { avisar, confirmar, menuContextual, preguntar } from "../aviso.js";
 import {
   INSTRUMENTOS, afinacionesDe, leerPlantillas, resumen, nombreNota, nombreCompleto, octava,
   rango, cuerdaMasCercana, centsHasta, indicacion, TOLERANCIA, frecuencia,
 } from "../ensayo/afinaciones.js";
 import { Escucha, listarMicrofonos } from "../ensayo/microfono.js";
 import { Suavizador } from "../ensayo/deteccion.js";
-import { tocarNota } from "../ensayo/cuerda.js";
+import { tocarNota, ponerSalida } from "../ensayo/cuerda.js";
+import { reproductor } from "../motor-audio/reproductor.js";
+
+// La nota de referencia suena por el motor: mismo volumen y misma salida que la música.
+ponerSalida((crear, retraso) => reproductor.motor.tocarSonido(crear, retraso));
 
 const PESTANAS = [
   { id: "afinador", nombre: "Afinador" },
@@ -199,8 +203,9 @@ function activarAfinador(caja) {
     caja.querySelectorAll("[data-cuerda]").forEach((b) => {
       b.onclick = () => {
         const i = Number(b.dataset.cuerda);
+        // Cada clic hace sonar la nota (para practicar el oído); además fija o suelta la cuerda.
         fija = fija === i ? null : i;
-        if (fija !== null) tocarNota(afinacion.cuerdas[i], { la });
+        sonar(afinacion.cuerdas[i]);
         marcarCuerdas(null);
       };
     });
@@ -220,6 +225,10 @@ function activarAfinador(caja) {
       b.setAttribute("aria-pressed", String(i === fija));
       b.querySelector(".af-estado").innerHTML = `${afinadas.has(i) ? "✓ " : ""}${numero} · ${i === fija ? "fija" : estado}`;
     });
+  }
+
+  function sonar(midi, segundos = 2.5) {
+    tocarNota(midi, { la, segundos }).catch((e) => avisar(`No se pudo tocar la nota: ${e.message}`));
   }
 
   // ---------- Lecturas del micrófono ----------
@@ -380,12 +389,12 @@ function activarAfinador(caja) {
       revisar();
       const mover = (i, d) => {
         borrador.cuerdas[i] = Math.min(96, Math.max(16, borrador.cuerdas[i] + d));
-        tocarNota(borrador.cuerdas[i], { la, segundos: 1.5 });
+        sonar(borrador.cuerdas[i], 1.5);
         dibujar();
       };
       editor.querySelectorAll("[data-subir]").forEach((b) => { b.onclick = () => mover(Number(b.dataset.subir), 1); });
       editor.querySelectorAll("[data-bajar]").forEach((b) => { b.onclick = () => mover(Number(b.dataset.bajar), -1); });
-      editor.querySelectorAll("[data-probar]").forEach((b) => { b.onclick = () => tocarNota(borrador.cuerdas[Number(b.dataset.probar)], { la, segundos: 1.5 }); });
+      editor.querySelectorAll("[data-probar]").forEach((b) => { b.onclick = () => sonar(borrador.cuerdas[Number(b.dataset.probar)], 1.5); });
       editor.querySelector("#af-ed-agregar").onclick = () => { borrador.cuerdas.push(borrador.cuerdas.at(-1) + 5); dibujar(); };
       editor.querySelector("#af-ed-quitar").onclick = () => { borrador.cuerdas.pop(); dibujar(); };
       editor.querySelector("#af-ed-cancelar").onclick = cerrarEditor;

@@ -6,15 +6,19 @@
 // por los parlantes de red, suena en la salida de Windows.
 import { frecuencia } from "./afinaciones.js";
 
+// Por dónde suena: de fábrica un AudioContext propio; la app lo cambia con ponerSalida()
+// para que pase por el motor (mismo volumen y misma salida elegida que la música).
 let contexto = null;
 let salida = null;
-const cache = new Map(); // "hz|duración" → AudioBuffer ya calculado
+let salidaExterna = null; // (crear, retraso) => Promise: tocarSonido del motor
+const cache = new Map(); // "hz|duración|tasa" → AudioBuffer ya calculado
+
+export function ponerSalida(fn) { salidaExterna = fn; }
 
 function preparar() {
   if (!contexto) {
     contexto = new AudioContext();
     salida = contexto.createGain();
-    salida.gain.value = 0.6;
     salida.connect(contexto.destination);
   }
   if (contexto.state === "suspended") contexto.resume();
@@ -64,12 +68,13 @@ export function muestrasCuerda(hz, tasa, segundos = 2.5, brillo = 0.5) {
   return datos;
 }
 
-function buffer(hz, segundos) {
-  const ctx = preparar();
-  const clave = `${hz.toFixed(3)}|${segundos}`;
+function buffer(ctx, hz, segundos) {
+  const clave = `${hz.toFixed(3)}|${segundos}|${ctx.sampleRate}`;
   if (!cache.has(clave)) {
     const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * segundos), ctx.sampleRate);
-    b.copyToChannel(muestrasCuerda(hz, ctx.sampleRate, segundos), 0);
+    const datos = muestrasCuerda(hz, ctx.sampleRate, segundos);
+    for (let i = 0; i < datos.length; i++) datos[i] *= 0.6; // un poco más bajo que la música
+    b.copyToChannel(datos, 0);
     if (cache.size > 60) cache.clear();
     cache.set(clave, b);
   }
@@ -77,13 +82,13 @@ function buffer(hz, segundos) {
 }
 
 // Toca una nota (número MIDI). retraso en segundos (para rasguear acordes).
-export function tocarNota(midi, { la = 440, segundos = 2.5, retraso = 0, volumen = 1 } = {}) {
+export function tocarNota(midi, { la = 440, segundos = 2.5, retraso = 0 } = {}) {
+  const hz = frecuencia(midi, la);
+  if (salidaExterna) return salidaExterna((ctx) => buffer(ctx, hz, segundos), retraso);
   const ctx = preparar();
   const fuente = ctx.createBufferSource();
-  fuente.buffer = buffer(frecuencia(midi, la), segundos);
-  const g = ctx.createGain();
-  g.gain.value = volumen;
-  fuente.connect(g).connect(salida);
+  fuente.buffer = buffer(ctx, hz, segundos);
+  fuente.connect(salida);
   fuente.start(ctx.currentTime + retraso);
-  return fuente;
+  return Promise.resolve(fuente);
 }
