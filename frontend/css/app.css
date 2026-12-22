@@ -1101,3 +1101,12 @@ dialog.ventana .botones .separa { flex: 1; }
 }
 .fila:focus-visible, .fila-disco:focus-visible, .fila-top:focus-visible, .lista-cola li:focus-visible { background: var(--soft); }
 .menu button:focus-visible { outline-offset: -2px; background: var(--soft); }
+
+/* F1: lista de atajos (teclado/ayuda.js) */
+dialog.ventana.ventana-atajos { width: min(860px, 92vw); max-height: 88vh; overflow-y: auto; outline: none; }
+.atajos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 36px; }
+.atajos h4 { margin: 0 0 8px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+.atajos dl { display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: 7px 14px; margin: 0; align-items: center; font-size: 13px; }
+.atajos dd { margin: 0; }
+.atajos kbd { display: inline-block; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); font-family: var(--fuente-mono); font-size: 12px; white-space: nowrap; }
+@media (max-width: 760px) { .atajos { grid-template-columns: 1fr; } }

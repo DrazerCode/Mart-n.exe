@@ -6,6 +6,7 @@ import { reproductor } from "../motor-audio/reproductor.js";
 import { alternarFavorita } from "../favoritos.js";
 import { areas, buscarArea } from "../areas.js";
 import { leerRuta, ir } from "../rutas.js";
+import { alternarAyuda } from "./ayuda.js";
 import { mover, saltarFilas, cambiarZona, enfocar, enfocarInicio, encima, olvidar, pagina, seVe, vigilarFoco, FILAS } from "./foco.js";
 
 const FLECHAS = { ArrowUp: "arriba", ArrowDown: "abajo", ArrowLeft: "izquierda", ArrowRight: "derecha" };
@@ -92,6 +93,13 @@ function alTeclear(e) {
   const flecha = FLECHAS[e.key];
   const lateral = flecha === "izquierda" || flecha === "derecha";
   const texto = escribe(el);
+
+  if (e.key === "F1") {
+    hecho();
+    if (!enVentana || sobre.matches(".ventana-atajos")) alternarAyuda();
+    return;
+  }
+  if (sobre?.matches(".ventana-atajos")) return; // solo se lee: las flechas la desplazan
 
   // ----- Con Ctrl o Alt: funcionan aunque se esté escribiendo, salvo las flechas -----
   if (e.altKey && !e.ctrlKey && !sobre) {

@@ -96,6 +96,7 @@ Mart-n.exe/
     js/favoritos.js       el corazón: marcar canciones como favoritas (barra, tablas, cola, menús)
     js/teclado/           manejar toda la app con el teclado (ver «Teclado»)
       atajos.js           qué hace cada tecla
+      ayuda.js            la ventanita de F1 con la lista de atajos
       foco.js             mover el foco con las flechas y no perderlo al redibujar
       geometria.js        cuál es el elemento más cercano hacia un lado (con pruebas)
     js/orden-columnas.js  encabezados que ordenan con 3 toques (verde ↑, rojo ↓, original)
@@ -1069,6 +1070,7 @@ funcionan en cualquier página mientras no estés escribiendo.
 | Ctrl + , | Ajustes |
 | Alt + ↑, Alt + ↓ | En una lista: mover la canción de lugar |
 | F11 | Pantalla completa |
+| F1 | Ver esta lista en la app (`js/teclado/ayuda.js`); F1 o Esc la cierra |
 
 | Lo que suena | |
 | --- | --- |
