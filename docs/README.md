@@ -1007,3 +1007,11 @@ que tiene el navegador, a la salida elegida en la app (`setSinkId`) y con el vol
 Solo si la música va a un parlante de red (HomePod, Cast, DLNA) la nota pasa por el motor
 (`motor.tocarSonido`), porque es el único que llega ahí. `paginas/ensayo.js` le pasa esas tres
 cosas con `ponerSalida({ dispositivo, volumen, porMotor })`.
+
+### Modo manual (0.8.6)
+
+Pedido de Martin para entrenar el oído. Abajo a la izquierda: **Automático | Manual**
+(se recuerda en `afinador.modo`). En Manual el micrófono se cierra y se ocultan sus controles;
+cada clic en una cuerda **solo** hace sonar su nota (no fija ni marca nada), la tarjeta se ilumina
+mientras suena y el medidor muestra la nota y su frecuencia. Todo vive en `tocarManual()` y
+`ponerModo()` de `paginas/ensayo.js`.

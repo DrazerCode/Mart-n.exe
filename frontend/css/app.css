@@ -1054,6 +1054,8 @@ dialog.ventana .botones .separa { flex: 1; }
 .af-cuerda.actual .af-estado { color: var(--onAcc); }
 .af-cuerda.actual.afinada { background: var(--pri); border-color: var(--pri); color: var(--onPri); }
 .af-cuerda.actual.afinada .af-estado { color: var(--onPri); }
+.af-cuerda.sonando { background: var(--accSoft); border-color: var(--acc); }
+.afinador.manual #af-escuchar, .afinador.manual #af-micro { display: none; }
 .af-cuerda.fija { box-shadow: 0 0 0 3px var(--accSoft); }
 .af-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .af-pie .boton-herramienta[aria-pressed="true"] { border-color: var(--pri); color: var(--pri); }
