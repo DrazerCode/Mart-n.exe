@@ -46,6 +46,9 @@ const GRUPOS = [
     ["T", "Marcar el tempo"],
     ["+ −", "Subir o bajar el tempo"],
   ]],
+  ["Acordes", [
+    ["P", "Escuchar el acorde"],
+  ]],
 ];
 
 let abierta = null;

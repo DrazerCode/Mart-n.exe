@@ -1023,7 +1023,7 @@ herramienta aparte):
 | `deteccion.js` | Encuentra la nota en lo que entra por el micrófono. |
 | `microfono.js` | Abre el micrófono sin los filtros de voz de Windows (eco, ruido, volumen automático: deforman la nota) y lee ~25 veces por segundo. |
 | `medidor.js` | El dibujo de la aguja, compartido con el Remoto (colores en `css/medidor.css`). |
-| `cuerda.js` | Nota de referencia con sonido de cuerda pulsada (Karplus-Strong). Servirá también para escuchar acordes. |
+| `cuerda.js` | Nota de referencia con sonido de cuerda pulsada (Karplus-Strong). También toca los acordes. |
 
 **Cómo se detecta la nota** (`deteccion.js`), en dos pasadas:
 
@@ -1141,6 +1141,10 @@ funcionan en cualquier página mientras no estés escribiendo.
 | T | Marcar el tempo (Tap) |
 | +, − | Subir o bajar el tempo de a 1 (se pueden mantener apretadas) |
 
+| Acordes (solo mientras se ven) | |
+| --- | --- |
+| P | Escuchar el acorde |
+
 Cómo está hecho (`js/teclado/`):
 
 - **Nada se programa página por página.** `foco.js` mira qué hay en pantalla y elige lo más cercano
@@ -1184,3 +1188,44 @@ luces van adelantadas.
 - El volumen propio se multiplica por el de la música, para equilibrarlo al tocar sobre una canción.
 - Se calla al salir de la pestaña.
 - Para agregar un compás o un sonido basta una línea en `COMPASES`, o en `SONIDOS` y `muestrasGolpe()`.
+
+## Ensayo › Acordes (v0.9, 0.8.10)
+
+El diccionario no es una lista guardada: **cada acorde se calcula** con las notas de la afinación
+elegida. Por eso funciona igual en guitarra, ukelele y bajo, en las 29 afinaciones de fábrica y en las
+plantillas propias del Afinador.
+
+| Archivo | Qué hace |
+|---|---|
+| `js/ensayo/acordes.js` | Los tipos de acorde, los nombres, las posiciones y reconocer lo que se pisa. Sin Go ni pantalla: lo reutilizará el Cancionero. |
+| `js/ensayo/diagrama.js` | El dibujo (SVG) de una posición. |
+| `js/ensayo/cuerda.js` | `tocarAcorde()`: todas las cuerdas en un solo WAV, cada una un poco después de la otra. Suena por el mismo camino que la nota del Afinador. |
+| `js/paginas/acordes.js` | La pantalla: filtros, buscador, tarjetas, panel del acorde y editor. |
+
+**Cómo se eligen las posiciones** (`posiciones()`):
+
+1. Un tipo es una lista de grados (`TIPOS`): m7 es 1, ♭3, 5, ♭7. Con la raíz salen sus notas.
+2. Se recorre el mástil. En cada lugar, cada cuerda puede ir muda, al aire o pisada en alguno de los
+   4 trastes que alcanza la mano, siempre que la nota sea del acorde.
+3. Se bota lo que no tiene las notas necesarias (la quinta se puede omitir en los acordes de 4 o más
+   notas) y lo que pide más de 4 dedos, contando la cejilla como uno (`digitar()`).
+4. A lo que queda se le pone un **costo**: sube con el traste, los dedos, la cejilla, estirar la mano y
+   las cuerdas mudas entremedio. Si la nota más grave no es la raíz, solo se usa cuando no hay otra.
+5. Las formas que todos conocen (`CLASICAS`: las de E, A, Cadd9…) tienen rebaja, para que F sea 133211 y
+   no una equivalente rara.
+
+Se muestran las 8 mejores. Si una posición sale en mal lugar, se cambian los pesos de `evaluar()` o se
+agrega su forma a `CLASICAS`; las pruebas (`acordes.test.js`) cuidan que las conocidas no se muevan.
+
+- En el ukelele, con 5 notas y 4 cuerdas, se omite la raíz (C9 es 0201), como en los cancioneros.
+- **Buscador**: entiende cifrado y español (`F#m7/C#`, `Solm`, `La7`). El bajo cambiado va con `/`.
+- **Nombres**: cada tipo usa la escritura más simple (D♭ mayor, pero C♯m); la otra se ve al lado.
+- **Agregar acorde** parte de la posición que se está viendo. El nombre se reconoce solo hasta que se
+  escribe otro. Un acorde propio vale para la afinación en que se creó y sale junto a los demás de su nota.
+- Con «Todas» y «Todos» son 336 acordes: primero salen los nombres y los dibujos se calculan de a poco
+  (8 ms por cuadro), para no trabar la app.
+- Tecla **P**: escuchar. Se usa el mismo La de referencia del Afinador.
+- Para agregar un tipo basta una línea en `TIPOS`.
+
+Se recuerda en `localStorage`: `acordes` (instrumento, afinación de cada uno, nota y tipo),
+`acordes.favoritos` y `acordes.propios`.
