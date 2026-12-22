@@ -9,6 +9,7 @@
 //   - ensayo/deteccion.js: encontrar la nota en lo que entra por el micrófono
 //   - ensayo/microfono.js: abrir el micrófono y leer ~25 veces por segundo
 //   - ensayo/cuerda.js: nota de referencia con sonido de cuerda pulsada
+//   - ensayo/medidor.js: el dibujo de la aguja (lo usa también el Remoto)
 // Lo que se recuerda (localStorage): afinador.instrumento, afinador.afinacion.<instrumento>,
 // afinador.la, afinador.micro, afinador.plantillas, ensayo.pestana.
 import { iconos } from "../iconos.js";
@@ -20,6 +21,7 @@ import {
 } from "../ensayo/afinaciones.js";
 import { Escucha, listarMicrofonos } from "../ensayo/microfono.js";
 import { Suavizador } from "../ensayo/deteccion.js";
+import { svgMedidor, giro } from "../ensayo/medidor.js";
 import { tocarNota, ponerSalida } from "../ensayo/cuerda.js";
 import { activarMetronomo } from "./metronomo.js";
 import { reproductor } from "../motor-audio/reproductor.js";
@@ -80,41 +82,6 @@ export function activarEnsayo(raiz, ruta) {
 // ======================================================================
 // Afinador
 // ======================================================================
-
-// Medidor: arco de −50 a +50 cents. Ángulo máximo de la aguja = 70°.
-const CX = 210, CY = 214, R = 178, ANGULO = 70;
-const punto = (cents, r) => {
-  const a = ((cents / 50) * ANGULO * Math.PI) / 180;
-  return [CX + r * Math.sin(a), CY - r * Math.cos(a)].map((v) => v.toFixed(1));
-};
-const arco = (desde, hasta, r) => {
-  const [x1, y1] = punto(desde, r);
-  const [x2, y2] = punto(hasta, r);
-  return `M${x1} ${y1} A${r} ${r} 0 0 1 ${x2} ${y2}`;
-};
-
-function svgMedidor() {
-  let marcas = "";
-  for (let c = -50; c <= 50; c += 5) {
-    const mayor = c % 25 === 0;
-    const [x1, y1] = punto(c, R - 14);
-    const [x2, y2] = punto(c, R - (mayor ? 40 : 26));
-    marcas += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${mayor ? "mayor" : ""}"/>`;
-  }
-  const [lx1, ly1] = punto(-50, R + 4);
-  const [lx2, ly2] = punto(50, R + 4);
-  return `
-    <svg class="af-svg" viewBox="0 0 420 250" role="img" aria-label="Aguja del afinador">
-      <path class="af-arco" d="${arco(-50, 50, R)}"/>
-      <path class="af-arco-ok" d="${arco(-TOLERANCIA * 1.6, TOLERANCIA * 1.6, R)}"/>
-      <g class="af-marcas">${marcas}</g>
-      <text class="af-limite" x="${lx1}" y="${Number(ly1) + 34}" text-anchor="middle">−50</text>
-      <text class="af-limite" x="${lx2}" y="${Number(ly2) + 34}" text-anchor="middle">+50</text>
-      <text class="af-nota" id="af-nota" x="${CX}" y="${CY - 34}" text-anchor="middle"></text>
-      <text class="af-octava" id="af-octava" x="${CX + 52}" y="${CY - 34}"></text>
-      <g class="af-aguja" id="af-aguja"><line x1="${CX}" y1="${CY}" x2="${CX}" y2="${CY - R + 30}"/><circle cx="${CX}" cy="${CY}" r="13"/></g>
-    </svg>`;
-}
 
 function htmlAfinador() {
   return `
@@ -340,8 +307,7 @@ function activarAfinador(caja) {
       if (Math.abs(cents) > 12) afinadas.delete(cuerda);
     }
 
-    const visible = Math.max(-50, Math.min(50, cents));
-    $("af-aguja").style.transform = `rotate(${((visible / 50) * ANGULO).toFixed(2)}deg)`;
+    $("af-aguja").style.transform = giro(cents);
     caja.querySelector(".af-medidor").className = `panel af-medidor${ok ? " ok" : ""}`;
     $("af-nota").textContent = nombreNota(midi, afinacion.bemoles);
     $("af-octava").textContent = octava(midi);

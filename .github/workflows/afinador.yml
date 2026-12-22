@@ -1,0 +1,42 @@
+# Publica la página propia del Afinador (web/afinador/) en GitHub Pages:
+#   https://drazercode.github.io/Mart-n.exe/afinador/
+# Corre solo cuando cambia algo de la página en main; también a mano (Run workflow).
+# Requisito, una sola vez: Settings › Pages › Source: «GitHub Actions».
+name: Página del afinador
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - web/afinador/**
+      - frontend/remoto/**
+      - frontend/js/ensayo/**
+      - frontend/js/iconos.js
+      - frontend/js/formato.js
+      - frontend/css/**
+      - herramientas/armar_afinador.py
+      - .github/workflows/afinador.yml
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency: pagina-afinador
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacion.outputs.page_url }}afinador/
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 herramientas/armar_afinador.py salida/web
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: salida/web
+      - id: publicacion
+        uses: actions/deploy-pages@v4

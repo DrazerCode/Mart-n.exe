@@ -98,12 +98,12 @@ export function muestrasVuelta({ bpm, niveles, sub, sonido }, tasa) {
 }
 
 const TASA = 44100;
-const DURACION = 3600; // segundos
+const DURACION = 3600; // segundos (salida.duracion la cambia)
 
-function urlWav(ajustes) {
+function urlWav(ajustes, duracion = DURACION) {
   const vuelta = muestrasVuelta(ajustes, TASA);
   const enteros = Int16Array.from(vuelta, (v) => Math.max(-1, Math.min(1, v)) * 32767);
-  const veces = Math.ceil((DURACION * TASA) / enteros.length);
+  const veces = Math.ceil((duracion * TASA) / enteros.length);
   const parte = new Blob([enteros]);
   return URL.createObjectURL(new Blob([cabeceraWav(enteros.length * veces, TASA), ...new Array(veces).fill(parte)], { type: "audio/wav" }));
 }
@@ -111,7 +111,10 @@ function urlWav(ajustes) {
 // ---------- El que suena ----------
 
 // salida: lo mismo que recibe cuerda.js (dispositivo, volumen, porMotor), más
-//   alParar(): se llama al detener, cuando sonaba por el motor.
+//   alParar(): se llama al detener, cuando sonaba por el motor;
+//   pedirElemento(), devolverElemento(audio): de dónde sacar los <audio>. En iOS solo suenan
+//     los que se «desbloquearon» dentro de un toque, así que el Remoto presta los suyos;
+//   duracion: segundos del WAV (el teléfono usa uno más corto, para no gastar memoria).
 // ajustes: { bpm, niveles, sub, sonido, volumen (0 a 1) }
 export class Metronomo {
   #salida;
@@ -184,8 +187,9 @@ export class Metronomo {
   }
 
   #conElemento(ajustes) {
-    const url = urlWav(ajustes);
-    const audio = new Audio();
+    const url = urlWav(ajustes, this.#salida.duracion);
+    const audio = this.#salida.pedirElemento?.() || new Audio();
+    let callado = false;
     audio.preload = "auto";
     audio.loop = true; // por si pasa la hora
     const ponerVolumen = (propio) => { audio.volume = Math.max(0, Math.min(1, propio * (this.#salida.volumen?.() ?? 1))); };
@@ -210,7 +214,15 @@ export class Metronomo {
         await audio.play();
       },
       segundos: () => audio.currentTime,
-      callar() { audio.pause(); audio.removeAttribute("src"); audio.load(); URL.revokeObjectURL(url); },
+      callar: () => {
+        if (callado) return; // el elemento ya puede estar prestado a otra voz
+        callado = true;
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
+        URL.revokeObjectURL(url);
+        this.#salida.devolverElemento?.(audio);
+      },
     };
   }
 

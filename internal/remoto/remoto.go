@@ -8,6 +8,9 @@
 //     escritorio publica su estado (Publicar) y aquí se reparte a los teléfonos.
 //   - Las órdenes (play, siguiente, volumen…) llegan por POST /<clave>/orden y se
 //     entregan a la app (alOrden), que las ejecuta como si fueran clics.
+//   - Lo que se lee de la biblioteca (listas, letra, Descubridor…) sale por
+//     GET /<clave>/leer/<qué>[/<número>], y lo que cambia y necesita respuesta (agregar a
+//     una lista…) entra por POST /<clave>/hacer/<acción>. Este paquete solo los pasa a Fuente.
 //
 // La clave (aleatoria, se guarda en remoto.json) evita que otro aparato de la red
 // entre sin haber visto el QR. No depende de Wails: podrá ser una herramienta aparte.
@@ -17,6 +20,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -25,6 +29,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -33,6 +38,9 @@ import (
 
 // Puerto fijo, para que el ícono en la pantalla de inicio del teléfono siga sirviendo.
 const Puerto = 47810
+
+// Lo más que puede pesar un pedido del teléfono: alcanza para los ids de toda la colección.
+const maxPedido = 1 << 20
 
 // Orden que llega desde el teléfono.
 type Orden struct {
@@ -47,7 +55,14 @@ type Fuente interface {
 	Discos() (any, error)
 	Canciones(disco int64) (any, error)
 	RutaCancion(id int64) (string, error) // archivo para escuchar en el teléfono
+	// Leer: el resto de las lecturas (v0.9). n es un id o un número, según lo pedido (0 si no viene).
+	Leer(que string, n int64) (any, error)
+	// Hacer: un cambio que el teléfono necesita saber cómo salió.
+	Hacer(accion string, valor json.RawMessage) (any, error)
 }
+
+// ErrNoExiste: Leer o Hacer no conocen lo que se pidió (el teléfono recibe un 404).
+var ErrNoExiste = errors.New("no existe")
 
 type Servidor struct {
 	archivo  string // remoto.json
@@ -111,13 +126,8 @@ func (s *Servidor) Activar(si bool) Info {
 			go http.Serve(s.escucha, s)
 		}
 	}
-	if !si && s.escucha != nil {
-		s.escucha.Close()
-		s.escucha = nil
-		for c := range s.clientes {
-			close(c)
-			delete(s.clientes, c)
-		}
+	if !si {
+		s.apagar()
 	}
 	s.mu.Unlock()
 	info := s.Info()
@@ -125,6 +135,27 @@ func (s *Servidor) Activar(si bool) Info {
 		info.Error = err.Error()
 	}
 	return info
+}
+
+// apagar deja de atender (con s.mu tomado).
+func (s *Servidor) apagar() {
+	if s.escucha == nil {
+		return
+	}
+	s.escucha.Close()
+	s.escucha = nil
+	for c := range s.clientes {
+		close(c)
+		delete(s.clientes, c)
+	}
+}
+
+// Cerrar apaga el servidor al cerrar la app, SIN cambiar lo que Martin eligió en Ajustes:
+// la próxima vez se enciende solo.
+func (s *Servidor) Cerrar() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.apagar()
 }
 
 // NuevaClave cambia la clave: los teléfonos que ya tenían la dirección dejan de entrar.
@@ -213,20 +244,23 @@ func ipLocal() string {
 
 // Archivos de la interfaz que el teléfono puede pedir (nada más).
 func permitido(ruta string) bool {
-	return strings.HasPrefix(ruta, "remoto/") || strings.HasPrefix(ruta, "fuentes/") || strings.HasPrefix(ruta, "img/") ||
-		ruta == "css/paleta.css" || ruta == "css/fuentes.css" || ruta == "js/iconos.js" || ruta == "js/formato.js" || ruta == "js/tono.js" || ruta == "js/motor-audio/cola.js" || ruta == "js/motor-audio/continuar.js"
+	for _, carpeta := range []string{"remoto/", "fuentes/", "img/", "js/ensayo/"} {
+		if strings.HasPrefix(ruta, carpeta) {
+			return true
+		}
+	}
+	return slices.Contains([]string{
+		"css/paleta.css", "css/fuentes.css", "css/medidor.css",
+		"js/iconos.js", "js/formato.js", "js/tono.js",
+		"js/coleccion/ordenes.js", "js/coleccion/letra.js",
+		"js/motor-audio/cola.js", "js/motor-audio/continuar.js",
+	}, ruta)
 }
 
 func (s *Servidor) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	clave := s.ajustes.Clave
 	s.mu.Unlock()
-	// fuentes.css pide las tipografías con ruta absoluta (/fuentes/…): se sirven sin
-	// clave porque son públicas (licencia OFL) y no dicen nada de la colección.
-	if f, ok := strings.CutPrefix(r.URL.Path, "/fuentes/"); ok && !strings.Contains(f, "/") {
-		s.servirArchivo(w, r, "fuentes/"+f)
-		return
-	}
 	resto, ok := strings.CutPrefix(r.URL.Path, "/"+clave)
 	if !ok {
 		http.NotFound(w, r)
@@ -273,6 +307,28 @@ func (s *Servidor) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.servirJSON(w, func() (any, error) { return s.fuente.Canciones(id) })
+	case strings.HasPrefix(resto, "leer/"):
+		que, numero, hay := strings.Cut(strings.TrimPrefix(resto, "leer/"), "/")
+		var n int64
+		if hay {
+			var err error
+			if n, err = strconv.ParseInt(numero, 10, 64); err != nil {
+				http.NotFound(w, r)
+				return
+			}
+		}
+		s.servirJSON(w, func() (any, error) { return s.fuente.Leer(que, n) })
+	case strings.HasPrefix(resto, "hacer/"):
+		if r.Method != http.MethodPost {
+			http.Error(w, "solo POST", http.StatusMethodNotAllowed)
+			return
+		}
+		valor, err := io.ReadAll(io.LimitReader(r.Body, maxPedido))
+		if err != nil || !json.Valid(valor) {
+			http.Error(w, "pedido inválido", http.StatusBadRequest)
+			return
+		}
+		s.servirJSON(w, func() (any, error) { return s.fuente.Hacer(strings.TrimPrefix(resto, "hacer/"), valor) })
 	case strings.HasPrefix(resto, "portada/"):
 		partes := strings.Split(resto, "/")
 		if len(partes) != 3 {
@@ -371,7 +427,7 @@ func (s *Servidor) recibirOrden(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var o Orden
-	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&o); err != nil || o.Accion == "" {
+	if err := json.NewDecoder(io.LimitReader(r.Body, maxPedido)).Decode(&o); err != nil || o.Accion == "" {
 		http.Error(w, "orden inválida", http.StatusBadRequest)
 		return
 	}
@@ -381,6 +437,10 @@ func (s *Servidor) recibirOrden(w http.ResponseWriter, r *http.Request) {
 
 func (s *Servidor) servirJSON(w http.ResponseWriter, leer func() (any, error)) {
 	datos, err := leer()
+	if errors.Is(err, ErrNoExiste) {
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return
+	}
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return

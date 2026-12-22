@@ -407,13 +407,10 @@ frontend/js/remoto-puente.js  en la app de escritorio: manda el estado y ejecuta
   (`PublicarRemoto` responde si hay alguien), así no gasta nada cuando no se usa. Entre un aviso y
   otro, el teléfono calcula el tiempo él mismo para que la barra avance suave.
 - **Órdenes** (`POST /<clave>/orden`, `{accion, valor}`): alternar, siguiente, anterior, volumen,
-  buscar, irA, aleatorio, repetir. Go las reenvía a la interfaz con el evento `musica:remoto` y
+  buscar, adelantar, irA, aleatorio, repetir… Go las reenvía a la interfaz con el evento `musica:remoto` y
   `remoto-puente.js` las ejecuta como si fueran clics.
-- **Discos** (pestaña de abajo): `GET /<clave>/discos` y `GET /<clave>/disco/<id>` leen la biblioteca
-  (a través de la interfaz `Fuente`, así `remoto` no depende de `biblioteca`). Buscador sin acentos;
-  en un disco: Reproducir, Después (a continuación), A la cola; el «⋯» de cada canción hace lo mismo con
-  esa canción. Las órdenes `reproducirDisco`, `aContinuacion`, `alFinal` llevan `{disco, cancion?}`
-  y la app arma las canciones como en la Colección (`paraReproducir`).
+- **Lecturas** (`GET /<clave>/leer/<qué>[/<número>]`) y **cambios con respuesta** (`POST
+  /<clave>/hacer/<acción>`): ver «Remoto al día», más abajo.
 - **Dónde suena** (botón con el nombre de la salida, arriba): la orden `salidas` hace que la app lea
   sus salidas y busque aparatos en la red (AirPlay, Cast, DLNA, unos segundos); la lista va en el
   estado (`salidas`, `buscando`) y la orden `salida` con su id (`pc:N` o `red:N`) la cambia.
@@ -435,6 +432,60 @@ frontend/js/remoto-puente.js  en la app de escritorio: manda el estado y ejecuta
   cada 4 s por `/<clave>/ahora` (el último estado, de una vez). El play de la pantalla bloqueada o
   del Centro de control también pausa el PC (evento `play` del `<audio>`).
 - Windows pregunta la primera vez si permite a Martín.exe usar la red: hay que aceptar «redes privadas».
+
+### Remoto al día (0.8.9)
+
+El teléfono tiene cuatro pestañas, con los mismos nombres de la app: **Sonando | Colección | Descubridor |
+Ensayo**. La página se partió en un archivo por pantalla:
+
+| `frontend/remoto/` | Qué hace |
+|---|---|
+| `remoto.js` | La conexión, Sonando (con la letra), las pestañas y «Dónde suena» |
+| `comun.js` | Lo que usan todas: avisos, hojas (menús desde abajo), corazón, estrellas y el menú «⋯» |
+| `coleccion.js` | Discos, listas y el **detalle**: una sola pantalla para un disco, una lista o una mezcla |
+| `descubridor.js` | El Descubridor |
+| `afinador.js`, `metronomo.js` | Ensayo, sobre `js/ensayo/` (lo mismo que usa el escritorio) |
+| `local.js` | El reproductor propio del teléfono |
+
+**Tres caminos entre el teléfono y el PC**, según lo que haga falta:
+
+1. `leer/…`: Go lee la biblioteca y responde. Para una lectura nueva basta una línea en `Leer`
+   (`internal/musica/remoto.go`).
+2. `hacer/…`: un cambio cuya respuesta le sirve al teléfono (cuántas canciones entraron a la lista). También
+   en `internal/musica/remoto.go`, y pasa por los métodos de `Servicio`, que avisan a las páginas abiertas del PC.
+3. `orden`: lo que hace la app de escritorio como si fuera un clic (`remoto-puente.js`). El corazón y las
+   estrellas van por aquí para que la barra y las tablas del PC se repinten al instante.
+
+- **Reproducir** manda solo los ids (`{canciones, inicio, alAzar}`) y el PC busca las canciones enteras.
+  Si suena en el teléfono, `local.js` usa las que ya tiene.
+- **El corazón cambia al tocarlo**, sin esperar al PC; a los 3 segundos vuelve a mandar lo que diga el PC.
+- **Descubridor**: el teléfono muestra lo mismo que el PC ese día (el estado trae la `vuelta` de
+  «Actualizar»). Las muestras suenan donde suena la música y se callan al salir de la pestaña.
+- **Letra**: ocupa el lugar de la portada; tocar una línea salta a ese momento.
+- **Al actualizar la app**, la página del teléfono se recarga sola: el estado trae la versión.
+- **Metrónomo**: suena en el teléfono. iOS solo deja sonar un `<audio>` que se tocó dentro de un toque del
+  dedo, y el metrónomo estrena uno en cada cambio de tempo; por eso hay cuatro que se «desbloquean» con el
+  primer Iniciar y se turnan (`pedirElemento` y `devolverElemento` de `Metronomo`). El volumen es el de los
+  botones del teléfono.
+- **Afinador**: de oído (cada cuerda suena), con las plantillas propias del PC, que llegan con el estado. Para
+  usar el micrófono, «Con micrófono» abre su página propia (abajo).
+- **Arreglado**: al cerrar la app, el Remoto quedaba apagado también para la próxima vez. Ahora `Cerrar`
+  deja de atender sin tocar lo elegido en Ajustes.
+
+### El Afinador en su página propia
+
+Safari solo entrega el micrófono en páginas https, y el Remoto va por http dentro de la casa. Por eso el
+Afinador con micrófono vive en <https://drazercode.github.io/Mart-n.exe/afinador/> (GitHub Pages). Funciona con el
+PC apagado y se puede agregar a la pantalla de inicio.
+
+- Es el mismo `frontend/remoto/afinador.js`: donde hay micrófono muestra Automático | Manual; donde no, el botón
+  «Con micrófono», que lleva a la página.
+- `web/afinador/` tiene solo la portada (`index.html`) y el arranque (`pagina.js`).
+  `herramientas/armar_afinador.py` le suma los archivos de `frontend/` que usa, y
+  `.github/workflows/afinador.yml` la publica cuando cambian en `main`.
+- **Privacidad**: la página es pública, pero no lleva nada de la colección ni habla con el PC. El sonido se
+  analiza en el teléfono. Las plantillas viajan en la dirección después del `#`, que el navegador no manda al servidor.
+- **Activarla** (una vez): en GitHub, Settings › Pages › Source: «GitHub Actions».
 
 ## Historial
 
@@ -971,6 +1022,7 @@ herramienta aparte):
 | `afinaciones.js` | Notas ↔ números MIDI ↔ frecuencias, el catálogo de afinaciones (guitarra 16, ukelele 5, bajo 8, incluidas 7 cuerdas y bajos de 5 y 6), la cuerda más cercana y la indicación («sube un poquito»). |
 | `deteccion.js` | Encuentra la nota en lo que entra por el micrófono. |
 | `microfono.js` | Abre el micrófono sin los filtros de voz de Windows (eco, ruido, volumen automático: deforman la nota) y lee ~25 veces por segundo. |
+| `medidor.js` | El dibujo de la aguja, compartido con el Remoto (colores en `css/medidor.css`). |
 | `cuerda.js` | Nota de referencia con sonido de cuerda pulsada (Karplus-Strong). Servirá también para escuchar acordes. |
 
 **Cómo se detecta la nota** (`deteccion.js`), en dos pasadas:
@@ -1107,6 +1159,7 @@ Cómo está hecho (`js/teclado/`):
 | Archivo | Qué hace |
 |---|---|
 | `js/ensayo/metronomo.js` | Los compases, el tempo a golpes, el dibujo del sonido y la clase `Metronomo` que lo toca. Sin Go ni pantalla, para reutilizarlo en el Remoto. |
+| `js/ensayo/metronomo-ajustes.js` | Lo que comparten la pantalla de la app y la del Remoto: qué se recuerda y el dibujo de las subdivisiones. |
 | `js/paginas/metronomo.js` | La pantalla: botones, luces y lo que se recuerda (`localStorage`, clave `metronomo`). |
 
 **Por qué no se atrasa.** Lo fácil sería lanzar cada golpe con un temporizador, pero esos se atrasan

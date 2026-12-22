@@ -75,7 +75,7 @@ func (s *Servicio) ServiceStartup(ctx context.Context, _ application.ServiceOpti
 		return err
 	}
 	s.bib = bib
-	s.remoto = remoto.Nuevo(s.carpetaDatos, s.interfaz, fuenteRemoto{bib}, func(o remoto.Orden) {
+	s.remoto = remoto.Nuevo(s.carpetaDatos, s.interfaz, fuenteRemoto{bib, s}, func(o remoto.Orden) {
 		application.Get().Event.Emit(EventoRemoto, o)
 	})
 	s.remoto.Iniciar()
@@ -98,7 +98,7 @@ func (s *Servicio) ServiceStartup(ctx context.Context, _ application.ServiceOpti
 func (s *Servicio) ServiceShutdown() error {
 	s.SoltarParlante()
 	if s.remoto != nil {
-		s.remoto.Activar(false)
+		s.remoto.Cerrar()
 	}
 	if s.cancelar != nil {
 		s.cancelar()
@@ -182,14 +182,6 @@ func (s *Servicio) analizar() {
 }
 
 // ---------- Remoto (v0.5): el iPhone o el iPad como control ----------
-
-// fuenteRemoto: lo que la página del teléfono puede leer de la biblioteca.
-type fuenteRemoto struct{ *biblioteca.Biblioteca }
-
-func (f fuenteRemoto) Discos() (any, error)               { return f.Biblioteca.Discos() }
-func (f fuenteRemoto) Canciones(disco int64) (any, error) { return f.Biblioteca.Canciones(disco) }
-
-// RutaCancion viene directo de *biblioteca.Biblioteca.
 
 // InfoRemoto: si está encendido, la dirección para el teléfono y su código QR (imagen PNG en data URL).
 type InfoRemoto struct {
