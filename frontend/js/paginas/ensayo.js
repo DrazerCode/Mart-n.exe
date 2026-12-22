@@ -125,6 +125,10 @@ function htmlAfinador() {
       <div class="af-cuerdas" id="af-cuerdas"></div>
       <section class="panel af-editor" id="af-editor" hidden></section>
       <div class="af-pie">
+        <div class="opciones" id="af-modo" role="group" aria-label="Modo">
+          <button data-modo="auto" aria-pressed="false">Automático</button>
+          <button data-modo="manual" aria-pressed="false">Manual</button>
+        </div>
         <button class="boton-herramienta" id="af-escuchar" aria-pressed="true">${iconos.microfono}<span>Escuchando</span></button>
         <select class="af-micro" id="af-micro" aria-label="Micrófono"></select>
         <div class="af-la" aria-label="Nota de referencia">
@@ -208,6 +212,7 @@ function activarAfinador(caja) {
     caja.querySelectorAll("[data-cuerda]").forEach((b) => {
       b.onclick = () => {
         const i = Number(b.dataset.cuerda);
+        if (manual) { tocarManual(i); return; }
         // Cada clic hace sonar la nota (para practicar el oído); además fija o suelta la cuerda.
         fija = fija === i ? null : i;
         sonar(afinacion.cuerdas[i]);
@@ -223,6 +228,12 @@ function activarAfinador(caja) {
     caja.querySelectorAll("[data-cuerda]").forEach((b) => {
       const i = Number(b.dataset.cuerda);
       const numero = `${n - i}ª`;
+      if (manual) {
+        b.classList.remove("actual", "afinada", "fija");
+        b.removeAttribute("aria-pressed");
+        b.querySelector(".af-estado").textContent = `${numero} cuerda`;
+        return;
+      }
       const estado = afinadas.has(i) ? "afinada" : i === actual ? "afinando" : "pendiente";
       b.classList.toggle("actual", i === actual);
       b.classList.toggle("afinada", afinadas.has(i));
@@ -252,6 +263,33 @@ function activarAfinador(caja) {
       if (estabaAbierto) relojNota = setTimeout(tocar, 250); else tocar();
       relojVolver = setTimeout(() => { pausadoPorNota = false; if (!saliendo) abrirMicrofono(); }, segundos * 1000 + 450);
     } else tocar();
+  }
+
+  // ---------- Modo manual (pedido de Martin, 0.8.6) ----------
+  // Sin micrófono: cada clic en una cuerda solo hace sonar su nota, para entrenar el oído.
+  // No fija ni marca nada; el medidor muestra la nota que suena.
+  let manual = localStorage.getItem("afinador.modo") === "manual";
+  let relojSonando = null;
+  function tocarManual(i) {
+    const midi = afinacion.cuerdas[i];
+    tocarNota(midi, { la }).catch((e) => avisar(`No se pudo tocar la nota: ${e.message}`));
+    $("af-nota").textContent = nombreNota(midi, afinacion.bemoles);
+    $("af-octava").textContent = octava(midi);
+    $("af-hz").textContent = `${frecuencia(midi, la).toFixed(1).replace(".", ",")} Hz`;
+    caja.querySelectorAll("[data-cuerda]").forEach((b) => b.classList.toggle("sonando", Number(b.dataset.cuerda) === i));
+    clearTimeout(relojSonando);
+    relojSonando = setTimeout(() => caja.querySelectorAll(".af-cuerda.sonando").forEach((b) => b.classList.remove("sonando")), 2500);
+  }
+
+  function ponerModo(esManual) {
+    manual = esManual;
+    guardar("afinador.modo", manual ? "manual" : "auto");
+    caja.querySelectorAll("[data-modo]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.modo === "manual") === manual)));
+    caja.querySelector(".afinador").classList.toggle("manual", manual);
+    clearTimeout(relojVolver);
+    pausadoPorNota = false;
+    fija = null;
+    if (manual) { escucha.cerrar(); reposo(); } else { reposo(); abrirMicrofono(); }
   }
 
   function marcarPausado() {
@@ -314,6 +352,7 @@ function activarAfinador(caja) {
   // ---------- Micrófono ----------
   async function abrirMicrofono() {
     const boton = $("af-escuchar");
+    if (manual) return;
     if (reproductor.sonando) { marcarPausado(); return; } // con música no se abre solo
     try {
       const usado = await escucha.abrir(localStorage.getItem("afinador.micro") || "");
@@ -465,15 +504,18 @@ function activarAfinador(caja) {
   };
   reproductor.motor.addEventListener("estado", alCambiarEstado);
 
+  caja.querySelectorAll("[data-modo]").forEach((b) => { b.onclick = () => ponerModo(b.dataset.modo === "manual"); });
+
   // ---------- Arranque ----------
   ponerLa(la);
   elegirInstrumento(instrumento);
-  abrirMicrofono();
+  ponerModo(manual);
 
   return () => {
     saliendo = true;
     clearTimeout(relojVolver);
     clearTimeout(relojNota);
+    clearTimeout(relojSonando);
     reproductor.motor.removeEventListener("estado", alCambiarEstado);
     escucha.cerrar();
   };
