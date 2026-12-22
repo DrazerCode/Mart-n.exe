@@ -41,6 +41,11 @@ const GRUPOS = [
     ["F6", "Barra lateral, página, cola, reproducción"],
     ["Alt + ← →", "Página anterior o siguiente"],
   ]],
+  ["Metrónomo", [
+    ["P", "Iniciar o detener"],
+    ["T", "Marcar el tempo"],
+    ["+ −", "Subir o bajar el tempo"],
+  ]],
 ];
 
 let abierta = null;

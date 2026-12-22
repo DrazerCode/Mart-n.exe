@@ -19,12 +19,13 @@ export function ponerSalida(o) { opciones = o || {}; }
 
 const cacheWav = new Map(); // "hz|duración" → URL del WAV
 
-// WAV de 16 bits, mono (función pura: se prueba en cuerda.test.js).
-export function wav(muestras, tasa) {
-  const datos = new DataView(new ArrayBuffer(44 + muestras.length * 2));
+// Los primeros 44 bytes de un WAV de 16 bits, mono, con «cuantas» muestras. Con
+// extra > 0 deja además ese espacio al final para las muestras.
+export function cabeceraWav(cuantas, tasa, extra = 0) {
+  const datos = new DataView(new ArrayBuffer(44 + extra));
   const texto = (pos, t) => [...t].forEach((c, i) => datos.setUint8(pos + i, c.charCodeAt(0)));
   texto(0, "RIFF");
-  datos.setUint32(4, 36 + muestras.length * 2, true);
+  datos.setUint32(4, 36 + cuantas * 2, true);
   texto(8, "WAVE");
   texto(12, "fmt ");
   datos.setUint32(16, 16, true);
@@ -35,7 +36,13 @@ export function wav(muestras, tasa) {
   datos.setUint16(32, 2, true);
   datos.setUint16(34, 16, true);
   texto(36, "data");
-  datos.setUint32(40, muestras.length * 2, true);
+  datos.setUint32(40, cuantas * 2, true);
+  return datos;
+}
+
+// WAV completo (función pura: se prueba en cuerda.test.js).
+export function wav(muestras, tasa) {
+  const datos = cabeceraWav(muestras.length, tasa, muestras.length * 2);
   muestras.forEach((v, i) => datos.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 32767, true));
   return datos.buffer;
 }
