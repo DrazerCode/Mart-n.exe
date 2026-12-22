@@ -997,3 +997,13 @@ contexto propio (solo para analizar, sin salida) y separa micrófono y sonido:
 - Si empieza una canción, el micrófono se pausa. Al entrar al Afinador con música sonando no
   se abre; «Escuchar» pausa la canción y lo abre.
 - Si algo falla al abrir el micrófono, se cierra igual (antes podía quedar abierto).
+
+### La nota de referencia como archivo de audio (0.8.5)
+
+El video de Martin con la 0.8.4 mostró que la nota seguía sin oírse aunque el micrófono estuviera
+en pausa. Así que la nota ya no usa Web Audio: `cuerda.js` arma un **WAV** (16 bits, mono,
+44,1 kHz, función `wav()` con su prueba) y lo toca en un elemento `<audio>`, el camino más simple
+que tiene el navegador, a la salida elegida en la app (`setSinkId`) y con el volumen de la música.
+Solo si la música va a un parlante de red (HomePod, Cast, DLNA) la nota pasa por el motor
+(`motor.tocarSonido`), porque es el único que llega ahí. `paginas/ensayo.js` le pasa esas tres
+cosas con `ponerSalida({ dispositivo, volumen, porMotor })`.

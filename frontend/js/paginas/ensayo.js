@@ -21,8 +21,13 @@ import { Suavizador } from "../ensayo/deteccion.js";
 import { tocarNota, ponerSalida } from "../ensayo/cuerda.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 
-// La nota de referencia suena por el motor: mismo volumen y misma salida que la música.
-ponerSalida((crear, retraso) => reproductor.motor.tocarSonido(crear, retraso));
+// La nota de referencia suena en la salida y con el volumen de la música; si la música
+// está en un parlante de red, va por el motor (ver ensayo/cuerda.js).
+ponerSalida({
+  dispositivo: () => reproductor.motor.salida || "",
+  volumen: () => reproductor.motor.nivel ** 2,
+  porMotor: () => (reproductor.motor.remoto ? (crear, retraso) => reproductor.motor.tocarSonido(crear, retraso) : null),
+});
 
 const PESTANAS = [
   { id: "afinador", nombre: "Afinador" },

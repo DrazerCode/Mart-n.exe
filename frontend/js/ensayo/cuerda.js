@@ -2,27 +2,42 @@
 // más adelante, el diccionario de acordes).
 // Método Karplus-Strong: un ruido corto que se repite cada período y se va suavizando
 // (promedio de muestras vecinas), como la cuerda que pierde brillo al vibrar.
-// Usa su propio AudioContext, aparte del reproductor: no pasa por el ecualizador ni
-// por los parlantes de red, suena en la salida de Windows.
+//
+// Cómo suena (0.8.5): como un archivo WAV en un elemento <audio>, el mismo camino que usa
+// cualquier página para sonar, sin Web Audio. En Windows, el AudioContext no se oía en la
+// pantalla del Afinador (0.8.1 a 0.8.4), con o sin micrófono. El <audio> va a la salida
+// elegida en la app (setSinkId) y con su volumen. Solo si la música está en un parlante
+// de red (HomePod, Cast…) la nota va por el motor, que es el único que llega ahí.
 import { frecuencia } from "./afinaciones.js";
 
-// Por dónde suena: de fábrica un AudioContext propio; la app lo cambia con ponerSalida()
-// para que pase por el motor (mismo volumen y misma salida elegida que la música).
-let contexto = null;
-let salida = null;
-let salidaExterna = null; // (crear, retraso) => Promise: tocarSonido del motor
-const cache = new Map(); // "hz|duración|tasa" → AudioBuffer ya calculado
+// La app dice por dónde sonar (paginas/ensayo.js). Todo opcional.
+//   dispositivo(): id de la salida elegida ("" = la de Windows)
+//   volumen(): 0 a 1
+//   porMotor(): una función (crear, retraso) => Promise si hay que ir por el motor, o null
+let opciones = {};
+export function ponerSalida(o) { opciones = o || {}; }
 
-export function ponerSalida(fn) { salidaExterna = fn; }
+const cacheWav = new Map(); // "hz|duración" → URL del WAV
 
-function preparar() {
-  if (!contexto) {
-    contexto = new AudioContext();
-    salida = contexto.createGain();
-    salida.connect(contexto.destination);
-  }
-  if (contexto.state === "suspended") contexto.resume();
-  return contexto;
+// WAV de 16 bits, mono (función pura: se prueba en cuerda.test.js).
+export function wav(muestras, tasa) {
+  const datos = new DataView(new ArrayBuffer(44 + muestras.length * 2));
+  const texto = (pos, t) => [...t].forEach((c, i) => datos.setUint8(pos + i, c.charCodeAt(0)));
+  texto(0, "RIFF");
+  datos.setUint32(4, 36 + muestras.length * 2, true);
+  texto(8, "WAVE");
+  texto(12, "fmt ");
+  datos.setUint32(16, 16, true);
+  datos.setUint16(20, 1, true); // PCM
+  datos.setUint16(22, 1, true); // mono
+  datos.setUint32(24, tasa, true);
+  datos.setUint32(28, tasa * 2, true);
+  datos.setUint16(32, 2, true);
+  datos.setUint16(34, 16, true);
+  texto(36, "data");
+  datos.setUint32(40, muestras.length * 2, true);
+  muestras.forEach((v, i) => datos.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 32767, true));
+  return datos.buffer;
 }
 
 // Muestras de una cuerda pulsada (función pura: sirve también para las pruebas).
@@ -68,27 +83,44 @@ export function muestrasCuerda(hz, tasa, segundos = 2.5, brillo = 0.5) {
   return datos;
 }
 
-function buffer(ctx, hz, segundos) {
-  const clave = `${hz.toFixed(3)}|${segundos}|${ctx.sampleRate}`;
-  if (!cache.has(clave)) {
+const VOLUMEN = 0.6; // un poco más bajo que la música
+
+function urlWav(hz, segundos) {
+  const clave = `${hz.toFixed(3)}|${segundos}`;
+  if (!cacheWav.has(clave)) {
+    if (cacheWav.size > 40) { cacheWav.forEach((u) => URL.revokeObjectURL(u)); cacheWav.clear(); }
+    const tasa = 44100;
+    const datos = muestrasCuerda(hz, tasa, segundos);
+    for (let i = 0; i < datos.length; i++) datos[i] *= VOLUMEN;
+    cacheWav.set(clave, URL.createObjectURL(new Blob([wav(datos, tasa)], { type: "audio/wav" })));
+  }
+  return cacheWav.get(clave);
+}
+
+async function conElemento(hz, segundos) {
+  const audio = new Audio(urlWav(hz, segundos));
+  audio.volume = Math.max(0, Math.min(1, opciones.volumen?.() ?? 1));
+  const id = opciones.dispositivo?.() || "";
+  if (id && audio.setSinkId) await audio.setSinkId(id).catch(() => {});
+  await audio.play();
+  return audio;
+}
+
+function conMotor(tocar, hz, segundos, retraso) {
+  return tocar((ctx) => {
     const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * segundos), ctx.sampleRate);
     const datos = muestrasCuerda(hz, ctx.sampleRate, segundos);
-    for (let i = 0; i < datos.length; i++) datos[i] *= 0.6; // un poco más bajo que la música
+    for (let i = 0; i < datos.length; i++) datos[i] *= VOLUMEN;
     b.copyToChannel(datos, 0);
-    if (cache.size > 60) cache.clear();
-    cache.set(clave, b);
-  }
-  return cache.get(clave);
+    return b;
+  }, retraso);
 }
 
 // Toca una nota (número MIDI). retraso en segundos (para rasguear acordes).
 export function tocarNota(midi, { la = 440, segundos = 2.5, retraso = 0 } = {}) {
   const hz = frecuencia(midi, la);
-  if (salidaExterna) return salidaExterna((ctx) => buffer(ctx, hz, segundos), retraso);
-  const ctx = preparar();
-  const fuente = ctx.createBufferSource();
-  fuente.buffer = buffer(ctx, hz, segundos);
-  fuente.connect(salida);
-  fuente.start(ctx.currentTime + retraso);
-  return Promise.resolve(fuente);
+  const motor = opciones.porMotor?.();
+  if (motor) return conMotor(motor, hz, segundos, retraso);
+  if (retraso > 0) return new Promise((ok, mal) => setTimeout(() => conElemento(hz, segundos).then(ok, mal), retraso * 1000));
+  return conElemento(hz, segundos);
 }
