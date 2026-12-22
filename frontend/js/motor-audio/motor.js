@@ -187,6 +187,14 @@ export class Motor extends EventTarget {
     }
   }
 
+  // El AudioContext del motor, creado si hacía falta. El Afinador lo usa para escuchar
+  // el micrófono: con un segundo AudioContext (otra frecuencia de muestreo) Windows
+  // abría una segunda salida y el sonido de la app se cortaba o sonaba mal (0.8.3).
+  get contextoCompartido() {
+    this.#prepararContexto();
+    return this.contexto;
+  }
+
   // Sonidos cortos de Ensayo (nota de referencia del afinador, 0.8.2): pasan por el
   // volumen y la salida elegida, igual que la música (si no, en Windows salían por la
   // salida de fábrica y no se oían con audífonos u otro parlante elegido en la app).

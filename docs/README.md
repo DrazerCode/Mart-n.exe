@@ -983,3 +983,12 @@ salida de fábrica: si en la app elegiste audífonos u otro parlante, no se oía
 recibe una salida con `ponerSalida()` y `paginas/ensayo.js` la conecta a `motor.tocarSonido()`
 (mismo volumen y misma salida que la música, también HomePod/Cast). Además, **cada clic** en una
 cuerda hace sonar su nota (antes, el segundo clic solo la soltaba), para practicar el oído.
+
+### Micrófono y sonido a la vez, sin cortes (0.8.3)
+
+Martin notó que con el micrófono abierto la nota de referencia no se oía y la música sonaba mal
+(con parlantes del PC). Causa: el Afinador abría un **segundo `AudioContext`** (48 kHz) además del
+motor (44,1 kHz); en Windows eso abre una segunda salida y el audio de la app se ensucia o se corta.
+Ahora `Escucha` recibe el contexto del motor (`motor.contextoCompartido`) y solo conecta ahí el
+micrófono a un analizador (no a los parlantes). Además, mientras suena la nota de referencia el
+micrófono se pausa y vuelve solo al terminar: así no se mide a sí mismo por los parlantes.

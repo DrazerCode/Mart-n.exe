@@ -13,8 +13,11 @@ export async function listarMicrofonos() {
 }
 
 export class Escucha {
-  constructor(alLeer) {
+  // contexto: función que da un AudioContext ya existente para compartir (el del motor de
+  // la app). Sin ella se crea uno propio. Compartirlo evita que Windows abra dos salidas.
+  constructor(alLeer, contexto = null) {
     this.alLeer = alLeer; // ({ hz, claridad, nivel } | null) => void
+    this.dameContexto = contexto;
     this.rango = { fmin: 30, fmax: 1500 };
     this.activo = false;
   }
@@ -25,7 +28,8 @@ export class Escucha {
     const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
     if (dispositivo && dispositivo !== "default") audio.deviceId = { exact: dispositivo };
     this.flujo = await navigator.mediaDevices.getUserMedia({ audio });
-    this.ctx = new AudioContext();
+    this.propio = !this.dameContexto;
+    this.ctx = this.propio ? new AudioContext() : this.dameContexto();
     if (this.ctx.state === "suspended") await this.ctx.resume().catch(() => {});
     this.fuente = this.ctx.createMediaStreamSource(this.flujo);
     this.analizador = this.ctx.createAnalyser();
@@ -60,7 +64,9 @@ export class Escucha {
     this.activo = false;
     clearInterval(this.temporizador);
     this.flujo?.getTracks().forEach((t) => t.stop());
-    this.ctx?.close().catch(() => {});
+    // El analizador no va conectado a la salida: el micrófono nunca suena por los parlantes.
+    this.fuente?.disconnect();
+    if (this.propio) this.ctx?.close().catch(() => {});
     this.flujo = this.ctx = this.fuente = this.analizador = null;
   }
 }
