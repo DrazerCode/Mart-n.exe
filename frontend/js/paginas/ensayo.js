@@ -227,7 +227,18 @@ function activarAfinador(caja) {
     });
   }
 
+  // Mientras suena la nota de referencia el micrófono se pausa (si no, se mediría a sí
+  // mismo por los parlantes y en Windows el sonido se ensucia) y vuelve solo al terminar.
+  let relojVolver = null;
+  let pausadoPorNota = false;
   function sonar(midi, segundos = 2.5) {
+    if (escucha.activo || pausadoPorNota) {
+      escucha.cerrar();
+      reposo();
+      pausadoPorNota = true;
+      clearTimeout(relojVolver);
+      relojVolver = setTimeout(() => { pausadoPorNota = false; if (!saliendo) abrirMicrofono(); }, segundos * 1000 + 150);
+    }
     tocarNota(midi, { la, segundos }).catch((e) => avisar(`No se pudo tocar la nota: ${e.message}`));
   }
 
@@ -280,7 +291,8 @@ function activarAfinador(caja) {
     marcarCuerdas(cuerda);
   }
 
-  const escucha = new Escucha(alLeer);
+  const escucha = new Escucha(alLeer, () => reproductor.motor.contextoCompartido);
+  let saliendo = false;
 
   // ---------- Micrófono ----------
   async function abrirMicrofono() {
@@ -311,6 +323,7 @@ function activarAfinador(caja) {
     abrirMicrofono();
   };
   $("af-escuchar").onclick = () => {
+    if (pausadoPorNota) { clearTimeout(relojVolver); pausadoPorNota = false; }
     if (escucha.activo) {
       escucha.cerrar();
       $("af-escuchar").setAttribute("aria-pressed", "false");
@@ -428,5 +441,5 @@ function activarAfinador(caja) {
   elegirInstrumento(instrumento);
   abrirMicrofono();
 
-  return () => escucha.cerrar();
+  return () => { saliendo = true; clearTimeout(relojVolver); escucha.cerrar(); };
 }
