@@ -1,7 +1,7 @@
 {
-  "version": "0.8.10",
-  "nombre": "Acordes",
-  "url": "https://github.com/DrazerCode/Mart-n.exe/releases/download/v0.8.10/Martin.exe",
-  "sha256": "6050800e8401bd1abb7bb8622fee36db7c826da735a4e47e89a76f89d8ef0117",
+  "version": "0.9.0",
+  "nombre": "v0.9",
+  "url": "https://github.com/DrazerCode/Mart-n.exe/releases/download/v0.9.0/Martin.exe",
+  "sha256": "de7e43650c6147882b8c15ee89860f0f0db059b69d75d512cbe3a1a8347d6454",
   "tamano": 21175296
 }
