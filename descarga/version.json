@@ -1,7 +1,7 @@
 {
-  "version": "0.8.6",
-  "nombre": "Modo manual",
-  "url": "https://github.com/DrazerCode/Mart-n.exe/releases/download/v0.8.6/Martin.exe",
-  "sha256": "fc614f641fb3d7348a8ed7f8a1282725186e802434831f8465e5f0994dad2954",
-  "tamano": 20971520
+  "version": "0.8.7",
+  "nombre": "Favoritas y teclado",
+  "url": "https://github.com/DrazerCode/Mart-n.exe/releases/download/v0.8.7/Martin.exe",
+  "sha256": "ae0b456d8ea70d5550362033048f808e3b57ac28ba25622829b651ca037b2456",
+  "tamano": 21014016
 }
