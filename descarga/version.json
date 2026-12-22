@@ -1,7 +1,7 @@
 {
-  "version": "0.8.7",
-  "nombre": "Favoritas y teclado",
-  "url": "https://github.com/DrazerCode/Mart-n.exe/releases/download/v0.8.7/Martin.exe",
-  "sha256": "ae0b456d8ea70d5550362033048f808e3b57ac28ba25622829b651ca037b2456",
-  "tamano": 21014016
+  "version": "0.8.8",
+  "nombre": "Metrónomo",
+  "url": "https://github.com/DrazerCode/Mart-n.exe/releases/download/v0.8.8/Martin.exe",
+  "sha256": "8f9c29dd19a8fdd645757eb7b7eb14b596a5f65ef6e088f5158ac8c64a2203eb",
+  "tamano": 21040640
 }
