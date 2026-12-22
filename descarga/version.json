@@ -1,7 +1,7 @@
 {
-  "version": "0.8.5",
-  "nombre": "Nota como audio",
-  "url": "https://github.com/DrazerCode/Mart-n.exe/releases/download/v0.8.5/Martin.exe",
-  "sha256": "567c0f3971809488102aab19f9e47e95dc96bd8e017395d6cf0ff790014a359a",
-  "tamano": 20968960
+  "version": "0.8.6",
+  "nombre": "Modo manual",
+  "url": "https://github.com/DrazerCode/Mart-n.exe/releases/download/v0.8.6/Martin.exe",
+  "sha256": "fc614f641fb3d7348a8ed7f8a1282725186e802434831f8465e5f0994dad2954",
+  "tamano": 20971520
 }
