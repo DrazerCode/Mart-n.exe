@@ -78,7 +78,8 @@ const DE_LA_APP = {
   "/": () => buscarAlgo(),
 };
 
-// Solo con el Metrónomo a la vista. + y − se pueden mantener apretadas.
+// Solo con el Metrónomo o los Acordes a la vista. + y − se pueden mantener apretadas.
+const DE_ACORDES = { p: "ac-escuchar" };
 const DEL_METRONOMO = { p: "mt-iniciar", t: "mt-tap", "+": "mt-mas", "-": "mt-menos" };
 
 // ¿Se está escribiendo? (los deslizadores y casillas no cuentan)
@@ -182,10 +183,10 @@ function alTeclear(e) {
     return hecho(); // que no pulse además el botón enfocado ni desplace la página
   }
   const letra = e.key.toLowerCase();
-  const delMetronomo = !sobre && document.getElementById(DEL_METRONOMO[letra]);
-  if (delMetronomo && seVe(delMetronomo)) {
+  const deEnsayo = !sobre && [DEL_METRONOMO, DE_ACORDES].map((t) => document.getElementById(t[letra])).find((b) => b && seVe(b));
+  if (deEnsayo) {
     hecho();
-    if (!e.repeat || letra === "+" || letra === "-") delMetronomo.click();
+    if (!e.repeat || letra === "+" || letra === "-") deEnsayo.click();
     return;
   }
   if (enMenu || e.repeat) return;

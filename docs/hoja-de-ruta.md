@@ -1,7 +1,7 @@
 # Hoja de ruta
 
 Dónde va Martín.exe y qué sigue. El detalle técnico de lo ya hecho está en [README.md](README.md).
-Se actualiza al cerrar cada etapa. Última revisión: 22-12-2026, versión 0.8.8.
+Se actualiza al cerrar cada etapa. Última revisión: 22-12-2026, versión 0.8.10.
 
 ## Música
 
@@ -29,7 +29,7 @@ Cada etapa toma el siguiente número 0.8.x libre al publicarse.
 3. **Metrónomo** (0.8.8): hecho.
 4. **Remoto al día** (0.8.9): hecho; falta que Martin lo pruebe en su iPhone y iPad. Listas, Favoritas, estrellas, letra, ±5 segundos, Descubridor, Metrónomo y Afinador de oído en el teléfono.
    El Afinador **con micrófono** va en una página https propia en GitHub Pages (Martin la eligió el 2026-12-22 frente a un certificado propio o Tailscale): Safari no da el micrófono por http. Falta activar Pages y probarla.
-5. **Acordes**: diccionario calculado para cualquier afinación, con sonido, favoritos y acordes propios.
+5. **Acordes** (0.8.10): hecho; falta que Martin lo pruebe. Diccionario calculado para cualquier afinación de guitarra, ukelele y bajo, con sonido, favoritos y acordes propios.
 6. **0.9.0** cierra la versión.
 
 Orden de prioridad de instrumentos: guitarra, ukelele, bajo.

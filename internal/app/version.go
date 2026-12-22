@@ -3,6 +3,6 @@ package app
 // Versión de la app. Se sube aquí antes de publicar (ver docs/README.md, «Publicar una versión»).
 // El flujo «Publicar» de GitHub lee estas dos líneas con esos nombres exactos.
 const (
-	versionNum = "0.8.9"         // números: se compara con la publicada
-	version    = "Remoto al día" // lo que se muestra
+	versionNum = "0.8.10"  // números: se compara con la publicada
+	version    = "Acordes" // lo que se muestra
 )

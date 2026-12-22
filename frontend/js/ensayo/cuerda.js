@@ -1,5 +1,5 @@
 // cuerda.js: hace sonar notas como una cuerda pulsada (Afinador: nota de referencia;
-// más adelante, el diccionario de acordes).
+// Acordes: varias cuerdas en un solo sonido).
 // Método Karplus-Strong: un ruido corto que se repite cada período y se va suavizando
 // (promedio de muestras vecinas), como la cuerda que pierde brillo al vibrar.
 //
@@ -92,20 +92,37 @@ export function muestrasCuerda(hz, tasa, segundos = 2.5, brillo = 0.5) {
 
 const VOLUMEN = 0.6; // un poco más bajo que la música
 
-function urlWav(hz, segundos) {
-  const clave = `${hz.toFixed(3)}|${segundos}`;
+// Varias cuerdas en un solo sonido: cada una entra «separacion» segundos después de la
+// anterior (rasgueo) y sigue sonando con las demás. Con una sola, es la nota del Afinador.
+export function muestrasCuerdas(hzs, tasa, segundos = 2.5, separacion = 0) {
+  if (hzs.length === 1) return muestrasCuerda(hzs[0], tasa, segundos);
+  const datos = new Float32Array(Math.floor(tasa * segundos));
+  hzs.forEach((hz, i) => {
+    const desde = Math.floor(i * separacion * tasa);
+    muestrasCuerda(hz, tasa, segundos - i * separacion).forEach((v, k) => {
+      if (desde + k < datos.length) datos[desde + k] += v;
+    });
+  });
+  let max = 0;
+  for (let i = 0; i < datos.length; i++) max = Math.max(max, Math.abs(datos[i]));
+  if (max > 0) for (let i = 0; i < datos.length; i++) datos[i] /= max;
+  return datos;
+}
+
+function urlWav(hzs, segundos, separacion) {
+  const clave = `${hzs.map((hz) => hz.toFixed(3)).join(",")}|${segundos}|${separacion}`;
   if (!cacheWav.has(clave)) {
     if (cacheWav.size > 40) { cacheWav.forEach((u) => URL.revokeObjectURL(u)); cacheWav.clear(); }
     const tasa = 44100;
-    const datos = muestrasCuerda(hz, tasa, segundos);
+    const datos = muestrasCuerdas(hzs, tasa, segundos, separacion);
     for (let i = 0; i < datos.length; i++) datos[i] *= VOLUMEN;
     cacheWav.set(clave, URL.createObjectURL(new Blob([wav(datos, tasa)], { type: "audio/wav" })));
   }
   return cacheWav.get(clave);
 }
 
-async function conElemento(hz, segundos) {
-  const audio = new Audio(urlWav(hz, segundos));
+async function conElemento(hzs, segundos, separacion = 0) {
+  const audio = new Audio(urlWav(hzs, segundos, separacion));
   audio.volume = Math.max(0, Math.min(1, opciones.volumen?.() ?? 1));
   const id = opciones.dispositivo?.() || "";
   if (id && audio.setSinkId) await audio.setSinkId(id).catch(() => {});
@@ -113,21 +130,43 @@ async function conElemento(hz, segundos) {
   return audio;
 }
 
-function conMotor(tocar, hz, segundos, retraso) {
+function conMotor(tocar, hzs, segundos, retraso, separacion = 0) {
   return tocar((ctx) => {
     const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * segundos), ctx.sampleRate);
-    const datos = muestrasCuerda(hz, ctx.sampleRate, segundos);
+    const datos = muestrasCuerdas(hzs, ctx.sampleRate, segundos, separacion);
     for (let i = 0; i < datos.length; i++) datos[i] *= VOLUMEN;
     b.copyToChannel(datos, 0);
     return b;
   }, retraso);
 }
 
-// Toca una nota (número MIDI). retraso en segundos (para rasguear acordes).
+// Toca una nota (número MIDI). retraso en segundos.
 export function tocarNota(midi, { la = 440, segundos = 2.5, retraso = 0 } = {}) {
-  const hz = frecuencia(midi, la);
+  const hzs = [frecuencia(midi, la)];
   const motor = opciones.porMotor?.();
-  if (motor) return conMotor(motor, hz, segundos, retraso);
-  if (retraso > 0) return new Promise((ok, mal) => setTimeout(() => conElemento(hz, segundos).then(ok, mal), retraso * 1000));
-  return conElemento(hz, segundos);
+  if (motor) return conMotor(motor, hzs, segundos, retraso);
+  if (retraso > 0) return new Promise((ok, mal) => setTimeout(() => conElemento(hzs, segundos).then(ok, mal), retraso * 1000));
+  return conElemento(hzs, segundos);
+}
+
+// Toca un acorde: las notas MIDI en el orden en que se pulsan. Rasgueado (separacion corta)
+// o nota por nota (larga). Un acorde nuevo corta al anterior, como al cambiar la mano.
+let ultimo = null; // { parar() } del acorde que suena
+let turno = 0;
+export async function tocarAcorde(midis, { la = 440, segundos = 3, separacion = 0.035 } = {}) {
+  callarAcorde();
+  if (!midis.length) return;
+  const mio = turno;
+  const hzs = midis.map((m) => frecuencia(m, la));
+  const dura = segundos + (hzs.length - 1) * separacion;
+  const motor = opciones.porMotor?.();
+  const sonido = motor ? await conMotor(motor, hzs, dura, 0, separacion) : await conElemento(hzs, dura, separacion);
+  // <audio> se pausa; lo que va por el motor (AudioBufferSourceNode) se detiene.
+  const parar = () => { if (sonido?.pause) sonido.pause(); else sonido?.stop?.(); };
+  if (mio !== turno) parar(); else ultimo = { parar };
+}
+export function callarAcorde() {
+  turno++;
+  ultimo?.parar();
+  ultimo = null;
 }
