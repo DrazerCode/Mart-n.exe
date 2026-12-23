@@ -68,6 +68,7 @@ Mart-n.exe/
     index.html            esqueleto: barra lateral + página + barra de reproducción
     css/paleta.css        colores de la identidad, claro y oscuro (la misma de las maquetas)
     css/app.css           estilos de la barra lateral, banners, paneles
+    css/cancionero.css    el Cancionero y su modo escenario
     css/fuentes.css       IBM Plex Sans/Mono y Bricolage Grotesque, guardadas en fuentes/
     js/app.js             arranque: lee la dirección y dibuja la página
     js/areas.js           las 4 áreas y sus secciones  ← aquí se agregan secciones nuevas
@@ -1245,3 +1246,26 @@ Al medir el volumen de un FLAC (`biblioteca/sonoridad.go`), el archivo quedaba a
 `mewkiz/flac` no lo cierra. Mientras tanto, Windows no dejaba guardar sus metadatos («está abierto en otro
 programa»). Ahora la app abre y cierra el archivo ella misma y le pasa a la biblioteca solo la lectura
 (`os.Open` + `flac.New`). **No uses `flac.ParseFile` ni `flac.Open` de mewkiz.** Lo cuida `TestMedirCierraElArchivo`.
+
+### Canción con acordes (0.9.2)
+
+La pantalla es `js/paginas/cancionero.js`: a la izquierda la lista (se oculta con ‹) y a la derecha la canción.
+
+- **Una «hoja»** es una canción del Cancionero: letra, acordes, tono, cejilla y velocidad (`biblioteca/cancionero.go`,
+  migración 12). Puede venir de la Colección (parte con su letra) o ser propia, sin archivo. Si el archivo de música
+  se borra, la hoja queda; si vuelve, se reúnen por título y artista.
+- **El texto va en ChordPro**: `[Am]La lluvia pinta el [F]patio`; una línea `[Coro]` es un título. Todo lo que lee,
+  escribe o transpone está en `js/ensayo/cancion.js`, sin pantalla y con pruebas.
+- **Se guarda como suena.** Lo que se ve es `guardado + tono − cejilla`, y al editar se deshace esa cuenta. Por eso
+  mover la cejilla cambia las posturas, pero no la canción.
+- **Editar**: clic en la letra donde va el acorde; el menú ofrece los de la canción y los del tono. «Editar como
+  texto…» sirve para pegar: los acordes en su propio renglón se convierten solos (`desdePegado`).
+- **Deslizar** (`js/ensayo/deslizador.js`, tecla D): aparece solo si la canción no cabe. Parte con la velocidad que
+  alcanza para lo que dura la canción; si Martin la cambia, se recuerda en esa hoja.
+- Si suena la canción y su letra tiene tiempos, se marca la línea que va (`emparejarTiempos`).
+
+### Buscador y cancioneros (0.9.3)
+
+`js/ensayo/filtros-cancionero.js` filtra por texto, artista, género, tono y acordes. Los acordes se comparan como
+**posturas** (con la cejilla puesta): «Solo estos» con `Am F C G` muestra lo que se toca con esos cuatro. Los
+cancioneros propios se eligen, crean, renombran y borran en el mismo botón; borrar uno no borra sus canciones.

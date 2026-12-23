@@ -49,6 +49,9 @@ const GRUPOS = [
   ["Acordes", [
     ["P", "Escuchar el acorde"],
   ]],
+  ["Cancionero", [
+    ["D", "Deslizar la letra o detenerla"],
+  ]],
 ];
 
 let abierta = null;

@@ -87,6 +87,7 @@ func unirGemelas(tx *sql.Tx, mp3, flac int64) error {
 		`UPDATE escuchas SET cancion_id = ?1 WHERE cancion_id = ?2`,
 		`UPDATE OR IGNORE lista_canciones SET cancion_id = ?1 WHERE cancion_id = ?2`,
 		`DELETE FROM lista_canciones WHERE cancion_id = ?2`,
+		`UPDATE OR IGNORE hojas SET cancion_id = ?1 WHERE cancion_id = ?2`,
 	}
 	for _, p := range pasos {
 		if _, err := tx.Exec(p, mp3, flac); err != nil {

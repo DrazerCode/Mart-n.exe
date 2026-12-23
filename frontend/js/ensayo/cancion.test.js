@@ -1,0 +1,85 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  acordesDe, datosDe, desdeLetra, desdePegado, diatonicos, emparejarTiempos, escribirCancion, estimarTono, leerCancion, lineaEn, ponerAcorde,
+  tonoDeTexto, transponer, transponerTexto, transponerTono, usaBemoles,
+} from "./cancion.js";
+
+const HOJA = "[Verso 1]\n[Am]La lluvia pinta el [F]patio\n\n[Coro]\n[C]Vuelve la l[G/B]uz";
+
+test("leer y volver a escribir no cambia nada", () => {
+  const l = leerCancion(HOJA);
+  assert.deepEqual(l[0], { tipo: "titulo", texto: "Verso 1" });
+  assert.deepEqual(l[1], { tipo: "letra", letra: "La lluvia pinta el patio", acordes: [{ pos: 0, nombre: "Am" }, { pos: 19, nombre: "F" }] });
+  assert.equal(l[2].tipo, "vacia");
+  assert.equal(escribirCancion(l), HOJA);
+  // Acordes sin letra y más allá del final.
+  assert.equal(escribirCancion(leerCancion("[Am] [F] [C]")), "[Am] [F] [C]");
+  assert.equal(escribirCancion(ponerAcorde(leerCancion("Hola"), 0, 6, "G")), "Hola  [G]");
+});
+
+test("datos y partes de un ChordPro", () => {
+  const t = "{title: Faro}\n{artist: Banda}\n{key: Em}\n{capo: 2}\n{soc}\n[Em]Luz [sic] aquí\n{eoc}";
+  assert.deepEqual(datosDe(t), { titulo: "Faro", artista: "Banda", tono: "Em", cejilla: 2 });
+  const l = leerCancion(t);
+  assert.deepEqual(l.map((x) => x.tipo), ["titulo", "letra"]);
+  assert.equal(l[0].texto, "Coro");
+  assert.equal(l[1].letra, "Luz [sic] aquí");
+});
+
+test("poner, cambiar y quitar un acorde", () => {
+  let l = leerCancion("La [C]luz");
+  l = ponerAcorde(l, 0, 0, "Am");
+  l = ponerAcorde(l, 0, 3, "G7");
+  assert.equal(escribirCancion(l), "[Am]La [G7]luz");
+  assert.equal(escribirCancion(ponerAcorde(l, 0, 0, "")), "La [G7]luz");
+});
+
+test("pegar una canción con los acordes en su renglón", () => {
+  const pegado = "Intro: Am F C G\n\nVerso 1:\n  Am            F\n  La lluvia cae el patio\nCoro\nC    G/B\nLa la la\nSolm  Do7 | x2";
+  assert.equal(desdePegado(pegado), [
+    "[Intro]", "[Am] [F] [C] [G]", "", "[Verso 1]", "[Am]La lluvia cae [F]el patio", "[Coro]", "[C]La la[G/B] la", "[Solm] [Do7]",
+  ].join("\n"));
+  assert.equal(desdePegado("La la la\nSi no estás"), "La la la\nSi no estás"); // letra, no acordes
+  assert.equal(desdePegado("[Am]Ya viene [F]lista"), "[Am]Ya viene [F]lista");
+});
+
+test("transponer con la escritura del tono", () => {
+  assert.equal(transponer("Bb", 0), "B♭");
+  assert.equal(transponer("F#m7/C#", 1), "Gm7/D");
+  assert.equal(transponer("Solm", 2), "Am");
+  assert.equal(transponer("A", 1, true), "B♭");
+  assert.equal(transponer("A", 1, false), "A♯");
+  assert.equal(transponer("N.C.", 3), "N.C.");
+  assert.equal(transponerTono("Am", 1), "B♭m");
+  assert.equal(transponerTono("C", 6), "F♯");
+  assert.ok(usaBemoles("F") && usaBemoles("Gm") && !usaBemoles("G") && !usaBemoles("Am"));
+  assert.equal(transponerTexto("[Am]La [F]luz", -2, false), "[Gm]La [D♯]luz");
+  assert.equal(transponerTexto(transponerTexto(HOJA, 5, false), -5, false), HOJA);
+});
+
+test("acordes que usa y tono", () => {
+  assert.deepEqual(acordesDe(HOJA), ["Am", "F", "C", "G/B"]);
+  assert.equal(estimarTono(["Am", "F", "C", "G", "Am"]), "Am");
+  assert.equal(estimarTono(["C", "Am", "F", "G", "C"]), "C");
+  assert.equal(estimarTono(["Em", "C", "G", "D", "Em"]), "Em");
+  assert.equal(estimarTono(["Am", "Dm", "E7", "Am"]), "Am");
+  assert.equal(estimarTono(["E♭", "A♭", "B♭7", "E♭"]), "E♭");
+  assert.equal(estimarTono([]), "");
+  assert.equal(tonoDeTexto("sin acordes"), "");
+  assert.deepEqual(diatonicos("G"), ["G", "Am", "Bm", "C", "D", "Em", "F♯dim"]);
+});
+
+test("la letra de la Colección como punto de partida", () => {
+  assert.equal(desdeLetra([{ texto: "Uno" }, { texto: "" }, { texto: "" }, { texto: "" }, { texto: "Dos [bis]" }]), "Uno\n\nDos bis");
+});
+
+test("cada línea con su tiempo, aunque el coro se repita", () => {
+  const lineas = leerCancion("[Verso]\n[Am]Uno, dos\nCoro aquí\n\n[C]Otra cosa mía\nTrés\nCoro aquí");
+  const tiempos = emparejarTiempos(lineas, [
+    { t: 1, texto: "Uno dos" }, { t: 4, texto: "Coro aquí" }, { t: 6, texto: "" }, { t: 9, texto: "Tres" }, { t: 12, texto: "¡Coro aquí!" },
+  ]);
+  assert.deepEqual(tiempos, [null, 1, 4, null, null, 9, 12]);
+  assert.equal(lineaEn(tiempos, 0.5), -1);
+  assert.equal(lineaEn(tiempos, 10), 5);
+});
