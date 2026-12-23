@@ -41,4 +41,9 @@ En Linux, compilar o probar los paquetes que usan Wails (`.`, `internal/app`, `i
 - Rama nueva desde `main` actualizado y PR; nunca directo a `main`. **Martin** une los PR y publica (Actions › «Publicar»).
 - Antes de empezar, `git fetch` y revisa ramas y PR abiertos: también se trabaja desde la nube. No toques lo que otra rama tenga a medias.
 - La versión se sube solo en `internal/app/version.go`. El trabajo de la v0.N usa 0.(N-1).x y 0.N.0 la cierra (la v0.9 va en 0.8.x y cierra en 0.9.0).
-- Al cerrar una etapa o cuando Martin decida algo, actualiza `docs/hoja-de-ruta.md` o `docs/normas.md`, no este archivo: se carga en cada sesión y debe seguir breve.
+- Anota las decisiones sin que Martin lo pida. Cuando decida algo que valga para más adelante (diseño, producto, prioridades, algo descartado o postergado) o se cierre una etapa, en ese mismo turno:
+  - Normas de diseño o producto: `docs/normas.md`. Avance, orden de etapas e ideas futuras: `docs/hoja-de-ruta.md`.
+  - Una línea por decisión, con fecha y el motivo si lo dio. Si cambia una anterior, reemplázala; no dejes las dos.
+  - Solo lo que Martin decidió, no tus propuestas ni ajustes de una sola vez. Si dudas, pregúntale.
+  - Va en la rama y el PR de lo que se esté haciendo; si no hay ninguno, en una rama y un PR propios. Súbelo a GitHub y dile en una línea qué anotaste.
+  - No lo anotes en este archivo, que debe seguir breve, ni pongas datos personales, compras o precios: el repo es público.
