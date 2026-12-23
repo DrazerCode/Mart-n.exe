@@ -78,8 +78,9 @@ const DE_LA_APP = {
   "/": () => buscarAlgo(),
 };
 
-// Solo con el Metrónomo o los Acordes a la vista. + y − se pueden mantener apretadas.
+// Solo con el Metrónomo, los Acordes o el Cancionero a la vista. + y − se pueden mantener apretadas.
 const DE_ACORDES = { p: "ac-escuchar" };
+const DEL_CANCIONERO = { d: "cn-deslizar", e: "cn-escenario" };
 const DEL_METRONOMO = { p: "mt-iniciar", t: "mt-tap", "+": "mt-mas", "-": "mt-menos" };
 
 // ¿Se está escribiendo? (los deslizadores y casillas no cuentan)
@@ -93,7 +94,7 @@ function alTeclear(e) {
   const sobre = encima();
   const enVentana = sobre?.matches("dialog");
   const enMenu = sobre?.matches(".menu");
-  const enKaraoke = sobre?.matches(".karaoke");
+  const enKaraoke = sobre?.matches(".karaoke, .escenario");
   const flecha = FLECHAS[e.key];
   const lateral = flecha === "izquierda" || flecha === "derecha";
   const texto = escribe(el);
@@ -183,7 +184,7 @@ function alTeclear(e) {
     return hecho(); // que no pulse además el botón enfocado ni desplace la página
   }
   const letra = e.key.toLowerCase();
-  const deEnsayo = !sobre && [DEL_METRONOMO, DE_ACORDES].map((t) => document.getElementById(t[letra])).find((b) => b && seVe(b));
+  const deEnsayo = !sobre && [DEL_METRONOMO, DE_ACORDES, DEL_CANCIONERO].map((t) => document.getElementById(t[letra])).find((b) => b && seVe(b));
   if (deEnsayo) {
     hecho();
     if (!e.repeat || letra === "+" || letra === "-") deEnsayo.click();

@@ -223,6 +223,9 @@ func rescatar(tx *sql.Tx, vieja int64, ahora int64) error {
 			(SELECT ganancia_pista, pico, sonoridad, analisis FROM canciones WHERE id = ?2) WHERE id = ?1 AND analisis = 0`,
 		`UPDATE escuchas SET cancion_id = ?1 WHERE cancion_id = ?2`,
 		`UPDATE OR IGNORE lista_canciones SET cancion_id = ?1 WHERE cancion_id = ?2`,
+		`UPDATE OR IGNORE hojas SET cancion_id = ?1 WHERE cancion_id = ?2`, // sus acordes (cancionero.go)
+		`UPDATE OR IGNORE acordes_detectados SET cancion_id = ?1 WHERE cancion_id = ?2`,
+		`UPDATE canciones SET tiene_acordes = (SELECT tiene_acordes FROM canciones WHERE id = ?2) WHERE id = ?1`,
 	}
 	for _, p := range pasos {
 		if _, err := tx.Exec(p, nueva, vieja); err != nil {

@@ -1,0 +1,133 @@
+// cancionero-ventanas.js: lo que se abre encima del Cancionero (v0.10).
+//   elegirCancion()          una canción de la Colección, con buscador
+//   editarTexto(hoja)        título, artista, género y la canción como texto
+//   elegirAcorde(donde, …)   el menú para poner un acorde sobre la letra
+import { iconos } from "../iconos.js";
+import { texto } from "../formato.js";
+import { llamar } from "../go.js";
+import { ventana } from "../aviso.js";
+import { leerAcorde } from "../ensayo/acordes.js";
+import { datosDe, desdePegado, transponer } from "../ensayo/cancion.js";
+
+const plano = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const VISIBLES = 60;
+
+// Devuelve la canción elegida, o null.
+export async function elegirCancion() {
+  const todas = await llamar("musica.Servicio.TodasLasCanciones").catch(() => []);
+  const lista = (todas || []).map((c) => ({ c, donde: plano(`${c.titulo} ${c.artista} ${c.disco}`) }))
+    .sort((a, b) => a.c.titulo.localeCompare(b.c.titulo, "es"));
+  return ventana(`
+    <h3>De la Colección</h3>
+    <label class="buscador">${iconos.buscar}<input type="search" placeholder="Canción, artista o disco" aria-label="Buscar en la Colección" autocomplete="off" spellcheck="false"></label>
+    <div class="cn-resultados"></div>
+    <div class="botones"><button type="button" class="boton" data-cancelar>Cancelar</button></div>`, (d, cerrar) => {
+    d.classList.add("ancha");
+    const campo = d.querySelector("input");
+    const zona = d.querySelector(".cn-resultados");
+    let vistas = [];
+    const pintar = () => {
+      const palabras = plano(campo.value).split(/\s+/).filter(Boolean);
+      vistas = lista.filter((x) => palabras.every((p) => x.donde.includes(p))).slice(0, VISIBLES).map((x) => x.c);
+      zona.innerHTML = vistas.map((c, i) => `<button type="button" data-i="${i}"><span>${texto(c.titulo)}</span><span class="apagado">${texto(c.artista)} · ${texto(c.disco)}</span></button>`).join("") || `<p class="apagado">Sin resultados.</p>`;
+      zona.querySelectorAll("[data-i]").forEach((b) => { b.onclick = () => cerrar(vistas[Number(b.dataset.i)]); });
+    };
+    campo.oninput = pintar;
+    campo.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); if (vistas[0]) cerrar(vistas[0]); } };
+    pintar();
+    setTimeout(() => campo.focus(), 0);
+  });
+}
+
+// Devuelve { titulo, artista, genero, texto, cejilla } o null. Lo pegado desde una página, con
+// los acordes en su propio renglón, se convierte solo.
+export function editarTexto(hoja, { nueva = false } = {}) {
+  const campo = (id, nombre) => `<label>${nombre}<input type="text" data-campo="${id}" maxlength="120" value="${texto(hoja[id])}" autocomplete="off" spellcheck="false"></label>`;
+  return ventana(`
+    <form method="dialog" class="cn-ventana-texto">
+      <h3>${nueva ? "Canción propia" : "Editar como texto"}</h3>
+      <div class="cn-campos">${campo("titulo", "Título")}${campo("artista", "Artista")}${campo("genero", "Género")}</div>
+      <textarea class="mono" rows="18" spellcheck="false" aria-label="Letra con acordes" placeholder="[Am]Letra con los [F]acordes entre corchetes"></textarea>
+      <div class="botones">
+        <button type="button" class="boton" data-cancelar>Cancelar</button>
+        <button type="submit" class="boton principal">Guardar</button>
+      </div>
+    </form>`, (d, cerrar) => {
+    d.classList.add("ancha");
+    const area = d.querySelector("textarea");
+    area.value = hoja.texto;
+    const de = (id) => d.querySelector(`[data-campo="${id}"]`);
+    let cejilla = hoja.cejilla;
+    const revisar = () => { d.querySelector("[type=submit]").disabled = !de("titulo").value.trim(); };
+    de("titulo").oninput = revisar;
+    revisar();
+    area.addEventListener("paste", (e) => {
+      const pegado = e.clipboardData?.getData("text/plain");
+      if (!pegado || !pegado.includes("\n")) return;
+      e.preventDefault();
+      const info = datosDe(pegado);
+      // Aquí se escribe lo que se pisa: si lo pegado trae {capo: 2}, basta con anotar la cejilla.
+      if (info.cejilla && area.selectionStart === 0 && area.selectionEnd === area.value.length) cejilla = info.cejilla;
+      if (info.titulo && !de("titulo").value) de("titulo").value = info.titulo;
+      if (info.artista && !de("artista").value) de("artista").value = info.artista;
+      // Lo que ya quedó en los campos no hace falta como texto.
+      const sinDatos = pegado.replace(/^\s*\{\s*(title|t|subtitle|st|artist|key|capo)\s*:[^}]*\}[ \t]*\r?\n?/gim, "");
+      area.setRangeText(desdePegado(sinDatos), area.selectionStart, area.selectionEnd, "end");
+      revisar();
+    });
+    d.querySelector("form").onsubmit = (e) => {
+      e.preventDefault();
+      if (!de("titulo").value.trim()) return;
+      cerrar({ titulo: de("titulo").value.trim(), artista: de("artista").value.trim(), genero: de("genero").value.trim(), texto: area.value.replace(/\s+$/, ""), cejilla });
+    };
+    setTimeout(() => (nueva || !hoja.titulo ? de("titulo") : area).focus(), 0);
+  });
+}
+
+// El menú para un acorde: escribirlo, o elegir uno de la canción o del tono.
+// Devuelve el nombre, "" para quitarlo o null si se cerró.
+export function elegirAcorde(donde, { actual, usados, delTono }) {
+  return new Promise((resolver) => {
+    document.querySelector(".cn-elegir")?.cerrar();
+    const menu = document.createElement("div");
+    menu.className = "menu cn-elegir";
+    menu.setAttribute("role", "dialog");
+    menu.setAttribute("aria-label", "Acorde");
+    const botones = (lista) => `<div class="cn-opciones">${lista.map((a) => `<button type="button" data-elige="${texto(a)}">${texto(a)}</button>`).join("")}</div>`;
+    const otros = delTono.filter((a) => !usados.includes(a));
+    menu.innerHTML = `
+      <input type="text" class="mono" value="${texto(actual)}" placeholder="Am" maxlength="14" aria-label="Acorde" autocomplete="off" spellcheck="false">
+      ${usados.length ? botones(usados) : ""}
+      ${otros.length ? `<div class="menu-titulo">Del tono</div>${botones(otros)}` : ""}
+      ${actual ? `<button type="button" data-elige="">${iconos.borrar}<span>Quitar</span></button>` : ""}`;
+    document.body.append(menu);
+    const r = donde.getBoundingClientRect();
+    menu.style.left = `${Math.max(8, Math.min(r.left - 12, innerWidth - menu.offsetWidth - 8))}px`;
+    const abajo = r.bottom + 8;
+    menu.style.top = `${abajo + menu.offsetHeight > innerHeight - 8 ? Math.max(8, r.top - menu.offsetHeight - 26) : abajo}px`;
+
+    const campo = menu.querySelector("input");
+    const cerrar = (valor = null) => {
+      document.removeEventListener("pointerdown", afuera, true);
+      menu.remove();
+      resolver(valor);
+    };
+    menu.cerrar = cerrar;
+    const afuera = (e) => { if (!menu.contains(e.target)) cerrar(); };
+    document.addEventListener("pointerdown", afuera, true);
+    menu.querySelectorAll("[data-elige]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); cerrar(b.dataset.elige); }; });
+    menu.onkeydown = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cerrar(); } };
+    campo.oninput = () => campo.classList.remove("mal");
+    campo.onkeydown = (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      e.stopPropagation();
+      const v = campo.value.trim();
+      if (!v) return cerrar("");
+      if (!leerAcorde(v) && !/^n\.?c\.?$/i.test(v)) return campo.classList.add("mal");
+      cerrar(transponer(v[0].toUpperCase() + v.slice(1), 0));
+    };
+    campo.focus();
+    campo.select();
+  });
+}

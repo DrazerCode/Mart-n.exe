@@ -72,7 +72,7 @@ export const menuEn = ({ x, y }, opciones) => menuContextual({ clientX: x, clien
 
 // ---------- Ventanitas ----------
 // Usan <dialog>: bloquean el resto de la app mientras están abiertas y se cierran con Esc.
-function ventana(html, alAbrir) {
+export function ventana(html, alAbrir) {
   return new Promise((resolver) => {
     const d = document.createElement("dialog");
     d.className = "ventana";

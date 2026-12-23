@@ -4,7 +4,7 @@
 //   "<paquete de Go>.<Tipo>.<Método>"
 // Ejemplo: llamar("app.Servicio.InfoVersion") ejecuta InfoVersion() en
 // internal/app/servicio.go y devuelve una Promise con su resultado.
-import { Call, Events } from "/wails/runtime.js";
+import { Call, Events, Window } from "/wails/runtime.js";
 
 const MODULO = "github.com/DrazerCode/Mart-n.exe/internal/";
 
@@ -30,6 +30,16 @@ export function anotarError(origen, mensaje) {
 // Errores de JavaScript que nadie atrapó.
 window.addEventListener("error", (e) => anotarError("js", `${e.message} (${(e.filename || "").split("/").pop()}:${e.lineno})${e.error?.stack ? " " + e.error.stack : ""}`));
 window.addEventListener("unhandledrejection", (e) => anotarError("js", e.reason?.stack || e.reason?.message || String(e.reason)));
+
+// Pantalla completa de verdad, la misma de F11. Si Martin ya estaba en pantalla completa, al
+// salir se queda como estaba.
+let yaEstaba = false;
+export async function pantallaCompleta(si) {
+  try {
+    if (si) { yaEstaba = await Window.IsFullscreen(); if (!yaEstaba) await Window.Fullscreen(); }
+    else if (!yaEstaba) await Window.UnFullscreen();
+  } catch (e) { anotarError("pantalla completa", e?.message || e); }
+}
 
 // escuchar("musica:cambio", (datos) => ...) recibe los avisos que manda Go con Event.Emit.
 // Devuelve una función para dejar de escuchar.

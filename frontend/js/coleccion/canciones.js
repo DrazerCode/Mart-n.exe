@@ -11,6 +11,7 @@ import { reproductor } from "../motor-audio/reproductor.js";
 import { crearOrden } from "../orden-columnas.js";
 import { confirmar, menuContextual } from "../aviso.js";
 import { opcionesDeListas } from "./agregar-a-lista.js";
+import { abrirEnCancionero } from "../ensayo/abrir-cancionero.js";
 import { htmlCorazon } from "../favoritos.js";
 import { htmlEstrellas, conectarEstrellas, alCalificar, actualizarCalificacion } from "../estrellas.js";
 
@@ -130,6 +131,7 @@ function conectarFilas(caja, filas) {
       { texto: "Reproducir a continuación", icono: iconos.aContinuacion, accion: () => aContinuacion() },
       { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => alFinal() },
       opcionKaraoke([c], `«${c.titulo}»`, f),
+      { texto: "Abrir en el Cancionero", icono: iconos.ensayo || iconos.lista, accion: () => abrirEnCancionero(c) },
       ...opcionesDeListas(() => [c], `«${c.titulo}»`, c),
     ]);
   });

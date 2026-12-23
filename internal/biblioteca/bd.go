@@ -227,6 +227,44 @@ var migraciones = []string{
 	// 11: lista fija «Favoritas» (0.8.7). Ser favorita es estar en esta lista.
 	`INSERT INTO listas (nombre, tipo, creada, modificada)
 		VALUES ('Favoritas', 'favoritas', unixepoch(), unixepoch());`,
+	// 12: Cancionero (v0.10): hojas (letra con acordes, en ChordPro) y cancioneros propios.
+	// Si se borra la canción de la Colección, la hoja se queda.
+	`CREATE TABLE hojas (
+		id           INTEGER PRIMARY KEY,
+		cancion_id   INTEGER REFERENCES canciones(id) ON DELETE SET NULL, -- NULL = propia o sin archivo
+		de_coleccion INTEGER NOT NULL DEFAULT 0,  -- nació de una canción de la Colección
+		titulo       TEXT NOT NULL,
+		artista      TEXT NOT NULL DEFAULT '',
+		genero       TEXT NOT NULL DEFAULT '',    -- '' = el de su disco
+		tono         TEXT NOT NULL DEFAULT '',
+		transporte   INTEGER NOT NULL DEFAULT 0,  -- semitonos
+		cejilla      INTEGER NOT NULL DEFAULT 0,  -- traste
+		velocidad    INTEGER NOT NULL DEFAULT 0,  -- del deslizador (0 = automática)
+		texto        TEXT NOT NULL DEFAULT '',    -- ChordPro
+		acordes      TEXT NOT NULL DEFAULT '[]',  -- JSON: los distintos que usa (para filtrar)
+		creada       INTEGER NOT NULL,
+		modificada   INTEGER NOT NULL
+	);
+	CREATE UNIQUE INDEX hojas_cancion ON hojas(cancion_id);
+	CREATE TABLE cancioneros (
+		id     INTEGER PRIMARY KEY,
+		nombre TEXT NOT NULL,
+		creado INTEGER NOT NULL
+	);
+	CREATE TABLE cancionero_hojas (
+		cancionero_id INTEGER NOT NULL REFERENCES cancioneros(id) ON DELETE CASCADE,
+		hoja_id       INTEGER NOT NULL REFERENCES hojas(id) ON DELETE CASCADE,
+		PRIMARY KEY (cancionero_id, hoja_id)
+	);
+	CREATE INDEX cancionero_hojas_hoja ON cancionero_hojas(hoja_id);`,
+	// 13: acordes detectados desde el audio (v0.10). Son un borrador: los de una hoja nunca se tocan.
+	`CREATE TABLE acordes_detectados (
+		cancion_id INTEGER PRIMARY KEY REFERENCES canciones(id) ON DELETE CASCADE,
+		version    INTEGER NOT NULL,            -- del detector: si mejora, se vuelve a escuchar
+		estado     INTEGER NOT NULL,            -- 1 listo, -1 no se pudo
+		tono       TEXT NOT NULL DEFAULT '',
+		tramos     TEXT NOT NULL DEFAULT '[]'   -- JSON: [{t: segundo, a: acorde}]
+	);`,
 }
 
 // migrar aplica las migraciones que falten. SQLite guarda el número en "user_version".

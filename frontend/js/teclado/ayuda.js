@@ -49,6 +49,11 @@ const GRUPOS = [
   ["Acordes", [
     ["P", "Escuchar el acorde"],
   ]],
+  ["Cancionero", [
+    ["D", "Deslizar la letra o detenerla"],
+    ["E", "Modo escenario"],
+    ["+ −", "Tamaño de la letra, en el escenario"],
+  ]],
 ];
 
 let abierta = null;

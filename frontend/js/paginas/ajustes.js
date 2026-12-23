@@ -52,6 +52,10 @@ export function paginaAjustes() {
         <label class="interruptor"><button role="switch" id="letras-activo" aria-checked="true" aria-label="Buscar letras solas"><span></span></button></label>
       </div>
       <div class="fila-ajuste">
+        <span>Detectar acordes solos <span class="apagado" id="acordes-estado"></span></span>
+        <label class="interruptor"><button role="switch" id="acordes-activo" aria-checked="true" aria-label="Detectar acordes solos"><span></span></button></label>
+      </div>
+      <div class="fila-ajuste">
         <span>Mejorar portadas solas <span class="apagado" id="portadas-estado"></span></span>
         <label class="interruptor"><button role="switch" id="portadas-activo" aria-checked="true" aria-label="Mejorar portadas solas"><span></span></button></label>
       </div>
@@ -208,6 +212,20 @@ function activarAcoustID(raiz) {
     await llamar("musica.Servicio.PonerLetrasAutomaticas", activo).catch(() => {});
     confirmar(swL, activo ? "Búsqueda de letras encendida" : "Búsqueda de letras apagada");
     pintarLetras(await llamar("musica.Servicio.EstadoLetras").catch(() => ({ activo })));
+  };
+
+  // Acordes desde el audio (0.9.4): de fábrica encendido.
+  const swA = raiz.querySelector("#acordes-activo");
+  const pintarAcordes = (e) => {
+    swA.setAttribute("aria-checked", String(!!e?.activo));
+    raiz.querySelector("#acordes-estado").textContent = e?.activo && e.andando && e.total ? `· ${e.hechas} de ${e.total}` : "";
+  };
+  llamar("musica.Servicio.EstadoAcordes").then(pintarAcordes).catch(() => {});
+  swA.onclick = async () => {
+    const activo = swA.getAttribute("aria-checked") !== "true";
+    await llamar("musica.Servicio.PonerAcordesAutomaticos", activo).catch(() => {});
+    confirmar(swA, activo ? "Detección de acordes encendida" : "Detección de acordes apagada");
+    pintarAcordes(await llamar("musica.Servicio.EstadoAcordes").catch(() => ({ activo })));
   };
 
   // Portadas (0.6.2): de fábrica encendido.

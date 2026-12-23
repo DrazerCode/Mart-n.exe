@@ -17,6 +17,8 @@ import { confirmar, menuContextual } from "./aviso.js";
 import { opcionesDeListas, crearListaCon } from "./coleccion/agregar-a-lista.js";
 import { encima } from "./teclado/foco.js";
 import { htmlCorazon } from "./favoritos.js";
+import { acordeActual } from "./ensayo/acorde-actual.js";
+import { abrirEnCancionero } from "./ensayo/abrir-cancionero.js";
 import { htmlEstrellas, conectarEstrellas, alCalificar, actualizarCalificacion } from "./estrellas.js";
 
 const reloj = (s) => {
@@ -52,6 +54,7 @@ export function montarBarraReproduccion() {
       </div>
     </div>
     <div class="br-derecha">
+      <button class="br-acorde mono" id="br-acorde" title="Abrir en el Cancionero" hidden></button>
       <button class="br-boton" id="br-silencio" title="Volumen">${iconos.volumen}</button>
       <input type="range" class="deslizador br-volumen" id="br-volumen" min="0" max="100" aria-label="Volumen">
       <button class="br-boton" id="br-letra" title="Letra" aria-pressed="false">${iconos.letra}</button>
@@ -118,6 +121,14 @@ export function montarBarraReproduccion() {
     else pintarCola();
     marcarLetra();
   };
+  // El acorde que suena (0.9.4): lleva a la canción en el Cancionero.
+  const pintarAcorde = () => {
+    const b = $("br-acorde");
+    b.hidden = !acordeActual.tramos.length;
+    b.textContent = acordeActual.nombre || "–";
+  };
+  acordeActual.addEventListener("acorde", pintarAcorde);
+  $("br-acorde").onclick = () => { if (reproductor.actual) abrirEnCancionero(reproductor.actual); };
   $("br-karaoke").onclick = (e) => {
     confirmar(e.currentTarget);
     if (!panel.hidden) $("br-cola").click();

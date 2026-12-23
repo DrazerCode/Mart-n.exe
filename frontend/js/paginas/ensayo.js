@@ -6,6 +6,8 @@
 //
 // Acordes (etapa 5, 0.8.10): su pantalla está en paginas/acordes.js.
 //
+// Cancionero (v0.10): su pantalla está en paginas/cancionero.js.
+//
 // Afinador (etapa 1, 0.8.1):
 //   - ensayo/afinaciones.js: notas, catálogo de afinaciones y plantillas propias
 //   - ensayo/deteccion.js: encontrar la nota en lo que entra por el micrófono
@@ -27,6 +29,7 @@ import { svgMedidor, giro } from "../ensayo/medidor.js";
 import { tocarNota, ponerSalida } from "../ensayo/cuerda.js";
 import { activarMetronomo } from "./metronomo.js";
 import { activarAcordes } from "./acordes.js";
+import { activarCancionero } from "./cancionero.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 
 // La nota de referencia suena en la salida y con el volumen de la música; si la música
@@ -41,12 +44,12 @@ const PESTANAS = [
   { id: "afinador", nombre: "Afinador" },
   { id: "metronomo", nombre: "Metrónomo" },
   { id: "acordes", nombre: "Acordes" },
-  { id: "cancionero", nombre: "Cancionero", llega: "la v0.10" },
+  { id: "cancionero", nombre: "Cancionero" },
   { id: "tablaturas", nombre: "Tablaturas", llega: "la v0.11" },
 ];
 
 // Cada una arma su pantalla y devuelve cómo apagarla.
-const HERRAMIENTAS = { afinador: activarAfinador, metronomo: activarMetronomo, acordes: activarAcordes };
+const HERRAMIENTAS = { afinador: activarAfinador, metronomo: activarMetronomo, acordes: activarAcordes, cancionero: activarCancionero };
 
 export function paginaEnsayo() {
   return `
