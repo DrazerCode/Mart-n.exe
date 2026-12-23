@@ -1,7 +1,7 @@
 {
-  "version": "0.9.1",
-  "nombre": "FLAC sin bloqueos",
-  "url": "https://github.com/DrazerCode/Mart-n.exe/releases/download/v0.9.1/Martin.exe",
-  "sha256": "7f581063690f26da2c52e53a65a4b48ef8acf21c29d1ca6d8e06957a1573601b",
-  "tamano": 21174272
+  "version": "0.10.0",
+  "nombre": "Cancionero",
+  "url": "https://github.com/DrazerCode/Mart-n.exe/releases/download/v0.10.0/Martin.exe",
+  "sha256": "f9e17b5a35f567dfd3ebba990f1a2a26de3ab2f8cdabddc72ae11ae446d64e72",
+  "tamano": 21357568
 }
