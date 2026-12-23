@@ -12,7 +12,7 @@
 //   cancionero { instrumento, lista: ¿se ve?, abierta: id, grupo }
 import { iconos } from "../iconos.js";
 import { texto } from "../formato.js";
-import { llamar } from "../go.js";
+import { escuchar, llamar } from "../go.js";
 import { avisar, confirmar, menuContextual, pedirTexto, preguntar } from "../aviso.js";
 import { INSTRUMENTOS, afinacionesDe } from "../ensayo/afinaciones.js";
 import { leerAcorde, notasQueSuenan, posiciones } from "../ensayo/acordes.js";
@@ -20,7 +20,7 @@ import { svgDiagrama } from "../ensayo/diagrama.js";
 import { callarAcorde, tocarAcorde } from "../ensayo/cuerda.js";
 import {
   acordesDe, diatonicos, emparejarTiempos, escribirCancion, leerCancion, lineaEn, ponerAcorde, tonoDeTexto,
-  transponer, transponerLineas, transponerTexto, transponerTono, usaBemoles, desdeLetra,
+  transponer, transponerLineas, transponerTexto, transponerTono, usaBemoles, borradorDetectado, desdeLetra,
 } from "../ensayo/cancion.js";
 import { htmlHoja, marcarLinea } from "../ensayo/hoja.js";
 import { Deslizador, VELOCIDAD, encajar, velocidadPara } from "../ensayo/deslizador.js";
@@ -28,6 +28,8 @@ import { SIN_FILTROS, cuantosFiltros, filtrar, valoresDe } from "../ensayo/filtr
 import { leerLetra } from "../coleccion/letra.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 import { editarTexto, elegirAcorde, elegirCancion } from "./cancionero-ventanas.js";
+import { abrirEscenario } from "../ensayo/escenario.js";
+import { acordeActual, acordesDetectados } from "../ensayo/acorde-actual.js";
 import { tomarPedida } from "../ensayo/abrir-cancionero.js";
 
 const ESPERA_GUARDAR = 500;
@@ -72,6 +74,7 @@ export function activarCancionero(caja) {
   let tiempos = [];        // segundo de cada línea, si la canción está en la Colección
   let deslizador = null;
   let vivo = true;
+  let esperando = null;    // hoja cuyos acordes se están detectando
   const formas = new Map(); // «instrumento|acorde» → posición más cómoda
 
   // ---------- Guardar ----------
@@ -184,6 +187,7 @@ export function activarCancionero(caja) {
     }),
     { texto: "Nuevo cancionero…", icono: iconos.mas, accion: () => crearGrupo(x) },
     "-",
+    ...(x.cancionId ? [{ texto: "Detectar acordes", icono: iconos.nota, accion: () => { if (x !== h) abrir(x); ponerDetectados({ pedido: true }); } }] : []),
     { texto: "Editar como texto…", icono: iconos.editar, accion: () => { abrir(x); comoTexto(); } },
     { texto: "Borrar", icono: iconos.borrar, accion: () => borrar(x) },
   ];
@@ -264,12 +268,41 @@ export function activarCancionero(caja) {
       await cargar();
       return abrir(datos.hojas.find((x) => x.id === vuelta.id));
     }
-    const letra = await llamar("musica.Servicio.Letra", c.id).catch(() => "");
+    const [letra, oidos] = await Promise.all([llamar("musica.Servicio.Letra", c.id).catch(() => ""), acordesDetectados(c.id, true)]);
     if (!vivo) return;
-    abrir({ ...vacia(), cancionId: c.id, titulo: c.titulo, artista: c.artista, duracionMs: c.duracionMs, texto: desdeLetra(leerLetra(letra).lineas) });
+    const suena = borradorDetectado(leerLetra(letra), oidos.tramos);
+    abrir({
+      ...vacia(), cancionId: c.id, titulo: c.titulo, artista: c.artista, duracionMs: c.duracionMs,
+      texto: suena, acordes: acordesDe(suena), tono: oidos.tono || tonoDeTexto(suena),
+    });
+    if (oidos.estado === 0) { esperando = h; pintarEspera(); } // llegan en unos segundos (alDetectar)
     await alGrupo(guardarYa());
-    if (h?.texto) editar(true); else comoTexto();
   }
+  // Pone los acordes detectados en la hoja abierta. Con acordes ya puestos, solo si Martin lo pide.
+  async function ponerDetectados({ pedido = false } = {}) {
+    const esta = h;
+    const [letra, oidos] = await Promise.all([llamar("musica.Servicio.Letra", esta.cancionId).catch(() => ""), acordesDetectados(esta.cancionId, true)]);
+    if (esta !== h || !vivo) return;
+    if (oidos.estado === 0) { esperando = h; return pintarEspera(); }
+    esperando = null;
+    pintarEspera();
+    if (!oidos.tramos.some((x) => x.a)) { if (pedido) avisar("No se reconocieron acordes en esa canción"); return; }
+    const intacta = h.texto === desdeLetra(leerLetra(letra).lineas); // la letra tal como llegó
+    if (!pedido && !intacta) return; // Martin ya escribió algo: no se pisa
+    if (h.texto.trim() && !intacta && !(await preguntar({ titulo: "¿Reemplazar lo escrito?", texto: "Queda la letra de la canción con los acordes detectados.", boton: "Reemplazar" }))) return;
+    if (esta !== h || !vivo) return;
+    cambiarTexto(borradorDetectado(leerLetra(letra), oidos.tramos));
+    if (oidos.tono) h.tono = oidos.tono;
+    dibujarHoja();
+    dibujarLista();
+  }
+  function pintarEspera() {
+    const e = $("cn-espera");
+    if (e) e.hidden = !h || esperando !== h;
+  }
+  const dejarDeEscuchar = escuchar("musica:acordes", (e) => {
+    if (esperando && esperando === h && e?.cancion === h.cancionId) ponerDetectados();
+  });
   async function agregarPropia() {
     const r = await editarTexto(vacia(), { nueva: true });
     if (!r) return;
@@ -337,8 +370,10 @@ export function activarCancionero(caja) {
         ${sacar}
         <div class="cn-titulo"><h3>${texto(h.titulo)}</h3><span class="apagado">${texto(h.artista)}</span></div>
         <span class="espacio"></span>
-        ${h.cancionId ? `<button class="boton-herramienta" id="cn-tocar">${iconos.reproducir}<span>Reproducir</span></button>` : ""}
-        <button class="boton-herramienta" id="cn-editar" aria-pressed="false">${iconos.editar}<span>Editar</span></button>
+        <span class="apagado" id="cn-espera" role="status" hidden>Detectando acordes…</span>
+        ${h.cancionId ? `<button class="boton-herramienta" id="cn-tocar" title="Reproducir">${iconos.reproducir}<span>Reproducir</span></button>` : ""}
+        <button class="boton-herramienta" id="cn-editar" title="Editar" aria-pressed="false">${iconos.editar}<span>Editar</span></button>
+        <button class="boton-herramienta" id="cn-escenario" title="Escenario">${iconos.escenario}<span>Escenario</span></button>
         <button class="boton-redondo" id="cn-opciones" title="Más" aria-label="Más opciones">⋯</button>
       </div>
       <div class="cn-controles">
@@ -362,6 +397,15 @@ export function activarCancionero(caja) {
     $("cn-sacar-lista").onclick = () => mostrarLista(true);
     if (h.cancionId) $("cn-tocar").onclick = tocarCancion;
     $("cn-editar").onclick = () => editar(!editando);
+    $("cn-escenario").onclick = () => {
+      deslizador.parar();
+      abrirEscenario({
+        hoja: h, lineas: lineasVistas(), tono: transponerTono(h.tono, h.transporte), tiempos,
+        tocar: tocarCancion,
+        aVista: (a) => transponer(a, corrido(), usaBemoles(tonoVisto())),
+        alCambiarVelocidad: (v) => { h.velocidad = v; guardar(); revisarDeslizador(); },
+      });
+    };
     $("cn-opciones").onclick = (e) => {
       e.stopPropagation();
       const r = e.currentTarget.getBoundingClientRect();
@@ -399,6 +443,7 @@ export function activarCancionero(caja) {
     pintarLista();
     dibujarHoja();
     pintarTocar();
+    pintarEspera();
   }
 
   function pintarDeslizador(andando) {
@@ -471,6 +516,7 @@ export function activarCancionero(caja) {
     }).join("");
     $("cn-diagramas").hidden = !nombres.length;
     caja.querySelectorAll("[data-diagrama]").forEach((b) => { b.onclick = () => sonar(b.dataset.diagrama); });
+    seguirAcorde();
   }
 
   // ---------- Editar ----------
@@ -531,6 +577,7 @@ export function activarCancionero(caja) {
     const b = $("cn-tocar");
     if (!b) return;
     const si = suenaEsta() && reproductor.sonando;
+    b.title = si ? "Pausa" : "Reproducir";
     b.innerHTML = `${si ? iconos.pausa : iconos.reproducir}<span>${si ? "Pausa" : "Reproducir"}</span>`;
   }
   function seguirCancion() {
@@ -538,6 +585,18 @@ export function activarCancionero(caja) {
     if (!zona || editando) return;
     marcarLinea(zona, suenaEsta() ? lineaEn(tiempos, (reproductor.motor.actual || 0) + 0.15) : -1);
   }
+  // El diagrama del acorde que suena se marca (la postura, con el tono y la cejilla de la hoja).
+  function seguirAcorde() {
+    const suena = suenaEsta() && acordeActual.nombre ? leerAcorde(transponer(acordeActual.nombre, corrido())) : null;
+    caja.querySelectorAll("[data-diagrama]").forEach((b) => {
+      const a = suena && leerAcorde(b.dataset.diagrama);
+      // La detección solo distingue mayores y menores: G7 y G/B cuentan como G.
+      const si = Boolean(a && a.raiz === suena.raiz && /^m(?!aj)/.test(a.tipo) === /^m(?!aj)/.test(suena.tipo));
+      if (si && !b.classList.contains("suena")) b.scrollIntoView({ block: "nearest", inline: "nearest" });
+      b.classList.toggle("suena", si);
+    });
+  }
+  acordeActual.addEventListener("acorde", seguirAcorde);
   const alCambiarCancion = () => { pintarTocar(); seguirCancion(); };
   reproductor.addEventListener("cambio", alCambiarCancion);
   reproductor.addEventListener("estado", pintarTocar);
@@ -583,6 +642,8 @@ export function activarCancionero(caja) {
     reproductor.removeEventListener("cambio", alCambiarCancion);
     reproductor.removeEventListener("estado", pintarTocar);
     reproductor.removeEventListener("tiempo", seguirCancion);
+    acordeActual.removeEventListener("acorde", seguirAcorde);
+    dejarDeEscuchar?.();
     callarAcorde();
     caja.innerHTML = "";
   };

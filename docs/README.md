@@ -57,12 +57,15 @@ Mart-n.exe/
       portadas_grandes.go buscar la portada original en grande (MusicBrainz/Cover Art y Apple Music)
       agrandar.go         agrandar una portada x4 con IA en el PC (Real-ESRGAN, se descarga solo)
       huella.go           huella acústica (fpcalc) y AcoustID
+    acordes/              qué acordes suenan en una canción y cuándo (no depende de nada; ver «Cancionero»)
     sinvoz/sinvoz.go      descargar ONNX Runtime Web + modelo HTDemucs (SHA-256) y guardar la pista sin voz en FLAC
     remoto/remoto.go      la página para el iPhone/iPad en la red de la casa (no depende de Wails; ver «Remoto»)
     musica/servicio.go    conecta la biblioteca con la interfaz (métodos, eventos, /medios)
     musica/arreglo.go     arreglo automático de metadatos en segundo plano (ArreglarDisco)
     musica/letras.go      letras automáticas en segundo plano (BuscarLetraDe)
     musica/completar.go   datos del disco a las canciones que no los tienen; valores usados; guardar letra
+    musica/acordes.go     acordes desde el audio en segundo plano (AcordesDe)
+    musica/cancionero.go  lo que llama Ensayo › Cancionero
     musica/portadas.go    mejorar portadas chicas en segundo plano (MejorarPortadaDe)
   frontend/               la interfaz (va metida dentro del .exe)
     index.html            esqueleto: barra lateral + página + barra de reproducción
@@ -1269,3 +1272,33 @@ La pantalla es `js/paginas/cancionero.js`: a la izquierda la lista (se oculta co
 `js/ensayo/filtros-cancionero.js` filtra por texto, artista, género, tono y acordes. Los acordes se comparan como
 **posturas** (con la cejilla puesta): «Solo estos» con `Am F C G` muestra lo que se toca con esos cuatro. Los
 cancioneros propios se eligen, crean, renombran y borran en el mismo botón; borrar uno no borra sus canciones.
+
+### Acordes desde el audio (0.9.4)
+
+`internal/acordes` escucha la canción y devuelve tramos `{t, a}` («desde el segundo 12,4 suena Am») y el tono. Es un
+cálculo propio, sin modelos ni descargas: el comentario de `acordes.go` cuenta los pasos, y las perillas están juntas
+en `secuencia.go`. Reconoce **mayores y menores**; un G7 sale como G. Se equivoca más con mucha distorsión, canciones
+en vivo o acordes muy cortos.
+
+- **En segundo plano** (`musica/acordes.go`): una canción a la vez, primero la que suena o la recién agregada al
+  Cancionero, y después las más escuchadas. Se apaga en Ajustes › «Detectar acordes solos».
+- **Se guarda en `acordes_detectados`** (migración 13), una vez por canción. Si el detector mejora, sube
+  `versionDetector` (`biblioteca/acordes_detectados.go`) y todas se escuchan de nuevo.
+- **Es un borrador.** Al agregar una canción al Cancionero, `borradorDetectado` (`cancion.js`) pone cada acorde sobre la
+  palabra que se canta, si la letra tiene tiempos. Nunca reemplaza solo algo que Martin escribió; «Detectar acordes»
+  (menú ⋯) lo hace si se pide, y pregunta antes.
+- **Al reproducir** (`js/ensayo/acorde-actual.js`), la barra de abajo muestra el acorde que suena (un clic abre la
+  canción en el Cancionero) y se marca su diagrama.
+- MP3 y FLAC se decodifican en un solo lugar para esto y para el volumen: `recorrerAudio` (`biblioteca/sonoridad.go`).
+
+### Modo escenario (0.9.5)
+
+`js/ensayo/escenario.js`, botón «Escenario» o tecla E: pantalla completa, sin barra lateral, fondo oscuro y letra
+grande. Si suena la canción y su letra tiene tiempos, sigue la línea; si no los tiene, se desliza mientras suene; sin
+música, se desliza con el botón o la tecla D. Espacio parte o detiene, + y − cambian el tamaño, Re Pág y Av Pág pasan
+de página (sirven con un pedal) y Esc cierra. Los controles se esconden a los 3 segundos.
+
+## v0.10 cerrada (0.10.0)
+
+Cancionero completo para esta versión: canción con acordes (0.9.2), buscador y cancioneros (0.9.3), detección desde el
+audio (0.9.4) y modo escenario (0.9.5). Sigue la v0.11, Tablaturas.

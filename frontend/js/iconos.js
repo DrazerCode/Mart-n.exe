@@ -12,6 +12,7 @@ export const iconos = {
   actualizar: svg('<path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/>'),
   coleccion: svg('<path d="M4 4v16M9 4v16M14 5l4 15"/>'),
   descubridor: svg('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),
+  escenario: svg('<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>'),
   ensayo: svg('<path d="M12 21v-6M8 3v6a4 4 0 0 0 8 0V3"/>'),
   ajustes: svg('<path d="M4 7h3M11 7h9M4 17h9M17 17h3"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>'),
   flecha: svg('<path d="M9 6l6 6-6 6"/>'),

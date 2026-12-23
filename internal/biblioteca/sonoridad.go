@@ -143,32 +143,48 @@ func (k *kFiltro) paso(x float64) float64 {
 
 // medirArchivo decodifica un MP3 o FLAC y mide su sonoridad.
 func medirArchivo(ruta string) (medida, error) {
-	switch strings.ToLower(filepath.Ext(ruta)) {
-	case ".mp3":
-		return medirMP3(ruta)
-	case ".flac":
-		return medirFLAC(ruta)
+	var m *medidor
+	err := recorrerAudio(ruta, func(frecuencia, canales int) func([]float64) bool {
+		m = nuevoMedidor(frecuencia, canales)
+		return func(cuadro []float64) bool { m.agregar(cuadro); return true }
+	})
+	if err != nil && (m == nil || len(m.sub) <= 50) { // un error cerca del final: vale lo leído (más de 5 s)
+		return medida{}, err
 	}
-	return medida{}, errFormato
+	return m.resultado(), nil
 }
 
-func medirMP3(ruta string) (medida, error) {
+// recorrerAudio decodifica un MP3 o FLAC completo. `preparar` recibe la frecuencia y los
+// canales, y devuelve la función que se llama con cada cuadro (una muestra por canal, entre
+// −1 y 1; el arreglo se reutiliza). Si esa función devuelve false, se deja de leer.
+func recorrerAudio(ruta string, preparar func(frecuencia, canales int) func([]float64) bool) error {
+	ext := strings.ToLower(filepath.Ext(ruta))
+	if ext != ".mp3" && ext != ".flac" {
+		return errFormato
+	}
 	f, err := os.Open(ruta)
 	if err != nil {
-		return medida{}, err
+		return err
 	}
 	defer f.Close()
+	if ext == ".mp3" {
+		return recorrerMP3(f, preparar)
+	}
+	return recorrerFLAC(f, preparar)
+}
+
+func recorrerMP3(f *os.File, preparar func(frecuencia, canales int) func([]float64) bool) error {
 	d, err := mp3.NewDecoder(f)
 	if err != nil {
-		return medida{}, err
+		return err
 	}
 	// go-mp3 entrega siempre estéreo de 16 bits; un MP3 mono llega duplicado y
-	// se mide un solo canal (si no, sonaría 3 dB más fuerte de lo que es).
+	// se entrega un solo canal (si no, mediría 3 dB más fuerte de lo que es).
 	canales := 2
 	if mp3Mono(f) {
 		canales = 1
 	}
-	m := nuevoMedidor(d.SampleRate(), canales)
+	agregar := preparar(d.SampleRate(), canales)
 	buf := make([]byte, 64*1024)
 	cuadro := make([]float64, 2)
 	for {
@@ -176,54 +192,45 @@ func medirMP3(ruta string) (medida, error) {
 		for i := 0; i+4 <= n; i += 4 {
 			cuadro[0] = float64(int16(uint16(buf[i])|uint16(buf[i+1])<<8)) / 32768
 			cuadro[1] = float64(int16(uint16(buf[i+2])|uint16(buf[i+3])<<8)) / 32768
-			m.agregar(cuadro[:canales])
+			if !agregar(cuadro[:canales]) {
+				return nil
+			}
 		}
 		if err == io.EOF {
-			break
+			return nil
 		}
 		if err != nil {
-			if len(m.sub) > 50 { // un error cerca del final: vale lo leído (más de 5 s)
-				break
-			}
-			return medida{}, err
+			return err
 		}
 	}
-	return m.resultado(), nil
 }
 
-func medirFLAC(ruta string) (medida, error) {
-	// Se abre y se cierra aquí: el Close() de mewkiz/flac no cierra el archivo, y en
+func recorrerFLAC(f *os.File, preparar func(frecuencia, canales int) func([]float64) bool) error {
+	// Se le pasa el archivo ya abierto: el Close() de mewkiz/flac no lo cierra, y en
 	// Windows eso impide guardar sus metadatos mientras siga abierto.
-	f, err := os.Open(ruta)
-	if err != nil {
-		return medida{}, err
-	}
-	defer f.Close()
 	s, err := flac.New(f)
 	if err != nil {
-		return medida{}, err
+		return err
 	}
 	canales := int(s.Info.NChannels)
 	escala := math.Pow(2, float64(s.Info.BitsPerSample-1))
-	m := nuevoMedidor(int(s.Info.SampleRate), canales)
+	agregar := preparar(int(s.Info.SampleRate), canales)
 	cuadro := make([]float64, canales)
 	for {
 		fr, err := s.ParseNext()
 		if err == io.EOF {
-			break
+			return nil
 		}
 		if err != nil {
-			if len(m.sub) > 50 {
-				break
-			}
-			return medida{}, err
+			return err
 		}
 		for i := 0; i < int(fr.BlockSize); i++ {
 			for c := 0; c < canales; c++ {
 				cuadro[c] = float64(fr.Subframes[c].Samples[i]) / escala
 			}
-			m.agregar(cuadro)
+			if !agregar(cuadro) {
+				return nil
+			}
 		}
 	}
-	return m.resultado(), nil
 }

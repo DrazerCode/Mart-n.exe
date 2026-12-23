@@ -16,23 +16,23 @@ Se actualiza al cerrar cada etapa. Última revisión: 22-12-2026, versión 0.9.1
 | v0.7 | Letras, portadas mejoradas y karaoke | Cerrada |
 | v0.8 | Descubridor: tus gustos, música nueva, mezclas | Cerrada |
 | v0.9 | Ensayo: afinador, metrónomo y acordes | Cerrada |
-| **v0.10** | **Cancionero** | **Sigue** |
-| v0.11 | Tablaturas | Pendiente |
+| v0.10 | Cancionero | Cerrada |
+| **v0.11** | **Tablaturas** | **Sigue** |
 | v1.0 | Música completa | Pendiente |
 
 Orden de prioridad de instrumentos: guitarra, ukelele, bajo.
 
 ### v0.10 Cancionero
 
-Plan aprobado por Martin el 22-12-2026. Los números 0.9.x son tentativos.
+Cerrada el 22-12-2026.
 
 1. **Arreglo previo** (0.9.1, hecho): cerrar bien los FLAC y correr las pruebas también en Windows.
 2. **Canción con acordes** (0.9.2, hecho): ver y editar acordes sobre la letra, canciones propias sin archivo, transponer,
    cejilla y diagramas con el diccionario de la v0.9.
 3. **Buscador y cancioneros** (0.9.3, hecho): filtros por artista, género, tono y acordes; cancioneros propios (por ejemplo, «Música chilena»).
-4. **Detección de acordes desde el audio** (0.9.4), en segundo plano y mostrados al reproducir. Parte con mayores y menores.
-5. **Modo escenario** (0.9.5): pantalla completa, sin barra lateral, letra grande y avance automático.
-6. **Cierre** (0.10.0).
+4. **Detección de acordes desde el audio** (0.9.4, hecho), en segundo plano y mostrados al reproducir. Parte con mayores y menores.
+5. **Modo escenario** (0.9.5, hecho): pantalla completa, sin barra lateral, letra grande y avance automático.
+6. **Cierre** (0.10.0, hecho).
 
 Decisiones:
 

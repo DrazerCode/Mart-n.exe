@@ -257,6 +257,14 @@ var migraciones = []string{
 		PRIMARY KEY (cancionero_id, hoja_id)
 	);
 	CREATE INDEX cancionero_hojas_hoja ON cancionero_hojas(hoja_id);`,
+	// 13: acordes detectados desde el audio (v0.10). Son un borrador: los de una hoja nunca se tocan.
+	`CREATE TABLE acordes_detectados (
+		cancion_id INTEGER PRIMARY KEY REFERENCES canciones(id) ON DELETE CASCADE,
+		version    INTEGER NOT NULL,            -- del detector: si mejora, se vuelve a escuchar
+		estado     INTEGER NOT NULL,            -- 1 listo, -1 no se pudo
+		tono       TEXT NOT NULL DEFAULT '',
+		tramos     TEXT NOT NULL DEFAULT '[]'   -- JSON: [{t: segundo, a: acorde}]
+	);`,
 }
 
 // migrar aplica las migraciones que falten. SQLite guarda el número en "user_version".

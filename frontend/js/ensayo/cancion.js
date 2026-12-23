@@ -243,3 +243,67 @@ export function lineaEn(tiempos, t) {
   tiempos.forEach((x, i) => { if (x !== null && x <= t) actual = i; });
   return actual;
 }
+
+// ---------- Borrador con los acordes detectados ----------
+const MINIMO = 0.7;      // un acorde más corto que esto (s) no se escribe
+const POR_LETRA = 0.11;  // segundos que toma cantar cada letra, si no se sabe cuándo termina la línea
+
+const enFilas = (nombres) => {
+  const filas = [];
+  for (let i = 0; i < nombres.length; i += 4) filas.push(nombres.slice(i, i + 4).map((a) => `[${a}]`).join(" "));
+  return filas;
+};
+
+// Junta la letra (coleccion/letra.js) con los tramos detectados [{ t, a }].
+//   - Con tiempos: cada acorde va sobre la palabra que se canta en ese momento, y las partes
+//     sin voz quedan como filas de acordes.
+//   - Letra sin tiempos: no se sabe dónde va cada uno; quedan los primeros arriba.
+//   - Sin letra: solo los acordes.
+export function borradorDetectado({ sincronizada, lineas }, tramos) {
+  // Fuera los muy cortos; si al sacarlos queda dos veces seguidas el mismo, es uno solo.
+  const acordes = [];
+  tramos.forEach((x, i) => {
+    if ((tramos[i + 1]?.t ?? Infinity) - x.t < MINIMO) return;
+    if (acordes.at(-1)?.a !== x.a) acordes.push(x);
+  });
+  const nombres = acordes.map((x) => x.a).filter(Boolean);
+  if (!nombres.length) return desdeLetra(lineas);
+  if (!lineas.length) return enFilas(nombres).join("\n");
+  if (!sincronizada) return `[Acordes]\n${enFilas(nombres.slice(0, 16)).join("\n")}\n\n${desdeLetra(lineas)}`;
+
+  const salida = [];
+  const vacia = () => { if (salida.length && salida.at(-1) !== "") salida.push(""); };
+  const entre = (desde, hasta) => acordes.filter((x) => x.a && x.t >= desde && x.t < hasta);
+  const cantadas = lineas.filter((l, i) => l.texto || i === lineas.length - 1);
+  const ANTES = 0.35; // la voz suele entrar un poco después del cambio
+  let hecho = 0; // hasta qué segundo ya se escribieron los acordes
+  cantadas.forEach((l, i) => {
+    const antes = entre(hecho, l.t - ANTES).map((x) => x.a);
+    if (antes.length > 1) { vacia(); salida.push(...enFilas(antes), ""); }
+    else if (lineas[lineas.indexOf(l) - 1]?.texto === "") vacia();
+    if (!l.texto) { hecho = l.t - ANTES; return; }
+    const letra = l.texto.replace(/[[\]{}]/g, "");
+    const sigue = lineas[lineas.indexOf(l) + 1]?.t ?? Infinity;
+    const fin = Math.min(sigue, l.t + Math.max(3, letra.length * POR_LETRA * 1.6));
+    hecho = fin - (fin === sigue ? ANTES : 0);
+    const palabras = [...letra.matchAll(/\S+/g)].map((m) => m.index);
+    const sonando = acordes.findLast((x) => x.t <= l.t + ANTES);
+    let linea = [{ tipo: "letra", letra, acordes: [] }];
+    const usadas = new Set();
+    const poner = (nombre, pos) => {
+      const libre = palabras.filter((p) => !usadas.has(p)).sort((a, b) => Math.abs(a - pos) - Math.abs(b - pos))[0];
+      const ultima = Math.max(-1, ...usadas);
+      const donde = libre !== undefined && libre > ultima ? libre : palabras.find((p) => p > ultima) ?? Math.max(letra.length, ultima) + 1;
+      usadas.add(donde);
+      linea = ponerAcorde(linea, 0, donde, nombre);
+    };
+    if (sonando?.a) poner(sonando.a, 0);
+    for (const x of entre(l.t + ANTES + 0.001, hecho)) poner(x.a, ((x.t - l.t) / (fin - l.t)) * letra.length);
+    salida.push(escribirCancion(linea));
+    if (i === cantadas.length - 1) {
+      const final = entre(hecho, Infinity).map((x) => x.a);
+      if (final.length) { vacia(); salida.push(...enFilas(final)); }
+    }
+  });
+  return salida.join("\n").replace(/\n+$/, "");
+}

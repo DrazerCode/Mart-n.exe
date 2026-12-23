@@ -74,6 +74,7 @@
 .cn-trozo { display: inline-block; vertical-align: bottom; }
 .cn-trozo b { display: block; padding-right: .45em; font-family: var(--fuente-mono); font-size: .92em; line-height: 1.25; color: var(--accTx); cursor: pointer; }
 .cn-trozo > span { display: inline-block; min-height: 1.3em; }
+.solo-acordes .cn-trozo > span { display: none; }
 
 /* Editar: cada letra responde al clic */
 .cn-hoja.editando .cn-linea { padding-top: 1.2em; margin-bottom: 0; }
@@ -101,3 +102,34 @@ dialog.ventana .buscador input { border: 0; padding: 0; min-height: 0; backgroun
 .cn-campos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
 .cn-campos label { display: grid; gap: 4px; font-size: 13px; color: var(--mut); }
 .cn-ventana-texto textarea.mono { font-size: 13px; line-height: 1.5; height: min(440px, 50vh); }
+
+/* ---------- El acorde que suena ---------- */
+.br-acorde { flex: 0 0 50px; min-height: 32px; padding: 0 4px; border: 1px solid var(--line); border-radius: 9px; background: transparent; color: var(--accTx); font-size: 15px; font-weight: 700; cursor: pointer; }
+.br-acorde:hover { border-color: var(--acc); }
+.cn-diagramas button.suena { border-color: var(--acc); background: var(--accSoft); }
+#cn-espera { font-size: 13px; white-space: nowrap; }
+
+/* Con poco ancho, los botones de la canción quedan solo con su ícono. */
+.cn-cancion { container-type: inline-size; }
+@container (max-width: 680px) { .cn-cabecera .boton-herramienta span { display: none; } }
+
+/* ---------- Modo escenario: oscuro siempre, como el karaoke ---------- */
+.escenario {
+  position: fixed; inset: 0; z-index: 1000; background: #0d0c09; color: #ECE8D9;
+  --tx: #ECE8D9; --mut: #ADA896; --line: #3a372c; --panel: #1b1a14; --soft: #24221a; --bg: #0d0c09; --accTx: #E9B44C; --accSoft: #2e2611;
+}
+.es-letra.cn-hoja { position: absolute; inset: 0; overflow-y: auto; padding: 18vh 7vw 55vh; line-height: 1.4; outline: none; scrollbar-width: none; }
+.es-letra::-webkit-scrollbar { display: none; }
+.es-letra .cn-trozo b { cursor: default; }
+.es-letra .cn-linea { transition: background .2s ease; }
+.es-barra { position: absolute; left: 0; right: 0; z-index: 1; display: flex; align-items: center; gap: 16px; padding: 18px 28px; transition: opacity .3s ease; }
+header.es-barra { top: 0; padding-bottom: 40px; background: linear-gradient(#0d0c09 45%, transparent); }
+footer.es-barra { bottom: 0; padding-top: 40px; background: linear-gradient(transparent, #0d0c09 55%); }
+.es-titulo { flex: 1; min-width: 0; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.escenario .es-dato { color: var(--mut); font-size: 18px; }
+.es-acorde { min-width: 3em; font-size: 30px; font-weight: 700; color: var(--accTx); text-align: right; }
+.es-barra .deslizador { width: 160px; }
+.escenario .boton-redondo, .escenario .boton-herramienta { color: var(--tx); }
+/* Quieto un rato: se van los controles y el puntero; queda el acorde que suena. */
+.escenario.quieto { cursor: none; }
+.escenario.quieto footer.es-barra, .escenario.quieto .boton-redondo { opacity: 0; pointer-events: none; }

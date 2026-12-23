@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  acordesDe, datosDe, desdeLetra, desdePegado, diatonicos, emparejarTiempos, escribirCancion, estimarTono, leerCancion, lineaEn, ponerAcorde,
+  acordesDe, borradorDetectado, datosDe, desdeLetra, desdePegado, diatonicos, emparejarTiempos, escribirCancion, estimarTono, leerCancion, lineaEn, ponerAcorde,
   tonoDeTexto, transponer, transponerTexto, transponerTono, usaBemoles,
 } from "./cancion.js";
 
@@ -82,4 +82,15 @@ test("cada línea con su tiempo, aunque el coro se repita", () => {
   assert.deepEqual(tiempos, [null, 1, 4, null, null, 9, 12]);
   assert.equal(lineaEn(tiempos, 0.5), -1);
   assert.equal(lineaEn(tiempos, 10), 5);
+});
+
+test("borrador con los acordes detectados", () => {
+  const tramos = [{ t: 0, a: "" }, { t: 0.5, a: "Am" }, { t: 3, a: "F" }, { t: 5, a: "C" }, { t: 5.2, a: "F" }, { t: 10, a: "G" }, { t: 14, a: "Am" }, { t: 20, a: "C" }, { t: 23, a: "G" }];
+  const lineas = [{ t: 9.9, texto: "Uno dos tres" }, { t: 13.8, texto: "Otra más" }, { t: 18, texto: "" }];
+  assert.equal(borradorDetectado({ sincronizada: true, lineas }, tramos), "[Am] [F]\n\n[G]Uno dos tres\n[Am]Otra más");
+  const largo = [{ t: 0, texto: "Uno dos tres cuatro" }, { t: 8, texto: "Cinco" }];
+  assert.equal(borradorDetectado({ sincronizada: true, lineas: largo }, [{ t: 0, a: "C" }, { t: 1.4, a: "G" }, { t: 8, a: "Am" }, { t: 13, a: "F" }]), "[C]Uno dos [G]tres cuatro\n[Am]Cinco\n\n[F]");
+  assert.equal(borradorDetectado({ sincronizada: false, lineas: [{ t: null, texto: "Hola" }] }, tramos), "[Acordes]\n[Am] [F] [G] [Am]\n[C] [G]\n\nHola");
+  assert.equal(borradorDetectado({ sincronizada: false, lineas: [] }, tramos), "[Am] [F] [G] [Am]\n[C] [G]");
+  assert.equal(borradorDetectado({ sincronizada: false, lineas: [{ t: null, texto: "Hola" }] }, []), "Hola");
 });

@@ -58,6 +58,7 @@ type Servicio struct {
 	arreglo    arreglador     // arreglo automático de metadatos (arreglo.go)
 	letras     buscadorLetras // letras automáticas (letras.go)
 	portadas   mejorador      // portadas mejoradas (portadas.go)
+	acordes    detector       // acordes desde el audio (acordes.go)
 	separador  preparador     // IA para quitar la voz del karaoke (sinvoz.go)
 
 	muSalida    sync.Mutex
@@ -87,6 +88,7 @@ func (s *Servicio) ServiceStartup(ctx context.Context, _ application.ServiceOpti
 		s.arreglar()
 		s.buscarLetras()
 		s.mejorarPortadas()
+		s.detectarAcordes()
 		go s.vigilarSinVoz(ctx)
 		go bib.VigilarEntrada(ctx, s.alImportar)
 		bib.Vigilar(ctx, func(biblioteca.Resultado) { s.avisarCambio() })
@@ -127,6 +129,7 @@ func (s *Servicio) avisarCambio() {
 	s.arreglar()     // y arreglar sus metadatos
 	s.buscarLetras() // y buscar sus letras
 	s.mejorarPortadas()
+	s.detectarAcordes() // y sus acordes
 }
 
 func (s *Servicio) emitirCambio() {

@@ -26,7 +26,7 @@ function htmlLinea(l, i, editar) {
       : `<span class="cn-palabra${espacio ? " cn-espacio" : ""}"${editar && !espacio ? ` tabindex="0"` : ""} data-pos="${m.index}">${trozos}</span>`;
   }
   if (editar) html += `<span class="cn-palabra cn-final" tabindex="0" data-pos="${largo + 1}" aria-label="Acorde al final">+</span>`;
-  return `<p class="cn-linea con-acordes" data-linea="${i}">${html}</p>`;
+  return `<p class="cn-linea con-acordes${editar || l.letra.trim() ? "" : " solo-acordes"}" data-linea="${i}">${html}</p>`;
 }
 
 export function htmlHoja(lineas, { editar = false } = {}) {

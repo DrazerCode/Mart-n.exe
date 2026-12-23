@@ -42,7 +42,7 @@ export class Deslizador {
     this.alCambiar(false);
   }
   #mover = (ahora) => {
-    const paso = Math.min(0.1, Math.max(0, (ahora - this.#antes) / 1000)); // tras una pausa larga no salta
+    const paso = Math.min(0.5, Math.max(0, (ahora - this.#antes) / 1000)); // tras una pausa larga no salta
     this.#antes = ahora;
     if (Math.abs(this.caja.scrollTop - this.#pos) > 2) this.#pos = this.caja.scrollTop; // la movió Martin
     this.#pos += this.velocidad * paso;
