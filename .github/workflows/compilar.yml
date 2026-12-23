@@ -1,5 +1,7 @@
 # Compila Martín.exe en cada cambio:
 # - Windows: genera Martin.exe y lo deja descargable en la pestaña Actions (artefacto).
+# - Pruebas en Windows: ahí un archivo que quedó abierto no se puede reemplazar ni borrar,
+#   y en Linux eso no se nota.
 # - Linux: comprueba que también compila, para que la migración siga siendo posible.
 name: Compilar
 
@@ -26,6 +28,16 @@ jobs:
         with:
           name: Martin-windows
           path: salida/Martin.exe
+
+  pruebas-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Pruebas de Go en Windows
+        run: go test ./...
 
   linux:
     runs-on: ubuntu-24.04

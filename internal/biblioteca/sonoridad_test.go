@@ -2,6 +2,7 @@ package biblioteca
 
 import (
 	"math"
+	"os"
 	"path/filepath"
 	"testing"
 )
@@ -57,5 +58,26 @@ func TestMedirArchivos(t *testing.T) {
 	}
 	if _, err := medirArchivo("x.m4a"); err != errFormato {
 		t.Errorf("m4a: %v", err)
+	}
+}
+
+// Medir no puede dejar el archivo abierto: en Windows impediría reemplazarlo
+// (guardar metadatos) o borrarlo.
+func TestMedirCierraElArchivo(t *testing.T) {
+	for _, n := range []string{"gemela.mp3", "gemela.flac"} {
+		datos, err := os.ReadFile(filepath.Join("testdata", "flac", n))
+		if err != nil {
+			t.Fatal(err)
+		}
+		ruta := filepath.Join(t.TempDir(), n)
+		if err := os.WriteFile(ruta, datos, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := medirArchivo(ruta); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Remove(ruta); err != nil {
+			t.Errorf("%s quedó abierto después de medirlo: %v", n, err)
+		}
 	}
 }
