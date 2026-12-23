@@ -3,6 +3,7 @@
 // Teclas (teclado/atajos.js): P inicia o detiene, T marca el tempo, + y − lo cambian.
 // Se recuerda en localStorage «metronomo»: tempo, compás, acentos de cada compás,
 // subdivisión, sonido y volumen.
+import { tiempoEnsayo } from "../ensayo/tiempo-ensayo.js";
 import { iconos } from "../iconos.js";
 import { avisar, menuContextual } from "../aviso.js";
 import {
@@ -57,6 +58,8 @@ export function activarMetronomo(caja) {
     // El parlante de red guarda un par de segundos: si no hay música, que los bote.
     alParar: () => { if (!motor.sonando) motor.remoto?.vaciar(); },
   });
+
+  tiempoEnsayo.mientras = () => metronomo.activo; // sonando, no se pausa el tiempo de ensayo
 
   const niveles = () => nivelesDe(a);
   const paraSonar = () => ({ bpm: a.bpm, niveles: niveles(), sub: a.sub, sonido: a.sonido, volumen: a.volumen });

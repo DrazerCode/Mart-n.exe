@@ -305,10 +305,12 @@ llamada, `musica.Servicio.Inicio` (`internal/biblioteca/inicio.go`):
 
 - **Banner:** saludo según la hora y, si un artista sonó 3 veces o más en 7 días, «Esta semana sonó mucho …».
   «Seguir escuchando» retoma el disco de la última canción escuchada, desde la siguiente.
-  Cifras: canciones, discos y tiempo escuchado esta semana (suma de la duración de cada escucha).
+  Cifras: canciones, discos y tiempo escuchado esta semana (suma de la duración de cada escucha), más el
+  ensayo de la semana y la racha (ver «Tiempo de ensayo»); un clic en esas dos abre Ensayo.
 - **Escuchado últimamente:** los 8 últimos discos que sonaron, con «hace 5 h», «ayer»…
 - **Agregados recientemente:** los 8 discos más nuevos.
 - **Lo más escuchado:** las 6 canciones con más escuchas en 30 días.
+- **Las más ensayadas:** al lado, 5 canciones del Cancionero con más ensayo en 30 días; un clic la abre.
 
 En la barra lateral, un clic en «Música» desde cualquier sección lleva directo a este inicio
 (sin contraer la lista); estando ya en el inicio, el clic la contrae.
@@ -1302,3 +1304,21 @@ de página (sirven con un pedal) y Esc cierra. Los controles se esconden a los 3
 
 Cancionero completo para esta versión: canción con acordes (0.9.2), buscador y cancioneros (0.9.3), detección desde el
 audio (0.9.4) y modo escenario (0.9.5). Sigue la v0.11, Tablaturas.
+
+## Tiempo de ensayo (0.10.1)
+
+El inicio de Música muestra el ensayo de la semana, la racha y «Las más ensayadas».
+
+- **Medir** (`js/ensayo/tiempo.js`): la clase `Cuenta` lleva la cuenta sin pantalla ni relojes, y `TiempoEnsayo` la une
+  a la app. `paginas/ensayo.js` le avisa qué herramienta se ve; la lista `CUENTAN` dice cuáles suman (el Afinador no;
+  Tablaturas se agrega ahí cuando exista). El Cancionero le dice además qué canción está abierta.
+- **Pausa** tras 10 minutos sin mouse ni teclado. Esos minutos ya se habían guardado, así que se mandan en negativo.
+  Cada herramienta puede evitarla con `tiempoEnsayo.mientras`: el metrónomo sonando, la letra avanzando, o sonando la
+  canción que está abierta (otra música no, porque «Seguir sonando» inflaría el tiempo).
+- **Guardar** (`biblioteca/ensayo.go`, tabla `ensayo`, migración 14): una fila por día, herramienta y canción. Se guarda
+  cada 30 segundos y al salir. Si se borra la canción, su tiempo sigue en la semana y la racha.
+- **Mostrar** (`ensayoDelInicio`): la semana son hoy y los 6 días anteriores, completos, igual que la escucha. La racha
+  pide 10 minutos por día; si hoy faltan, llega hasta ayer. Lo que no tiene datos no se muestra.
+- **Costo**: fuera de Ensayo, minimizada o en pausa no hay ningún reloj. En Ensayo hay uno, y el mouse solo anota la
+  hora (menos de 0,1 µs). Con un año de ensayo diario, el inicio pasó de 6 a 8,5 ms. Lo cuidan las pruebas de `tiempo.test.js`.
+- **Portada de una canción propia**: menú ⋯ › «Cargar portada…». Quedan solo las dos miniaturas de siempre.

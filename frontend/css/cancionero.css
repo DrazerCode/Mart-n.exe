@@ -41,6 +41,7 @@
 .cn-cancion { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .cn-cabecera { display: flex; align-items: center; gap: 10px; min-height: 40px; }
 .cn-titulo { min-width: 0; }
+.cn-portada { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 6px; object-fit: cover; }
 .cn-titulo h3 { margin: 0; font-family: var(--fuente-titulos); font-size: 22px; line-height: 1.15; }
 .cn-titulo h3, .cn-titulo span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cn-cabecera .boton-herramienta, .cn-cabecera .boton-redondo { flex: 0 0 auto; }

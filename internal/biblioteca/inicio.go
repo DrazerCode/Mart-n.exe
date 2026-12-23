@@ -8,7 +8,7 @@ import (
 // Inicio reúne lo que muestra la página de inicio de Música.
 type Inicio struct {
 	Resumen
-	// Esta semana (últimos 7 días): cuánto se escuchó y el artista que más sonó.
+	// Esta semana (hoy y los 6 días anteriores): cuánto se escuchó y el artista que más sonó.
 	SegundosSemana int64  `json:"segundosSemana"`
 	ArtistaSemana  string `json:"artistaSemana"`
 	// La última canción escuchada (0 = nunca se ha escuchado nada): «Seguir escuchando».
@@ -20,6 +20,10 @@ type Inicio struct {
 	Agregados []Disco `json:"agregados"`
 	// Canciones más escuchadas en los últimos 30 días.
 	MasEscuchadas []CancionTop `json:"masEscuchadas"`
+	// Ensayo (ver ensayo.go): segundos de esta semana, días seguidos y canciones de 30 días.
+	EnsayoSemana int64             `json:"ensayoSemana"`
+	Racha        int               `json:"racha"`
+	MasEnsayadas []CancionEnsayada `json:"masEnsayadas"`
 }
 
 type DiscoReciente struct {
@@ -47,7 +51,10 @@ func (b *Biblioteca) Inicio(ahora time.Time) (Inicio, error) {
 	if r.Resumen, err = b.Resumen(); err != nil {
 		return r, err
 	}
-	semana := ahora.Add(-7 * 24 * time.Hour).Unix()
+	if err := b.ensayoDelInicio(&r, ahora); err != nil {
+		return r, err
+	}
+	semana := inicioSemana(ahora).Unix()
 	mes := ahora.Add(-30 * 24 * time.Hour).Unix()
 
 	// Tiempo escuchado esta semana (cada escucha cuenta la duración de la canción).

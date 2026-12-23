@@ -438,7 +438,7 @@ html[data-tono="app"] #barra-lateral {
 /* ---------- Inicio de Música ---------- */
 .banner-musica { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; min-height: 230px; }
 /* Abanico de portadas (Cover Flow en miniatura) a la derecha */
-.banner-musica .cifras { position: static; margin-top: 16px; }
+.banner-musica .cifras { position: static; margin-top: 16px; flex-wrap: wrap; }
 .banner-musica .cifra { background: none; color: var(--sobre-area); padding: 0; min-width: 0; margin-right: 22px; }
 .banner-musica .cifra strong { color: var(--sobre-area); font-size: 22px; }
 .banner-musica .cifra span { font-size: 13px; }
@@ -455,7 +455,9 @@ html[data-tono="app"] #barra-lateral {
 .tapa-abanico:active { transform: rotateY(var(--giro)) translateZ(var(--z)) scale(.96); }
 @media (max-width: 1250px) { .abanico { width: 380px; } .tapa-abanico.lejos { display: none; } }
 @media (max-width: 1000px) { .abanico { display: none; } }
-.banner-texto { position: relative; z-index: 1; }
+.banner-texto { position: relative; z-index: 1; max-width: calc(100% - 550px); } /* deja libre el abanico */
+@media (max-width: 1250px) { .banner-texto { max-width: calc(100% - 340px); } }
+@media (max-width: 1000px) { .banner-texto { max-width: none; } }
 /* Dibujo de fondo (vinilo, ecualizador y nota), suave y detrás de todo */
 .banner-fondo {
   position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: visible;
@@ -474,6 +476,13 @@ html[data-tono="app"] #barra-lateral {
 .boton-banner:hover { filter: brightness(1.12); }
 
 .inicio-bloque { margin-top: 26px; }
+/* Dos recuadros lado a lado; en una ventana angosta, o si falta uno, ocupan todo el ancho. */
+.inicio-pareja { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 0 18px; align-items: start; }
+.inicio-pareja > .inicio-bloque { margin-top: 26px; min-width: 0; }
+.banner-botones { flex-wrap: wrap; }
+.boton-banner { white-space: nowrap; }
+.banner-musica button.cifra { border: 0; font: inherit; text-align: left; cursor: pointer; border-radius: 6px; }
+.banner-musica button.cifra:hover span { text-decoration: underline; }
 .titulo-bloque { font-family: var(--fuente-titulos); font-size: 20px; font-weight: 700; margin: 0 0 14px; }
 .titulo-bloque .apagado { font-family: var(--fuente-texto); font-size: 13px; font-weight: 400; margin-left: 6px; }
 /* Una sola fila; si no caben, se desplaza de lado */

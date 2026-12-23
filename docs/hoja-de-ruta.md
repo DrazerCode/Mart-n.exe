@@ -46,6 +46,18 @@ Decisiones:
 
 Editor de tablaturas del estilo de Guitar Pro.
 
+Pendiente al hacerla: que su tiempo cuente como ensayo (ver «Tiempo de ensayo»). Hasta entonces, la pestaña avisa que está pendiente.
+
+### Tiempo de ensayo en el inicio de Música (0.10.1, hecho)
+
+Tiempo de la semana, racha y «Las más ensayadas». Decisiones de Martin (22-12-2026):
+
+- Cuentan Metrónomo, Acordes y Cancionero (con el modo escenario). El Afinador no.
+- Pausa tras 10 minutos sin mouse ni teclado, y esos 10 minutos se descuentan. No se pausa si suena el metrónomo, avanza la letra o suena la canción abierta en el Cancionero; otra música no cuenta, para no inflar el tiempo.
+- «Esta semana» son hoy y los 6 días anteriores, completos, tanto para el ensayo como para la escucha.
+- Racha: días seguidos con 10 minutos o más. Si hoy falta, se muestra hasta ayer.
+- «Las más ensayadas»: 5 canciones de los últimos 30 días, con 5 minutos o más. Las propias también entran, y se les puede cargar una imagen de portada. El recuadro va al lado de «Lo más escuchado».
+
 ### Postergado
 
 - **Whisper** (sincronizar letras con IA cuando LRCLIB no las tiene): revisar cerca de cerrar la v1.0, solo si hace falta.

@@ -265,6 +265,17 @@ var migraciones = []string{
 		tono       TEXT NOT NULL DEFAULT '',
 		tramos     TEXT NOT NULL DEFAULT '[]'   -- JSON: [{t: segundo, a: acorde}]
 	);`,
+	// 14: tiempo de ensayo (0.10.1) y portada propia de una hoja (huella, como en discos).
+	// Si se borra la hoja, su tiempo queda: sigue contando en la semana y en la racha.
+	`CREATE TABLE ensayo (
+		dia         TEXT NOT NULL,     -- «2026-12-22», hora local
+		herramienta TEXT NOT NULL,     -- metronomo, acordes, cancionero
+		hoja_id     INTEGER REFERENCES hojas(id) ON DELETE SET NULL,
+		segundos    INTEGER NOT NULL
+	);
+	CREATE INDEX ensayo_dia ON ensayo(dia, herramienta, hoja_id, segundos);
+	CREATE INDEX ensayo_hoja ON ensayo(hoja_id);
+	ALTER TABLE hojas ADD COLUMN portada TEXT NOT NULL DEFAULT '';`,
 }
 
 // migrar aplica las migraciones que falten. SQLite guarda el número en "user_version".

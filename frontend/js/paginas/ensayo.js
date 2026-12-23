@@ -30,6 +30,7 @@ import { tocarNota, ponerSalida } from "../ensayo/cuerda.js";
 import { activarMetronomo } from "./metronomo.js";
 import { activarAcordes } from "./acordes.js";
 import { activarCancionero } from "./cancionero.js";
+import { tiempoEnsayo } from "../ensayo/tiempo-ensayo.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 
 // La nota de referencia suena en la salida y con el volumen de la música; si la música
@@ -50,6 +51,10 @@ const PESTANAS = [
 
 // Cada una arma su pantalla y devuelve cómo apagarla.
 const HERRAMIENTAS = { afinador: activarAfinador, metronomo: activarMetronomo, acordes: activarAcordes, cancionero: activarCancionero };
+
+// Las que cuentan como tiempo de ensayo. El Afinador no, por decisión de Martin; Tablaturas se
+// agrega aquí cuando exista (v0.11).
+const CUENTAN = ["metronomo", "acordes", "cancionero"];
 
 export function paginaEnsayo() {
   return `
@@ -73,6 +78,7 @@ export function activarEnsayo(raiz, ruta) {
     PESTANAS.forEach((p) => { raiz.querySelector(`#ensayo-${p.id}`).hidden = p.id !== id; });
     // Solo trabaja la pestaña que se ve: al salir se cierra el micrófono o se calla el metrónomo.
     if (salir) salir();
+    tiempoEnsayo.poner(CUENTAN.includes(id) ? id : null);
     salir = HERRAMIENTAS[id]?.(raiz.querySelector(`#ensayo-${id}`)) || null;
   }
   raiz.querySelectorAll("[data-pestana]").forEach((b) => {
@@ -82,7 +88,7 @@ export function activarEnsayo(raiz, ruta) {
     };
   });
   mostrar(pestana);
-  return () => { if (salir) salir(); };
+  return () => { if (salir) salir(); tiempoEnsayo.poner(null); };
 }
 
 // ======================================================================
