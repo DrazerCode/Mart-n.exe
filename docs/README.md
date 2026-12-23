@@ -710,7 +710,8 @@ independiente [Metadatos MP3](https://github.com/DrazerCode/Metadatos-MP3), de d
 - `go test ./...` corre las pruebas de Go.
 - `cd frontend/js && node --test` corre las de JavaScript: cola, órdenes, filtros y editor de metadatos (necesita [Node](https://nodejs.org) 22).
 
-Las dos corren también en GitHub en cada cambio.
+Las dos corren también en GitHub en cada cambio: las de Go en Linux y en Windows, las de JavaScript en Linux.
+Windows importa porque no deja reemplazar ni borrar un archivo que sigue abierto; en Linux ese error no se ve.
 
 ## Normas de diseño que ya están en el código
 
@@ -1235,3 +1236,12 @@ Se recuerda en `localStorage`: `acordes` (instrumento, afinación de cada uno, n
 Ensayo completo para esta versión: Afinador (0.8.1 a 0.8.6), Metrónomo (0.8.8) y Acordes (0.8.10). También
 entraron Favoritas y el control por teclado (0.8.7) y el Remoto al día, con el Afinador con micrófono en su
 propia página (0.8.9). Sigue la v0.10, el Cancionero, que usa `js/ensayo/acordes.js` y `diagrama.js`.
+
+## Cancionero (v0.10)
+
+### Arreglo previo: FLAC que quedaban abiertos (0.9.1)
+
+Al medir el volumen de un FLAC (`biblioteca/sonoridad.go`), el archivo quedaba abierto un rato: el `Close()` de
+`mewkiz/flac` no lo cierra. Mientras tanto, Windows no dejaba guardar sus metadatos («está abierto en otro
+programa»). Ahora la app abre y cierra el archivo ella misma y le pasa a la biblioteca solo la lectura
+(`os.Open` + `flac.New`). **No uses `flac.ParseFile` ni `flac.Open` de mewkiz.** Lo cuida `TestMedirCierraElArchivo`.

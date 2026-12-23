@@ -1,7 +1,7 @@
 # Hoja de ruta
 
 Dónde va Martín.exe y qué sigue. El detalle técnico de lo ya hecho está en [README.md](README.md).
-Se actualiza al cerrar cada etapa. Última revisión: 22-12-2026, versión 0.9.0.
+Se actualiza al cerrar cada etapa. Última revisión: 22-12-2026, versión 0.9.1.
 
 ## Música
 
@@ -24,10 +24,22 @@ Orden de prioridad de instrumentos: guitarra, ukelele, bajo.
 
 ### v0.10 Cancionero
 
-- Acordes sobre la letra, buscador y filtros.
-- Cancioneros propios (por ejemplo, «Música chilena»), usando el diccionario de la v0.9.
-- Detección de acordes desde el MP3, mostrados al reproducir.
-- Modo escenario: pantalla completa, sin barra lateral.
+Plan aprobado por Martin el 22-12-2026. Los números 0.9.x son tentativos.
+
+1. **Arreglo previo** (0.9.1, hecho): cerrar bien los FLAC y correr las pruebas también en Windows.
+2. **Canción con acordes** (0.9.2): ver y editar acordes sobre la letra, canciones propias sin archivo, transponer,
+   cejilla y diagramas con el diccionario de la v0.9. Antes de programar la pantalla, 2 o 3 opciones de diseño.
+3. **Buscador y cancioneros** (0.9.3): filtros por artista, género, tono y acordes; cancioneros propios (por ejemplo, «Música chilena»).
+4. **Detección de acordes desde el audio** (0.9.4), en segundo plano y mostrados al reproducir. Parte con mayores y menores.
+5. **Modo escenario** (0.9.5): pantalla completa, sin barra lateral, letra grande y avance automático.
+6. **Cierre** (0.10.0).
+
+Decisiones:
+
+- Los acordes se guardan en la base de datos, en formato ChordPro (`[Am]texto`); no se escriben en los archivos de música.
+- La detección usa primero un cálculo propio, sin descargas; un modelo de IA solo si falla mucho.
+- Lo detectado es un borrador: nunca pisa lo que Martin editó.
+- Exportar a PDF (estaba en la maqueta) queda fuera de esta versión.
 
 ### v0.11 Tablaturas
 

@@ -30,11 +30,15 @@ func TestGuardarFLAC(t *testing.T) {
 	if err := GuardarFLAC(ruta, pcm); err != nil {
 		t.Fatal(err)
 	}
-	s, err := flac.ParseFile(ruta)
+	f, err := os.Open(ruta) // el Close() de mewkiz/flac no cierra el archivo
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer s.Close()
+	defer f.Close()
+	s, err := flac.New(f)
+	if err != nil {
+		t.Fatal(err)
+	}
 	i := 0
 	for {
 		fr, err := s.ParseNext()

@@ -63,9 +63,10 @@ func probarIdaYVuelta(t *testing.T, origen string) {
 		t.Errorf("%s:\nleído    %+v\nesperado %+v", filepath.Base(origen), e, esperado)
 	}
 	// El resto de la app lee con dhowden/tag: también debe entenderlo.
+	// Se cierra al tiro: Windows no deja reemplazar un archivo abierto.
 	f, _ := os.Open(ruta)
-	defer f.Close()
 	m, err := tag.ReadFrom(f)
+	f.Close()
 	if err != nil {
 		t.Fatal(err)
 	}

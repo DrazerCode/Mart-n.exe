@@ -192,11 +192,17 @@ func medirMP3(ruta string) (medida, error) {
 }
 
 func medirFLAC(ruta string) (medida, error) {
-	s, err := flac.ParseFile(ruta)
+	// Se abre y se cierra aquí: el Close() de mewkiz/flac no cierra el archivo, y en
+	// Windows eso impide guardar sus metadatos mientras siga abierto.
+	f, err := os.Open(ruta)
 	if err != nil {
 		return medida{}, err
 	}
-	defer s.Close()
+	defer f.Close()
+	s, err := flac.New(f)
+	if err != nil {
+		return medida{}, err
+	}
 	canales := int(s.Info.NChannels)
 	escala := math.Pow(2, float64(s.Info.BitsPerSample-1))
 	m := nuevoMedidor(int(s.Info.SampleRate), canales)
