@@ -28,8 +28,9 @@ import { SIN_FILTROS, cuantosFiltros, filtrar, valoresDe } from "../ensayo/filtr
 import { leerLetra } from "../coleccion/letra.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 import { editarTexto, elegirAcorde, elegirCancion } from "./cancionero-ventanas.js";
-import { abrirEscenario } from "../ensayo/escenario.js";
+import { abrirEscenario, escenarioAvanza } from "../ensayo/escenario.js";
 import { acordeActual, acordesDetectados } from "../ensayo/acorde-actual.js";
+import { tiempoEnsayo } from "../ensayo/tiempo-ensayo.js";
 import { tomarPedida } from "../ensayo/abrir-cancionero.js";
 
 const ESPERA_GUARDAR = 500;
@@ -98,6 +99,7 @@ export function activarCancionero(caja) {
       if (nueva) {
         if (!datos.hojas.some((x) => x.id === id)) datos.hojas.push(esta);
         ajustes.abierta = id;
+        if (esta === h) tiempoEnsayo.hoja = id;
         recordar();
       }
       if (vivo) dibujarLista();
@@ -188,9 +190,29 @@ export function activarCancionero(caja) {
     { texto: "Nuevo cancionero…", icono: iconos.mas, accion: () => crearGrupo(x) },
     "-",
     ...(x.cancionId ? [{ texto: "Detectar acordes", icono: iconos.nota, accion: () => { if (x !== h) abrir(x); ponerDetectados({ pedido: true }); } }] : []),
+    ...(x.cancionId ? [] : [ // las de la Colección usan la portada de su disco
+      { texto: x.portada ? "Cambiar portada…" : "Cargar portada…", icono: iconos.nota, accion: () => cargarPortada(x) },
+      ...(x.portada ? [{ texto: "Quitar portada", icono: iconos.quitar, accion: () => quitarPortada(x) }] : []),
+    ]),
     { texto: "Editar como texto…", icono: iconos.editar, accion: () => { abrir(x); comoTexto(); } },
     { texto: "Borrar", icono: iconos.borrar, accion: () => borrar(x) },
   ];
+  async function cargarPortada(x) {
+    try {
+      const huella = await llamar("musica.Servicio.ElegirPortadaHoja", x.id);
+      if (huella) ponerPortada(x, huella);
+    } catch (e) { avisar(`No se pudo cargar la portada: ${e?.message || e}`); }
+  }
+  async function quitarPortada(x) {
+    await llamar("musica.Servicio.QuitarPortadaHoja", x.id);
+    ponerPortada(x, "");
+  }
+  function ponerPortada(x, huella) {
+    x.portada = huella;
+    if (!vivo) return;
+    avisar(huella ? `Portada de «${x.titulo}» guardada` : `«${x.titulo}» sin portada`);
+    if (x === h) { const seguia = editando; dibujarCancion(); if (seguia) editar(true); }
+  }
   async function borrar(x) {
     if (!(await preguntar({ titulo: `¿Borrar «${x.titulo}» del Cancionero?`, texto: x.cancionId ? "La canción sigue en la Colección." : "", boton: "Borrar", peligro: true }))) return;
     if (x === h) { clearTimeout(reloj); reloj = 0; }
@@ -333,6 +355,7 @@ export function activarCancionero(caja) {
     historia = [];
     tiempos = [];
     if (h?.id) { ajustes.abierta = h.id; recordar(); }
+    tiempoEnsayo.hoja = h?.id || 0;
     caja.querySelectorAll("[data-hoja]").forEach((f) => f.classList.toggle("elegida", Number(f.dataset.hoja) === h?.id));
     dibujarCancion();
     if (h?.cancionId) buscarTiempos(h);
@@ -368,6 +391,7 @@ export function activarCancionero(caja) {
     zona.innerHTML = `
       <div class="cn-cabecera">
         ${sacar}
+        ${h.portada ? `<img class="cn-portada" src="/medios/portada/${h.portada}/300" alt="">` : ""}
         <div class="cn-titulo"><h3>${texto(h.titulo)}</h3><span class="apagado">${texto(h.artista)}</span></div>
         <span class="espacio"></span>
         <span class="apagado" id="cn-espera" role="status" hidden>Detectando acordes…</span>
@@ -597,6 +621,8 @@ export function activarCancionero(caja) {
     });
   }
   acordeActual.addEventListener("acorde", seguirAcorde);
+  // Lo que evita que se pause el tiempo de ensayo: la letra avanzando o esta canción sonando.
+  tiempoEnsayo.mientras = () => Boolean(deslizador?.andando || escenarioAvanza() || (suenaEsta() && reproductor.sonando));
   const alCambiarCancion = () => { pintarTocar(); seguirCancion(); };
   reproductor.addEventListener("cambio", alCambiarCancion);
   reproductor.addEventListener("estado", pintarTocar);
@@ -629,6 +655,7 @@ export function activarCancionero(caja) {
     if (!vivo) return;
     dibujarLista();
     const pedida = tomarPedida();
+    if (pedida?.hoja) return abrir(datos.hojas.find((x) => x.id === pedida.hoja) || datos.hojas[0] || null);
     if (pedida) return agregarDeColeccion(pedida);
     const abierta = datos.hojas.find((x) => x.id === ajustes.abierta) || datos.hojas[0];
     if (abierta) abrir(abierta);

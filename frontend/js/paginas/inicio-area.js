@@ -5,11 +5,13 @@
 //   - Escuchado últimamente: los últimos discos que sonaron
 //   - Agregados recientemente: los discos más nuevos de la colección
 //   - Lo más escuchado: las canciones que más sonaron en 30 días
+//   - Las más ensayadas (0.10.1): las del Cancionero con más tiempo en 30 días
+// Las cifras de ensayo (semana y racha) van en el banner. Lo que no tiene datos no se muestra.
 // Clic en una portada abre el disco en Colección; su botón ▶ lo hace sonar.
 import { opcionKaraoke } from "../coleccion/preparar-karaoke.js";
 import { llamar, escuchar } from "../go.js";
 import { filaArreglado, filaRevisar, conectarFilas, htmlAvance, seguirArreglo } from "../coleccion/arreglos.js";
-import { numero, texto, hace, horas } from "../formato.js";
+import { numero, texto, hace, horas, duracionLarga } from "../formato.js";
 import { iconos } from "../iconos.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 import { paraReproducir, reloj } from "../coleccion/canciones.js";
@@ -17,6 +19,8 @@ import { confirmar, menuContextual } from "../aviso.js";
 import { opcionesDeListas } from "../coleccion/agregar-a-lista.js";
 import { htmlCorazon } from "../favoritos.js";
 import { ir } from "../rutas.js";
+import { abrirHoja } from "../ensayo/abrir-cancionero.js";
+import { tiempoEnsayo } from "../ensayo/tiempo-ensayo.js";
 
 // Dibujo de fondo del banner de Música (como en las maquetas): un vinilo con sus surcos
 // asomando por la derecha, barras de ecualizador y una nota. Va en el color del texto del
@@ -84,10 +88,16 @@ export function paginaInicioArea(area) {
       <h2 class="titulo-bloque">Agregados recientemente</h2>
       <div class="fila-portadas" id="agregados"></div>
     </section>
-    <section class="inicio-bloque panel" id="bloque-top" hidden>
-      <h2 class="titulo-bloque">Lo más escuchado <span class="apagado">últimos 30 días</span></h2>
-      <div class="lista-top" id="top"></div>
-    </section>
+    <div class="inicio-pareja">
+      <section class="inicio-bloque panel" id="bloque-top" hidden>
+        <h2 class="titulo-bloque">Lo más escuchado <span class="apagado">últimos 30 días</span></h2>
+        <div class="lista-top" id="top"></div>
+      </section>
+      <section class="inicio-bloque panel" id="bloque-ensayadas" hidden>
+        <h2 class="titulo-bloque">Las más ensayadas <span class="apagado">últimos 30 días</span></h2>
+        <div class="lista-top" id="ensayadas"></div>
+      </section>
+    </div>
     <section class="inicio-bloque panel" id="bloque-arreglar" hidden>
       <div class="bloque-cabecera"><h2 class="titulo-bloque">Metadatos <span class="apagado" id="arreglar-resumen"></span></h2>
         <button class="boton chico" id="arreglar-todo">Ver todo</button></div>
@@ -121,9 +131,12 @@ export function activarInicioArea(raiz, area) {
 
     const cifra = (valor, nombre) => `<div class="cifra"><strong>${valor}</strong><span>${nombre}</span></div>`;
     pintarAbanico([...(r.recientes || []), ...(r.agregados || [])]);
-    $("cifras").innerHTML = hay
-      ? cifra(numero(r.canciones), "canciones") + cifra(numero(r.discos), "discos") + cifra(horas(r.segundosSemana), "esta semana")
-      : "";
+    const cifraEnsayo = (valor, nombre) => `<button class="cifra" data-ensayo title="Abrir Ensayo"><strong>${valor}</strong><span>${nombre}</span></button>`;
+    $("cifras").innerHTML = (hay
+      ? cifra(numero(r.canciones), "canciones") + cifra(numero(r.discos), "discos") + cifra(horas(r.segundosSemana), "escuchadas esta semana")
+      : "") + (r.ensayoSemana >= 60 ? cifraEnsayo(horas(r.ensayoSemana), "de ensayo esta semana") : "")
+      + (r.racha ? cifraEnsayo(`${r.racha} ${r.racha === 1 ? "día" : "días"}`, "de racha") : "");
+    $("cifras").querySelectorAll("[data-ensayo]").forEach((b) => { b.onclick = () => ir("#/musica/ensayo"); });
 
     const recientes = r.recientes || [], agregados = r.agregados || [], top = r.masEscuchadas || [];
     $("bloque-recientes").hidden = !recientes.length;
@@ -131,6 +144,7 @@ export function activarInicioArea(raiz, area) {
     $("bloque-agregados").hidden = !agregados.length;
     $("agregados").innerHTML = agregados.map((d) => tarjeta(d, d.artista)).join("");
     $("bloque-top").hidden = !top.length;
+    pintarEnsayadas(r.masEnsayadas || []);
     pintarTop();
     activarTarjetas([...recientes, ...agregados]);
   }
@@ -150,6 +164,18 @@ export function activarInicioArea(raiz, area) {
     $("abanico").querySelectorAll("[data-disco]").forEach((b) => {
       b.onclick = () => ir(`#/musica/coleccion/${b.dataset.disco}`);
     });
+  }
+
+  function pintarEnsayadas(lista) {
+    $("bloque-ensayadas").hidden = !lista.length;
+    $("ensayadas").innerHTML = lista.map((c, i) => `
+      <div class="fila-top" data-i="${i}">
+        <span class="num mono">${i + 1}</span>
+        <div class="mini-portada">${portada(c)}</div>
+        <div class="fila-textos"><div class="fila-titulo">${texto(c.titulo)}</div><div class="apagado">${texto(c.artista)}</div></div>
+        <span class="apagado mono">${duracionLarga(c.segundos * 1000)}</span>
+      </div>`).join("");
+    $("ensayadas").querySelectorAll(".fila-top").forEach((f) => { f.onclick = () => abrirHoja(lista[Number(f.dataset.i)].hoja); });
   }
 
   function pintarTop() {
@@ -257,7 +283,8 @@ export function activarInicioArea(raiz, area) {
   // (el arreglo automático manda uno por disco) trababa el desplazamiento.
   let ultimo = "";
   const cargar = () => {
-    llamar("musica.Servicio.Inicio").then((r) => {
+    // Al venir de Ensayo, primero termina de guardarse el último tiempo.
+    tiempoEnsayo.guardado.then(() => llamar("musica.Servicio.Inicio")).then((r) => {
       const json = JSON.stringify(r);
       if (json === ultimo || !raiz.isConnected) return;
       ultimo = json;

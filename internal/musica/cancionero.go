@@ -29,3 +29,23 @@ func (s *Servicio) BorrarCancionero(id int64) error { return s.bib.BorrarCancion
 func (s *Servicio) PonerEnCancionero(cancionero, hoja int64, si bool) error {
 	return s.bib.PonerEnCancionero(cancionero, hoja, si)
 }
+
+// ElegirPortadaHoja abre el diálogo para elegir una imagen y la deja como portada de una canción
+// del Cancionero. Devuelve su huella, o "" si se canceló.
+func (s *Servicio) ElegirPortadaHoja(hoja int64) (string, error) {
+	p, err := s.ElegirPortada()
+	if err != nil || p == nil {
+		return "", err
+	}
+	return s.bib.PonerPortadaHoja(hoja, p.Datos)
+}
+
+func (s *Servicio) QuitarPortadaHoja(hoja int64) error {
+	_, err := s.bib.PonerPortadaHoja(hoja, nil)
+	return err
+}
+
+// AnotarEnsayo suma tiempo de ensayo (ver biblioteca/ensayo.go).
+func (s *Servicio) AnotarEnsayo(tramos []biblioteca.TramoEnsayo) error {
+	return s.bib.AnotarEnsayo(tramos)
+}

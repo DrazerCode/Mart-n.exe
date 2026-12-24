@@ -23,6 +23,8 @@ const ESPERA_MANO = 4000;    // ms sin seguir después de mover la letra a mano
 const ESCONDER = 3000;       // ms sin mover el mouse para esconder los controles
 
 let abierto = null;
+let avanza = () => false;
+export const escenarioAvanza = () => abierto !== null && avanza(); // ¿la letra se está moviendo sola?
 
 // hoja: la del Cancionero. lineas: como se ven (con tono y cejilla). tiempos: segundo de cada una.
 // tocar(): reproduce o pausa la canción. aVista(acorde): lo que suena → la postura.
@@ -63,6 +65,7 @@ export function abrirEscenario({ hoja, lineas, tono, tiempos, tocar, aVista, alC
 
   // ---------- Avance ----------
   const deslizador = new Deslizador(zona, pintarDeslizar);
+  avanza = () => deslizador.andando;
   let velocidad = hoja.velocidad;
   let sigueHasta = 0; // momento hasta el que manda la mano de Martin
   function pintarDeslizar(andando = deslizador.andando) {

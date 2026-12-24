@@ -21,7 +21,7 @@ Si una maqueta antigua dice otra cosa, manda este archivo.
 - **Paneles y menús flotantes** se cierran al hacer clic fuera.
 - **Tablas**: los encabezados ordenan en tres toques: verde ↑ ascendente, rojo ↓ descendente, orden original. Una sola columna activa (`frontend/js/orden-columnas.js`).
 - **Ajustes**: nada desplegado por defecto.
-- **Rendimiento**: el desplazamiento no se traba y el trabajo en segundo plano no se nota.
+- **Rendimiento**: el desplazamiento no se traba y el trabajo en segundo plano no se nota. Lo que corre todo el tiempo debe gastar lo mínimo (22-12-2026).
 
 ## Identidad visual
 
