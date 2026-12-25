@@ -73,13 +73,15 @@ func (b *Biblioteca) DetectarAcordes(cancion int64, seguir func() bool) error {
 	if err != nil {
 		return err
 	}
-	r, err := detectarEnArchivo(ruta, seguir)
-	estado := 1
+	e, err := escucharArchivo(ruta, seguir)
+	estado, r := 1, acordes.Resultado{}
 	switch {
 	case errors.Is(err, errCortado) || (err != nil && esDesconexion(ruta)):
 		return err
 	case err != nil: // formato sin análisis (m4a, ogg) o archivo dañado
 		estado, r = -1, acordes.Resultado{Tramos: []acordes.Tramo{}}
+	default:
+		r = e.Detectar()
 	}
 	tramos, err := json.Marshal(r.Tramos)
 	if err != nil {
@@ -93,7 +95,16 @@ func (b *Biblioteca) DetectarAcordes(cancion int64, seguir func() bool) error {
 
 var errCortado = errors.New("detección cortada")
 
-func detectarEnArchivo(ruta string, seguir func() bool) (acordes.Resultado, error) {
+// EscucharCancion pasa una canción por el modelo de acordes. Tarda unos segundos.
+func (b *Biblioteca) EscucharCancion(cancion int64, seguir func() bool) (*acordes.Escuchada, error) {
+	ruta, err := b.RutaCancion(cancion)
+	if err != nil {
+		return nil, err
+	}
+	return escucharArchivo(ruta, seguir)
+}
+
+func escucharArchivo(ruta string, seguir func() bool) (*acordes.Escuchada, error) {
 	var a *acordes.Analizador
 	n, cortado := 0, false
 	err := recorrerAudio(ruta, func(frecuencia, canales int) func([]float64) bool {
@@ -110,10 +121,10 @@ func detectarEnArchivo(ruta string, seguir func() bool) (acordes.Resultado, erro
 		}
 	})
 	if cortado {
-		return acordes.Resultado{}, errCortado
+		return nil, errCortado
 	}
 	if err != nil && n < 441000 { // con unos 10 s leídos, vale lo que hay
-		return acordes.Resultado{}, err
+		return nil, err
 	}
-	return a.Terminar(), nil
+	return a.Escuchar(), nil
 }

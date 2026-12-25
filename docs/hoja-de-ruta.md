@@ -58,9 +58,9 @@ Tiempo de la semana, racha y «Las más ensayadas». Decisiones de Martin (22-12
 - Racha: días seguidos con 10 minutos o más. Si hoy falta, se muestra hasta ayer.
 - «Las más ensayadas»: 5 canciones de los últimos 30 días, con 5 minutos o más. Las propias también entran, y se les puede cargar una imagen de portada. El recuadro va al lado de «Lo más escuchado».
 
-### Buscar acordes en internet
+### Buscar acordes en internet (0.10.4, hecho)
 
-Sigue después del modelo, en un PR aparte: un botón «Buscar acordes» en el Cancionero abre el navegador con la canción; Martin copia y pega, y la app revisa el tono y ubica cada acorde en el tiempo con el modelo y la letra. La app no los baja sola: los sitios lo prohíben.
+La app abre el navegador, Martin copia y pega, y la app ajusta el tono y ubica cada acorde en el tiempo. No los baja sola: los sitios lo prohíben (25-12-2026).
 
 ### Postergado
 

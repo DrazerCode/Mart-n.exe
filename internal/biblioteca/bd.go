@@ -276,6 +276,9 @@ var migraciones = []string{
 	CREATE INDEX ensayo_dia ON ensayo(dia, herramienta, hoja_id, segundos);
 	CREATE INDEX ensayo_hoja ON ensayo(hoja_id);
 	ALTER TABLE hojas ADD COLUMN portada TEXT NOT NULL DEFAULT '';`,
+	// 15: en qué segundo suena cada acorde de una hoja (0.10.4). Es JSON de la interfaz
+	// (ensayo/guion.js): se vuelve a calcular si cambian los acordes.
+	`ALTER TABLE hojas ADD COLUMN ubicacion TEXT NOT NULL DEFAULT '';`,
 }
 
 // migrar aplica las migraciones que falten. SQLite guarda el número en "user_version".

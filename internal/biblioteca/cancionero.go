@@ -43,6 +43,7 @@ type Hoja struct {
 	Cancioneros []int64  `json:"cancioneros"`
 	DuracionMs  int64    `json:"duracionMs"`
 	Portada     string   `json:"portada"` // la que cargó Martin ("" si no); se cambia con PonerPortadaHoja
+	Ubicacion   string   `json:"ubicacion"` // en qué segundo suena cada acorde; se cambia con GuardarUbicacion
 	Modificada  int64    `json:"modificada"`
 }
 
@@ -61,14 +62,14 @@ type Cancionero struct {
 // El género manda desde la Colección si la canción está; el escrito a mano vale para las propias.
 const consultaHojas = `SELECT h.id, coalesce(h.cancion_id, 0), h.titulo, h.artista,
 	coalesce(nullif(h.genero, ''), d.genero, ''), h.tono, h.transporte, h.cejilla, h.velocidad, h.texto, h.acordes,
-	coalesce(c.duracion_ms, 0), h.portada, h.modificada
+	coalesce(c.duracion_ms, 0), h.portada, h.ubicacion, h.modificada
 	FROM hojas h LEFT JOIN canciones c ON c.id = h.cancion_id LEFT JOIN discos d ON d.id = c.disco_id`
 
 func leerHoja(leer func(...any) error) (Hoja, error) {
 	h := Hoja{Cancioneros: []int64{}}
 	var acordes string
 	err := leer(&h.ID, &h.CancionID, &h.Titulo, &h.Artista, &h.Genero, &h.Tono, &h.Transporte, &h.Cejilla,
-		&h.Velocidad, &h.Texto, &acordes, &h.DuracionMs, &h.Portada, &h.Modificada)
+		&h.Velocidad, &h.Texto, &acordes, &h.DuracionMs, &h.Portada, &h.Ubicacion, &h.Modificada)
 	if json.Unmarshal([]byte(acordes), &h.Acordes) != nil || h.Acordes == nil {
 		h.Acordes = []string{}
 	}
@@ -214,6 +215,12 @@ func (b *Biblioteca) HojaDeCancion(cancion int64) (*Hoja, error) {
 		return nil, err
 	}
 	return &h, nil
+}
+
+// GuardarUbicacion guarda en qué segundo suena cada acorde de una hoja.
+func (b *Biblioteca) GuardarUbicacion(hoja int64, ubicacion string) error {
+	_, err := b.bd.Exec(`UPDATE hojas SET ubicacion = ? WHERE id = ?`, ubicacion, hoja)
+	return err
 }
 
 func (b *Biblioteca) BorrarHoja(id int64) error {

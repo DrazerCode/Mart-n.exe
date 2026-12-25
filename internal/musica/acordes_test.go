@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/DrazerCode/Mart-n.exe/internal/acordes"
 	"github.com/DrazerCode/Mart-n.exe/internal/biblioteca"
 )
 
@@ -70,4 +71,35 @@ func TestDetectarAcordesEnSegundoPlano(t *testing.T) {
 	if quedan, _ := bib.CancionesSinAcordes(); len(quedan) != 0 || len(orden) != len(todas)-1 {
 		t.Fatalf("quedan %v; se escucharon %d", quedan, len(orden))
 	}
+}
+
+func TestUbicarAcordes(t *testing.T) {
+	bib, err := biblioteca.Abrir(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer bib.Cerrar()
+	if _, err := bib.AgregarCarpeta(musicaDePrueba(t)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bib.Leer(nil); err != nil {
+		t.Fatal(err)
+	}
+	s := &Servicio{bib: bib, ctx: context.Background()}
+	todas, _ := bib.TodasLasCanciones()
+	hoja := []acordes.Buscado{{Raiz: 0, Familia: "M"}, {Raiz: 7, Familia: "M"}}
+	for _, c := range todas {
+		u, err := s.UbicarAcordes(c.ID, hoja, true)
+		if err != nil {
+			continue // formatos que no se pueden escuchar
+		}
+		if len(u.Tiempos) != 2 || u.Tono < 0 || u.Tono > 11 || hoja[0].Raiz != 0 {
+			t.Fatalf("%+v %v", u, hoja)
+		}
+		if _, err := s.UbicarAcordes(c.ID, nil, false); err == nil {
+			t.Error("sin acordes debía avisar")
+		}
+		return
+	}
+	t.Fatal("no se pudo escuchar ninguna")
 }
