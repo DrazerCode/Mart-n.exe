@@ -487,7 +487,7 @@ PC apagado y se puede agregar a la pantalla de inicio.
 - Es el mismo `frontend/remoto/afinador.js`: donde hay micrófono muestra Automático | Manual; donde no, el botón
   «Con micrófono», que lleva a la página.
 - `web/afinador/` tiene solo la portada (`index.html`) y el arranque (`pagina.js`).
-  `herramientas/armar_afinador.py` le suma los archivos de `frontend/` que usa, y
+  `herramientas/armar_afinador.py` le suma los archivos de `frontend/` que usa (sigue los `import`, sin lista a mano), y
   `.github/workflows/afinador.yml` la publica cuando cambian en `main`.
 - **Privacidad**: la página es pública, pero no lleva nada de la colección ni habla con el PC. El sonido se
   analiza en el teléfono. Las plantillas viajan en la dirección después del `#`, que el navegador no manda al servidor.
