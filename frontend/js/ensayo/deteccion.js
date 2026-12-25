@@ -13,8 +13,19 @@
 //      con una parábola, para llegar a décimas de cent.
 
 const UMBRAL_PICO = 0.9; // primer pico ≥ 90 % del mayor
-const CLARIDAD_MINIMA = 0.75; // por debajo es ruido o un acorde: no se informa nada
-export const VOLUMEN_MINIMO = 0.008; // RMS: por debajo es silencio
+const CLARIDAD_MINIMA = 0.6; // por debajo es ruido o un acorde. Con más, una cuerda que quedó sonando tapa a la siguiente
+// RMS: por debajo es silencio. Es muy bajo a propósito: un micrófono de notebook entrega la
+// guitarra bajita, y con 0,008 el afinador quedaba sordo (0.10.3). No hace falta más: el ruido
+// de la pieza no tiene una nota clara, así que lo descarta CLARIDAD_MINIMA.
+export const VOLUMEN_MINIMO = 0.0005;
+
+// Quita el corrimiento constante que agregan algunos micrófonos: engaña a la detección.
+export function centrar(x) {
+  let s = 0;
+  for (let i = 0; i < x.length; i++) s += x[i];
+  s /= x.length;
+  for (let i = 0; i < x.length; i++) x[i] -= s;
+}
 
 // NSDF en un solo τ (x = señal, n = largo de la ventana).
 function nsdfEn(x, n, tau) {

@@ -1053,6 +1053,8 @@ dialog.ventana .botones .separa { flex: 1; }
 .afinador.manual #af-escuchar, .afinador.manual #af-micro { display: none; }
 .af-cuerda.fija { box-shadow: 0 0 0 3px var(--accSoft); }
 .af-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+#af-escuchar { position: relative; overflow: hidden; }
+.af-nivel { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--pri); transform: scaleX(0); transform-origin: left; transition: transform .08s linear; }
 .af-pie .boton-herramienta[aria-pressed="true"] { border-color: var(--pri); color: var(--pri); }
 .af-micro { min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--tx); max-width: 320px; }
 .af-la { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }

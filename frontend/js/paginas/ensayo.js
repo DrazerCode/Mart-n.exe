@@ -25,6 +25,7 @@ import {
 } from "../ensayo/afinaciones.js";
 import { Escucha, listarMicrofonos } from "../ensayo/microfono.js";
 import { Suavizador } from "../ensayo/deteccion.js";
+import { Afinadas } from "../ensayo/afinadas.js";
 import { svgMedidor, giro } from "../ensayo/medidor.js";
 import { tocarNota, ponerSalida } from "../ensayo/cuerda.js";
 import { activarMetronomo } from "./metronomo.js";
@@ -115,7 +116,7 @@ function htmlAfinador() {
           <button data-modo="auto" aria-pressed="false">Automático</button>
           <button data-modo="manual" aria-pressed="false">Manual</button>
         </div>
-        <button class="boton-herramienta" id="af-escuchar" aria-pressed="true">${iconos.microfono}<span>Escuchando</span></button>
+        <button class="boton-herramienta" id="af-escuchar" aria-pressed="true">${iconos.microfono}<span>Escuchando</span><i class="af-nivel" id="af-nivel"></i></button>
         <select class="af-micro" id="af-micro" aria-label="Micrófono"></select>
         <div class="af-la" aria-label="Nota de referencia">
           <button class="boton-redondo" id="af-la-menos" aria-label="Bajar La">−</button>
@@ -136,8 +137,7 @@ function activarAfinador(caja) {
   let la = Math.min(466, Math.max(415, Number(localStorage.getItem("afinador.la")) || 440));
   let afinacion = null;
   let fija = null; // índice de la cuerda elegida a mano (null = la detecta sola)
-  let afinadas = new Set();
-  let enTono = { cuerda: null, desde: 0 };
+  const afinadas = new Afinadas();
   let ultimaLectura = 0;
   const suavizador = new Suavizador(5);
 
@@ -147,7 +147,7 @@ function activarAfinador(caja) {
     afinacion = lista.find((a) => a.id === id) || lista[0];
     guardar(`afinador.afinacion.${instrumento}`, afinacion.id);
     fija = null;
-    afinadas = new Set();
+    afinadas.vaciar();
     escucha.ponerRango(rango(afinacion.cuerdas, la));
     dibujarAfinaciones();
     dibujarCuerdas();
@@ -310,14 +310,7 @@ function activarAfinador(caja) {
     const cents = centsHasta(hz, midi, la);
     const ok = Math.abs(cents) <= TOLERANCIA;
 
-    // Afinada = se mantiene en tono 0,6 s. Si después se desafina bastante, se desmarca.
-    if (ok) {
-      if (enTono.cuerda !== cuerda) enTono = { cuerda, desde: ahora };
-      else if (ahora - enTono.desde > 600) afinadas.add(cuerda);
-    } else {
-      enTono = { cuerda: null, desde: 0 };
-      if (Math.abs(cents) > 12) afinadas.delete(cuerda);
-    }
+    afinadas.leer(cuerda, cents, ahora); // la marca con ✓ si ya quedó
 
     $("af-aguja").style.transform = giro(cents);
     caja.querySelector(".af-medidor").className = `panel af-medidor${ok ? " ok" : ""}`;
@@ -332,6 +325,9 @@ function activarAfinador(caja) {
   }
 
   const escucha = new Escucha(alLeer);
+  // La rayita del botón: cuánto entra por el micrófono (de −66 a −16 dB). Si no se mueve al
+  // tocar, no es el micrófono correcto o Windows lo tiene en silencio.
+  escucha.alNivel = (v) => { $("af-nivel").style.transform = `scaleX(${v ? Math.min(1, Math.max(0, (20 * Math.log10(v) + 66) / 50)) : 0})`; };
   let saliendo = false;
 
   // ---------- Micrófono ----------

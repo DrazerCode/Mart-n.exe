@@ -10,6 +10,7 @@ import {
   rango, cuerdaMasCercana, centsHasta, indicacion, TOLERANCIA, frecuencia,
 } from "../js/ensayo/afinaciones.js";
 import { Escucha } from "../js/ensayo/microfono.js";
+import { Afinadas } from "../js/ensayo/afinadas.js";
 import { Suavizador } from "../js/ensayo/deteccion.js";
 import { tocarNota } from "../js/ensayo/cuerda.js";
 import { svgMedidor, giro } from "../js/ensayo/medidor.js";
@@ -46,8 +47,7 @@ export function activarAfinador(caja, musica, { abrirSolo = true } = {}) {
   let la = Math.min(466, Math.max(415, Number(guardado("la")) || 440));
   let manual = !hayMicrofono() || guardado("modo") === "manual";
   let afinacion = null;
-  let afinadas = new Set();
-  let enTono = { cuerda: null, desde: 0 };
+  const afinadas = new Afinadas();
   let ultimaLectura = 0;
   let relojNota = null;
   let relojVolver = null;
@@ -59,7 +59,7 @@ export function activarAfinador(caja, musica, { abrirSolo = true } = {}) {
     const lista = afinacionesDe(instrumento, plantillas);
     afinacion = lista.find((a) => a.id === id) || lista[0];
     guardar(`afinacion.${instrumento}`, afinacion.id);
-    afinadas = new Set();
+    afinadas.vaciar();
     escucha.ponerRango(rango(afinacion.cuerdas, la));
     $("af-elegir").innerHTML = `<b>${texto(afinacion.nombre)}</b><span class="mono">${texto(resumen(afinacion))}</span>${iconos.abajo}`;
     const n = afinacion.cuerdas.length;
@@ -111,12 +111,7 @@ export function activarAfinador(caja, musica, { abrirSolo = true } = {}) {
     const cuerda = cuerdaMasCercana(hz, afinacion.cuerdas, la).indice;
     const cents = centsHasta(hz, afinacion.cuerdas[cuerda], la);
     const ok = Math.abs(cents) <= TOLERANCIA;
-    // Afinada = se mantiene en tono 0,6 s; si después se desafina bastante, se desmarca.
-    if (!ok) {
-      enTono = { cuerda: null, desde: 0 };
-      if (Math.abs(cents) > 12) afinadas.delete(cuerda);
-    } else if (enTono.cuerda !== cuerda) enTono = { cuerda, desde: ahora };
-    else if (ahora - enTono.desde > 600) afinadas.add(cuerda);
+    afinadas.leer(cuerda, cents, ahora);
 
     medidor.className = `af-medidor${ok ? " ok" : ""}`;
     $("af-aguja").style.transform = giro(cents);

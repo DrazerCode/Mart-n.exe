@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { detectarTono, muestrasNecesarias, Suavizador } from "./deteccion.js";
+import { centrar, detectarTono, muestrasNecesarias, Suavizador } from "./deteccion.js";
 import { frecuencia, midiDe, rango, CATALOGO } from "./afinaciones.js";
 
 // Cuerda pulsada de mentira: fundamental + armónicos que se apagan + un poco de ruido.
@@ -66,4 +66,34 @@ test("la cuerda de referencia suena afinada (cuerda.js + detección)", async () 
     const res = detectarTono(x, 48000, { fmin: 30, fmax: 900 });
     assert.ok(Math.abs(cents(res.hz, hz)) < 2, `${nota}: ${res.hz} vs ${hz}`);
   }
+});
+
+// Una nota de verdad: suena, se apaga de a poco y se mezcla con la pieza y con la cuerda anterior.
+test("afinar todas las cuerdas seguidas, con la guitarra bajita", () => {
+  const tasa = 48000, n = 4096, lectura = 1920, cada = 3 * tasa;
+  const cuerdas = CATALOGO.guitarra[0].cuerdas.map((m) => (typeof m === "number" ? m : midiDe(m)));
+  let semilla = 3;
+  const azar = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647) * 2 - 1;
+  const x = new Float32Array(cada * cuerdas.length + tasa);
+  for (let i = 0; i < x.length; i++) x[i] = 0.01 + 0.0014 * azar(); // pieza, y el corrimiento de algunos micrófonos
+  cuerdas.forEach((m, k) => {
+    const hz = frecuencia(m);
+    for (let i = 0; i < cada + tasa / 2; i++) { // sigue sonando medio segundo sobre la que viene
+      const t = i / tasa;
+      x[tasa / 2 + k * cada + i] += 0.008 * Math.exp(-t) * (Math.sin(2 * Math.PI * hz * t) + 0.6 * Math.sin(4 * Math.PI * hz * t) + 0.3 * Math.sin(6 * Math.PI * hz * t));
+    }
+  });
+  const r = rango(cuerdas);
+  cuerdas.forEach((m, k) => {
+    let bien = 0, total = 0;
+    for (let i = tasa / 2 + k * cada + tasa * 0.6; i + n < tasa / 2 + (k + 1) * cada - tasa; i += lectura) {
+      const w = x.slice(i, i + n);
+      centrar(w);
+      const d = detectarTono(w, tasa, r);
+      total++;
+      if (d && Math.abs(cents(d.hz, frecuencia(m))) < 20) bien++;
+    }
+    assert.ok(bien / total > 0.8, `cuerda ${k + 1}: ${bien} de ${total}`);
+  });
+  for (let i = 0; i + n < tasa / 2; i += lectura) { const w = x.slice(i, i + n); centrar(w); assert.equal(detectarTono(w, tasa, r), null); }
 });
