@@ -126,6 +126,7 @@ export function montarBarraReproduccion() {
     const b = $("br-acorde");
     b.hidden = !acordeActual.tramos.length;
     b.textContent = acordeActual.nombre || "–";
+    b.classList.toggle("largo", acordeActual.nombre.length > 4); // F♯m7♭5
   };
   acordeActual.addEventListener("acorde", pintarAcorde);
   $("br-acorde").onclick = () => { if (reproductor.actual) abrirEnCancionero(reproductor.actual); };

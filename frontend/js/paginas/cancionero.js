@@ -612,10 +612,14 @@ export function activarCancionero(caja) {
   // El diagrama del acorde que suena se marca (la postura, con el tono y la cejilla de la hoja).
   function seguirAcorde() {
     const suena = suenaEsta() && acordeActual.nombre ? leerAcorde(transponer(acordeActual.nombre, corrido())) : null;
-    caja.querySelectorAll("[data-diagrama]").forEach((b) => {
-      const a = suena && leerAcorde(b.dataset.diagrama);
-      // La detección solo distingue mayores y menores: G7 y G/B cuentan como G.
-      const si = Boolean(a && a.raiz === suena.raiz && /^m(?!aj)/.test(a.tipo) === /^m(?!aj)/.test(suena.tipo));
+    // El mismo acorde; si la hoja no lo tiene igual, el más parecido: suena G7 y la hoja dice G.
+    const diagramas = [...caja.querySelectorAll("[data-diagrama]")].map((b) => ({ b, a: suena && leerAcorde(b.dataset.diagrama) }));
+    const menor = (tipo) => /^m(?!aj)/.test(tipo);
+    const deLaRaiz = diagramas.filter(({ a }) => a && a.raiz === suena.raiz);
+    const iguales = deLaRaiz.filter(({ a }) => a.tipo === suena.tipo);
+    const marcados = iguales.length ? iguales : deLaRaiz.filter(({ a }) => menor(a.tipo) === menor(suena.tipo));
+    diagramas.forEach(({ b }) => {
+      const si = marcados.some((x) => x.b === b);
       if (si && !b.classList.contains("suena")) b.scrollIntoView({ block: "nearest", inline: "nearest" });
       b.classList.toggle("suena", si);
     });

@@ -37,7 +37,7 @@ Cerrada el 22-12-2026.
 Decisiones:
 
 - Los acordes se guardan en la base de datos, en formato ChordPro (`[Am]texto`); no se escriben en los archivos de música.
-- La detección usa primero un cálculo propio, sin descargas; un modelo de IA solo si falla mucho.
+- La detección usa un modelo de IA que va dentro de la app (0.10.2, 25-12-2026). Reemplazó al cálculo propio, que fallaba mucho y no reconocía acordes complejos.
 - Lo detectado es un borrador: nunca pisa lo que Martin editó.
 - Pantalla (22-12-2026): lista a la izquierda que se puede ocultar, y la canción a la derecha. Si la canción no cabe, se desliza sola, con velocidad regulable.
 - Exportar a PDF (estaba en la maqueta) queda fuera de esta versión.
@@ -57,6 +57,10 @@ Tiempo de la semana, racha y «Las más ensayadas». Decisiones de Martin (22-12
 - «Esta semana» son hoy y los 6 días anteriores, completos, tanto para el ensayo como para la escucha.
 - Racha: días seguidos con 10 minutos o más. Si hoy falta, se muestra hasta ayer.
 - «Las más ensayadas»: 5 canciones de los últimos 30 días, con 5 minutos o más. Las propias también entran, y se les puede cargar una imagen de portada. El recuadro va al lado de «Lo más escuchado».
+
+### Buscar acordes en internet
+
+Sigue después del modelo, en un PR aparte: un botón «Buscar acordes» en el Cancionero abre el navegador con la canción; Martin copia y pega, y la app revisa el tono y ubica cada acorde en el tiempo con el modelo y la letra. La app no los baja sola: los sitios lo prohíben.
 
 ### Postergado
 

@@ -1277,10 +1277,8 @@ cancioneros propios se eligen, crean, renombran y borran en el mismo botón; bor
 
 ### Acordes desde el audio (0.9.4)
 
-`internal/acordes` escucha la canción y devuelve tramos `{t, a}` («desde el segundo 12,4 suena Am») y el tono. Es un
-cálculo propio, sin modelos ni descargas: el comentario de `acordes.go` cuenta los pasos, y las perillas están juntas
-en `secuencia.go`. Reconoce **mayores y menores**; un G7 sale como G. Se equivoca más con mucha distorsión, canciones
-en vivo o acordes muy cortos.
+`internal/acordes` escucha la canción y devuelve tramos `{t, a}` («desde el segundo 12,4 suena Am») y el tono. Desde la
+0.10.2 lo hace con un modelo: ver «Detector con modelo (0.10.2)».
 
 - **En segundo plano** (`musica/acordes.go`): una canción a la vez, primero la que suena o la recién agregada al
   Cancionero, y después las más escuchadas. Se apaga en Ajustes › «Detectar acordes solos».
@@ -1322,3 +1320,30 @@ El inicio de Música muestra el ensayo de la semana, la racha y «Las más ensay
 - **Costo**: fuera de Ensayo, minimizada o en pausa no hay ningún reloj. En Ensayo hay uno, y el mouse solo anota la
   hora (menos de 0,1 µs). Con un año de ensayo diario, el inicio pasó de 6 a 8,5 ms. Lo cuidan las pruebas de `tiempo.test.js`.
 - **Portada de una canción propia**: menú ⋯ › «Cargar portada…». Quedan solo las dos miniaturas de siempre.
+
+## Detector con modelo (0.10.2)
+
+Reconoce 14 tipos de acorde: mayor, menor, 7, maj7, m7, m(maj7), 6, m6, sus2, sus4, dim, dim7, m7♭5 y aumentado. No
+dice el bajo: un G/B sale como G. Sigue siendo un borrador.
+
+- **El modelo es BTC** ([Park y otros, 2019](https://github.com/jayg996/BTC-ISMIR19), licencia MIT en
+  `LICENCIA-BTC.txt`): mira 10 segundos a la vez, y ese contexto es lo que le permite acertar. Va dentro del .exe
+  (`btc.bin`, 6 MB) y corre en Go puro, sin tarjeta de video, descargas ni ONNX.
+- **Dónde está cada cosa** (`internal/acordes`): `espectro.go` pasa el audio a una escala musical, `modelo.go` hace las
+  cuentas de la red y `secuencia.go` elige los acordes y el tono. `sumar4_amd64.s` es la única operación en
+  ensamblador; `sumar4.go` es la misma en Go, para entenderla.
+- **La perilla** es `empuje` (`secuencia.go`): más alto encuentra más acordes complejos, pero inventa más.
+- **Costo**: unos 4,5 s por canción en un núcleo, contando leer el MP3. Escuchar 2.342 canciones toma unas 3 horas, una vez.
+
+**Por qué este y no otro.** Se comparó con 15 canciones de la Colección que tienen acordes anotados por músicos
+([McGill Billboard](https://github.com/boomerr1/The-McGill-Billboard-Project)), casi todas rock y pop en inglés:
+
+| | Mayor o menor bien | Complejos con su nombre exacto |
+|---|---|---|
+| Detector anterior (cálculo propio) | 63 % | 0 % |
+| **Solo el modelo** | **77 %** | **36 %** |
+| Los dos combinados | 77 % | 32 % |
+
+También se probó quitar la voz antes con la IA del karaoke: no cambia el resultado y toma 2 minutos por canción.
+**Cuidado al comparar detectores**: un examen con los tiempos puestos por uno de ellos lo favorece a él. Hay que usar
+acordes y tiempos anotados por personas.

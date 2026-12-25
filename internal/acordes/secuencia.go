@@ -1,51 +1,44 @@
 package acordes
 
-import "math"
-
-// Estados: 0–11 mayores (Do, Do♯…), 12–23 menores, 24 sin acorde.
-const (
-	sinAcorde = 24
-	estados   = 25
-)
-
-// Perillas del reconocimiento, ajustadas con canciones reales.
-const (
-	pesoBajo    = 0.32 // cuánto ayuda que el bajo toque la raíz
-	pesoAjeno   = 0.10 // cuánto resta lo que suena fuera del acorde
-	pisoSin     = 0.57 // puntaje de «sin acorde»
-	costoCambio = 2.6  // cuánto cuesta cambiar de acorde (en puntaje acumulado)
-	masDelTono  = 0.05 // ventaja de los acordes del tono
-)
-
-// puntuar: qué tan bien calza cada acorde en cada cuadro.
-func puntuar(agudas, graves [][12]float64) [][estados]float64 {
-	r := make([][estados]float64, len(agudas))
-	for t := range agudas {
-		c, b := agudas[t], graves[t]
-		total := 0.0
-		for _, v := range c {
-			total += v
-		}
-		for e := 0; e < sinAcorde; e++ {
-			raiz, tercera, quinta := e%12, (e%12+4)%12, (e%12+7)%12
-			if e >= 12 {
-				tercera = (raiz + 3) % 12
-			}
-			dentro := c[raiz] + c[tercera] + c[quinta]
-			r[t][e] = dentro/math.Sqrt(3) + pesoBajo*(b[raiz]+0.35*b[quinta]+0.25*b[tercera]) - pesoAjeno*(total-dentro)
-		}
-		r[t][sinAcorde] = pisoSin
-	}
-	return r
+// tipos de acorde, en el orden del modelo. Los nombres son los de la app (ensayo/acordes.js).
+var tipos = [14]struct {
+	nombre  string
+	familia int     // para calcular el tono: 0 mayor, 1 menor, 2 otra
+	empuje  float32 // ver secuencia
+}{
+	{"m", 1, 0}, {"", 0, 0}, {"dim", 2, .5}, {"aug", 2, .5}, {"m6", 1, .5}, {"6", 0, .5}, {"m7", 1, 1},
+	{"m(maj7)", 1, .5}, {"maj7", 0, 1}, {"7", 0, 1}, {"dim7", 2, .5}, {"m7♭5", 2, .5}, {"sus2", 2, 1}, {"sus4", 2, 1},
 }
 
-// viterbi elige la secuencia con más puntaje, descontando cada cambio.
-func viterbi(p [][estados]float64, ventaja *[estados]float64) []int {
-	if len(p) == 0 {
-		return nil
+// Estados: nota × 14 + tipo, y después «otro» y «ninguno», que se muestran igual.
+const (
+	sinAcorde   = 14 * 12
+	ninguno     = sinAcorde + 1
+	costoCambio = 4 // cuánto más probable debe ser otro acorde para cambiar (en logaritmo, sumado en el tiempo)
+)
+
+// callar: donde no suena nada, no hay acorde, diga lo que diga el modelo.
+func callar(p [][]float32, nivel []float32) {
+	maximo := float32(0)
+	for _, n := range nivel {
+		maximo = max(maximo, n)
 	}
-	var v [estados]float64
-	atras := make([][estados]uint8, len(p))
+	for t := range p {
+		if nivel[t] <= maximo*1e-5 {
+			for e := range p[t] {
+				p[t][e] = -20
+			}
+			p[t][ninguno] = 0
+		}
+	}
+}
+
+// secuencia elige la más probable, descontando cada cambio (algoritmo de Viterbi). El modelo es
+// cauto y casi siempre elige el acorde simple: `empuje` compensa eso. Con 1 encuentra más
+// acordes complejos; más alto, empieza a inventarlos.
+func secuencia(p [][]float32) []int {
+	var v, antes [clases]float32
+	atras := make([][clases]uint8, len(p))
 	for t := range p {
 		mejor := 0
 		for e := range v {
@@ -53,10 +46,10 @@ func viterbi(p [][estados]float64, ventaja *[estados]float64) []int {
 				mejor = e
 			}
 		}
-		antes := v
+		antes = v
 		for e := range v {
 			desde := e
-			if antes[mejor]-costoCambio > antes[e] {
+			if t > 0 && antes[mejor]-costoCambio > antes[e] {
 				desde = mejor
 			}
 			atras[t][e] = uint8(desde)
@@ -64,8 +57,8 @@ func viterbi(p [][estados]float64, ventaja *[estados]float64) []int {
 			if desde != e {
 				v[e] -= costoCambio
 			}
-			if ventaja != nil {
-				v[e] += ventaja[e]
+			if e < sinAcorde {
+				v[e] += tipos[e%len(tipos)].empuje
 			}
 		}
 	}
@@ -83,58 +76,40 @@ func viterbi(p [][estados]float64, ventaja *[estados]float64) []int {
 	return camino
 }
 
-// Acordes de cada tono, contados desde su raíz, con cuánto pesan.
+// ---------- El tono ----------
+
+// Acordes de cada tono, contados desde su raíz, con cuánto pesan (12 + n = menor).
 var (
 	delMayor = map[int]float64{0: 1, 5: .8, 7: .8, 12 + 9: .7, 12 + 2: .5, 12 + 4: .4, 10: .2}
 	delMenor = map[int]float64{12: 1, 12 + 5: .7, 12 + 7: .5, 3: .6, 8: .7, 10: .7, 7: .5}
 )
 
-func acordesDelTono(raiz int, menor bool) *[estados]float64 {
-	var r [estados]float64
-	grados := delMayor
-	if menor {
-		grados = delMenor
-	}
-	for g, p := range grados {
-		e := (raiz + g%12) % 12
-		if g >= 12 {
-			e += 12
-		}
-		r[e] = p
-	}
-	return &r
-}
-
-func ventajas(raiz int, menor bool) *[estados]float64 {
-	r := acordesDelTono(raiz, menor)
-	for e, p := range r {
-		if p > 0 {
-			r[e] = masDelTono
-		}
-	}
-	return r
-}
-
-// tonoDe busca el tono que mejor explica los acordes, según cuánto dura cada uno.
+// tonoDe busca el tono que mejor explica los acordes, según cuánto dura cada uno. Los que no
+// son ni mayores ni menores no cuentan.
 func tonoDe(camino []int) (raiz int, menor, ok bool) {
-	var dura [estados]float64
+	var dura [24]float64
 	total := 0.0
 	ultimo := -1
 	for _, e := range camino {
-		if e < sinAcorde {
-			dura[e]++
-			total++
-			ultimo = e
+		if e >= sinAcorde || tipos[e%len(tipos)].familia > 1 {
+			continue
 		}
+		ultimo = tipos[e%len(tipos)].familia*12 + e/len(tipos)
+		dura[ultimo]++
+		total++
 	}
 	if total == 0 {
 		return 0, false, false
 	}
 	mejor := -1.0
 	for k := 0; k < 24; k++ {
+		grados := delMayor
+		if k >= 12 {
+			grados = delMenor
+		}
 		s := 0.0
-		for e, p := range acordesDelTono(k%12, k >= 12) {
-			s += p * dura[e]
+		for g, p := range grados {
+			s += p * dura[g/12*12+(k+g)%12]
 		}
 		s /= total
 		if k == ultimo { // muchas canciones terminan en su tono
@@ -152,19 +127,14 @@ var (
 	conBemoles    = [12]string{"C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"}
 )
 
-// nombre escribe un acorde como se usa en ese tono: B♭ en Fa mayor, A♯ en Si mayor.
-func nombre(raiz int, menor bool, tono int, tonoMenor bool) string {
-	mayor := tono
+// nombreNota escribe una nota como se usa en ese tono: B♭ en Fa mayor, A♯ en Si mayor.
+func nombreNota(nota, tono int, tonoMenor bool) string {
 	if tonoMenor {
-		mayor = (tono + 3) % 12
+		tono = (tono + 3) % 12
 	}
-	nombres := conSostenidos
-	switch mayor {
+	switch tono {
 	case 5, 10, 3, 8, 1: // Fa, Si♭, Mi♭, La♭, Re♭
-		nombres = conBemoles
+		return conBemoles[nota]
 	}
-	if menor {
-		return nombres[raiz] + "m"
-	}
-	return nombres[raiz]
+	return conSostenidos[nota]
 }

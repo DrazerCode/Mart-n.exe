@@ -83,10 +83,10 @@ func TestSinAcordes(t *testing.T) {
 }
 
 func TestNombres(t *testing.T) {
-	if n := nombre(10, false, 5, false); n != "B♭" {
+	if n := nombreNota(10, 5, false); n != "B♭" {
 		t.Error(n)
 	}
-	if n := nombre(6, true, 2, false); n != "F♯m" {
+	if n := nombreNota(6, 2, false); n != "F♯" {
 		t.Error(n)
 	}
 }
