@@ -1284,10 +1284,10 @@ La pantalla es `js/paginas/cancionero.js`: a la izquierda la lista (se oculta co
 - **Se guarda como suena.** Lo que se ve es `guardado + tono − cejilla`, y al editar se deshace esa cuenta. Por eso
   mover la cejilla cambia las posturas, pero no la canción.
 - **Editar**: clic en la letra donde va el acorde; el menú ofrece los de la canción y los del tono. «Editar como
-  texto…» sirve para pegar: los acordes en su propio renglón se convierten solos (`desdePegado`).
+  texto…» sirve para pegar: los acordes en su propio renglón se convierten solos (`pegar.js`).
 - **Deslizar** (`js/ensayo/deslizador.js`, tecla D): aparece solo si la canción no cabe. Parte con la velocidad que
   alcanza para lo que dura la canción; si Martin la cambia, se recuerda en esa hoja.
-- Si suena la canción y su letra tiene tiempos, se marca la línea que va (`emparejarTiempos`).
+- Si suena la canción y su letra tiene tiempos, se marca la línea que va (`guion.js`).
 
 ### Buscador y cancioneros (0.9.3)
 
@@ -1367,3 +1367,26 @@ dice el bajo: un G/B sale como G. Sigue siendo un borrador.
 También se probó quitar la voz antes con la IA del karaoke: no cambia el resultado y toma 2 minutos por canción.
 **Cuidado al comparar detectores**: un examen con los tiempos puestos por uno de ellos lo favorece a él. Hay que usar
 acordes y tiempos anotados por personas.
+
+## Buscar acordes (0.10.4)
+
+En el Cancionero, ⋯ › «Buscar acordes en internet…» (o el botón al editar). La app abre el navegador con la búsqueda y una
+ventana para pegar; Martin elige la página, copia y pega. **No los baja sola a propósito**: los sitios de acordes no lo
+permiten.
+
+1. **Entender lo pegado** (`js/ensayo/pegar.js`): los acordes en el renglón de arriba pasan a ChordPro, se sacan las
+   tablaturas y los datos sueltos («Capo: 2»), y se traducen las formas de escribir de cada sitio: A7(4) es A7sus4.
+2. **Ponerlos en el tono de la grabación** (`acordes.Escuchada.Tono`): se prueban los 12 tonos y se elige el que mejor
+   calza. Se ven siempre las posturas que traía la página: si la canción suena más arriba, se pone la cejilla sola; si
+   suena más abajo (guitarra en Mi♭), se corre el tono. Una canción propia usa la cejilla que anote la página.
+3. **Ubicarlos en el tiempo** (`acordes/ubicar.go`): el modelo decide cuándo se pasa de un acorde al siguiente. Puede
+   saltarse uno que no suena y esperar en partes que la hoja no trae. Se hace la primera vez que la canción suena, toma
+   unos segundos y se guarda (`hojas.ubicacion`, migración 15); si cambian los acordes, se repite.
+4. **El guion** (`js/ensayo/guion.js`): junta eso con la letra sincronizada, que se compara palabra por palabra porque
+   cada página corta las líneas a su manera. «[Coro]» sin nada debajo repite el coro. Con el guion, la hoja y el modo
+   escenario marcan la línea y el acorde que suena.
+
+**Qué tan bien anda**, con 15 canciones anotadas por músicos y los acordes correctos: ubica el 87 % a menos de 1 segundo si
+hay letra con tiempos, y el 70 % sin ella. El tono salió bien en las 15, y en 14 con hojas a las que se les
+quitó un trozo y se les cambió 1 de cada 10 acordes. Si una hoja no calza, avisa (`CALZA` en `cancionero.js`), pero
+reconoce solo unas 3 de cada 4 hojas equivocadas.

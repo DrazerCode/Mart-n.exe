@@ -134,3 +134,15 @@ func TestHojaSobreviveAlArchivo(t *testing.T) {
 		t.Errorf("al volver el archivo la hoja no se unió: %+v %v", h, err)
 	}
 }
+
+func TestUbicacion(t *testing.T) {
+	b := abrir(t)
+	id, _ := b.GuardarHoja(Hoja{Titulo: "Propia", Texto: "[C]Hola"})
+	if err := b.GuardarUbicacion(id, `{"clave":"C","tiempos":[1.5]}`); err != nil {
+		t.Fatal(err)
+	}
+	b.GuardarHoja(Hoja{ID: id, Titulo: "Propia", Texto: "[C]Hola", Cejilla: 2}) // guardar la hoja no la borra
+	if c, _ := b.Cancionero(); c.Hojas[0].Ubicacion != `{"clave":"C","tiempos":[1.5]}` || c.Hojas[0].Cejilla != 2 {
+		t.Errorf("%+v", c.Hojas[0])
+	}
+}

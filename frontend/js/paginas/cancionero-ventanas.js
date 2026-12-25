@@ -1,13 +1,15 @@
 // cancionero-ventanas.js: lo que se abre encima del Cancionero (v0.10).
 //   elegirCancion()          una canción de la Colección, con buscador
 //   editarTexto(hoja)        título, artista, género y la canción como texto
+//   pegarAcordes(hoja, buscar)  los acordes copiados de una página
 //   elegirAcorde(donde, …)   el menú para poner un acorde sobre la letra
 import { iconos } from "../iconos.js";
 import { texto } from "../formato.js";
 import { llamar } from "../go.js";
 import { ventana } from "../aviso.js";
 import { leerAcorde } from "../ensayo/acordes.js";
-import { datosDe, desdePegado, transponer } from "../ensayo/cancion.js";
+import { acordesDe, transponer } from "../ensayo/cancion.js";
+import { datosDe, desdePegado } from "../ensayo/pegar.js";
 
 const plano = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const VISIBLES = 60;
@@ -81,6 +83,44 @@ export function editarTexto(hoja, { nueva = false } = {}) {
       cerrar({ titulo: de("titulo").value.trim(), artista: de("artista").value.trim(), genero: de("genero").value.trim(), texto: area.value.replace(/\s+$/, ""), cejilla });
     };
     setTimeout(() => (nueva || !hoja.titulo ? de("titulo") : area).focus(), 0);
+  });
+}
+
+// «Buscar acordes» (0.10.4): el navegador ya se abrió con la búsqueda; aquí se pega lo copiado.
+// buscar() lo abre de nuevo. Devuelve { texto, cejilla } (ChordPro, como venía) o null.
+export function pegarAcordes(hoja, buscar) {
+  return ventana(`
+    <form method="dialog" class="cn-ventana-texto">
+      <h3>Acordes de «${texto(hoja.titulo)}»</h3>
+      <textarea class="mono" rows="18" spellcheck="false" aria-label="Letra con acordes" placeholder="Pega aquí la letra con acordes"></textarea>
+      <div class="botones">
+        <button type="button" class="boton con-icono" data-buscar>${iconos.buscar}Buscar de nuevo</button>
+        <span class="apagado cn-cuantos-acordes" role="status"></span>
+        <span class="separa"></span>
+        <button type="button" class="boton" data-cancelar>Cancelar</button>
+        <button type="submit" class="boton principal" disabled>${hoja.acordes.length ? "Reemplazar" : "Usar"}</button>
+      </div>
+    </form>`, (d, cerrar) => {
+    d.classList.add("ancha");
+    const area = d.querySelector("textarea");
+    let cejilla = 0;
+    const revisar = () => {
+      const n = acordesDe(area.value).length;
+      d.querySelector("[role=status]").textContent = area.value.trim() ? `${n || "Sin"} ${n === 1 ? "acorde" : "acordes"}` : "";
+      d.querySelector("[type=submit]").disabled = !n;
+    };
+    area.oninput = revisar;
+    area.addEventListener("paste", (e) => {
+      const pegado = e.clipboardData?.getData("text/plain");
+      if (!pegado) return;
+      e.preventDefault();
+      cejilla = datosDe(pegado).cejilla || cejilla;
+      area.setRangeText(desdePegado(pegado.replace(/^\s*\{[^}\n]*:[^}\n]*\}[ \t]*\r?\n?/gm, (l) => (/\{\s*(c|comment|ci|chorus|soc|sov|sob|start_of_\w+)\s*:/i.test(l) ? l : ""))), area.selectionStart, area.selectionEnd, "end");
+      revisar();
+    });
+    d.querySelector("[data-buscar]").onclick = () => buscar();
+    d.querySelector("form").onsubmit = (e) => { e.preventDefault(); if (acordesDe(area.value).length) cerrar({ texto: area.value.trimEnd(), cejilla }); };
+    setTimeout(() => area.focus(), 0);
   });
 }
 

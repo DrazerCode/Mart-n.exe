@@ -52,16 +52,30 @@ func Nuevo(frecuencia int) *Analizador {
 // Agregar recibe la muestra que sigue (mono).
 func (a *Analizador) Agregar(v float64) { a.entrada.agregar(float32(v)) }
 
-// Terminar hace la cuenta final. Es la parte más pesada: unos segundos por canción.
-func (a *Analizador) Terminar() Resultado {
+// Terminar hace la cuenta final.
+func (a *Analizador) Terminar() Resultado { return a.Escuchar().Detectar() }
+
+// Escuchar pasa la canción por el modelo. Es la parte más pesada: un par de segundos.
+func (a *Analizador) Escuchar() *Escuchada {
 	a.entrada.vaciar()
 	cuadros, nivel := a.esp.terminar()
-	r := Resultado{Tramos: []Tramo{}}
 	if len(cuadros) == 0 {
+		return &Escuchada{}
+	}
+	return &Escuchada{elModelo().probabilidades(cuadros), nivel}
+}
+
+// Detectar elige los acordes y el tono.
+func (e *Escuchada) Detectar() Resultado {
+	r := Resultado{Tramos: []Tramo{}}
+	if len(e.p) == 0 {
 		return r
 	}
-	p := elModelo().probabilidades(cuadros)
-	callar(p, nivel)
+	p := make([][]float32, len(e.p)) // callar los cambia
+	for t := range p {
+		p[t] = append([]float32(nil), e.p[t]...)
+	}
+	callar(p, e.nivel)
 	camino := secuencia(p)
 	raiz, menor, hayTono := tonoDe(camino)
 	if hayTono {

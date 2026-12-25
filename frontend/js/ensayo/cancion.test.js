@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  acordesDe, borradorDetectado, datosDe, desdeLetra, desdePegado, diatonicos, emparejarTiempos, escribirCancion, estimarTono, leerCancion, lineaEn, ponerAcorde,
+  acordesDe, borradorDetectado, desdeLetra, diatonicos, escribirCancion, estimarTono, leerCancion, ponerAcorde,
   tonoDeTexto, transponer, transponerTexto, transponerTono, usaBemoles,
 } from "./cancion.js";
+import { datosDe, desdePegado } from "./pegar.js";
 
 const HOJA = "[Verso 1]\n[Am]La lluvia pinta el [F]patio\n\n[Coro]\n[C]Vuelve la l[G/B]uz";
 
@@ -74,15 +75,6 @@ test("la letra de la Colección como punto de partida", () => {
   assert.equal(desdeLetra([{ texto: "Uno" }, { texto: "" }, { texto: "" }, { texto: "" }, { texto: "Dos [bis]" }]), "Uno\n\nDos bis");
 });
 
-test("cada línea con su tiempo, aunque el coro se repita", () => {
-  const lineas = leerCancion("[Verso]\n[Am]Uno, dos\nCoro aquí\n\n[C]Otra cosa mía\nTrés\nCoro aquí");
-  const tiempos = emparejarTiempos(lineas, [
-    { t: 1, texto: "Uno dos" }, { t: 4, texto: "Coro aquí" }, { t: 6, texto: "" }, { t: 9, texto: "Tres" }, { t: 12, texto: "¡Coro aquí!" },
-  ]);
-  assert.deepEqual(tiempos, [null, 1, 4, null, null, 9, 12]);
-  assert.equal(lineaEn(tiempos, 0.5), -1);
-  assert.equal(lineaEn(tiempos, 10), 5);
-});
 
 test("borrador con los acordes detectados", () => {
   const tramos = [{ t: 0, a: "" }, { t: 0.5, a: "Am" }, { t: 3, a: "F" }, { t: 5, a: "C" }, { t: 5.2, a: "F" }, { t: 10, a: "G" }, { t: 14, a: "Am" }, { t: 20, a: "C" }, { t: 23, a: "G" }];

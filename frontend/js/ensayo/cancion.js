@@ -8,9 +8,9 @@
 //   { tipo: "vacia" }
 //
 //   leerCancion(texto) / escribirCancion(lineas)   ida y vuelta
-//   desdePegado(texto)      lo que se pega de una página, con los acordes en su propio renglón → ChordPro
 //   transponerTexto(texto, semitonos, bemoles)
 //   acordesDe(texto), estimarTono(acordes), diatonicos(tono)
+//   (lo que se pega de una página: pegar.js; en qué segundo va cada cosa: guion.js)
 //   ponerAcorde(lineas, i, pos, nombre)     nombre vacío = quitar
 import { TIPOS, dosNombres, leerAcorde } from "./acordes.js";
 
@@ -18,23 +18,8 @@ const mod12 = (n) => ((n % 12) + 12) % 12;
 const SIN_ACORDE = /^(n\.?c\.?|x)$/i; // «N.C.»: ahí no se toca
 
 // ---------- Leer y escribir ----------
-const esAcorde = (s) => SIN_ACORDE.test(s.trim()) || leerAcorde(s) !== null;
-const PARTES = "intro(?:ducci[oó]n)?|verso|estrofa|coro|estribillo|pre-?\\s?coro|pre-?\\s?estribillo|puente|solo|interludio|instrumental|final|outro|chorus|verse|bridge";
-const ES_PARTE = new RegExp(`^(?:${PARTES})(?:\\s*[\\dIVX]+)?(?:\\s*\\(?x\\s?\\d\\)?)?$`, "i");
+export const esAcorde = (s) => SIN_ACORDE.test(s.trim()) || leerAcorde(s) !== null;
 const DIRECTIVAS = { soc: "Coro", start_of_chorus: "Coro", chorus: "Coro", sov: "Verso", start_of_verse: "Verso", sob: "Puente", start_of_bridge: "Puente", c: "", comment: "", ci: "", comment_italic: "" };
-
-// Los datos que trae el ChordPro ({title: …}, {artist: …}, {key: …}, {capo: …}).
-export function datosDe(texto) {
-  const d = { titulo: "", artista: "", tono: "", cejilla: 0 };
-  for (const m of String(texto || "").matchAll(/^\s*\{\s*(\w+)\s*:\s*(.*?)\s*\}\s*$/gm)) {
-    const clave = m[1].toLowerCase();
-    if (clave === "title" || clave === "t") d.titulo = m[2];
-    else if (clave === "artist" || clave === "subtitle" || clave === "st") d.artista ||= m[2];
-    else if (clave === "key" && leerAcorde(m[2])) d.tono = m[2];
-    else if (clave === "capo") d.cejilla = Math.min(11, Math.max(0, parseInt(m[2], 10) || 0));
-  }
-  return d;
-}
 
 function leerLinea(fila) {
   const directiva = /^\s*\{\s*([\w-]+)\s*(?::\s*(.*?))?\s*\}\s*$/.exec(fila);
@@ -61,7 +46,7 @@ function leerLinea(fila) {
 
 export const leerCancion = (texto) => String(texto || "").replace(/\r\n?/g, "\n").replace(/\n+$/, "").split("\n").map(leerLinea).filter(Boolean);
 
-function escribirLinea(l) {
+export function escribirLinea(l) {
   if (l.tipo === "vacia") return "";
   if (l.tipo === "titulo") return `[${l.texto}]`;
   let s = "";
@@ -82,48 +67,6 @@ export function ponerAcorde(lineas, i, pos, nombre) {
     if (nombre) acordes.push({ pos, nombre });
     return { ...l, acordes: acordes.sort((a, b) => a.pos - b.pos) };
   });
-}
-
-// ---------- Pegar una canción de otra parte ----------
-// Casi todas las páginas ponen los acordes en el renglón de arriba, alineados con espacios.
-const LATINA_SOLA = /^(do|re|mi|fa|sol|la|si)$/i;
-function acordesDeRenglon(fila) {
-  const trozos = [...fila.matchAll(/\S+/g)].map((m) => ({ pos: m.index, texto: m[0].replace(/^\(|\)$/g, "") }));
-  const utiles = trozos.filter((x) => !/^(\||-+|\/|\.+|:|x\d+|\d+x|%)$/i.test(x.texto));
-  if (!utiles.length || !utiles.every((x) => /^[A-GDRMFSLN]/.test(x.texto) && esAcorde(x.texto))) return null;
-  // «La la la» y «Si» son letra, no acordes.
-  const distintos = new Set(utiles.map((x) => x.texto.toLowerCase()));
-  if (distintos.size === 1 && LATINA_SOLA.test(utiles[0].texto)) return null;
-  return utiles.map((x) => ({ pos: x.pos, nombre: x.texto }));
-}
-
-export function desdePegado(texto) {
-  const filas = String(texto || "").replace(/\r\n?/g, "\n").replace(/\t/g, "    ").replace(/\u00a0/g, " ").split("\n").map((f) => f.trimEnd());
-  const salida = [];
-  for (let i = 0; i < filas.length; i++) {
-    const fila = filas[i];
-    // «Coro:» o «Intro: Am F C G»
-    const parte = /^\s*([^:[\]{}]{3,24}):\s*(.*)$/.exec(fila);
-    if (parte && ES_PARTE.test(parte[1].trim())) {
-      salida.push(`[${parte[1].trim()}]`);
-      if (!parte[2]) continue;
-      const suenan = acordesDeRenglon(parte[2]);
-      salida.push(suenan ? suenan.map((a) => `[${a.nombre}]`).join(" ") : parte[2]);
-      continue;
-    }
-    if (ES_PARTE.test(fila.trim())) { salida.push(`[${fila.trim()}]`); continue; }
-    const acordes = acordesDeRenglon(fila);
-    if (!acordes) { salida.push(fila); continue; }
-    const letra = filas[i + 1];
-    const conLetra = letra?.trim() && !/[[\]{}]/.test(letra) && !acordesDeRenglon(letra) && !ES_PARTE.test(letra.trim().replace(/:$/, ""));
-    if (conLetra) {
-      // Se quita la sangría que compartan los dos renglones.
-      const sangria = Math.min(acordes[0].pos, letra.length - letra.trimStart().length);
-      salida.push(escribirLinea({ letra: letra.slice(sangria), acordes: acordes.map((a) => ({ ...a, pos: a.pos - sangria })) }));
-      i++;
-    } else salida.push(acordes.map((a) => `[${a.nombre}]`).join(" "));
-  }
-  return salida.join("\n");
 }
 
 // ---------- Transponer ----------
@@ -218,31 +161,6 @@ export function diatonicos(tono) {
 // ---------- Letra de la Colección ----------
 // La letra con tiempos (LRC, ver coleccion/letra.js) como punto de partida, sin los tiempos.
 export const desdeLetra = (lineas) => lineas.map((l) => l.texto.replace(/[[\]]/g, "")).join("\n").replace(/\n{3,}/g, "\n\n").trim();
-
-// ---------- En qué momento va cada línea ----------
-const plano = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9ñ ]+/g, " ").replace(/\s+/g, " ").trim();
-
-// Segundo en que se canta cada línea (o null), comparando con la letra sincronizada
-// (coleccion/letra.js). Se avanza en orden: un coro repetido toma cada vez el tiempo que sigue.
-export function emparejarTiempos(lineas, sincronizadas) {
-  const cantadas = sincronizadas.filter((l) => l.t !== null).map((l) => ({ t: l.t, texto: plano(l.texto) }));
-  let desde = 0;
-  return lineas.map((l) => {
-    const busca = l.tipo === "letra" ? plano(l.letra) : "";
-    if (!busca) return null;
-    const i = cantadas.findIndex((c, k) => k >= desde && c.texto === busca);
-    if (i < 0) return null;
-    desde = i + 1;
-    return cantadas[i].t;
-  });
-}
-
-// Índice de la línea que se canta en el segundo t (−1 = todavía ninguna).
-export function lineaEn(tiempos, t) {
-  let actual = -1;
-  tiempos.forEach((x, i) => { if (x !== null && x <= t) actual = i; });
-  return actual;
-}
 
 // ---------- Borrador con los acordes detectados ----------
 const MINIMO = 0.7;      // un acorde más corto que esto (s) no se escribe

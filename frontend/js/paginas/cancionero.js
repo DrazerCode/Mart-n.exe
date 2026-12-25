@@ -2,6 +2,7 @@
 //   - ensayo/cancion.js: leer y escribir ChordPro, transponer, tono
 //   - ensayo/hoja.js: el dibujo de los acordes sobre la letra
 //   - ensayo/deslizador.js: mueve la letra sola
+//   - ensayo/guion.js: en qué segundo va cada línea y cada acorde
 //   - ensayo/filtros-cancionero.js: qué canciones se ven
 //   - paginas/cancionero-ventanas.js: ventanas para agregar y editar, y el menú para elegir un acorde
 //
@@ -19,21 +20,25 @@ import { leerAcorde, notasQueSuenan, posiciones } from "../ensayo/acordes.js";
 import { svgDiagrama } from "../ensayo/diagrama.js";
 import { callarAcorde, tocarAcorde } from "../ensayo/cuerda.js";
 import {
-  acordesDe, diatonicos, emparejarTiempos, escribirCancion, leerCancion, lineaEn, ponerAcorde, tonoDeTexto,
+  acordesDe, diatonicos, escribirCancion, leerCancion, ponerAcorde, tonoDeTexto,
   transponer, transponerLineas, transponerTexto, transponerTono, usaBemoles, borradorDetectado, desdeLetra,
 } from "../ensayo/cancion.js";
-import { htmlHoja, marcarLinea } from "../ensayo/hoja.js";
+import { htmlHoja, marcarAcorde, marcarLinea } from "../ensayo/hoja.js";
+import { buscadosDe, claveDe, desplegar, guionDe, lugarEn, paraGo, tiemposDeLineas } from "../ensayo/guion.js";
 import { Deslizador, VELOCIDAD, encajar, velocidadPara } from "../ensayo/deslizador.js";
 import { SIN_FILTROS, cuantosFiltros, filtrar, valoresDe } from "../ensayo/filtros-cancionero.js";
 import { leerLetra } from "../coleccion/letra.js";
 import { reproductor } from "../motor-audio/reproductor.js";
-import { editarTexto, elegirAcorde, elegirCancion } from "./cancionero-ventanas.js";
+import { editarTexto, elegirAcorde, elegirCancion, pegarAcordes } from "./cancionero-ventanas.js";
 import { abrirEscenario, escenarioAvanza } from "../ensayo/escenario.js";
 import { acordeActual, acordesDetectados } from "../ensayo/acorde-actual.js";
 import { tiempoEnsayo } from "../ensayo/tiempo-ensayo.js";
 import { tomarPedida } from "../ensayo/abrir-cancionero.js";
 
 const ESPERA_GUARDAR = 500;
+// Desde qué puntaje una hoja calza con la canción (internal/acordes/ubicar.go). Con 15 canciones
+// anotadas por músicos, las hojas correctas dieron de −1,4 a 0, y las ajenas, de −2,5 a −0,8.
+const CALZA = -1.5;
 
 const html = () => `
   <div class="cancionero" id="cn">
@@ -71,8 +76,9 @@ export function activarCancionero(caja) {
   let filtros = { ...SIN_FILTROS };
   let h = null;            // la hoja abierta
   let editando = false;
-  let historia = [];       // textos de antes, para Deshacer
-  let tiempos = [];        // segundo de cada línea, si la canción está en la Colección
+  let historia = [];       // cómo estaba antes de cada cambio, para Deshacer
+  let guion = [];          // qué línea y qué acorde van en cada segundo (guion.js)
+  let ubicando = null;     // hoja cuyos acordes se están ubicando en el tiempo
   let deslizador = null;
   let vivo = true;
   let esperando = null;    // hoja cuyos acordes se están detectando
@@ -106,9 +112,10 @@ export function activarCancionero(caja) {
     }).catch((e) => avisar(`No se pudo guardar: ${e?.message || e}`));
     return guardando;
   }
+  const foto = () => ({ texto: h.texto, tono: h.tono, cejilla: h.cejilla, transporte: h.transporte });
   function cambiarTexto(nuevo, { conHistoria = true } = {}) {
     if (nuevo === h.texto) return;
-    if (conHistoria) historia.push(h.texto);
+    if (conHistoria) historia.push(foto());
     h.texto = nuevo;
     h.acordes = acordesDe(nuevo);
     h.tono = tonoDeTexto(nuevo);
@@ -189,6 +196,7 @@ export function activarCancionero(caja) {
     }),
     { texto: "Nuevo cancionero…", icono: iconos.mas, accion: () => crearGrupo(x) },
     "-",
+    { texto: "Buscar acordes en internet…", icono: iconos.buscar, accion: () => { if (x !== h) abrir(x); buscarAcordes(); } },
     ...(x.cancionId ? [{ texto: "Detectar acordes", icono: iconos.nota, accion: () => { if (x !== h) abrir(x); ponerDetectados({ pedido: true }); } }] : []),
     ...(x.cancionId ? [] : [ // las de la Colección usan la portada de su disco
       { texto: x.portada ? "Cambiar portada…" : "Cargar portada…", icono: iconos.nota, accion: () => cargarPortada(x) },
@@ -320,7 +328,45 @@ export function activarCancionero(caja) {
   }
   function pintarEspera() {
     const e = $("cn-espera");
-    if (e) e.hidden = !h || esperando !== h;
+    if (!e) return;
+    e.hidden = !h || (esperando !== h && ubicando !== h);
+    e.textContent = esperando === h ? "Detectando acordes…" : "Ubicando los acordes…";
+  }
+  // Buscar acordes (0.10.4): se abre el navegador, Martin copia de la página que prefiera y pega.
+  async function buscarAcordes() {
+    const esta = h;
+    const limpio = (s) => s.replace(/\([^)]*\)|\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim();
+    const buscar = () => llamar("musica.Servicio.BuscarAcordesEnInternet", `${limpio(esta.titulo) || esta.titulo} ${esta.artista} acordes`).catch((e) => avisar(`No se pudo abrir el navegador: ${e?.message || e}`));
+    buscar();
+    const r = await pegarAcordes(esta, buscar);
+    if (!r || h !== esta || !vivo) return;
+    // Lo pegado son posturas. Se guarda como suena: para eso hay que saber cuántos semitonos
+    // sube la canción. Lo dice la grabación; sin ella, la cejilla que anote la página.
+    let sube = r.cejilla;
+    let aviso = "";
+    if (esta.cancionId) {
+      ubicando = esta;
+      pintarEspera();
+      const pasos = desplegar(leerCancion(r.texto));
+      const buscados = buscadosDe(pasos, tiemposDeLineas(pasos, esta.sincronizada));
+      const u = await llamar("musica.Servicio.UbicarAcordes", esta.cancionId, paraGo(buscados), true).catch(() => null);
+      ubicando = null;
+      if (h !== esta || !vivo) return;
+      pintarEspera();
+      if (u && u.puntaje >= CALZA) sube = u.tono;
+      else if (u) aviso = "Esos acordes no calzan con la canción: revisa que sea la misma versión";
+    }
+    historia.push(foto());
+    // Hasta 7, con cejilla. Más es que la canción suena más abajo que la hoja (guitarra en Mi♭):
+    // se ven las mismas posturas, con el tono corrido.
+    h.cejilla = sube <= 7 ? sube : 0;
+    h.transporte = sube <= 7 ? 0 : 12 - sube;
+    cambiarTexto(comoSuena(r.texto, sube <= 7 ? sube : sube - 12), { conHistoria: false });
+    guardar();
+    dibujarHoja();
+    dibujarLista();
+    const n = (k) => `${k} ${k === 1 ? "semitono" : "semitonos"}`;
+    avisar(aviso || (sube === 0 ? "Acordes listos" : sube <= 7 ? `Acordes listos, con cejilla en el traste ${sube}` : `La canción suena ${n(12 - sube)} más abajo que esos acordes`));
   }
   const dejarDeEscuchar = escuchar("musica:acordes", (e) => {
     if (esperando && esperando === h && e?.cancion === h.cancionId) ponerDetectados();
@@ -353,7 +399,7 @@ export function activarCancionero(caja) {
     h = hoja;
     editando = false;
     historia = [];
-    tiempos = [];
+    guion = [];
     if (h?.id) { ajustes.abierta = h.id; recordar(); }
     tiempoEnsayo.hoja = h?.id || 0;
     caja.querySelectorAll("[data-hoja]").forEach((f) => f.classList.toggle("elegida", Number(f.dataset.hoja) === h?.id));
@@ -366,9 +412,32 @@ export function activarCancionero(caja) {
     h.sincronizada = letra.sincronizada ? letra.lineas : null;
     calzarTiempos();
   }
+  // Arma el guion con lo que ya se sabe: los tiempos de la letra y, si se calcularon, los de cada
+  // acorde. Si faltan, se calculan recién cuando la canción suena.
   function calzarTiempos() {
-    tiempos = h.sincronizada ? emparejarTiempos(leerCancion(h.texto), h.sincronizada) : [];
+    if (!h.cancionId) return;
+    const pasos = desplegar(leerCancion(h.texto));
+    const lineas = tiemposDeLineas(pasos, h.sincronizada);
+    const buscados = buscadosDe(pasos, lineas);
+    let guardada = null;
+    try { guardada = JSON.parse(h.ubicacion || "null"); } catch { /* se calcula de nuevo */ }
+    const sirve = guardada?.clave === claveDe(buscados);
+    guion = guionDe(pasos, lineas, buscados, sirve ? guardada.tiempos : []);
     seguirCancion();
+    if (!sirve && !editando && h.sincronizada !== undefined && suenaEsta()) ubicar(buscados);
+  }
+  async function ubicar(buscados) {
+    if (ubicando || paraGo(buscados).length < 4 || !h.id) return;
+    const esta = ubicando = h;
+    pintarEspera();
+    const u = await llamar("musica.Servicio.UbicarAcordes", esta.cancionId, paraGo(buscados), false).catch(() => null);
+    ubicando = null;
+    // Si la hoja no calza con la canción, se guarda sin tiempos: que no lo intente cada vez.
+    esta.ubicacion = JSON.stringify({ clave: claveDe(buscados), tiempos: u && u.puntaje >= CALZA ? u.tiempos : [] });
+    llamar("musica.Servicio.GuardarUbicacion", esta.id, esta.ubicacion).catch(() => {});
+    if (h !== esta || !vivo) return;
+    pintarEspera();
+    calzarTiempos();
   }
 
   const paso = (id, nombre, valor, menos, mas) => `
@@ -413,6 +482,7 @@ export function activarCancionero(caja) {
       </div>
       <div class="cn-edicion" id="cn-edicion" hidden>
         <button class="boton chico" id="cn-deshacer">${iconos.restablecer}Deshacer</button>
+        <button class="boton chico con-icono" id="cn-buscar-acordes">${iconos.buscar}Buscar acordes</button>
         <button class="boton chico" id="cn-texto">Editar como texto…</button>
       </div>
       <div class="cn-diagramas" id="cn-diagramas"></div>
@@ -424,7 +494,7 @@ export function activarCancionero(caja) {
     $("cn-escenario").onclick = () => {
       deslizador.parar();
       abrirEscenario({
-        hoja: h, lineas: lineasVistas(), tono: transponerTono(h.tono, h.transporte), tiempos,
+        hoja: h, lineas: lineasVistas(), tono: transponerTono(h.tono, h.transporte), guion: () => guion,
         tocar: tocarCancion,
         aVista: (a) => transponer(a, corrido(), usaBemoles(tonoVisto())),
         alCambiarVelocidad: (v) => { h.velocidad = v; guardar(); revisarDeslizador(); },
@@ -438,10 +508,14 @@ export function activarCancionero(caja) {
     $("cn-deshacer").onclick = () => {
       const antes = historia.pop();
       if (antes === undefined) return;
-      cambiarTexto(antes, { conHistoria: false });
+      const { texto: nuevo, ...resto } = antes;
+      cambiarTexto(nuevo, { conHistoria: false });
+      Object.assign(h, resto);
+      guardar();
       dibujarHoja();
     };
     $("cn-texto").onclick = () => comoTexto();
+    $("cn-buscar-acordes").onclick = () => buscarAcordes();
     const mover = (que, valor) => { h[que] = valor; guardar(); dibujarHoja(); };
     const vuelta = (n) => (n > 11 || n < -11 ? 0 : n);
     $("cn-tono-menos").onclick = () => mover("transporte", vuelta(h.transporte - 1));
@@ -460,6 +534,8 @@ export function activarCancionero(caja) {
     });
 
     deslizador = new Deslizador($("cn-hoja"), pintarDeslizador);
+    const aMano = () => { sigueHasta = performance.now() + 5000; };
+    ["wheel", "pointerdown", "keydown"].forEach((e) => $("cn-hoja").addEventListener(e, aMano, { passive: true }));
     $("cn-deslizar").onclick = () => deslizador.alternar();
     const velocidad = $("cn-velocidad");
     velocidad.oninput = () => { deslizador.velocidad = h.velocidad = Number(velocidad.value); pintarVelocidad(); guardar(); };
@@ -604,10 +680,17 @@ export function activarCancionero(caja) {
     b.title = si ? "Pausa" : "Reproducir";
     b.innerHTML = `${si ? iconos.pausa : iconos.reproducir}<span>${si ? "Pausa" : "Reproducir"}</span>`;
   }
+  let sigueHasta = 0; // mientras Martin la mueve a mano, no se sigue
   function seguirCancion() {
     const zona = $("cn-hoja");
     if (!zona || editando) return;
-    marcarLinea(zona, suenaEsta() ? lineaEn(tiempos, (reproductor.motor.actual || 0) + 0.15) : -1);
+    const { linea, acorde } = suenaEsta() ? lugarEn(guion, (reproductor.motor.actual || 0) + 0.15) : { linea: -1, acorde: null };
+    marcarAcorde(zona, acorde);
+    const p = marcarLinea(zona, linea);
+    // Si la línea quedó fuera de la vista, la hoja la sigue; salvo que la mueva Martin o «Deslizar».
+    if (!p || deslizador.andando || performance.now() < sigueHasta || !reproductor.sonando) return;
+    const caja = zona.getBoundingClientRect(), r = p.getBoundingClientRect();
+    if (r.top < caja.top || r.bottom > caja.bottom - r.height) zona.scrollTo({ top: p.offsetTop - zona.clientHeight * 0.25, behavior: "smooth" });
   }
   // El diagrama del acorde que suena se marca (la postura, con el tono y la cejilla de la hoja).
   function seguirAcorde() {
@@ -627,7 +710,7 @@ export function activarCancionero(caja) {
   acordeActual.addEventListener("acorde", seguirAcorde);
   // Lo que evita que se pause el tiempo de ensayo: la letra avanzando o esta canción sonando.
   tiempoEnsayo.mientras = () => Boolean(deslizador?.andando || escenarioAvanza() || (suenaEsta() && reproductor.sonando));
-  const alCambiarCancion = () => { pintarTocar(); seguirCancion(); };
+  const alCambiarCancion = () => { pintarTocar(); if (suenaEsta()) calzarTiempos(); else seguirCancion(); };
   reproductor.addEventListener("cambio", alCambiarCancion);
   reproductor.addEventListener("estado", pintarTocar);
   reproductor.addEventListener("tiempo", seguirCancion);

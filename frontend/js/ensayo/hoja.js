@@ -37,6 +37,15 @@ export function htmlHoja(lineas, { editar = false } = {}) {
   }).join("");
 }
 
+// Marca el acorde que suena: { linea, k: cuál de esa línea }, o null.
+export function marcarAcorde(caja, acorde) {
+  const antes = caja.querySelector("b[data-acorde].suena");
+  const b = acorde ? caja.querySelectorAll(`.cn-linea[data-linea="${acorde.linea}"] b[data-acorde]`)[acorde.k] : null;
+  if (antes === (b || null)) return;
+  antes?.classList.remove("suena");
+  b?.classList.add("suena");
+}
+
 // Marca la línea que se canta. Devuelve el elemento si cambió, o null.
 export function marcarLinea(caja, i) {
   const antes = caja.querySelector(".cn-linea.actual");

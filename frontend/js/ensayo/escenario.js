@@ -2,7 +2,7 @@
 // avance automático, para tocar sin usar las manos.
 //
 // Cómo avanza:
-//   - Si suena la canción y su letra tiene tiempos, sigue la línea que se canta.
+//   - Si suena la canción y se sabe en qué segundo va cada línea, la sigue y marca el acorde.
 //   - Si suena, pero sin tiempos, se desliza mientras suene (y se detiene en pausa).
 //   - Sin música, «Deslizar» la mueve a la velocidad elegida.
 // Si Martin mueve la letra a mano, el seguimiento le da unos segundos antes de volver.
@@ -13,8 +13,8 @@ import { iconos } from "../iconos.js";
 import { texto } from "../formato.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 import { acordeActual } from "./acorde-actual.js";
-import { lineaEn } from "./cancion.js";
-import { htmlHoja, marcarLinea } from "./hoja.js";
+import { lugarEn } from "./guion.js";
+import { htmlHoja, marcarAcorde, marcarLinea } from "./hoja.js";
 import { Deslizador, VELOCIDAD, encajar, velocidadPara } from "./deslizador.js";
 
 const LETRA = { min: 20, max: 80, paso: 4, fabrica: 36 };
@@ -26,14 +26,15 @@ let abierto = null;
 let avanza = () => false;
 export const escenarioAvanza = () => abierto !== null && avanza(); // ¿la letra se está moviendo sola?
 
-// hoja: la del Cancionero. lineas: como se ven (con tono y cejilla). tiempos: segundo de cada una.
+// hoja: la del Cancionero. lineas: como se ven (con tono y cejilla). guion(): qué va en cada
+// segundo (guion.js); puede llegar con el escenario ya abierto.
 // tocar(): reproduce o pausa la canción. aVista(acorde): lo que suena → la postura.
 // alCambiarVelocidad(v): para guardarla.
-export function abrirEscenario({ hoja, lineas, tono, tiempos, tocar, aVista, alCambiarVelocidad }) {
+export function abrirEscenario({ hoja, lineas, tono, guion, tocar, aVista, alCambiarVelocidad }) {
   if (abierto) return;
   const volverA = document.activeElement;
   const conCancion = Boolean(hoja.cancionId);
-  const conTiempos = tiempos.filter((t) => t !== null).length > 2;
+  const conTiempos = () => guion().length > 2;
   const suena = () => conCancion && reproductor.actual?.id === hoja.cancionId;
   let letra = Number(localStorage.getItem("escenario.letra")) || LETRA.fabrica;
   letra = Math.min(LETRA.max, Math.max(LETRA.min, letra));
@@ -67,6 +68,7 @@ export function abrirEscenario({ hoja, lineas, tono, tiempos, tocar, aVista, alC
   const deslizador = new Deslizador(zona, pintarDeslizar);
   avanza = () => deslizador.andando;
   let velocidad = hoja.velocidad;
+  let deslizaSolo = false; // partió por la música, no por Martin
   let sigueHasta = 0; // momento hasta el que manda la mano de Martin
   function pintarDeslizar(andando = deslizador.andando) {
     $("es-deslizar").innerHTML = `${andando ? iconos.pausa : iconos.bajar}<span>Deslizar</span>`;
@@ -81,10 +83,13 @@ export function abrirEscenario({ hoja, lineas, tono, tiempos, tocar, aVista, alC
     barra.value = v;
     barra.style.setProperty("--relleno", `${((barra.value - barra.min) / (barra.max - barra.min)) * 100}%`);
   }
-  const siguiendo = () => conTiempos && suena() && !deslizador.andando;
+  const siguiendo = () => conTiempos() && suena() && !deslizador.andando;
   function seguir() {
-    if (!suena()) return void marcarLinea(zona, -1);
-    const p = marcarLinea(zona, lineaEn(tiempos, (reproductor.motor.actual || 0) + 0.15));
+    if (!suena()) { marcarAcorde(zona, null); return void marcarLinea(zona, -1); }
+    if (deslizaSolo && conTiempos()) { deslizaSolo = false; deslizador.parar(); } // ya se sabe dónde va
+    const { linea, acorde } = lugarEn(guion(), (reproductor.motor.actual || 0) + 0.15);
+    marcarAcorde(zona, acorde);
+    const p = marcarLinea(zona, linea);
     if (p) centrar(p);
   }
   function centrar(p, suave = true) {
@@ -117,7 +122,7 @@ export function abrirEscenario({ hoja, lineas, tono, tiempos, tocar, aVista, alC
   function alEstado() {
     pintarTocar();
     const si = suena() && reproductor.sonando;
-    if (si !== sonaba && !conTiempos) { if (si) deslizador.partir(); else deslizador.parar(); }
+    if (si !== sonaba && !conTiempos()) { deslizaSolo = si; if (si) deslizador.partir(); else deslizador.parar(); }
     sonaba = si;
     seguir();
   }
@@ -194,7 +199,7 @@ export function abrirEscenario({ hoja, lineas, tono, tiempos, tocar, aVista, alC
   pintarAcorde();
   ponerLetra(letra);
   seguir();
-  if (sonaba && !conTiempos) deslizador.partir();
+  if (sonaba && !conTiempos()) { deslizaSolo = true; deslizador.partir(); }
   mostrarControles();
   zona.focus({ preventScroll: true });
 }
