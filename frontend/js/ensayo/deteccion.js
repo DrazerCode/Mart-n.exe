@@ -14,7 +14,27 @@
 
 const UMBRAL_PICO = 0.9; // primer pico ≥ 90 % del mayor
 const CLARIDAD_MINIMA = 0.75; // por debajo es ruido o un acorde: no se informa nada
-export const VOLUMEN_MINIMO = 0.008; // RMS: por debajo es silencio
+export const VOLUMEN_MINIMO = 0.0005; // RMS: por debajo es silencio
+
+// Cuánto suena la pieza cuando nadie toca. Un micrófono de notebook entrega la guitarra muy
+// bajito, y uno externo, fuerte: un límite fijo dejaba sordo al afinador con los primeros
+// (0.10.3). Se sigue el volumen más bajo de los últimos segundos: baja rápido y sube lento.
+export class Ruido {
+  constructor() { this.piso = 0.001; }
+  // Recibe el volumen de cada lectura y dice si sobresale del ruido.
+  sobresale(v) {
+    this.piso = v < this.piso ? this.piso + (v - this.piso) * 0.3 : Math.min(this.piso * 1.003, 0.004);
+    return v > Math.max(VOLUMEN_MINIMO, this.piso * 1.6);
+  }
+}
+
+// Quita el corrimiento constante que agregan algunos micrófonos: engaña a la detección.
+export function centrar(x) {
+  let s = 0;
+  for (let i = 0; i < x.length; i++) s += x[i];
+  s /= x.length;
+  for (let i = 0; i < x.length; i++) x[i] -= s;
+}
 
 // NSDF en un solo τ (x = señal, n = largo de la ventana).
 function nsdfEn(x, n, tau) {

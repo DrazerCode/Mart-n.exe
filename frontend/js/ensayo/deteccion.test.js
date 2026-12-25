@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { detectarTono, muestrasNecesarias, Suavizador } from "./deteccion.js";
+import { Ruido, centrar, volumen, detectarTono, muestrasNecesarias, Suavizador } from "./deteccion.js";
 import { frecuencia, midiDe, rango, CATALOGO } from "./afinaciones.js";
 
 // Cuerda pulsada de mentira: fundamental + armónicos que se apagan + un poco de ruido.
@@ -66,4 +66,18 @@ test("la cuerda de referencia suena afinada (cuerda.js + detección)", async () 
     const res = detectarTono(x, 48000, { fmin: 30, fmax: 900 });
     assert.ok(Math.abs(cents(res.hz, hz)) < 2, `${nota}: ${res.hz} vs ${hz}`);
   }
+});
+
+test("una guitarra bajita se oye igual, y el ruido de la pieza no", () => {
+  const tasa = 48000, n = 4096;
+  const a = (x, rms) => { const k = rms / volumen(x); return x.map((v) => v * k + 0.01); }; // con el corrimiento de algunos micrófonos
+  const oir = (r, x) => { centrar(x); return r.sobresale(volumen(x)) ? detectarTono(x, tasa, { fmin: 60, fmax: 500 }) : null; };
+  const r = new Ruido();
+  const pieza = a(cuerda(100, tasa, n, { armonicos: [], ruido: 1 }), 0.001);
+  for (let i = 0; i < 50; i++) assert.equal(oir(r, pieza.slice()), null);
+  const nota = oir(r, a(cuerda(110, tasa, n), 0.004)); // la mitad del límite que había antes
+  assert.ok(nota && Math.abs(cents(nota.hz, 110)) < 3);
+  // Si la pieza se vuelve más ruidosa, el oído se acostumbra; y nunca queda sordo del todo.
+  for (let i = 0; i < 5000; i++) r.sobresale(0.05);
+  assert.ok(r.sobresale(0.008));
 });

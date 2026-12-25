@@ -1099,6 +1099,13 @@ cada clic en una cuerda **solo** hace sonar su nota (no fija ni marca nada), la 
 mientras suena y el medidor muestra la nota y su frecuencia. Todo vive en `tocarManual()` y
 `ponerModo()` de `paginas/ensayo.js`.
 
+### Guitarra bajita (0.10.3)
+
+El afinador ignoraba todo lo que llegara bajo un volumen fijo, y un micrófono de notebook (que aquí se abre sin el
+volumen automático de Windows) entrega la guitarra más bajo que eso. Ahora `Ruido` (`deteccion.js`) sigue cuánto suena
+la pieza cuando nadie toca, y escucha lo que sobresale. La rayita del botón «Escuchando» muestra cuánto entra por el
+micrófono: si no se mueve al tocar, el problema es el micrófono elegido o Windows, no la detección.
+
 ## Barra de reproducción: ±5 segundos, artista y disco (0.8.7)
 
 - Los botones a los lados de ▶ retroceden o adelantan 5 segundos (`reproductor.adelantar`), sin salirse de la canción.

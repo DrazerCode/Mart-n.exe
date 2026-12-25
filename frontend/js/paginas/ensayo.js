@@ -115,7 +115,7 @@ function htmlAfinador() {
           <button data-modo="auto" aria-pressed="false">Automático</button>
           <button data-modo="manual" aria-pressed="false">Manual</button>
         </div>
-        <button class="boton-herramienta" id="af-escuchar" aria-pressed="true">${iconos.microfono}<span>Escuchando</span></button>
+        <button class="boton-herramienta" id="af-escuchar" aria-pressed="true">${iconos.microfono}<span>Escuchando</span><i class="af-nivel" id="af-nivel"></i></button>
         <select class="af-micro" id="af-micro" aria-label="Micrófono"></select>
         <div class="af-la" aria-label="Nota de referencia">
           <button class="boton-redondo" id="af-la-menos" aria-label="Bajar La">−</button>
@@ -332,6 +332,9 @@ function activarAfinador(caja) {
   }
 
   const escucha = new Escucha(alLeer);
+  // La rayita del botón: cuánto entra por el micrófono (de −66 a −16 dB). Si no se mueve al
+  // tocar, no es el micrófono correcto o Windows lo tiene en silencio.
+  escucha.alNivel = (v) => { $("af-nivel").style.transform = `scaleX(${v ? Math.min(1, Math.max(0, (20 * Math.log10(v) + 66) / 50)) : 0})`; };
   let saliendo = false;
 
   // ---------- Micrófono ----------
