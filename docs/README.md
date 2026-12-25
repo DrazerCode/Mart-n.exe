@@ -1114,6 +1114,10 @@ micrófono elegido o Windows, no la detección.
 **Si oye la primera cuerda y después nada**, son los filtros de voz del notebook (pasó en el de Martin, un Acer): creen
 que la cuerda es ruido y la borran antes de que llegue a la app. Se apagan en Configuración › Sistema › Sonido › el
 micrófono › Mejoras de audio, y en la app del fabricante si tiene reducción de ruido.
+La app no puede saltárselos: WebView2 ya abre el micrófono en el modo «sin procesar» de Windows si el equipo lo acepta
+(`AUDCLNT_STREAMOPTIONS_RAW` en `audio_low_latency_input_win.cc` de Chromium), pero ese modo deja puestos los filtros que
+el fabricante marca como permanentes. Quedaría probar el modo exclusivo de WASAPI desde Go, que ocupa el micrófono
+para la app sola.
 
 ## Barra de reproducción: ±5 segundos, artista y disco (0.8.7)
 
