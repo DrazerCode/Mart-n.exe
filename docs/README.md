@@ -1102,9 +1102,13 @@ mientras suena y el medidor muestra la nota y su frecuencia. Todo vive en `tocar
 ### Guitarra bajita (0.10.3)
 
 El afinador ignoraba todo lo que llegara bajo un volumen fijo, y un micrófono de notebook (que aquí se abre sin el
-volumen automático de Windows) entrega la guitarra más bajo que eso. Ahora `Ruido` (`deteccion.js`) sigue cuánto suena
-la pieza cuando nadie toca, y escucha lo que sobresale. La rayita del botón «Escuchando» muestra cuánto entra por el
-micrófono: si no se mueve al tocar, el problema es el micrófono elegido o Windows, no la detección.
+volumen automático de Windows) entrega la guitarra más bajo que eso. Ahora ese límite es casi cero: el ruido de la pieza
+lo descarta la claridad de la nota (`CLARIDAD_MINIMA`), que también se bajó un poco para que una cuerda que quedó
+sonando no tape a la siguiente. Se probó comparar con el ruido de la pieza, pero tomaba la guitarra como ruido y
+quedaba sordo después de la primera cuerda.
+
+La rayita del botón «Escuchando» muestra cuánto entra por el micrófono: si no se mueve al tocar, el problema es el
+micrófono elegido o Windows, no la detección.
 
 ## Barra de reproducción: ±5 segundos, artista y disco (0.8.7)
 

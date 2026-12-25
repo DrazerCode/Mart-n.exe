@@ -3,7 +3,7 @@
 //
 // El micrófono se abre SIN cancelación de eco, supresión de ruido ni control automático
 // de volumen: esos filtros de Windows están pensados para la voz y deforman la nota.
-import { Ruido, centrar, detectarTono, muestrasNecesarias, volumen } from "./deteccion.js";
+import { centrar, detectarTono, muestrasNecesarias, volumen } from "./deteccion.js";
 
 export async function listarMicrofonos() {
   if (!navigator.mediaDevices?.enumerateDevices) return [];
@@ -40,7 +40,6 @@ export class Escucha {
       throw e;
     }
     this.ajustarVentana();
-    this.ruido = new Ruido();
     this.activo = true;
     this.temporizador = setInterval(() => this.leer(), 40);
     return this.flujo.getAudioTracks()[0]?.getSettings?.().deviceId || dispositivo;
@@ -65,7 +64,7 @@ export class Escucha {
     centrar(this.datos);
     const nivel = volumen(this.datos);
     this.alNivel?.(nivel);
-    const r = this.ruido.sobresale(nivel) ? detectarTono(this.datos, this.ctx.sampleRate, this.rango) : null;
+    const r = detectarTono(this.datos, this.ctx.sampleRate, this.rango);
     this.alLeer(r ? { ...r, nivel } : null);
   }
 
