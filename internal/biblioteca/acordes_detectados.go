@@ -13,7 +13,7 @@ import (
 )
 
 // versionDetector: súbela si el detector mejora, y las canciones se vuelven a escuchar solas.
-const versionDetector = 1
+const versionDetector = 2 // 2: modelo BTC (0.10.2)
 
 // AcordesDetectados de una canción. Estado: 0 sin escuchar todavía, 1 listo, −1 no se pudo.
 type AcordesDetectados struct {

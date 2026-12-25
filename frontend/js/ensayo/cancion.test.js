@@ -94,3 +94,14 @@ test("borrador con los acordes detectados", () => {
   assert.equal(borradorDetectado({ sincronizada: false, lineas: [] }, tramos), "[Am] [F] [G] [Am]\n[C] [G]");
   assert.equal(borradorDetectado({ sincronizada: false, lineas: [{ t: null, texto: "Hola" }] }, []), "Hola");
 });
+
+test("los acordes que reconoce el detector se leen, se escriben y se transponen", () => {
+  // Los nombres de internal/acordes/secuencia.go.
+  for (const tipo of ["m", "", "dim", "aug", "m6", "6", "m7", "m(maj7)", "maj7", "7", "dim7", "m7♭5", "sus2", "sus4"]) {
+    const nombre = `F♯${tipo}`;
+    const texto = borradorDetectado({ sincronizada: true, lineas: [{ t: 0, texto: "Hola mundo" }] }, [{ t: 0, a: nombre }]);
+    assert.equal(texto, `[${nombre}]Hola mundo`);
+    assert.deepEqual(acordesDe(texto), [nombre]);
+    assert.equal(transponer(nombre, 1), `G${tipo}`);
+  }
+});
