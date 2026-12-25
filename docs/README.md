@@ -1283,7 +1283,10 @@ La pantalla es `js/paginas/cancionero.js`: a la izquierda la lista (se oculta co
   escribe o transpone está en `js/ensayo/cancion.js`, sin pantalla y con pruebas.
 - **Se guarda como suena.** Lo que se ve es `guardado + tono − cejilla`, y al editar se deshace esa cuenta. Por eso
   mover la cejilla cambia las posturas, pero no la canción.
-- **Editar**: clic en la letra donde va el acorde; el menú ofrece los de la canción y los del tono. «Editar como
+- **Editar** (`js/ensayo/editor-hoja.js`, desde la 0.10.5): la letra se escribe ahí mismo, como en cualquier texto. Los
+  acordes van en el renglón de arriba: un clic pone uno, otro clic lo cambia y se arrastran. El menú ofrece los de la
+  canción y los del tono. Al cambiar la letra, cada acorde sigue a su palabra (`cambios-linea.js`). «[Coro]» o el
+  botón «Parte» agregan un título. Con el teclado: Ctrl + K, Supr y Alt + ← → (F1). «Editar como
   texto…» sirve para pegar: los acordes en su propio renglón se convierten solos (`pegar.js`).
 - **Deslizar** (`js/ensayo/deslizador.js`, tecla D): aparece solo si la canción no cabe. Parte con la velocidad que
   alcanza para lo que dura la canción; si Martin la cambia, se recuerda en esa hoja.
