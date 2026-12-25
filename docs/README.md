@@ -58,6 +58,7 @@ Mart-n.exe/
       agrandar.go         agrandar una portada x4 con IA en el PC (Real-ESRGAN, se descarga solo)
       huella.go           huella acústica (fpcalc) y AcoustID
     acordes/              qué acordes suenan en una canción y cuándo (no depende de nada; ver «Cancionero»)
+    traducir/deepl.go     traducir letras con DeepL (no depende de nada)
     sinvoz/sinvoz.go      descargar ONNX Runtime Web + modelo HTDemucs (SHA-256) y guardar la pista sin voz en FLAC
     remoto/remoto.go      la página para el iPhone/iPad en la red de la casa (no depende de Wails; ver «Remoto»)
     musica/servicio.go    conecta la biblioteca con la interfaz (métodos, eventos, /medios)
@@ -1310,8 +1311,8 @@ cancioneros propios se eligen, crean, renombran y borran en el mismo botón; bor
 - **Es un borrador.** Al agregar una canción al Cancionero, `borradorDetectado` (`cancion.js`) pone cada acorde sobre la
   palabra que se canta, si la letra tiene tiempos. Nunca reemplaza solo algo que Martin escribió; «Detectar acordes»
   (menú ⋯) lo hace si se pide, y pregunta antes.
-- **Al reproducir** (`js/ensayo/acorde-actual.js`), la barra de abajo muestra el acorde que suena (un clic abre la
-  canción en el Cancionero) y se marca su diagrama.
+- **Al reproducir** (`js/ensayo/acorde-actual.js`) se marca el diagrama del acorde que suena. En la barra de abajo, la
+  púa abre la canción en el Cancionero (hasta la 0.10.4 mostraba el acorde).
 - MP3 y FLAC se decodifican en un solo lugar para esto y para el volumen: `recorrerAudio` (`biblioteca/sonoridad.go`).
 
 ### Modo escenario (0.9.5)
@@ -1393,3 +1394,16 @@ permiten.
 hay letra con tiempos, y el 70 % sin ella. El tono salió bien en las 15, y en 14 con hojas a las que se les
 quitó un trozo y se les cambió 1 de cada 10 acordes. Si una hoja no calza, avisa (`CALZA` en `cancionero.js`), pero
 reconoce solo unas 3 de cada 4 hojas equivocadas.
+
+## Letra traducida (0.10.5)
+
+En el panel de la letra, «Traducir» muestra cada línea en español debajo, entre paréntesis. Se recuerda si está puesto, y
+entonces se traduce sola la canción que suene con el panel abierto.
+
+- **Traduce DeepL** (`internal/traducir`), con la clave que Martin pega en Ajustes. El plan gratis da 500.000 caracteres al
+  mes. La letra se manda a DeepL; nada más de la Colección. Idea tomada de su traductor de libros (Proyecto EPUB).
+- **Cada letra se traduce una vez** y queda en `traducciones` (migración 16), junto a una huella de la letra: si cambia, se
+  traduce de nuevo.
+- **Para no gastar**: las líneas repetidas se mandan una sola vez, y una letra que ya parece estar en español no se
+  manda (`YaEnEspanol`). La letra completa va como contexto, que DeepL no cobra.
+- **La clave** se prueba al guardarla, queda en la base local y nunca vuelve a la interfaz. Ajustes muestra el uso del mes.
