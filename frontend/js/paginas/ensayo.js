@@ -25,6 +25,7 @@ import {
 } from "../ensayo/afinaciones.js";
 import { Escucha, listarMicrofonos } from "../ensayo/microfono.js";
 import { Suavizador } from "../ensayo/deteccion.js";
+import { Afinadas } from "../ensayo/afinadas.js";
 import { svgMedidor, giro } from "../ensayo/medidor.js";
 import { tocarNota, ponerSalida } from "../ensayo/cuerda.js";
 import { activarMetronomo } from "./metronomo.js";
@@ -136,8 +137,7 @@ function activarAfinador(caja) {
   let la = Math.min(466, Math.max(415, Number(localStorage.getItem("afinador.la")) || 440));
   let afinacion = null;
   let fija = null; // índice de la cuerda elegida a mano (null = la detecta sola)
-  let afinadas = new Set();
-  let enTono = { cuerda: null, desde: 0 };
+  const afinadas = new Afinadas();
   let ultimaLectura = 0;
   const suavizador = new Suavizador(5);
 
@@ -147,7 +147,7 @@ function activarAfinador(caja) {
     afinacion = lista.find((a) => a.id === id) || lista[0];
     guardar(`afinador.afinacion.${instrumento}`, afinacion.id);
     fija = null;
-    afinadas = new Set();
+    afinadas.vaciar();
     escucha.ponerRango(rango(afinacion.cuerdas, la));
     dibujarAfinaciones();
     dibujarCuerdas();
@@ -310,14 +310,7 @@ function activarAfinador(caja) {
     const cents = centsHasta(hz, midi, la);
     const ok = Math.abs(cents) <= TOLERANCIA;
 
-    // Afinada = se mantiene en tono 0,6 s. Si después se desafina bastante, se desmarca.
-    if (ok) {
-      if (enTono.cuerda !== cuerda) enTono = { cuerda, desde: ahora };
-      else if (ahora - enTono.desde > 600) afinadas.add(cuerda);
-    } else {
-      enTono = { cuerda: null, desde: 0 };
-      if (Math.abs(cents) > 12) afinadas.delete(cuerda);
-    }
+    afinadas.leer(cuerda, cents, ahora); // la marca con ✓ si ya quedó
 
     $("af-aguja").style.transform = giro(cents);
     caja.querySelector(".af-medidor").className = `panel af-medidor${ok ? " ok" : ""}`;

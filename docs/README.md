@@ -1048,7 +1048,8 @@ cuerdas de todas las afinaciones a 44,1 y 48 kHz, con −30, 0 y +17 cents de de
 menos de 1 cent de error; también comprueban que la nota de referencia de `cuerda.js` suena afinada.
 
 **En pantalla:** la aguja va de −50 a +50 cents (verde cuando está a ±4). La cuerda que se está
-afinando se pinta mostaza; si se mantiene afinada 0,6 s queda marcada con ✓. Clic en una cuerda =
+afinando se pinta mostaza; cuando suma 0,4 s en tono queda marcada con ✓ y no se desmarca
+al volver a tocarla, solo si suena desafinada 1,5 s seguidos (`afinadas.js`). Clic en una cuerda =
 suena su nota y queda **fija** (se mide contra ella aunque esté muy lejos); otro clic la suelta.
 Abajo: pausar el micrófono, elegir cuál usar y el La de referencia (415–466 Hz, de fábrica 440).
 
@@ -1109,6 +1110,10 @@ quedaba sordo después de la primera cuerda.
 
 La rayita del botón «Escuchando» muestra cuánto entra por el micrófono: si no se mueve al tocar, el problema es el
 micrófono elegido o Windows, no la detección.
+
+**Si oye la primera cuerda y después nada**, son los filtros de voz del notebook (pasó en el de Martin, un Acer): creen
+que la cuerda es ruido y la borran antes de que llegue a la app. Se apagan en Configuración › Sistema › Sonido › el
+micrófono › Mejoras de audio, y en la app del fabricante si tiene reducción de ruido.
 
 ## Barra de reproducción: ±5 segundos, artista y disco (0.8.7)
 
