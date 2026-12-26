@@ -87,6 +87,7 @@ Decisiones de Martin (26-12-2026):
 - Va en su propia sección de Música, con cola e historial, y no como botón en la Colección: la probó como botón y prefirió separarla.
 - La cola sigue corriendo al cambiar de sección.
 - Avisa cuando el nombre de una canción coincide con una que ya está en la Colección.
+- Las recomendaciones del Descubridor tienen «Conseguir»: descarga gratis del artista, dónde comprarla o «Ya la tengo», que lleva sus datos a Agregar. La app no las busca ni las baja sola.
 - Desde el historial se editan los metadatos de la canción agregada, y se ve cuánto dura y cuánto pesa.
 - Al escribir el nombre de un disco se despliegan los de la Colección; elegir uno rellena los datos del disco, no los de la canción.
 

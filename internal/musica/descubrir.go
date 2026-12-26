@@ -12,6 +12,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -75,6 +76,10 @@ func (s *Servicio) MusicaNueva() (NuevaMusica, error) {
 	if r.Guardados, err = s.bib.DescubrimientosGuardados(); err != nil {
 		return r, err
 	}
+	if err = s.bib.MarcarConseguidos(r.Hoy, r.Semana, r.Guardados); err != nil {
+		return r, err
+	}
+	r.Guardados = slices.DeleteFunc(r.Guardados, func(d biblioteca.Descubrimiento) bool { return d.Tengo })
 	if !s.bib.HayDescubrimientos(dia) || !s.bib.HayDescubrimientos(semana) {
 		s.buscarNuevos()
 	}
@@ -111,6 +116,48 @@ func (s *Servicio) AbrirEnlace(u string) error {
 		return errors.New("ese sitio no se abre desde aquí")
 	}
 	return application.Get().Browser.OpenURL(u)
+}
+
+func (s *Servicio) Descubrimiento(id int64) (biblioteca.Descubrimiento, error) {
+	return s.bib.Descubrimiento(id)
+}
+
+// AbrirGratis abre la descarga gratis que el artista ofrece, según MusicBrainz. Puede ser cualquier
+// sitio, por eso no pasa por AbrirEnlace: solo se abre la que está guardada en la recomendación.
+func (s *Servicio) AbrirGratis(id int64) error {
+	d, err := s.bib.Descubrimiento(id)
+	if err != nil {
+		return err
+	}
+	p, err := url.Parse(d.Enlaces["gratis"])
+	if err != nil || (p.Scheme != "https" && p.Scheme != "http") || p.Host == "" {
+		return errors.New("enlace no válido")
+	}
+	return application.Get().Browser.OpenURL(p.String())
+}
+
+// portadaApple baja la portada de una recomendación, en 600 px. nil si no se puede.
+var portadaApple = func(ctx context.Context, u string) []byte {
+	p, err := url.Parse(u)
+	if err != nil || p.Scheme != "https" || !strings.HasSuffix(p.Host, ".mzstatic.com") {
+		return nil
+	}
+	ctx, fin := context.WithTimeout(ctx, 15*time.Second)
+	defer fin()
+	req, err := http.NewRequestWithContext(ctx, "GET", strings.Replace(u, "300x300", "600x600", 1), nil)
+	if err != nil {
+		return nil
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil
+	}
+	defer resp.Body.Close()
+	datos, err := io.ReadAll(io.LimitReader(resp.Body, 10<<20))
+	if err != nil || resp.StatusCode != http.StatusOK {
+		return nil
+	}
+	return datos
 }
 
 // servirMuestra: /medios/muestra?u=<muestra de Apple>. Go la descarga y la entrega

@@ -35,6 +35,13 @@ func agregadorDePrueba(t *testing.T) (*Servicio, *falsoExtractor) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Lo que sale de convertir no trae etiquetas.
+	limpio := filepath.Join(t.TempDir(), "limpio.mp3")
+	os.WriteFile(limpio, mp3, 0o644)
+	if err := metadatos.EscribirSinPortada(limpio, metadatos.Etiquetas{}); err != nil {
+		t.Fatal(err)
+	}
+	mp3, _ = os.ReadFile(limpio)
 	f := &falsoExtractor{infos: map[string]extraer.Info{}, fallas: map[string]error{}, frenar: map[string]chan struct{}{}, mp3: mp3}
 	var tapa bytes.Buffer
 	jpeg.Encode(&tapa, image.NewRGBA(image.Rect(0, 0, 300, 300)), nil)
@@ -97,7 +104,7 @@ func TestColaDeAudio(t *testing.T) {
 	f.fallas[v3] = extraer.ErrVideo("el video es privado")
 	f.frenar[v1] = make(chan struct{})
 
-	r, err := s.AgregarEnlaces("https://youtu.be/" + v1 + "\nhttps://youtu.be/" + v2 + " , https://youtu.be/" + v3 + " hola https://youtu.be/" + v1)
+	r, err := s.AgregarEnlaces("https://youtu.be/"+v1+"\nhttps://youtu.be/"+v2+" , https://youtu.be/"+v3+" hola https://youtu.be/"+v1, 0)
 	if err != nil || r != (ResultadoAgregar{Agregados: 3, EnCola: 1, Malos: 1}) {
 		t.Fatalf("%+v %v", r, err)
 	}
@@ -154,7 +161,7 @@ func TestRepetida(t *testing.T) {
 	s, f := agregadorDePrueba(t)
 	todas, _ := s.bib.TodasLasCanciones()
 	f.infos[v1] = extraer.Info{Titulo: todas[0].Titulo, Artista: todas[0].Artista, DuracionMs: 1}
-	s.AgregarEnlaces("youtu.be/" + v1)
+	s.AgregarEnlaces("youtu.be/"+v1, 0)
 	esperarQue(t, "avisa que ya está", func() bool {
 		c, _ := s.ColaAudio()
 		return len(c.Cola) == 1 && c.Cola[0].Problema == "Ya está en tu Colección"
@@ -167,7 +174,7 @@ func TestPausarYQuitar(t *testing.T) {
 		f.infos[v] = extraer.Info{Titulo: v, Artista: "X", DuracionMs: 1000}
 	}
 	f.frenar[v1], f.frenar[v2] = make(chan struct{}), make(chan struct{})
-	s.AgregarEnlaces("youtu.be/" + v1 + " youtu.be/" + v2 + " youtu.be/" + v3)
+	s.AgregarEnlaces("youtu.be/"+v1+" youtu.be/"+v2+" youtu.be/"+v3, 0)
 	bajando := func(n int) func() bool {
 		return func() bool { f.mu.Lock(); defer f.mu.Unlock(); return len(f.bajo) == n }
 	}
@@ -199,7 +206,7 @@ func TestColaAlReabrir(t *testing.T) {
 	s, f := agregadorDePrueba(t)
 	f.infos[v1] = extraer.Info{Titulo: "T", Artista: "X", DuracionMs: 1000}
 	f.frenar[v1] = make(chan struct{})
-	s.AgregarEnlaces("youtu.be/" + v1)
+	s.AgregarEnlaces("youtu.be/"+v1, 0)
 	esperarQue(t, "está bajando", func() bool { f.mu.Lock(); defer f.mu.Unlock(); return len(f.bajo) == 1 })
 	otro := &Servicio{carpetaDatos: s.carpetaDatos, bib: s.bib, ctx: s.ctx}
 	otro.iniciarAgregador()
@@ -208,7 +215,7 @@ func TestColaAlReabrir(t *testing.T) {
 		t.Errorf("%+v", c)
 	}
 	// Los videos del PC toman el nombre del archivo.
-	if r, err := otro.agregarVideos([]string{filepath.Join("C:", "x", "Los Uno - Ensayo.mp4")}); err != nil || r.Agregados != 1 {
+	if r, err := otro.agregarArchivos([]string{filepath.Join("C:", "x", "Los Uno - Ensayo.mp4")}, 0); err != nil || r.Agregados != 1 {
 		t.Error(r, err)
 	}
 	if err := otro.EditarAudio(999, "x", "", "", 0); !errors.Is(err, biblioteca.ErrSinAudio) {
@@ -224,7 +231,7 @@ func TestAgregarAUnDisco(t *testing.T) {
 	i := slices.IndexFunc(discos, func(d biblioteca.Disco) bool { return d.Artista == "Los Prisioneros" })
 	d := discos[i]
 	f.infos[v1] = extraer.Info{Titulo: "Tema nuevo", DuracionMs: 1000, Anio: 2024}
-	s.AgregarEnlaces("youtu.be/" + v1)
+	s.AgregarEnlaces("youtu.be/"+v1, 0)
 	esperarQue(t, "pide el artista", func() bool {
 		c, _ := s.ColaAudio()
 		return len(c.Cola) == 1 && c.Cola[0].Estado == biblioteca.AudioRevisar
@@ -246,5 +253,68 @@ func TestAgregarAUnDisco(t *testing.T) {
 	e, _ := metadatos.Leer(ruta)
 	if e.Disco != d.Titulo || e.ArtistaDisco != d.Artista || e.Anio != datos.Etiquetas.Anio || e.Genero != d.Genero || e.Pista != 0 || !bytes.Equal(metadatos.LeerPortada(ruta), datos.Portada) {
 		t.Errorf("%+v", e)
+	}
+}
+
+// Lo conseguido para una recomendación lleva sus datos, y la recomendación sale de «Guardados».
+func TestAgregarParaUnaRecomendacion(t *testing.T) {
+	s, f := agregadorDePrueba(t)
+	antes := portadaApple
+	portadaApple = func(context.Context, string) []byte { return portadaVideo(context.Background(), "") }
+	t.Cleanup(func() { portadaApple = antes })
+	dia, semana := periodos(time.Now())
+	if err := s.bib.AgregarDescubrimientos([]biblioteca.Descubrimiento{
+		{Periodo: dia, Tipo: "cancion", Artista: "Los Ñandúes", Titulo: "Corazón", Disco: "Papel", Anio: 1999},
+		{Periodo: semana, Tipo: "disco", Artista: "Otra Banda", Titulo: "Entero", Anio: 2001},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	r, _ := s.MusicaNueva()
+	cancion, disco := r.Hoy[0], r.Semana[0]
+	s.MarcarDescubrimiento(cancion.ID, "guardado")
+	s.MarcarDescubrimiento(disco.ID, "guardado")
+
+	f.infos[v1] = extraer.Info{Titulo: "corazon (lo que diga el video)", Artista: "Canal X", Anio: 2020, DuracionMs: 1000}
+	if r, err := s.AgregarEnlaces("youtu.be/"+v1, cancion.ID); err != nil || r.Agregados != 1 {
+		t.Fatal(r, err)
+	}
+	// Del disco, dos archivos propios: conservan su título, su número y el original queda donde estaba.
+	dir := t.TempDir()
+	uno, dos := filepath.Join(dir, "01 Primera.mp3"), filepath.Join(dir, "02 - Segunda.mp3")
+	os.WriteFile(uno, f.mp3, 0o644)
+	os.WriteFile(dos, f.mp3, 0o644)
+	metadatos.Escribir(uno, metadatos.Etiquetas{Titulo: "La primera", Artista: "Mal escrito", Pista: 1, Genero: "Folk"}, nil)
+	if r, err := s.agregarArchivos([]string{uno, dos}, disco.ID); err != nil || r.Agregados != 2 {
+		t.Fatal(r, err)
+	}
+	esperarQue(t, "terminan los tres", func() bool { c, _ := s.ColaAudio(); return len(c.Historial) == 3 && len(c.Cola) == 0 })
+	c, _ := s.ColaAudio()
+	hay := map[string]metadatos.Etiquetas{}
+	for _, h := range c.Historial {
+		ruta, err := s.bib.RutaCancion(h.Cancion)
+		if err != nil {
+			t.Fatalf("%+v %v", h, err)
+		}
+		e, _ := metadatos.Leer(ruta)
+		hay[e.Titulo] = e
+	}
+	if e := hay["Corazón"]; e.Artista != "Los Ñandúes" || e.Disco != "Papel" || e.Anio != 1999 || !e.Portada {
+		t.Errorf("%+v", e)
+	}
+	if e := hay["La primera"]; e.Artista != "Otra Banda" || e.Disco != "Entero" || e.Anio != 2001 || e.Pista != 1 || e.Genero != "Folk" {
+		t.Errorf("%+v", e)
+	}
+	if e := hay["Segunda"]; e.ArtistaDisco != "Otra Banda" {
+		t.Errorf("%+v", hay)
+	}
+	if e, err := metadatos.Leer(uno); err != nil || e.Artista != "Mal escrito" {
+		t.Errorf("el original cambió: %+v %v", e, err)
+	}
+	r, _ = s.MusicaNueva()
+	if len(r.Guardados) != 0 || !r.Hoy[0].Tengo || !r.Semana[0].Tengo {
+		t.Errorf("%+v", r)
+	}
+	if _, err := s.agregarArchivos([]string{uno}, 999); err == nil {
+		t.Error("esa recomendación no existe")
 	}
 }

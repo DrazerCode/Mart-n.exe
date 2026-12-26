@@ -85,10 +85,10 @@ func (b *Biblioteca) Audio(id int64) (Audio, error) {
 }
 
 // AgregarAudio lo pone al final de la cola. false si ya estaba en ella.
-func (b *Biblioteca) AgregarAudio(video, ruta, titulo, artista string) (bool, error) {
-	r, err := b.bd.Exec(`INSERT INTO audios (video, ruta, titulo, artista, estado, fecha) SELECT ?1, ?2, ?3, ?4, 'nuevo', ?5
+func (b *Biblioteca) AgregarAudio(a Audio) (bool, error) {
+	r, err := b.bd.Exec(`INSERT INTO audios (video, ruta, titulo, artista, disco, anio, portada, estado, fecha) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, 'nuevo', ?8
 		WHERE NOT EXISTS (SELECT 1 FROM audios WHERE video = ?1 AND ruta = ?2 AND estado NOT IN ('listo', 'error'))`,
-		video, ruta, titulo, artista, time.Now().Unix())
+		a.Video, a.Ruta, a.Titulo, a.Artista, a.Disco, a.Anio, a.Portada, time.Now().Unix())
 	if err != nil {
 		return false, err
 	}

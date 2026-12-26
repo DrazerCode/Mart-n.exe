@@ -28,6 +28,7 @@ type Descubrimiento struct {
 	Puente      string            `json:"puente"`
 	Estado      string            `json:"estado"`
 	Creado      int64             `json:"creado"`
+	Tengo       bool              `json:"tengo"` // ya está en la Colección (ver MarcarConseguidos)
 }
 
 // ArtistaMB devuelve el MBID guardado de un artista (ok = ya se buscó, aunque no exista).
@@ -68,6 +69,47 @@ func leerDescubrimientos(filas *sql.Rows, err error) ([]Descubrimiento, error) {
 func (b *Biblioteca) DescubrimientosDe(periodo string) ([]Descubrimiento, error) {
 	return leerDescubrimientos(b.bd.Query(`SELECT `+columnasDesc+` FROM descubrimientos
 		WHERE periodo = ? AND estado <> 'descartado' ORDER BY segura DESC, afinidad DESC, id`, periodo))
+}
+
+func (b *Biblioteca) Descubrimiento(id int64) (Descubrimiento, error) {
+	l, err := leerDescubrimientos(b.bd.Query(`SELECT `+columnasDesc+` FROM descubrimientos WHERE id = ?`, id))
+	if err == nil && len(l) == 0 {
+		err = sql.ErrNoRows
+	}
+	if err != nil {
+		return Descubrimiento{}, err
+	}
+	return l[0], nil
+}
+
+// MarcarConseguidos pone Tengo a los que ya están en la Colección, hayan llegado como hayan
+// llegado: mismo artista y mismo nombre, sin fijarse en tildes, signos ni versión («Remaster»).
+func (b *Biblioteca) MarcarConseguidos(listas ...[]Descubrimiento) error {
+	hay := map[string]bool{}
+	for tipo, consulta := range map[string]string{
+		"cancion": `SELECT titulo, artista FROM canciones WHERE oculta = 0`,
+		"disco":   `SELECT d.titulo, a.nombre FROM discos d JOIN artistas a ON a.id = d.artista_id WHERE EXISTS (SELECT 1 FROM canciones c WHERE c.disco_id = d.id AND c.oculta = 0)`,
+	} {
+		filas, err := b.bd.Query(consulta)
+		if err != nil {
+			return err
+		}
+		for filas.Next() {
+			var titulo, artista string
+			if err := filas.Scan(&titulo, &artista); err != nil {
+				filas.Close()
+				return err
+			}
+			hay[tipo+"|"+plano(artista)+"|"+sinVersion(titulo)] = true
+		}
+		filas.Close()
+	}
+	for _, l := range listas {
+		for i, d := range l {
+			l[i].Tengo = hay[d.Tipo+"|"+plano(d.Artista)+"|"+sinVersion(d.Titulo)]
+		}
+	}
+	return nil
 }
 
 // HayDescubrimientos: si el periodo ya se buscó (aunque se hayan descartado todos).

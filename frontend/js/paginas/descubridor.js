@@ -1,7 +1,7 @@
 // Descubridor (v0.8).
 // Música nueva (etapa 2, musica.Servicio.MusicaNueva): 4 canciones del día y 3 discos de
 // la semana de artistas que no tienes, con muestra de 30 s (Apple), «YouTube Music»
-// (se abre en el navegador), Guardar y «No me interesa».
+// (se abre en el navegador), Conseguir, Guardar y «No me interesa».
 // En tu colección (etapa 1, musica.Servicio.Descubrir → biblioteca/gustos.go):
 //   - Redescubre: discos de tu colección que casi no suenan y se parecen a lo que más escuchas
 //   - Para arriesgarse: discos de tu colección fuera de tu zona
@@ -13,7 +13,7 @@ import { iconos } from "../iconos.js";
 import { texto, numero } from "../formato.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 import { paraReproducir, reloj } from "../coleccion/canciones.js";
-import { confirmar, menuContextual, avisar } from "../aviso.js";
+import { confirmar, menuContextual, menuEn, avisar } from "../aviso.js";
 import { htmlCorazon } from "../favoritos.js";
 import { opcionesDeListas, agregarAPendientes } from "../coleccion/agregar-a-lista.js";
 import { opcionKaraoke } from "../coleccion/preparar-karaoke.js";
@@ -110,6 +110,10 @@ function tarjeta(r, i, tipo) {
 const ext = (u) => (u ? `<img src="${texto(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="sin-portada">${iconos.nota}</div>`);
 const infoNueva = (d) => `${d.segura ? "Segura" : "Arriesgada"} · ${d.afinidad}% afinidad`;
 
+// «Conseguir» (o el aviso de que ya está en la Colección).
+const botonConseguir = (d) => d.tengo ? `<span class="chip">${d.tipo === "disco" ? "Ya lo tienes" : "Ya la tienes"}</span>`
+  : `<button class="boton chico" data-conseguir aria-haspopup="menu">${iconos.descargar}Conseguir</button>`;
+
 function tarjetaNueva(d, i) {
   return `
     <article class="tarjeta-nueva panel ${d.estado === "guardado" ? "guardada" : ""}" data-i="${i}">
@@ -121,8 +125,9 @@ function tarjetaNueva(d, i) {
       <div class="apagado">${texto(d.artista)}${d.anio ? ` · ${d.anio}` : ""}</div>
       <p class="descubre-motivo">${motivoNuevo(d)}</p>
       <div class="descubre-botones">
-        <button class="boton chico" data-youtube title="Abrir en YouTube Music">${iconos.externo}YouTube Music</button>
-        <button class="boton-redondo" data-guardar aria-pressed="${d.estado === "guardado"}" title="Guardar">${iconos.pendiente}</button>
+        ${botonConseguir(d)}
+        <button class="boton-redondo" data-youtube title="Abrir en YouTube Music">${iconos.externo}</button>
+        ${d.tengo ? "" : `<button class="boton-redondo" data-guardar aria-pressed="${d.estado === "guardado"}" title="Guardar">${iconos.pendiente}</button>`}
         <button class="boton-redondo" data-descartar title="No me interesa">${iconos.quitar}</button>
       </div>
     </article>`;
@@ -144,13 +149,14 @@ function tarjetaDiscoNuevo(d, i) {
         <div class="descubre-textos">
           <div class="fila-titulo">${texto(d.titulo)}</div>
           <div class="apagado">${texto(d.artista)}${d.anio ? ` · ${d.anio}` : ""}</div>
-          <span class="chip">Disco nuevo para ti</span>
+          ${d.tengo ? "" : `<span class="chip">Disco nuevo para ti</span>`}
         </div>
       </div>
       <p class="descubre-motivo">${motivoNuevo(d)}</p>
       <div class="descubre-botones">
-        <button class="boton chico" data-youtube title="Abrir en YouTube Music">${iconos.externo}YouTube Music</button>
-        <button class="boton-redondo" data-guardar aria-pressed="${d.estado === "guardado"}" title="Guardar">${iconos.pendiente}</button>
+        ${botonConseguir(d)}
+        <button class="boton-redondo" data-youtube title="Abrir en YouTube Music">${iconos.externo}</button>
+        ${d.tengo ? "" : `<button class="boton-redondo" data-guardar aria-pressed="${d.estado === "guardado"}" title="Guardar">${iconos.pendiente}</button>`}
         <button class="boton-redondo" data-descartar title="No me interesa">${iconos.quitar}</button>
       </div>
     </article>`;
@@ -261,15 +267,36 @@ export function activarDescubridor(raiz) {
   }
 
   let nueva = null, ultimaNueva = "";
+  // Dónde conseguirla: primero lo que el artista regala, después dónde comprarla y al final
+  // «Ya la tengo», que lleva sus datos a Agregar para elegir el archivo o pegar un enlace.
+  function conseguir(d) {
+    const e = d.enlaces || {};
+    const sitio = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
+    return [
+      e.gratis && { texto: "Descarga gratis", detalle: sitio(e.gratis), icono: iconos.descargar, accion: () => llamar("musica.Servicio.AbrirGratis", d.id).catch(() => avisar("No se pudo abrir ese enlace")) },
+      e.bandcamp && { texto: e.bandcamp.includes("bandcamp.com/search") ? "Buscar en Bandcamp" : "Abrir en Bandcamp", icono: iconos.externo, accion: () => abrir(e.bandcamp) },
+      e.apple && { texto: "Abrir en Apple Music", icono: iconos.externo, accion: () => abrir(e.apple) },
+      "-",
+      { texto: d.tipo === "disco" ? "Ya lo tengo" : "Ya la tengo", icono: iconos.mas, accion: () => ir(`#/musica/agregar/${d.id}`) },
+    ].filter(Boolean);
+  }
+  function conectarConseguir(caja, d) {
+    const b = caja.querySelector("[data-conseguir]");
+    if (!b) return;
+    b.onclick = (e) => {
+      e.stopPropagation(); // que este mismo clic no cierre el menú
+      const r = b.getBoundingClientRect();
+      menuEn({ x: r.left, y: r.bottom + 6 }, conseguir(d));
+    };
+  }
+
   function enlacesMenu(d) {
     const e = d.enlaces || {};
     return [
       d.muestra && { texto: "Escuchar muestra", icono: iconos.reproducir, accion: () => tocarMuestra(d.muestra, raiz.querySelector(`[data-id="${d.id}"] [data-muestra]`)) },
       { texto: "Abrir en YouTube Music", icono: iconos.externo, accion: () => abrir(e.youtube) },
-      e.apple && { texto: "Abrir en Apple Music", icono: iconos.externo, accion: () => abrir(e.apple) },
-      e.bandcamp && { texto: "Buscar en Bandcamp", icono: iconos.externo, accion: () => abrir(e.bandcamp) },
-      e.gratis && { texto: "Descarga gratis", icono: iconos.externo, accion: () => abrir(e.gratis) },
       "-",
+      ...(d.tengo ? [] : [...conseguir(d), "-"]),
       { texto: d.estado === "guardado" ? "Quitar de guardados" : "Guardar", icono: iconos.pendiente, accion: () => marcar(d, d.estado === "guardado" ? "" : "guardado") },
       { texto: "No me interesa", icono: iconos.quitar, accion: () => marcar(d, "descartado") },
     ].filter(Boolean);
@@ -285,8 +312,10 @@ export function activarDescubridor(raiz) {
       const d = lista[Number(t.dataset.i)];
       t.dataset.id = d.id;
       t.querySelector("[data-muestra]").onclick = (e) => { e.stopPropagation(); tocarMuestra(d.muestra, e.currentTarget); };
+      conectarConseguir(t, d);
       t.querySelector("[data-youtube]").onclick = (e) => { confirmar(e.currentTarget); abrir(d.enlaces?.youtube); };
-      t.querySelector("[data-guardar]").onclick = (e) => { confirmar(e.currentTarget); marcar(d, d.estado === "guardado" ? "" : "guardado"); };
+      const guardar = t.querySelector("[data-guardar]");
+      if (guardar) guardar.onclick = (e) => { confirmar(e.currentTarget); marcar(d, d.estado === "guardado" ? "" : "guardado"); };
       t.querySelector("[data-descartar]").onclick = (e) => { confirmar(e.currentTarget); marcar(d, "descartado"); };
       t.oncontextmenu = (e) => menuContextual(e, enlacesMenu(d));
     });
@@ -310,15 +339,14 @@ export function activarDescubridor(raiz) {
       <div class="fila-top" data-i="${i}">
         <div class="mini-portada">${ext(d.portada)}</div>
         <div class="fila-textos"><div class="fila-titulo">${texto(d.titulo)}</div><div class="apagado">${texto(d.artista)}${d.tipo === "disco" ? " · disco" : ""}</div></div>
-        <button class="boton chico" data-youtube>${iconos.externo}YouTube Music</button>
-        ${d.enlaces?.apple ? `<button class="boton chico" data-apple>${iconos.externo}Apple Music</button>` : ""}
+        ${botonConseguir(d)}
+        <button class="boton-redondo" data-youtube title="Abrir en YouTube Music">${iconos.externo}</button>
         <button class="boton-redondo" data-quitar title="Quitar de guardados">${iconos.quitar}</button>
       </div>`).join("");
     $("desc-guardados").querySelectorAll(".fila-top").forEach((f) => {
       const d = guardados[Number(f.dataset.i)];
       f.querySelector("[data-youtube]").onclick = (e) => { confirmar(e.currentTarget); abrir(d.enlaces?.youtube); };
-      const ap = f.querySelector("[data-apple]");
-      if (ap) ap.onclick = (e) => { confirmar(e.currentTarget); abrir(d.enlaces.apple); };
+      conectarConseguir(f, d);
       f.querySelector("[data-quitar]").onclick = (e) => { confirmar(e.currentTarget); marcar(d, ""); };
       f.oncontextmenu = (e) => menuContextual(e, enlacesMenu(d));
     });
@@ -364,7 +392,7 @@ export function activarDescubridor(raiz) {
   // La muestra terminó o volvió a sonar la canción: el botón vuelve a ▶.
   const alMuestra = (e) => { if (!e.detail.sonando) marcarBoton(null); };
   reproductor.addEventListener("muestra", alMuestra);
-  const dejar = escuchar("musica:cambio", cargarTodo);
+  const dejar = escuchar("musica:cambio", () => { cargarTodo(); cargarNueva(); }); // lo recién conseguido sale de guardados
   const dejarListas = escuchar("musica:listas", cargarPendientes);
   const dejarNueva = escuchar("musica:descubridor", cargarNueva);
   return () => {
