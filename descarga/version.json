@@ -1,7 +1,7 @@
 {
-  "version": "0.10.7",
-  "nombre": "Sección Agregar",
-  "url": "https://github.com/DrazerCode/Mart-n.exe/releases/download/v0.10.7/Martin.exe",
-  "sha256": "495a16e65630432e11fd7f242a5ab726d091f3386c6f7cac999b82a3a9e6b9d4",
-  "tamano": 27532800
+  "version": "0.10.8",
+  "nombre": "Elegir disco",
+  "url": "https://github.com/DrazerCode/Mart-n.exe/releases/download/v0.10.8/Martin.exe",
+  "sha256": "a6beb1519f6cd6e931fc8eb5a43d58352f461ca328f0a2988ec567eed581f4ab",
+  "tamano": 27550720
 }
