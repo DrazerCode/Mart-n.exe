@@ -7,6 +7,7 @@
 // Las listas inteligentes se arman solas con reglas (editor-reglas.js): no se
 // arrastran ni se les quitan canciones a mano.
 import { opcionKaraoke } from "./preparar-karaoke.js";
+import { opcionEditarCancion } from "./editar-cancion.js";
 import { llamar, escuchar } from "../go.js";
 import { texto, numero, duracionLarga } from "../formato.js";
 import { iconos } from "../iconos.js";
@@ -271,6 +272,7 @@ export function activarListas(raiz) {
         { texto: "Agregar al final de la cola", icono: iconos.alFinal, accion: () => alFinal() },
         opcionKaraoke([c], `«${c.titulo}»`, f),
         { texto: "Ver el disco", icono: iconos.coleccion, accion: () => ir(`#/musica/coleccion/${c.discoId}`) },
+        opcionEditarCancion(c),
         ...(aMano && l.tipo !== "favoritas" ? [{ texto: "Quitar de esta lista", icono: iconos.quitar, accion: () => quitar(l, c) }] : []),
         ...opcionesDeListas(() => [c], `«${c.titulo}»`, c),
       ]);

@@ -557,8 +557,13 @@ func (s *Servicio) GuardarMetadatos(disco int64, cambios []biblioteca.CambioEtiq
 	res, err := s.bib.GuardarMetadatos(disco, cambios, portada)
 	if res.Guardadas > 0 {
 		// Lo guardó Martin a mano: sale de «Para revisar» del arreglo automático.
+		// Vale para cada disco al que haya ido una canción, o el arreglo la podría devolver.
 		s.bib.MarcarRevisado(disco)
-		s.bib.MarcarRevisado(res.Disco)
+		for _, c := range cambios {
+			if d, err := s.bib.DiscoDeCancion(c.ID); err == nil && d != disco {
+				s.bib.MarcarRevisado(d)
+			}
+		}
 		s.avisarCambio()
 	}
 	return res, err
@@ -652,14 +657,14 @@ func (s *Servicio) Patrones() InfoPatrones {
 }
 
 // PlanRenombrar muestra dónde quedaría cada archivo, sin mover nada.
-func (s *Servicio) PlanRenombrar(disco int64, patron string) ([]biblioteca.Renombre, error) {
-	return s.bib.PlanRenombrar(disco, patron)
+func (s *Servicio) PlanRenombrar(disco int64, patron string, solo []int64) ([]biblioteca.Renombre, error) {
+	return s.bib.PlanRenombrar(disco, patron, solo...)
 }
 
-// Renombrar mueve los archivos del disco y recuerda el patrón.
-func (s *Servicio) Renombrar(disco int64, patron string) (biblioteca.ResultadoRenombrar, error) {
+// Renombrar mueve los archivos del disco (o solo esas canciones) y recuerda el patrón.
+func (s *Servicio) Renombrar(disco int64, patron string, solo []int64) (biblioteca.ResultadoRenombrar, error) {
 	s.bib.PonerPatron(patron)
-	res, err := s.bib.Renombrar(disco, patron)
+	res, err := s.bib.Renombrar(disco, patron, solo...)
 	if res.Movidas > 0 {
 		s.avisarCambio()
 	}

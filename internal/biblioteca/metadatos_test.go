@@ -114,3 +114,48 @@ func TestEditarUnaCancionLaMueve(t *testing.T) {
 		t.Errorf("viejo %+v, nuevo %+v", viejo, nuevo)
 	}
 }
+
+// Una canción que quedó en el disco equivocado sale sola: las demás no cambian y solo se mueve su archivo.
+func TestGuardarUnaCancion(t *testing.T) {
+	b := abrir(t)
+	b.AgregarCarpeta(copiarMusica(t))
+	b.Leer(nil)
+	discos, _ := b.Discos()
+	for _, d := range discos {
+		f, err := b.FichaDisco(d.ID)
+		if err != nil || len(f.Canciones) < 2 || !f.Canciones[0].Editable || !f.Canciones[1].Editable {
+			continue
+		}
+		queda, sale := f.Canciones[0], f.Canciones[1]
+		rutaQueda, _ := b.RutaCancion(queda.ID)
+		rutaSale, _ := b.RutaCancion(sale.ID)
+		sale.Etiquetas.Disco, sale.Etiquetas.ArtistaDisco = "Otro disco", "Otro artista"
+		r, err := b.GuardarMetadatos(d.ID, []CambioEtiquetas{{sale.ID, sale.Etiquetas}}, nil)
+		if err != nil || r.Guardadas != 1 || r.Disco == d.ID {
+			t.Fatalf("%+v %v", r, err)
+		}
+		if x, err := b.DiscoDeCancion(queda.ID); err != nil || x != d.ID {
+			t.Errorf("la otra debía quedarse: %d %v", x, err)
+		}
+		if g, _ := b.FichaDisco(d.ID); len(g.Canciones) != len(f.Canciones)-1 || g.Titulo != f.Titulo || g.Canciones[0].Etiquetas != queda.Etiquetas {
+			t.Errorf("el disco cambió: %+v", g)
+		}
+		// Ordenar solo una de un disco no mueve las demás.
+		if len(f.Canciones) > 2 {
+			t.Skip("disco más grande de lo esperado")
+		}
+		sale.Etiquetas.Disco, sale.Etiquetas.ArtistaDisco = queda.Etiquetas.Disco, queda.Etiquetas.ArtistaDisco
+		b.GuardarMetadatos(r.Disco, []CambioEtiquetas{{sale.ID, sale.Etiquetas}}, nil)
+		if m, err := b.Renombrar(d.ID, "Nuevo/{título}", sale.ID); err != nil || m.Movidas != 1 {
+			t.Errorf("%+v %v", m, err)
+		}
+		if x, _ := b.RutaCancion(queda.ID); x != rutaQueda {
+			t.Errorf("se movió la otra: %s", x)
+		}
+		if x, _ := b.RutaCancion(sale.ID); x == rutaSale {
+			t.Error("debía moverse")
+		}
+		return
+	}
+	t.Fatal("no hay un disco de dos canciones")
+}

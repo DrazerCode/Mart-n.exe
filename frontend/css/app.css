@@ -854,6 +854,9 @@ button.volver svg { width: 18px; height: 18px; }
 .md-rev-tabla { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
 .md-rev-cabeza, .md-rev-cancion { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 3px 8px; border-radius: 9px; }
 .con-artista .md-rev-cabeza, .con-artista .md-rev-cancion { grid-template-columns: 52px minmax(0, 1.4fr) minmax(0, 1fr) auto; }
+.solo .md-rev-cancion .md-rev-valor + .md-rev-valor { grid-area: 2 / 2; }
+.solo .md-rev-fin { grid-area: 1 / 3; }
+.md-rev-rotulo { display: block; padding: 4px 10px 0; font-size: 12px; color: var(--mut); }
 .md-rev-cabeza { font-size: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); border-radius: 0; }
 .md-rev-cabeza span:first-child { text-align: center; }
 .md-rev-cancion input.md-rev-num { text-align: center; font-family: var(--fuente-mono); font-size: 13px; padding: 7px 4px; }

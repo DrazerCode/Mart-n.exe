@@ -164,6 +164,12 @@ func (b *Biblioteca) Arreglos() (ResumenArreglos, error) {
 	return res, err
 }
 
+// DiscoDeCancion: en qué disco está ahora.
+func (b *Biblioteca) DiscoDeCancion(cancion int64) (disco int64, err error) {
+	err = b.bd.QueryRow(`SELECT disco_id FROM canciones WHERE id = ?`, cancion).Scan(&disco)
+	return disco, err
+}
+
 // MarcarRevisado: Martin guardó el disco a mano; sale de «Para revisar».
 // Si el arreglo automático aún no lo veía, ya no lo verá: no se pisa lo que él decidió.
 func (b *Biblioteca) MarcarRevisado(disco int64) error {

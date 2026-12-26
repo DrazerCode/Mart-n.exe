@@ -70,6 +70,10 @@ Decisiones de Martin (25-12-2026):
 - En la barra, los acordes se abren con un ícono fijo (una púa con nota), no con el acorde que va cambiando.
 - La letra se puede ver traducida entre paréntesis, con DeepL y su clave gratuita.
 
+### Metadatos por canción (hecho)
+
+Decisión de Martin (26-12-2026): los datos del disco se pueden cambiar en una sola canción («Editar solo esta canción») o en varias («Solo las elegidas»), porque a veces dos canciones quedan por error en el mismo disco.
+
 ### Postergado
 
 - **Whisper** (sincronizar letras con IA cuando LRCLIB no las tiene): revisar cerca de cerrar la v1.0, solo si hace falta.

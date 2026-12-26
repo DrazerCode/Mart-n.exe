@@ -11,6 +11,9 @@
 // arreglo automático no se atrevió a tocar, uno por uno: «Guardar y seguir» o «Saltar». Mientras revisa
 // uno, el siguiente ya se está buscando.
 //
+// Una sola canción (#/musica/metadatos/<disco>/<canción>, 0.10.7): la misma página, pero las demás del
+// disco no se ven ni se tocan. Para varias, «Más campos» tiene «Solo las elegidas».
+//
 // Las etiquetas se leen y escriben en Go (internal/metadatos); aquí solo se editan.
 // Lo que se ve se arma en capas (coleccion/metadatos.js › armarEditado): archivos,
 // encima la propuesta de MusicBrainz y encima lo tocado a mano.
@@ -20,6 +23,7 @@ import { texto } from "../formato.js";
 import { avisar, confirmar, preguntar, pedirLetra } from "../aviso.js";
 import { htmlEstrellas, conectarEstrellas } from "../estrellas.js";
 import { ir } from "../rutas.js";
+import { rutaMetadatos } from "../coleccion/editar-cancion.js";
 import { listaDe, pintarSugerencias, recordarUsados } from "../coleccion/sugerencias.js";
 import {
   faltantes, valorComun, contarCambios, CAMPOS_DISCO, CAMPOS_CANCION,
@@ -46,6 +50,7 @@ export function paginaMetadatos() {
         <p class="apagado" id="md-sub"></p>
       </div>
       <div class="botones">
+        <button class="boton con-icono" id="md-todo" hidden>${iconos.lista}<span>Todo el disco</span></button>
         <button class="boton con-icono" id="md-vista">${iconos.editar}<span>Más campos</span></button>
         <button class="boton con-icono" id="md-buscar">${iconos.varita}<span>Buscar de nuevo</span></button>
       </div>
@@ -76,6 +81,7 @@ const DEF = Object.fromEntries([...CAMPOS_DISCO, ...CAMPOS_CANCION].map((c) => [
 export function activarMetadatos(raiz, ruta) {
   const asistente = ruta.detalle === "arreglar" ? { cola: [], total: 0, hechos: 0 } : null;
   let disco = asistente ? 0 : Number(ruta.detalle);
+  const solo = asistente ? 0 : Number(ruta.cancion) || 0; // la única canción que se edita (0 = todo el disco)
   let ficha = null;
   let original = [];          // etiquetas como están en los archivos
   let editado = [];           // lo que se ve (armarEditado)
@@ -85,6 +91,7 @@ export function activarMetadatos(raiz, ruta) {
   let portadaElegida = "actual"; // "actual" | "sugerida" | "archivo"
   let vista = localStorage.getItem("metadatos.vista") === "detalle" ? "detalle" : "revision";
   let elegidas = new Set();   // canciones elegidas en la vista detallada
+  let soloElegidas = false;   // en la vista detallada, los datos del disco van solo a las elegidas
   let guardando = false;
   let vivo = true;
 
@@ -123,10 +130,18 @@ export function activarMetadatos(raiz, ruta) {
   const editables = () => ficha.canciones.map((c, i) => ({ c, i })).filter(({ c }) => c.editable);
   const todos = () => editables().map(({ i }) => i);
   const indicesElegidos = () => editables().filter(({ c }) => elegidas.has(c.id)).map(({ i }) => i);
+  // A qué canciones se aplica (y se guarda) lo que se ve.
+  const ambito = () => soloElegidas && vista === "detalle" ? indicesElegidos() : todos();
+
+  $("#md-todo").hidden = !solo;
+  $("#md-todo").onclick = () => salirSiSePuede(() => ir(rutaMetadatos(disco)));
+
   const propuesta = () => sugerencia?.estado === "lista" ? sugerencia.propuestas[sugerencia.elegida] || null : null;
   const portadaNueva = () => portadaElegida === "sugerida" ? sugerencia?.portada || null
     : portadaElegida === "archivo" ? portadaArchivo : null;
-  const cambios = () => contarCambios(original, editado) + (portadaNueva() ? 1 : 0);
+  const cambiosEn = (idx) => contarCambios(idx.map((i) => original[i]), idx.map((i) => editado[i])) + (portadaNueva() ? 1 : 0);
+  const cambios = () => cambiosEn(ambito());
+  const portadaPara = (i) => ambito().includes(i) ? portadaNueva() : null;
 
   function recalcular() {
     editado = armarEditado(ficha.canciones, original, propuesta(), manual);
@@ -142,6 +157,7 @@ export function activarMetadatos(raiz, ruta) {
 
   async function buscarFicha(id) {
     const f = await llamar("musica.Servicio.FichaDisco", id);
+    if (solo) f.canciones = f.canciones.filter((c) => c.id === solo);
     const pistas = f.canciones.filter((c) => c.editable).map((c) => ({ id: c.id, etiquetas: c.etiquetas }));
     return { ficha: f, pistas };
   }
@@ -165,7 +181,8 @@ export function activarMetadatos(raiz, ruta) {
     return adelantadas.get(id);
   }
 
-  async function cargar(id, { buscar = true } = {}) {
+  // conservar: lo escrito a mano que quedó sin guardar, por canción (Map id → { clave: valor }).
+  async function cargar(id, { buscar = true, conservar = null } = {}) {
     let previa = null;
     try {
       previa = adelantadas.get(id) || null;
@@ -178,6 +195,9 @@ export function activarMetadatos(raiz, ruta) {
     disco = ficha.id;
     original = ficha.canciones.map((c) => ({ ...c.etiquetas }));
     manual = new Map();
+    ficha.canciones.forEach((c, i) => {
+      for (const [clave, valor] of Object.entries(conservar?.get(c.id) || {})) manual.set(`${i}:${clave}`, valor);
+    });
     portadaArchivo = null;
     portadaElegida = "actual";
     const ids = new Set(ficha.canciones.filter((c) => c.editable).map((c) => c.id));
@@ -238,8 +258,9 @@ export function activarMetadatos(raiz, ruta) {
 
   function dibujar() {
     const recuento = `${ficha.canciones.length} ${ficha.canciones.length === 1 ? "canción" : "canciones"}`;
-    $("#md-titulo").textContent = asistente ? "Para revisar" : "Metadatos";
-    $("#md-sub").textContent = `${ficha.titulo} · ${ficha.artista} · ${recuento}`;
+    $("#md-titulo").textContent = asistente ? "Para revisar" : solo ? "Una canción" : "Metadatos";
+    $("#md-sub").textContent = solo ? `${original[0]?.titulo || ficha.canciones[0]?.archivo || "Ya no está en este disco"} · ${ficha.titulo} · ${ficha.artista}`
+      : `${ficha.titulo} · ${ficha.artista} · ${recuento}`;
     $("#md-vista").innerHTML = `${vista === "revision" ? iconos.editar : iconos.lista}<span>${vista === "revision" ? "Más campos" : "Vista simple"}</span>`;
     if (asistente) {
       const pos = asistente.total - asistente.cola.length;
@@ -298,7 +319,8 @@ export function activarMetadatos(raiz, ruta) {
 
   function pintarBarra() {
     const n = cambios();
-    $("#md-pendientes").textContent = n ? `${n} ${n === 1 ? "cambio" : "cambios"} por guardar` : "Sin cambios";
+    const en = ambito().length;
+    $("#md-pendientes").textContent = n ? `${n} ${n === 1 ? "cambio" : "cambios"} por guardar${en < todos().length ? ` en ${en} ${en === 1 ? "canción" : "canciones"}` : ""}` : "Sin cambios";
     $("#md-deshacer").hidden = !n;
     $("#md-saltar").hidden = !asistente;
     $("#md-guardar span").textContent = guardando ? "Guardando…" : asistente ? (n ? "Guardar y seguir" : "Seguir") : "Guardar";
@@ -315,7 +337,7 @@ export function activarMetadatos(raiz, ruta) {
         <div class="md-rev-filas" id="md-rev-disco"></div>
       </section>
       <section class="panel md-rev-canciones">
-        <div class="panel-cabecera"><h3>Canciones</h3></div>
+        <div class="panel-cabecera"><h3>${solo ? "Canción" : "Canciones"}</h3></div>
         <div class="md-rev-tabla" id="md-rev-canciones"></div>
         <label class="md-ordenar"><input type="checkbox" id="md-ordenar" ${localStorage.getItem("metadatos.ordenar") === "si" ? "checked" : ""}>
           <span>Al guardar, ordenar los archivos como <span class="mono" id="md-ordenar-patron">Artista / Disco / 01 Título</span></span></label>
@@ -384,9 +406,10 @@ export function activarMetadatos(raiz, ruta) {
         const recop = esRecopilatorio(editado, idx);
         for (const i of idx) {
           // En un disco de un solo artista, el artista de cada canción sigue al del disco.
-          if (clave === "artistaDisco" && !recop) poner(i, "artista", v);
+          if (clave === "artistaDisco" && sigueAlDisco(editado[i], recop)) poner(i, "artista", v);
           poner(i, clave, v);
         }
+        if (solo && clave === "artistaDisco") pintarFilasCanciones();
         marcarFila(inp.closest(".md-rev-fila"), idx.some((i) => (original[i][clave] ?? "") !== (editado[i][clave] ?? "")),
           valorComun(original, idx, clave));
         pintarBarra();
@@ -399,8 +422,8 @@ export function activarMetadatos(raiz, ruta) {
         const clave = b.dataset.revertir;
         const recop = esRecopilatorio(original, idx);
         for (const i of idx) {
+          if (clave === "artistaDisco" && sigueAlDisco(editado[i], recop)) poner(i, "artista", original[i].artista);
           poner(i, clave, original[i][clave]);
-          if (clave === "artistaDisco" && !recop) poner(i, "artista", original[i].artista);
         }
         confirmar(b);
         pintarFilasDisco();
@@ -409,6 +432,9 @@ export function activarMetadatos(raiz, ruta) {
       };
     });
   }
+
+  // Con una sola canción no se sabe si el disco es de varios artistas: lo dice si los dos coinciden.
+  const sigueAlDisco = (e, recop) => solo ? !e.artista || e.artista === e.artistaDisco : !recop;
 
   function marcarFila(fila, cambiada, antes) {
     fila.classList.toggle("cambiada", cambiada);
@@ -421,10 +447,12 @@ export function activarMetadatos(raiz, ruta) {
   function pintarFilasCanciones() {
     const caja = $("#md-rev-canciones");
     if (!caja) return;
-    const recop = esRecopilatorio(editado, todos()) || esRecopilatorio(original, todos());
-    caja.classList.toggle("con-artista", recop);
+    const recop = Boolean(solo) || esRecopilatorio(editado, todos()) || esRecopilatorio(original, todos());
+    const separable = !solo && !asistente && ficha.canciones.length > 1;
+    caja.classList.toggle("con-artista", recop && !solo);
+    caja.classList.toggle("solo", Boolean(solo));
     caja.innerHTML = `
-      <div class="md-rev-cabeza apagado"><span>Nº</span><span>Título</span>${recop ? "<span>Artista</span>" : ""}<span></span></div>
+      <div class="md-rev-cabeza apagado"><span>Nº</span><span>Título</span>${recop && !solo ? "<span>Artista</span>" : ""}<span></span></div>
       ${ficha.canciones.map((c, i) => {
         if (!c.editable) {
           return `<div class="md-rev-cancion bloqueada" title="${texto(c.error || "")}"><span></span>
@@ -440,15 +468,17 @@ export function activarMetadatos(raiz, ruta) {
             <input type="text" data-campo="titulo" value="${texto(e.titulo || "")}" placeholder="${texto(c.archivo)}" spellcheck="false" autocomplete="off" aria-label="Título">
             <small class="md-antes">${cambiada ? `antes: <s>${texto(antes)}</s>` : ""}</small>
           </div>
-          ${recop ? `<div class="md-rev-valor"><input type="text" data-campo="artista"${listaDe("artista")} value="${texto(e.artista || "")}" spellcheck="false" autocomplete="off" aria-label="Artista"></div>` : ""}
+          ${recop ? `<div class="md-rev-valor">${solo ? '<small class="md-rev-rotulo">Artista</small>' : ""}<input type="text" data-campo="artista"${listaDe("artista")} value="${texto(e.artista || "")}" spellcheck="false" autocomplete="off" aria-label="Artista"></div>` : ""}
           <span class="md-rev-fin">
             ${c.conFlac ? '<span class="marca-flac">FLAC</span>' : ""}
+            ${separable ? `<button type="button" class="md-letra con-letra" data-solo="${c.id}" title="Editar solo esta canción" aria-label="Editar solo esta canción">${iconos.editar}</button>` : ""}
             ${botonLetra(c, i)}
             <i class="md-punto ${estado}" title="${texto(faltan.length ? `Falta: ${faltan.join(", ")}` : "Completa")}"></i>
             <button class="md-revertir" data-revertir title="Dejar como estaba" aria-label="Dejar la canción como estaba" ${cambiada ? "" : "hidden"}>${iconos.restablecer}</button>
           </span>
         </div>`;
       }).join("")}`;
+    caja.querySelectorAll("[data-solo]").forEach((b) => { b.onclick = () => salirSiSePuede(() => ir(rutaMetadatos(disco, b.dataset.solo))); });
     caja.querySelectorAll(".md-rev-cancion[data-i]").forEach((fila) => {
       const i = Number(fila.dataset.i);
       fila.querySelectorAll("input[data-campo]").forEach((inp) => {
@@ -515,7 +545,10 @@ export function activarMetadatos(raiz, ruta) {
       </section>
       <div class="md-lado">
         <section class="panel md-disco">
-          <div class="panel-cabecera"><h3>Disco</h3></div>
+          <div class="panel-cabecera"><h3>Disco</h3>
+            ${editables().length > 1 ? `<div class="opciones" id="md-ambito" role="group" aria-label="A qué canciones se aplica">
+              <button data-elegidas="no" aria-pressed="${!soloElegidas}">Todo el disco</button>
+              <button data-elegidas="si" aria-pressed="${soloElegidas}">Solo las elegidas</button></div>` : ""}</div>
           <div class="md-disco-cuerpo">
             <div class="md-portada">
               <div class="md-portada-img" id="md-portada"></div>
@@ -544,9 +577,15 @@ export function activarMetadatos(raiz, ruta) {
       const ids = editables().map(({ c }) => c.id);
       elegidas = elegidas.size === ids.length ? new Set(ids.slice(0, 1)) : new Set(ids);
       confirmar(e.currentTarget);
-      pintarLista();
-      pintarCancion();
+      cambioElegidas();
     };
+    $("#md-ambito")?.querySelectorAll("button").forEach((b) => {
+      b.onclick = () => {
+        soloElegidas = b.dataset.elegidas === "si";
+        $("#md-ambito").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        cambioElegidas();
+      };
+    });
     $("#md-cambiar-portada").onclick = elegirPortada;
     activarRenombrar();
     pintarLista();
@@ -560,7 +599,7 @@ export function activarMetadatos(raiz, ruta) {
     $("#md-todas").textContent = elegidas.size === ids.length && ids.length > 1 ? "Solo una" : "Todas";
     $("#md-lista").innerHTML = ficha.canciones.map((c, i) => {
       const e = editado[i];
-      const { estado, faltan } = c.editable ? faltantes(e, portadaNueva()) : { estado: "", faltan: [] };
+      const { estado, faltan } = c.editable ? faltantes(e, portadaPara(i)) : { estado: "", faltan: [] };
       const sel = elegidas.has(c.id);
       const titulo = c.editable ? (e.titulo || c.archivo) : c.archivo;
       const nota = c.editable ? (faltan.length ? `Falta: ${faltan.join(", ")}` : "Completa") : c.error;
@@ -577,17 +616,23 @@ export function activarMetadatos(raiz, ruta) {
         if (ch.checked) elegidas.add(id);
         else if (elegidas.size > 1) elegidas.delete(id);
         else ch.checked = true; // siempre queda al menos una
-        pintarLista();
-        pintarCancion();
+        cambioElegidas();
       };
     });
   }
 
+  function cambioElegidas() {
+    pintarLista();
+    pintarDisco();
+    pintarCancion();
+    pintarBarra();
+  }
+
   function pintarDisco() {
     if (!$("#md-campos-disco")) return;
-    const idx = todos();
+    const idx = ambito();
     $("#md-campos-disco").innerHTML = CAMPOS_DISCO.map((c) => campo(c, valorComun(editado, idx, c.clave), c.ancho ? "ancho" : "")).join("");
-    conectarCampos($("#md-campos-disco"), () => todos());
+    conectarCampos($("#md-campos-disco"), ambito);
     pintarPortadaDetalle();
   }
 
@@ -597,7 +642,7 @@ export function activarMetadatos(raiz, ruta) {
     const nueva = portadaNueva();
     if (nueva) {
       caja.innerHTML = `<img src="data:${nueva.tipo};base64,${nueva.datos}" alt="Portada nueva">`;
-      $("#md-portada-info").textContent = `${nueva.ancho} × ${nueva.alto} · nueva, para ${todos().length} ${todos().length === 1 ? "canción" : "canciones"}`;
+      $("#md-portada-info").textContent = `${nueva.ancho} × ${nueva.alto} · nueva, para ${ambito().length} ${ambito().length === 1 ? "canción" : "canciones"}`;
       return;
     }
     caja.innerHTML = ficha.portada
@@ -622,7 +667,7 @@ export function activarMetadatos(raiz, ruta) {
     $("#md-letra-detalle").innerHTML = una ? botonLetra(una, idx[0], true) : "";
     $("#md-estrellas").innerHTML = una ? htmlEstrellas({ id: una.id, calificacion: una.calificacion }) : "";
     if (una) conectarEstrellas($("#md-estrellas"));
-    const faltan = una ? faltantes(editado[idx[0]], portadaNueva()).faltan : [];
+    const faltan = una ? faltantes(editado[idx[0]], portadaPara(idx[0])).faltan : [];
     $("#md-faltan").textContent = faltan.length ? `Falta: ${faltan.join(", ")}` : "";
     $("#md-campos-cancion").innerHTML = CAMPOS_CANCION.map((c) => campo(c, valorComun(editado, idx, c.clave), c.ancho ? "ancho" : c.corto ? "corto" : "", c.unaPorUna && idx.length > 1)).join("");
     $("#md-archivo").textContent = una ? `${una.archivo}${una.conFlac ? " · también se escribe en su gemelo FLAC" : ""}` : "";
@@ -648,7 +693,7 @@ export function activarMetadatos(raiz, ruta) {
     const filas = $("#md-lista").querySelectorAll(".md-fila");
     ficha.canciones.forEach((c, i) => {
       if (!c.editable) return;
-      const { estado, faltan } = faltantes(editado[i], portadaNueva());
+      const { estado, faltan } = faltantes(editado[i], portadaPara(i));
       const punto = filas[i].querySelector(".md-punto");
       punto.className = `md-punto ${estado}`;
       punto.setAttribute("aria-label", ESTADOS[estado]);
@@ -660,7 +705,7 @@ export function activarMetadatos(raiz, ruta) {
     if (idx.length === 1) {
       const e = editado[idx[0]];
       $("#md-titulo-cancion").textContent = `Canción ${e.pista || ""}${e.pista ? " · " : ""}${e.titulo || ficha.canciones[idx[0]].archivo}`;
-      const f = faltantes(e, portadaNueva()).faltan;
+      const f = faltantes(e, portadaPara(idx[0])).faltan;
       $("#md-faltan").textContent = f.length ? `Falta: ${f.join(", ")}` : "";
     }
   }
@@ -722,7 +767,7 @@ export function activarMetadatos(raiz, ruta) {
 
   async function pedirPlan() {
     const pedido = patron;
-    const r = await llamar("musica.Servicio.PlanRenombrar", disco, patron).catch(() => null);
+    const r = await llamar("musica.Servicio.PlanRenombrar", disco, patron, solo ? [solo] : []).catch(() => null);
     if (!vivo || !$("#md-plan") || pedido !== patron) return;
     plan = r || [];
     const mover = plan.filter((x) => !x.igual && !x.nota);
@@ -748,7 +793,7 @@ export function activarMetadatos(raiz, ruta) {
     renombrando = true;
     pintarBotonRenombrar();
     try {
-      const r = await llamar("musica.Servicio.Renombrar", disco, patron);
+      const r = await llamar("musica.Servicio.Renombrar", disco, patron, solo ? [solo] : []);
       if (!vivo) return;
       if (r.errores?.length) avisar(r.errores[0]);
       else confirmar(e.currentTarget, `${r.movidas} ${r.movidas === 1 ? "archivo movido" : "archivos movidos"}`);
@@ -767,9 +812,11 @@ export function activarMetadatos(raiz, ruta) {
   async function guardar() {
     if (guardando || !ficha) return;
     const nueva = portadaNueva();
+    const van = new Set(ambito());
+    const parcial = van.size < todos().length; // «Solo las elegidas»
     const lista = ficha.canciones
       .map((c, i) => ({ c, i }))
-      .filter(({ c, i }) => c.editable && (nueva || contarCambios([original[i]], [editado[i]]) > 0))
+      .filter(({ c, i }) => van.has(i) && c.editable && (nueva || contarCambios([original[i]], [editado[i]]) > 0))
       .map(({ c, i }) => ({ id: c.id, etiquetas: editado[i] }));
     if (!lista.length) {
       if (asistente) siguiente();
@@ -782,18 +829,18 @@ export function activarMetadatos(raiz, ruta) {
     try {
       const r = await llamar("musica.Servicio.GuardarMetadatos", disco, lista, nueva ? nueva.datos : null);
       if (!vivo) return;
-      id = r.disco || disco;
+      if (!parcial) id = r.disco || disco; // si van solo algunas, se sigue en el disco de las demás
       ok = !r.errores?.length;
       recordarUsados(lista.map((x) => x.etiquetas), $("#md-sugerencias"));
       let mensaje = r.errores?.length ? r.errores[0] : `${r.guardadas} ${r.guardadas === 1 ? "canción guardada" : "canciones guardadas"}`;
       if (vista === "revision" && localStorage.getItem("metadatos.ordenar") === "si") {
         await cargarPatrones();
-        const m = await llamar("musica.Servicio.Renombrar", id, patron).catch((err) => ({ errores: [err?.message || "No se pudo ordenar"] }));
+        const m = await llamar("musica.Servicio.Renombrar", id, patron, solo ? [solo] : []).catch((err) => ({ errores: [err?.message || "No se pudo ordenar"] }));
         if (m.errores?.length) { mensaje = m.errores[0]; ok = false; }
         else if (m.movidas) mensaje += ` · ${m.movidas} ${m.movidas === 1 ? "archivo ordenado" : "archivos ordenados"}`;
       }
       avisar(mensaje);
-      if (!asistente && id !== disco) history.replaceState(null, "", `#/musica/metadatos/${id}`);
+      if (!asistente && id !== disco) history.replaceState(null, "", rutaMetadatos(id, solo));
     } catch (err) {
       avisar(err?.message || "No se pudo guardar");
     } finally {
@@ -805,7 +852,15 @@ export function activarMetadatos(raiz, ruta) {
       return siguiente();
     }
     // Tras guardar no se vuelve a proponer: lo que Martin dejó como estaba, queda así.
-    await cargar(id, { buscar: false });
+    const conservar = new Map();
+    if (parcial) {
+      for (const [llave, valor] of manual) {
+        const [i, clave] = llave.split(":");
+        const c = ficha.canciones[i];
+        if (c && !van.has(Number(i))) conservar.set(c.id, { ...conservar.get(c.id), [clave]: valor });
+      }
+    }
+    await cargar(id, { buscar: false, conservar });
   }
 
   $("#md-guardar").onclick = guardar;
@@ -836,7 +891,7 @@ export function activarMetadatos(raiz, ruta) {
     pintarEstado();
     const pedida = disco;
     try {
-      const r = await buscarDisco(editables().map(({ c, i }) => ({ id: c.id, etiquetas: original[i] })));
+      const r = await buscarDisco(ambito().map((i) => ({ id: ficha.canciones[i].id, etiquetas: original[i] })));
       if (vivo && pedida === disco) recibir(r);
     } catch (err) {
       if (!vivo || pedida !== disco) return;
@@ -901,7 +956,7 @@ export function activarMetadatos(raiz, ruta) {
 
   // Salir con cambios sin guardar: se pregunta antes.
   async function salirSiSePuede(seguir) {
-    if (!ficha || !cambios()) return seguir();
+    if (!ficha || !cambiosEn(todos())) return seguir();
     if (await preguntar({ titulo: "¿Salir sin guardar?", texto: "Los cambios de este disco se perderán.", boton: "Salir sin guardar", peligro: true })) seguir();
   }
 
