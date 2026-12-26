@@ -57,6 +57,22 @@ const GRUPOS = [
     ["Alt + ← →", "Al editar: correr el acorde enfocado"],
     ["+ −", "Tamaño de la letra, en el escenario"],
   ]],
+  ["Tablaturas", [
+    ["P", "Escuchar o detener (en la hoja, también Espacio)"],
+    ["0 a 9", "Traste (1 y 2 seguidos, 12)"],
+    ["← →", "Pulso anterior o siguiente"],
+    ["↑ ↓", "Cambiar de cuerda"],
+    ["+ −", "Duración más corta o más larga"],
+    [".", "Puntillo"],
+    ["T", "Tresillo"],
+    ["R", "Silencio"],
+    ["Supr", "Borrar la nota"],
+    ["Retroceso", "Borrar el pulso"],
+    ["Insert", "Insertar un pulso"],
+    ["Intro", "Agregar un compás"],
+    ["Ctrl + Z, Ctrl + Y", "Deshacer, rehacer"],
+    ["Esc", "Salir de la hoja"],
+  ]],
 ];
 
 let abierta = null;

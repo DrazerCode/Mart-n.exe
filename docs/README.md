@@ -68,12 +68,14 @@ Mart-n.exe/
     musica/completar.go   datos del disco a las canciones que no los tienen; valores usados; guardar letra
     musica/acordes.go     acordes desde el audio en segundo plano (AcordesDe)
     musica/cancionero.go  lo que llama Ensayo › Cancionero
+    musica/tablaturas.go  lo que llama Ensayo › Tablaturas
     musica/portadas.go    mejorar portadas chicas en segundo plano (MejorarPortadaDe)
   frontend/               la interfaz (va metida dentro del .exe)
     index.html            esqueleto: barra lateral + página + barra de reproducción
     css/paleta.css        colores de la identidad, claro y oscuro (la misma de las maquetas)
     css/app.css           estilos de la barra lateral, banners, paneles
     css/cancionero.css    el Cancionero y su modo escenario
+    css/tablaturas.css    las Tablaturas (la lista y la cabecera son las del Cancionero)
     css/fuentes.css       IBM Plex Sans/Mono y Bricolage Grotesque, guardadas en fuentes/
     js/app.js             arranque: lee la dirección y dibuja la página
     js/areas.js           las 4 áreas y sus secciones  ← aquí se agregan secciones nuevas
@@ -1228,6 +1230,18 @@ funcionan en cualquier página mientras no estés escribiendo.
 | --- | --- |
 | P | Escuchar el acorde |
 
+| Tablaturas (con el foco en la hoja) | |
+| --- | --- |
+| 0 a 9 | Traste; dos cifras seguidas (menos de 0,9 s) son un solo traste, hasta 24 |
+| ← →, ↑ ↓, Inicio, Fin | Pulso, cuerda, principio y final del compás |
+| +, − | Duración más corta o más larga |
+| . (punto), T, R | Puntillo, tresillo, silencio |
+| Supr, Retroceso, Insert | Borrar la nota, borrar el pulso, insertar un pulso |
+| Intro | Agregar un compás |
+| Ctrl + Z, Ctrl + Y | Deshacer, rehacer |
+| Espacio, P | Escuchar desde el cursor o detener (P, en toda la pantalla) |
+| Esc | Detener o salir de la hoja |
+
 Cómo está hecho (`js/teclado/`):
 
 - **Nada se programa página por página.** `foco.js` mira qué hay en pantalla y elige lo más cercano
@@ -1238,7 +1252,7 @@ Cómo está hecho (`js/teclado/`):
   aparece ahí. Lo mismo hace entrar el foco a los menús y volver al cerrarlos.
 - Con el mouse nada de esto actúa: se enciende con la primera tecla y se apaga con el primer clic.
 - **Espacio siempre es reproducir/pausar**, aunque haya un botón enfocado (los botones se pulsan con
-  Intro). Las excepciones son los menús, las ventanitas y las casillas.
+  Intro). Las excepciones son los menús, las ventanitas, las casillas y la hoja de una tablatura.
 - ← → mueven el Cover Flow solo si el foco está en él o en ninguna parte.
 
 ## Ensayo › Metrónomo (v0.9, 0.8.8)
@@ -1387,8 +1401,7 @@ audio (0.9.4) y modo escenario (0.9.5). Sigue la v0.11, Tablaturas.
 El inicio de Música muestra el ensayo de la semana, la racha y «Las más ensayadas».
 
 - **Medir** (`js/ensayo/tiempo.js`): la clase `Cuenta` lleva la cuenta sin pantalla ni relojes, y `TiempoEnsayo` la une
-  a la app. `paginas/ensayo.js` le avisa qué herramienta se ve; la lista `CUENTAN` dice cuáles suman (el Afinador no;
-  Tablaturas se agrega ahí cuando exista). El Cancionero le dice además qué canción está abierta.
+  a la app. `paginas/ensayo.js` le avisa qué herramienta se ve; la lista `CUENTAN` dice cuáles suman (el Afinador no). El Cancionero le dice además qué canción está abierta.
 - **Pausa** tras 10 minutos sin mouse ni teclado. Esos minutos ya se habían guardado, así que se mandan en negativo.
   Cada herramienta puede evitarla con `tiempoEnsayo.mientras`: el metrónomo sonando, la letra avanzando, o sonando la
   canción que está abierta (otra música no, porque «Seguir sonando» inflaría el tiempo).
@@ -1462,3 +1475,37 @@ entonces se traduce sola la canción que suene con el panel abierto.
 - **Para no gastar**: las líneas repetidas se mandan una sola vez, y una letra que ya parece estar en español no se
   manda (`YaEnEspanol`). La letra completa va como contexto, que DeepL no cobra.
 - **La clave** se prueba al guardarla, queda en la base local y nunca vuelve a la interfaz. Ajustes muestra el uso del mes.
+
+## Tablaturas (v0.11)
+
+### Escribir y escuchar (0.10.9)
+
+Ensayo › Tablaturas: a la izquierda la lista (se oculta con ‹) y a la derecha la hoja, igual que el Cancionero. Es un
+editor propio, sin bibliotecas: alphaTab muestra y toca, pero no edita, y se usará solo para abrir archivos de Guitar Pro.
+
+| Archivo | Qué hace |
+| --- | --- |
+| `js/ensayo/tablatura.js` | La tablatura y la clase `Editor`: cursor, escribir, borrar, deshacer. También `guionDe()`, en qué segundo va cada pulso. Sin pantalla ni sonido. |
+| `js/ensayo/tablatura-dibujo.js` | `disponer()` reparte los compases en filas y `svgFila()` dibuja una. |
+| `js/ensayo/tablatura-sonido.js` | `mezclar()` arma el audio y la clase `Toque` lo toca. |
+| `js/paginas/tablaturas.js` | La pantalla: une lo anterior con el teclado, los botones y la base. |
+| `biblioteca/tablaturas.go` | Guardar, leer y borrar (tabla `tablaturas`, migración 19). |
+
+- **Cómo se guarda.** Una tablatura es una lista de compases; un compás, una lista de pulsos; un pulso, lo que se toca de
+  una vez: `{ d: 8, n: [[1, 3]] }` es una corchea con el traste 3 en la cuerda 1. La cuerda 0 es la más grave, como en
+  las afinaciones. `n` vacío es un silencio, `p` puntillo y `t` tresillo. Va como JSON en la columna `contenido`.
+- **Duraciones en «partes».** Una negra son 960, y así un tresillo o un puntillo dan números enteros.
+- **El cursor** puede estar sobre un pulso o en el lugar libre después del último; ahí, escribir crea un pulso con la
+  duración elegida o, si no cabe, con la más larga que quepa. → al final del último compás agrega otro.
+- **Compases mal contados**: si le falta, su número va en mostaza y al tocar se completa con silencio; si le sobra, en
+  rojo y dura lo que tenga.
+- **Deshacer** guarda la tablatura completa antes de cada cambio (hasta 200). El tempo no entra.
+- **Cambiar la afinación** conserva los trastes. Con otra cantidad de cuerdas se calza desde la 1ª, y avisa si alguna
+  nota quedó sin cuerda.
+- **Dibujar solo lo que cambia.** Cada fila es un SVG y se reemplaza únicamente si su texto cambió; el cursor y la línea
+  de lo que suena van encima. Con 200 compases, una nota toma unos 11 ms, y 40 si se corren todas las filas.
+- **Sonido.** Como el Metrónomo, se arma un WAV con cada nota en su muestra exacta (sonido de `cuerda.js`) y la línea
+  sigue el reloj de ese audio. Cada nota se apaga al terminar su duración. Parte desde el cursor.
+- **Tiempo de ensayo**: cuenta como `tablaturas`, y mientras suena no se pausa.
+- `js/ensayo/llenar-pantalla.js` es el ajuste de alto que ya tenía el Cancionero, ahora compartido. De paso se corrigió
+  un aviso de tamaño («ResizeObserver loop») que quedaba en `errores.log`.

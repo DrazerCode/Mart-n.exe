@@ -1,0 +1,44 @@
+/* tablaturas.css: Ensayo › Tablaturas (v0.11). La lista y la cabecera son las del Cancionero
+   (cancionero.css). Los colores salen de paleta.css. */
+
+.tb-herramientas { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.tb-herramientas .opciones button { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 32px; padding: 0 6px; font-size: 13px; }
+.tb-herramientas .opciones button:hover { color: var(--tx); }
+.tb-herramientas .opciones button[aria-pressed="true"] { background: var(--accSoft); color: var(--accTx); }
+.tb-nota { width: 20px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.tb-nota .llena { fill: currentColor; }
+.tb-herramientas .boton-redondo:disabled { opacity: .4; cursor: default; border-color: var(--line); }
+.tb-rehacer svg { transform: scaleX(-1); }
+
+.panel.tb-hoja { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 14px 18px; outline: none; cursor: text; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.panel.tb-hoja:focus-visible { border-color: var(--acc); }
+.tb-papel { position: relative; }
+.tb-papel svg { display: block; }
+/* Las filas que no se ven no se calculan: con 200 compases, escribir sigue siendo inmediato. */
+#tb-filas > div { content-visibility: auto; }
+
+.tb-cuerda { stroke: color-mix(in srgb, var(--mut) 45%, var(--panel)); stroke-width: 1; }
+.tb-barra { stroke: var(--mut); stroke-width: 1.2; }
+.tb-palo, .tb-trazo { stroke: var(--mut); stroke-width: 1.5; fill: none; stroke-linecap: round; }
+.tb-union { stroke: var(--mut); stroke-width: 3.2; }
+.tb-relleno { fill: var(--mut); }
+.tb-fondo { fill: var(--panel); }
+.tb-hoja text { text-anchor: middle; user-select: none; }
+.tb-traste { font: 600 14px var(--fuente-mono); fill: var(--tx); }
+.tb-tab { font: 700 13px var(--fuente-titulos); fill: var(--mut); }
+.tb-numero { font: 11px var(--fuente-mono); fill: var(--mut); }
+.tb-numero.falta { fill: var(--accTx); font-weight: 700; }
+.tb-numero.sobra { fill: #A74D39; font-weight: 700; }
+[data-modo="oscuro"] .tb-numero.sobra { fill: #E08A72; }
+.tb-tres { font: italic 600 11px var(--fuente-texto); fill: var(--mut); }
+
+/* El cursor donde se escribe y la línea de lo que suena: van encima del dibujo. */
+.tb-cursor, .tb-suena { position: absolute; left: 0; top: 0; pointer-events: none; }
+.tb-cursor { width: 24px; height: 18px; margin: -9px 0 0 -12px; border: 2px solid var(--mut); border-radius: 5px; scroll-margin: 90px; }
+.tb-hoja:focus .tb-cursor { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 22%, transparent); }
+.tb-suena { width: 18px; margin-left: -9px; border-radius: 5px; background: color-mix(in srgb, var(--acc) 38%, transparent); scroll-margin: 60px; }
+
+.tb-pie { display: flex; align-items: center; gap: 14px; }
+.cancionero .tb-pie #tb-escuchar { width: 44px; height: 44px; flex-basis: 44px; }
+.tb-bpm { width: 52px; min-height: 32px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--tx); font: 700 15px var(--fuente-mono); text-align: center; }
+.tb-bpm:hover, .tb-bpm:focus { border-color: var(--line); background: var(--panel); outline: none; }

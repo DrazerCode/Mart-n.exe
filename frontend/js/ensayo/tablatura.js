@@ -1,0 +1,255 @@
+// tablatura.js: una tablatura y cómo se edita (v0.11). Sin pantalla ni audio: se prueba con node --test.
+//
+// Una tablatura es una lista de compases; un compás, una lista de pulsos; un pulso, lo que se toca
+// de una vez:
+//   { d: 8, p: true, t: true, n: [[cuerda, traste], …] }
+//   d = duración (1 redonda, 2 blanca, 4 negra, 8 corchea, 16, 32), p = con puntillo, t = tresillo.
+//   n vacío = silencio. La cuerda 0 es la más grave, como en las afinaciones.
+// Eso mismo se guarda como JSON en la columna «contenido» (internal/biblioteca/tablaturas.go).
+//
+// El cursor puede estar sobre un pulso o en el lugar libre que sigue al último, donde al escribir
+// nace un pulso nuevo.
+import { ACENTO, COMPASES } from "./metronomo.js";
+
+export const DURACIONES = [1, 2, 4, 8, 16, 32];
+export const NOMBRES = { 1: "Redonda", 2: "Blanca", 4: "Negra", 8: "Corchea", 16: "Semicorchea", 32: "Fusa" };
+export const TRASTE_MAXIMO = 24;
+const REDONDA = 3840; // en «partes»: 960 por negra, para que tresillos y puntillos salgan enteros
+const MINIMO = REDONDA / 32;
+const PASOS_ATRAS = 200;
+const DOS_CIFRAS = 900; // ms entre el 1 y el 2 para que sean un 12
+
+export const partes = ({ d, p, t }) => (REDONDA / d) * (p ? 1.5 : 1) * (t ? 2 / 3 : 1);
+export const partesDe = (compas) => compas.pulsos.reduce((s, x) => s + partes(x), 0);
+export const capacidad = (compas) => { const [n, de] = compas.split("/").map(Number); return (REDONDA * n) / de; };
+
+// Dónde parte cada tiempo del compás, para unir las corcheas: cada negra o, en los /8, cada acento.
+export function tiemposDe(compas) {
+  const [n, de] = compas.split("/").map(Number);
+  const niveles = COMPASES.find((c) => c.id === compas)?.niveles || [];
+  const pulso = REDONDA / de;
+  return Array.from({ length: n }, (_, i) => i).filter((i) => de < 8 || !i || niveles[i] === ACENTO).map((i) => i * pulso);
+}
+
+const pulsoLimpio = (x) => ({ d: x.d, ...(x.p ? { p: true } : {}), ...(x.t ? { t: true } : {}), n: x.n });
+export const escribirContenido = (compases) => JSON.stringify(compases.map((c) => ({ pulsos: c.pulsos.map(pulsoLimpio) })));
+
+// Lo que no se entiende se descarta. Siempre hay al menos un compás.
+export function leerContenido(json, cuerdas) {
+  let datos = [];
+  try { datos = JSON.parse(json); } catch { /* vacía */ }
+  const nota = (x) => Array.isArray(x) && Number.isInteger(x[0]) && x[0] >= 0 && x[0] < cuerdas && Number.isInteger(x[1]) && x[1] >= 0 && x[1] <= TRASTE_MAXIMO;
+  const compases = (Array.isArray(datos) ? datos : []).map((c) => ({
+    pulsos: (Array.isArray(c?.pulsos) ? c.pulsos : []).filter((x) => DURACIONES.includes(x?.d))
+      .map((x) => pulsoLimpio({ ...x, n: (Array.isArray(x.n) ? x.n : []).filter(nota) })),
+  }));
+  return compases.length ? compases : [{ pulsos: [] }];
+}
+
+// Cuándo suena cada pulso, en segundos. bpm cuenta negras. Un compás a medio escribir dura entero,
+// y uno pasado, lo que tenga. Los compases vacíos del final no se tocan.
+export function guionDe({ compases, cuerdas, compas, bpm }) {
+  const porParte = 60 / bpm / (REDONDA / 4);
+  const ultimo = compases.findLastIndex((c) => c.pulsos.length);
+  const eventos = [];
+  let desde = 0;
+  compases.slice(0, ultimo + 1).forEach((c, m) => {
+    let en = desde;
+    c.pulsos.forEach((x, b) => {
+      eventos.push({ s: en * porParte, dura: partes(x) * porParte, m, b, notas: x.n.map(([cuerda, traste]) => cuerdas[cuerda] + traste) });
+      en += partes(x);
+    });
+    desde = Math.max(en, m === ultimo ? en : desde + capacidad(compas));
+  });
+  return { eventos, total: desde * porParte };
+}
+
+// El evento que va en un segundo (−1 = ninguno todavía).
+export function eventoEn(eventos, segundo) {
+  let a = 0, z = eventos.length;
+  while (a < z) { const k = (a + z) >> 1; if (eventos[k].s <= segundo) a = k + 1; else z = k; }
+  return a - 1;
+}
+
+export class Editor {
+  #atras = [];
+  #adelante = [];
+  #cifra = null; // la última escrita: { cuando, m, b, c }
+
+  // datos: { cuerdas, afinacion, compas, contenido }
+  constructor({ cuerdas, afinacion, compas, contenido }) {
+    this.cuerdas = cuerdas;
+    this.afinacion = afinacion;
+    this.compas = compas;
+    this.compases = leerContenido(contenido, cuerdas.length);
+    this.cursor = { m: 0, b: 0, c: cuerdas.length - 1 }; // la más aguda, arriba
+    this.duracion = { d: 4, p: false, t: false };
+    this.#seguirDuracion();
+  }
+
+  get pulsos() { return this.compases[this.cursor.m].pulsos; }
+  get pulso() { return this.pulsos[this.cursor.b] || null; }
+  get contenido() { return escribirContenido(this.compases); }
+  get puedeDeshacer() { return this.#atras.length > 0; }
+  get puedeRehacer() { return this.#adelante.length > 0; }
+  libre(m) { return capacidad(this.compas) - partesDe(this.compases[m]); }
+  haySitio(m) { return this.libre(m) >= MINIMO; }
+
+  // ---------- Deshacer ----------
+  #foto() { return JSON.stringify({ compases: this.compases, cuerdas: this.cuerdas, afinacion: this.afinacion, compas: this.compas }); }
+  #volverA({ foto, cursor }) { Object.assign(this, JSON.parse(foto)); this.cursor = { ...cursor }; this.#encajar(); }
+  // Hace un cambio y lo anota. Devuelve si algo cambió. junto = parte del cambio anterior.
+  #cambiar(hacer, { junto = false } = {}) {
+    const foto = this.#foto();
+    const cursor = { ...this.cursor };
+    this.#cifra = null;
+    hacer();
+    this.#encajar();
+    if (this.#foto() === foto) return false;
+    if (!junto) this.#atras = [...this.#atras, { foto, cursor }].slice(-PASOS_ATRAS);
+    this.#adelante = [];
+    return true;
+  }
+  #paso(de, a) {
+    if (!de.length) return false;
+    a.push({ foto: this.#foto(), cursor: { ...this.cursor } });
+    this.#volverA(de.pop());
+    this.#cifra = null;
+    return true;
+  }
+  deshacer() { return this.#paso(this.#atras, this.#adelante); }
+  rehacer() { return this.#paso(this.#adelante, this.#atras); }
+
+  // ---------- Moverse ----------
+  // Deja el cursor en un lugar que existe.
+  #encajar() {
+    const k = this.cursor;
+    k.m = Math.max(0, Math.min(k.m, this.compases.length - 1));
+    const n = this.pulsos.length;
+    k.b = Math.max(0, Math.min(k.b, this.haySitio(k.m) || !n ? n : n - 1));
+    k.c = Math.max(0, Math.min(k.c, this.cuerdas.length - 1));
+    this.#seguirDuracion();
+  }
+  // Sobre un pulso, la duración elegida es la suya; en un lugar libre sigue la última.
+  #seguirDuracion() {
+    if (this.pulso) this.duracion = { d: this.pulso.d, p: Boolean(this.pulso.p), t: Boolean(this.pulso.t) };
+  }
+  ir(m, b, c = this.cursor.c) {
+    this.cursor = { m, b, c };
+    this.#cifra = null;
+    this.#encajar();
+  }
+  // Devuelve true si además agregó un compás: → al final del último, si tiene algo.
+  mover(hacia) {
+    const { m, b, c } = this.cursor;
+    if (hacia === "arriba") this.ir(m, b, c + 1);
+    else if (hacia === "abajo") this.ir(m, b, c - 1);
+    else if (hacia === "inicio") this.ir(m, 0);
+    else if (hacia === "fin") this.ir(m, this.pulsos.length);
+    else if (hacia === "izquierda") {
+      if (b > 0) this.ir(m, b - 1);
+      else if (m > 0) this.ir(m - 1, Math.max(0, this.compases[m - 1].pulsos.length - 1));
+    } else if (b < this.pulsos.length - 1 || (b === this.pulsos.length - 1 && this.haySitio(m))) this.ir(m, b + 1);
+    else if (m < this.compases.length - 1) this.ir(m + 1, 0);
+    else if (this.pulsos.length) return this.agregarCompas();
+    return false;
+  }
+
+  // ---------- Escribir ----------
+  // Un pulso nuevo con la duración elegida o, si no cabe, la más larga que quepa.
+  #pulsoNuevo() {
+    const libre = this.libre(this.cursor.m);
+    if (partes(this.duracion) <= libre) return pulsoLimpio({ ...this.duracion, n: [] });
+    return { d: DURACIONES.find((d) => partes({ d }) <= libre) || 32, n: [] };
+  }
+  #asegurarPulso() {
+    if (!this.pulso) this.pulsos.push(this.#pulsoNuevo());
+    return this.pulso;
+  }
+  escribirCifra(cifra, ahora = Date.now()) {
+    const { m, b, c } = this.cursor;
+    const u = this.#cifra;
+    const antes = u && ahora - u.cuando < DOS_CIFRAS && u.m === m && u.b === b && u.c === c ? this.pulso.n.find((x) => x[0] === c)?.[1] : undefined;
+    const junto = antes > 0 && antes * 10 + cifra <= TRASTE_MAXIMO;
+    const traste = junto ? antes * 10 + cifra : cifra;
+    const cambio = this.#cambiar(() => {
+      const x = this.#asegurarPulso();
+      x.n = [...x.n.filter((y) => y[0] !== c), [c, traste]].sort((y, z) => y[0] - z[0]);
+    }, { junto });
+    this.#cifra = junto ? null : { cuando: ahora, m, b, c };
+    return cambio;
+  }
+  silencio() { return this.#cambiar(() => { this.#asegurarPulso().n = []; }); }
+  // que: { d } | { p } | { t }. En un lugar libre vale para lo próximo que se escriba.
+  ponerDuracion(que) {
+    const nueva = { ...this.duracion, ...que };
+    const cambio = this.#cambiar(() => {
+      if (this.pulso) this.pulsos[this.cursor.b] = pulsoLimpio({ ...nueva, n: this.pulso.n });
+    });
+    this.duracion = nueva;
+    return cambio;
+  }
+  // paso 1 = más corta, −1 = más larga
+  pasarDuracion(paso) {
+    const d = DURACIONES[DURACIONES.indexOf(this.duracion.d) + paso];
+    return d ? this.ponerDuracion({ d }) : false;
+  }
+  // Supr: la nota de esta cuerda; si es un silencio, el pulso entero.
+  borrarNota() {
+    const x = this.pulso;
+    if (!x) return false;
+    if (!x.n.length) return this.#cambiar(() => { this.pulsos.splice(this.cursor.b, 1); });
+    return this.#cambiar(() => { x.n = x.n.filter((y) => y[0] !== this.cursor.c); });
+  }
+  // Retroceso: el pulso entero o, en un lugar libre, el anterior. En un compás vacío, el compás.
+  borrarPulso() {
+    const { m, b } = this.cursor;
+    if (!this.pulsos.length) {
+      if (this.compases.length === 1) return false;
+      return this.#cambiar(() => {
+        this.compases.splice(m, 1);
+        if (m) this.cursor = { ...this.cursor, m: m - 1, b: this.compases[m - 1].pulsos.length };
+      });
+    }
+    const cual = this.pulso ? b : b - 1;
+    return this.#cambiar(() => { this.pulsos.splice(cual, 1); this.cursor.b = cual; });
+  }
+  insertarPulso() {
+    return this.#cambiar(() => { this.pulsos.splice(this.cursor.b, 0, pulsoLimpio({ ...this.duracion, n: [] })); });
+  }
+  agregarCompas() {
+    return this.#cambiar(() => {
+      this.compases.splice(this.cursor.m + 1, 0, { pulsos: [] });
+      this.cursor = { ...this.cursor, m: this.cursor.m + 1, b: 0 };
+    });
+  }
+  borrarCompas() {
+    return this.#cambiar(() => {
+      if (this.compases.length === 1) this.compases = [{ pulsos: [] }];
+      else this.compases.splice(this.cursor.m, 1);
+      this.cursor.b = 0;
+    });
+  }
+
+  // ---------- Compás y afinación ----------
+  ponerCompas(compas) { return this.#cambiar(() => { this.compas = compas; }); }
+  // Los trastes se quedan. Si cambia la cantidad de cuerdas, se calza desde la más aguda (la 1ª).
+  // Devuelve cuántas notas quedaron sin cuerda.
+  ponerAfinacion({ nombre, cuerdas }) {
+    const corre = cuerdas.length - this.cuerdas.length;
+    let fuera = 0;
+    this.#cambiar(() => {
+      if (corre) {
+        for (const x of this.compases.flatMap((c) => c.pulsos)) {
+          const quedan = x.n.map(([c, f]) => [c + corre, f]).filter(([c]) => c >= 0);
+          fuera += x.n.length - quedan.length;
+          x.n = quedan;
+        }
+      }
+      this.cuerdas = [...cuerdas];
+      this.afinacion = nombre;
+      this.cursor.c += corre;
+    });
+    return fuera;
+  }
+}
