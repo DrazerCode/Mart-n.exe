@@ -93,6 +93,7 @@ Decisiones de Martin (26-12-2026):
 ## Después de Música
 
 - **App propia para iPhone**: Martin la quiere tras cerrar la v0.9, instalada con BloomBox (lo está probando). Sobre el Remoto suma micrófono directo y música guardada en el teléfono, sin PC.
+  Al principio no lleva Tablaturas, y abre en el Inicio de Música (banner, últimos discos y accesos a Ensayo), como el escritorio (26-12-2026).
 - **Inicio general** de todas las áreas, cuando haya al menos dos hechas: se abre al iniciar la app y con clic en el chucao de la barra lateral. Se diseña en conjunto con Martin.
 - **Videojuegos**: catálogo con portadas y filtros, como la Colección, que lanza los juegos en emuladores desde la app. Propuesta para jugar en TV, celular o iPad: lo retro con un emulador web; lo pesado, emulado en el PC y transmitido (Sunshine + Moonlight).
 - **Biblioteca**: libros, cómics, manga y documentos. Integrará la app de traducción de EPUB que Martin ya tiene.
