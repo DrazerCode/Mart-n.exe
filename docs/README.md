@@ -609,6 +609,8 @@ quien tenga los derechos; lo que se baje es responsabilidad de quien usa la app.
   «Continuar»: no se descarga nada solo al abrirla. El historial muestra los últimos 100; vaciarlo no borra canciones.
 - **Estados**: nuevo → espera → listo o error, con una parada en «revisar» si falta el título o el artista, o si la canción
   ya está. Los datos se pueden corregir hasta que se guarda.
+- **Desde el historial**: Oír, y el lápiz abre los metadatos de esa sola canción («Volver» regresa a Agregar). El historial
+  muestra los datos de ahora, cuánto dura y cuánto pesa, no lo que tenía al agregarse.
 - **¿Ya la tengo?** (`Biblioteca.Coincidencias`, sin fijarse en tildes, mayúsculas ni signos): mismo título y artista detiene
   la descarga hasta confirmar. Si solo coincide el nombre, o es otra versión («En vivo», «Remaster»), avisa y sigue.
 
@@ -675,6 +677,16 @@ Los datos del disco van a todas sus canciones, salvo en estos dos casos. Sirven 
 - En la página, `ambito()` dice a qué canciones se aplica todo. Cada disco al que llega una canción queda como revisado,
   para que el arreglo automático no la devuelva.
 - La app muestra una portada por disco: si cambias la de una canción sin cambiarla de disco, se ve en todo el disco.
+
+### Elegir un disco que ya está (0.10.8)
+
+Al escribir en **Título del disco** se despliegan los discos de la Colección que calzan (`coleccion/elegir-disco.js`): primero
+los que empiezan así, después los que tienen palabras que empiezan así. No se fija en tildes, mayúsculas ni signos.
+
+- Elegir uno rellena **solo lo del disco**: título, artista del disco, año, género, sello, total de discos y portada
+  (`Biblioteca.DatosDisco`). Título, artista y número de cada canción no se tocan. Lo que ese disco no tiene, tampoco.
+- Nada se escribe hasta **Guardar**, y cada dato se puede devolver con ↺.
+- Está también en la ventana de datos de «Agregar»: la canción nueva cae en ese disco aunque su artista sea otro.
 
 ### Vista detallada (Más campos)
 

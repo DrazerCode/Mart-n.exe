@@ -8,6 +8,7 @@ import (
 	"image/jpeg"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -111,7 +112,7 @@ func TestColaDeAudio(t *testing.T) {
 		t.Errorf("%+v", c.Cola)
 	}
 	// Se corrige mientras baja: vale lo corregido.
-	if err := s.EditarAudio(c.Cola[0].ID, "Tema: uno", "Los Corregidos", "Disco"); err != nil {
+	if err := s.EditarAudio(c.Cola[0].ID, "Tema: uno", "Los Corregidos", "Disco", 0); err != nil {
 		t.Error(err)
 	}
 	close(f.frenar[v1])
@@ -121,12 +122,15 @@ func TestColaDeAudio(t *testing.T) {
 	if mal.Estado != biblioteca.AudioError {
 		mal, bien = bien, mal
 	}
-	if mal.Problema != "el video es privado" || bien.Cancion == 0 {
+	if mal.Problema != "el video es privado" || mal.Tamano != 0 || bien.Cancion == 0 {
 		t.Errorf("%+v %+v", mal, bien)
 	}
 	ruta, err := s.bib.RutaCancion(bien.Cancion)
 	if err != nil || filepath.Base(filepath.Dir(ruta)) != "Disco" || filepath.Base(filepath.Dir(filepath.Dir(ruta))) != "Los Corregidos" {
 		t.Errorf("%s %v", ruta, err)
+	}
+	if st, err := os.Stat(ruta); err != nil || st.Size() != bien.Tamano {
+		t.Errorf("tamaño: %d %v", bien.Tamano, err)
 	}
 	if e, err := metadatos.Leer(ruta); err != nil || e.Titulo != "Tema: uno" || e.Artista != "Los Corregidos" || e.Anio != 2020 || !e.Portada {
 		t.Errorf("%+v %v", e, err)
@@ -136,7 +140,7 @@ func TestColaDeAudio(t *testing.T) {
 	f.fallas[v3] = nil
 	f.mu.Unlock()
 	s.ReintentarAudio(mal.ID)
-	if err := s.EditarAudio(c.Cola[0].ID, "Sin artista", "Alguien", ""); err != nil {
+	if err := s.EditarAudio(c.Cola[0].ID, "Sin artista", "Alguien", "", 0); err != nil {
 		t.Error(err)
 	}
 	esperarQue(t, "terminan todos", func() bool { c := ver(); return len(c.Cola) == 0 && len(c.Historial) == 3 })
@@ -207,7 +211,40 @@ func TestColaAlReabrir(t *testing.T) {
 	if r, err := otro.agregarVideos([]string{filepath.Join("C:", "x", "Los Uno - Ensayo.mp4")}); err != nil || r.Agregados != 1 {
 		t.Error(r, err)
 	}
-	if err := otro.EditarAudio(999, "x", "", ""); !errors.Is(err, biblioteca.ErrSinAudio) {
+	if err := otro.EditarAudio(999, "x", "", "", 0); !errors.Is(err, biblioteca.ErrSinAudio) {
 		t.Error(err)
+	}
+}
+
+// Al elegir un disco de la lista, la canción nueva cae en ese disco, con sus datos y su portada, y
+// conserva su propio artista.
+func TestAgregarAUnDisco(t *testing.T) {
+	s, f := agregadorDePrueba(t)
+	discos, _ := s.bib.Discos()
+	i := slices.IndexFunc(discos, func(d biblioteca.Disco) bool { return d.Artista == "Los Prisioneros" })
+	d := discos[i]
+	f.infos[v1] = extraer.Info{Titulo: "Tema nuevo", DuracionMs: 1000, Anio: 2024}
+	s.AgregarEnlaces("youtu.be/" + v1)
+	esperarQue(t, "pide el artista", func() bool {
+		c, _ := s.ColaAudio()
+		return len(c.Cola) == 1 && c.Cola[0].Estado == biblioteca.AudioRevisar
+	})
+	c, _ := s.ColaAudio()
+	if err := s.EditarAudio(c.Cola[0].ID, "Tema nuevo", "Invitada", d.Titulo, d.ID); err != nil {
+		t.Fatal(err)
+	}
+	esperarQue(t, "queda agregado", func() bool { c, _ = s.ColaAudio(); return len(c.Historial) == 1 })
+	h := c.Historial[0]
+	if h.Estado != biblioteca.AudioListo || h.DiscoID != d.ID || h.Artista != "Invitada" {
+		t.Fatalf("%+v", h)
+	}
+	ruta, _ := s.bib.RutaCancion(h.Cancion)
+	datos, err := s.bib.DatosDisco(d.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, _ := metadatos.Leer(ruta)
+	if e.Disco != d.Titulo || e.ArtistaDisco != d.Artista || e.Anio != datos.Etiquetas.Anio || e.Genero != d.Genero || e.Pista != 0 || !bytes.Equal(metadatos.LeerPortada(ruta), datos.Portada) {
+		t.Errorf("%+v", e)
 	}
 }

@@ -17,6 +17,9 @@ export function hace(fechaUnix) {
   return new Date(fechaUnix * 1000).toLocaleDateString("es-CL");
 }
 
+// peso(3456789) → «3,5 MB»
+export const peso = (bytes) => bytes ? `${(bytes / 1e6).toLocaleString("es-CL", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MB` : "";
+
 // Escapa texto que viene de archivos (títulos, rutas) antes de meterlo en HTML.
 export const texto = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);

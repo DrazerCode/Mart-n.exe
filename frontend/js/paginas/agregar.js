@@ -6,11 +6,14 @@
 //   musica:agregar-avance   el porcentaje de uno: solo se mueve su barra
 //   musica:agregar-fin      terminó uno (lo escucha app.js, para avisar en cualquier sección)
 import { llamar, escuchar } from "../go.js";
-import { texto, hace } from "../formato.js";
+import { texto, hace, peso } from "../formato.js";
 import { iconos } from "../iconos.js";
 import { avisar, confirmar, ventana } from "../aviso.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 import { reloj } from "../coleccion/canciones.js";
+import { conectarDiscos } from "../coleccion/elegir-disco.js";
+import { rutaMetadatos } from "../coleccion/editar-cancion.js";
+import { ir } from "../rutas.js";
 
 const go = (metodo, ...datos) => llamar(`musica.Servicio.${metodo}`, ...datos);
 const mensaje = (e) => { const m = String(e?.message || e); return m.charAt(0).toUpperCase() + m.slice(1); };
@@ -120,9 +123,10 @@ export function activarAgregar(raiz) {
       <span class="ag-foto">${foto(a)}</span>
       <div class="ag-datos">
         <div class="ag-nombre">${texto(nombre(a))}</div>
-        <div class="ag-detalle">${mal ? `<span class="ag-estado">${texto(mensaje(a.problema))}</span>` : `<span class="apagado">${texto([a.artista, hace(a.fecha)].filter(Boolean).join(" · "))}</span>`}</div>
+        <div class="ag-detalle">${mal ? `<span class="ag-estado">${texto(mensaje(a.problema))}</span>` : `<span class="apagado">${texto([a.artista, a.duracionMs ? reloj(a.duracionMs) : "", peso(a.tamano), hace(a.fecha)].filter(Boolean).join(" · "))}</span>`}</div>
       </div>
-      ${mal ? `<button class="boton" data-reintentar>Reintentar</button>` : a.cancion ? `<button class="boton con-icono" data-oir>${iconos.reproducir}Oír</button>` : ""}
+      ${mal ? `<button class="boton" data-reintentar>Reintentar</button>` : a.cancion ? `<button class="boton con-icono" data-oir>${iconos.reproducir}Oír</button>
+        <button class="br-boton chico" data-metadatos title="Editar metadatos">${iconos.editar}</button>` : ""}
       <button class="br-boton chico" data-quitar title="Quitar del historial">${iconos.quitar}</button>
     </li>`;
   }
@@ -146,6 +150,7 @@ export function activarAgregar(raiz) {
     cada("[data-quitar]", (a) => go("QuitarAudio", a.id));
     cada("[data-reintentar]", (a) => go("ReintentarAudio", a.id));
     cada("[data-editar]", editar);
+    cada("[data-metadatos]", (a) => ir(rutaMetadatos(a.discoId, a.cancion, "agregar")));
     cada("[data-oir]", async (a) => {
       const c = (await go("TodasLasCanciones").catch(() => [])).find((x) => x.id === a.cancion);
       if (c) reproductor.reproducir([c], 0);
@@ -155,6 +160,7 @@ export function activarAgregar(raiz) {
 
   async function editar(a) {
     const campo = (id, rotulo) => `<label>${rotulo}<input type="text" data-campo="${id}" maxlength="200" autocomplete="off" spellcheck="false" value="${texto(a[id])}"></label>`;
+    let elegido = a.discoId ? { id: a.discoId, titulo: a.disco } : null; // disco de la Colección
     const r = await ventana(`
       <form method="dialog" class="ag-campos">
         <h3>${texto(a.problema || "Corregir los datos")}</h3>
@@ -168,7 +174,11 @@ export function activarAgregar(raiz) {
       const revisar = () => { d.querySelector("[type=submit]").disabled = !de("titulo").value.trim(); };
       de("titulo").oninput = revisar;
       revisar();
-      d.querySelector("form").onsubmit = (e) => { e.preventDefault(); cerrar(["titulo", "artista", "disco"].map((id) => de(id).value.trim())); };
+      d.querySelector("form").onsubmit = (e) => { e.preventDefault(); 
+        const [titulo, artista, disco] = ["titulo", "artista", "disco"].map((id) => de(id).value.trim());
+        cerrar([titulo, artista, disco, elegido?.titulo === disco ? elegido.id : 0]); // si después se escribió otro, no vale
+      };
+      conectarDiscos(de("disco"), () => go("Discos"), (x) => { de("disco").value = x.titulo; elegido = x; });
       setTimeout(() => (a.titulo && !a.artista ? de("artista") : de("titulo")).focus(), 0);
     });
     if (r) go("EditarAudio", a.id, ...r).catch((e) => avisar(mensaje(e)));
@@ -200,7 +210,7 @@ export function activarAgregar(raiz) {
     if (conMedida(x.fase)) fila.querySelector(".ag-barra i").style.width = `${Math.round(x.avance * 100)}%`;
   }
 
-  const dejar = [escuchar("musica:agregar", cargar), escuchar("musica:agregar-avance", avance)];
+  const dejar = [escuchar("musica:agregar", cargar), escuchar("musica:agregar-avance", avance), escuchar("musica:cambio", cargar)];
   cargar();
   return () => { vivo = false; dejar.forEach((f) => f?.()); };
 }

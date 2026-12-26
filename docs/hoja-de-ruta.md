@@ -79,7 +79,7 @@ Decisión de Martin (26-12-2026): los datos del disco se pueden cambiar en una s
 - **Whisper** (sincronizar letras con IA cuando LRCLIB no las tiene): revisar cerca de cerrar la v1.0, solo si hace falta.
 - **YouTube Data API** para el Descubridor: solo si las muestras de Apple no bastan.
 
-### Agregar audio (0.10.6 y 0.10.7, hecho)
+### Agregar audio (0.10.6 a 0.10.8, hecho)
 
 Decisiones de Martin (26-12-2026):
 
@@ -87,6 +87,8 @@ Decisiones de Martin (26-12-2026):
 - Va en su propia sección de Música, con cola e historial, y no como botón en la Colección: la probó como botón y prefirió separarla.
 - La cola sigue corriendo al cambiar de sección.
 - Avisa cuando el nombre de una canción coincide con una que ya está en la Colección.
+- Desde el historial se editan los metadatos de la canción agregada, y se ve cuánto dura y cuánto pesa.
+- Al escribir el nombre de un disco se despliegan los de la Colección; elegir uno rellena los datos del disco, no los de la canción.
 
 ## Después de Música
 
