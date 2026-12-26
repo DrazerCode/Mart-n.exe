@@ -1,6 +1,6 @@
 // Cola.swift: qué suena y qué viene, con aleatorio y repetir. Es frontend/js/motor-audio/cola.js
 // pasada a Swift: con la pantalla bloqueada iOS duerme la página, así que la cola tiene que vivir aquí.
-// No sabe de audio ni de pantallas: se prueba sola (iphone/pruebas/cola.swift).
+// No sabe de audio ni de pantallas: se prueba sola (iphone/pruebas/pruebas-cola.swift).
 import Foundation
 
 struct Cancion {
