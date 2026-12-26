@@ -1,7 +1,7 @@
 {
-  "version": "0.10.5",
-  "nombre": "Letra y acordes",
-  "url": "https://github.com/DrazerCode/Mart-n.exe/releases/download/v0.10.5/Martin.exe",
-  "sha256": "192480c6b6e5069a51f1d04706ef02f047ee96655ffcd8e79f231b18397992b4",
-  "tamano": 27385344
+  "version": "0.10.6",
+  "nombre": "Agregar audio",
+  "url": "https://github.com/DrazerCode/Mart-n.exe/releases/download/v0.10.6/Martin.exe",
+  "sha256": "06d181eac19340671ffece0dce4bc4025310519b72707d3fe628e97b39aafec2",
+  "tamano": 27487232
 }
