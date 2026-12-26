@@ -53,6 +53,16 @@ Decisiones de Martin (26-12-2026):
 - Se escucha con cursor, se cambia la velocidad y se repite un tramo.
 - Reutiliza las afinaciones, el sonido de cuerda, el metrónomo y el diccionario de acordes.
 - Una tablatura se puede enlazar con una canción de la Colección.
+- El editor se hace propio, y alphaTab se usa solo para abrir archivos de Guitar Pro: alphaTab muestra y toca, pero no trae editor.
+
+Etapas:
+
+1. **Escribir y escuchar** (0.10.9): crear y guardar tablaturas, notas, duraciones, silencios, compases, deshacer, reproducción con cursor y tiempo de ensayo.
+2. **Practicar** (0.10.10): velocidad, repetir un tramo, metrónomo y cuenta de entrada.
+3. **Técnicas** (0.10.11): ligados, slides, bends y palm mute, con sonido.
+4. **Colección y acordes** (0.10.12): enlazar con una canción e insertar acordes del diccionario.
+5. **Abrir Guitar Pro** (0.10.13): `.gp3` a `.gp5`, `.gpx` y `.gp`.
+6. **Cierre** (0.11.0).
 
 Pendiente al hacerla: que su tiempo cuente como ensayo (ver «Tiempo de ensayo»). Hasta entonces, la pestaña avisa que está pendiente.
 
