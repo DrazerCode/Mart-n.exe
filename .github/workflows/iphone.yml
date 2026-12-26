@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   ipa:
-    runs-on: macos-15
+    runs-on: macos-15-intel # los Mac con chip Apple a veces no tienen cupo; el .ipa sale igual
     steps:
       - uses: actions/checkout@v4
       - run: iphone/compilar.sh
