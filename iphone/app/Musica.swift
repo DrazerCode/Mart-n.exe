@@ -105,7 +105,10 @@ final class Musica: NSObject, AVAudioPlayerDelegate {
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        Task { @MainActor in self.publicar() }
+        Task { @MainActor in
+            self.alBloquear = nil // terminó sola: al volver no se confunde con un corte
+            self.publicar()
+        }
     }
 
     /// Cuenta cómo va a la pantalla bloqueada y a la página.

@@ -119,6 +119,7 @@ Mart-n.exe/
     remoto/               la página del teléfono: index.html, remoto.js, remoto.css, íconos y manifest
     js/paginas/           una página por archivo (coleccion.js arma la Colección, inicio-area.js el inicio de cada área, sonido.js el ecualizador, metadatos.js el editor de metadatos)
   build/windows/          ícono (chucao) y manifiesto del .exe (la versión la pone herramientas/poner_version.py)
+  iphone/                 la app propia de iPhone (Swift + página; ver iphone/README.md)
   descarga/version.json   la última versión publicada (lo escribe el flujo «Publicar»; no tocar a mano)
   maquetas/               diseños de referencia
   .github/workflows/      compilación automática en GitHub
