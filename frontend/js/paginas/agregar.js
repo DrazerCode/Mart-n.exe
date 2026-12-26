@@ -1,4 +1,4 @@
-// Página Agregar (#/musica/agregar, 0.10.7): enlaces de YouTube y videos del PC que pasan a la Colección.
+// Página Agregar (#/musica/agregar, 0.10.7): enlaces de YouTube y archivos del PC que pasan a la Colección.
 //
 // Aquí solo se muestra. La cola la lleva Go (internal/musica/agregar.go) y sigue corriendo aunque se
 // cambie de sección; por eso la página, al abrirse, pide cómo va y después escucha tres avisos:
@@ -31,9 +31,10 @@ const conMedida = (fase) => fase !== "mirando" && fase !== "guardando";
 export function paginaAgregar() {
   return `
     <h2 class="titulo-pagina">Agregar audio</h2>
+    <div class="panel ag-para" id="ag-para" hidden></div>
     <form class="ag-pedir" id="ag-form">
       <label class="buscador ag-enlace">${iconos.enlace}<input id="ag-enlace" type="text" placeholder="Pega uno o varios enlaces de YouTube" aria-label="Enlaces de YouTube" autocomplete="off" spellcheck="false"></label>
-      <button type="button" class="boton con-icono" id="ag-videos">${iconos.video}Videos del PC</button>
+      <button type="button" class="boton con-icono" id="ag-archivos">${iconos.carpeta}Archivos del PC</button>
       <button type="submit" class="boton principal con-icono" id="ag-agregar">${iconos.mas}Agregar</button>
     </form>
     <p class="apagado ag-primera" id="ag-primera" hidden>La primera vez se descargan las herramientas: unos 155 MB.</p>
@@ -42,10 +43,32 @@ export function paginaAgregar() {
     <section id="ag-historial"></section>`;
 }
 
-export function activarAgregar(raiz) {
+export function activarAgregar(raiz, ruta) {
   const $ = (id) => raiz.querySelector("#" + id);
   let vivo = true;
   let datos = { cola: [], historial: [], activos: [], listo: true, pausada: false };
+
+  // ---------- Para una recomendación del Descubridor (#/musica/agregar/<id>) ----------
+  // Lo que se agregue lleva su artista, disco, año y portada (y el título, si es una canción).
+  let para = null;
+  function soltarPara() {
+    para = null;
+    $("ag-para").hidden = true;
+    history.replaceState(null, "", "#/musica/agregar");
+  }
+  if (Number(ruta?.detalle)) {
+    go("Descubrimiento", Number(ruta.detalle)).then((d) => {
+      if (!vivo) return;
+      para = d;
+      const quien = [d.artista, d.tipo === "disco" ? "disco" : d.disco, d.anio || ""].filter(Boolean).join(" · ");
+      $("ag-para").innerHTML = `
+        <span class="ag-foto">${d.portada ? `<img src="${texto(d.portada)}" alt="" referrerpolicy="no-referrer">` : iconos.nota}</span>
+        <div class="ag-datos"><div class="ag-nombre">Para «${texto(d.titulo)}»</div><div class="ag-detalle">${texto(quien)}</div></div>
+        <button type="button" class="br-boton chico" title="Agregar otra cosa">${iconos.quitar}</button>`;
+      $("ag-para").querySelector("button").onclick = soltarPara;
+      $("ag-para").hidden = false;
+    }).catch(() => { if (vivo) soltarPara(); });
+  }
 
   // ---------- Pedir ----------
   const campo = $("ag-enlace");
@@ -62,6 +85,7 @@ export function activarAgregar(raiz) {
     try {
       const r = await pedido;
       if (!vivo) return r;
+      if (r.agregados && para?.tipo === "cancion") soltarPara(); // ya está: lo que siga es otra cosa
       if (r.agregados) confirmar(boton, cuantos(r.agregados, "audio a la cola", "audios a la cola"));
       $("ag-problema").textContent = [
         r.malos ? cuantos(r.malos, "enlace no es de un video de YouTube", "enlaces no son de un video de YouTube") : "",
@@ -76,10 +100,10 @@ export function activarAgregar(raiz) {
   $("ag-form").onsubmit = async (e) => {
     e.preventDefault();
     if (!campo.value.trim()) return campo.focus();
-    const r = await agregar(go("AgregarEnlaces", campo.value), $("ag-agregar"));
+    const r = await agregar(go("AgregarEnlaces", campo.value, para?.id || 0), $("ag-agregar"));
     if (vivo && r && !r.malos) campo.value = "";
   };
-  $("ag-videos").onclick = (e) => agregar(go("ElegirVideos"), e.currentTarget);
+  $("ag-archivos").onclick = (e) => agregar(go("ElegirArchivos", para?.id || 0), e.currentTarget);
 
   // ---------- Cola ----------
   const foto = (a) => a.portada ? `<img src="/medios/portada/${a.portada}/300" alt="">` : a.video ? iconos.nota : iconos.video;

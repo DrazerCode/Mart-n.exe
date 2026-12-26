@@ -80,7 +80,7 @@ function mostrar() {
       salirDePagina = activarDescubridor(pagina);
     } else if (area.id === "musica" && seccion?.id === "agregar") {
       pagina.innerHTML = paginaAgregar();
-      salirDePagina = activarAgregar(pagina);
+      salirDePagina = activarAgregar(pagina, ruta);
     } else if (area.id === "musica" && seccion?.id === "ensayo") {
       pagina.innerHTML = paginaEnsayo();
       salirDePagina = activarEnsayo(pagina, ruta);

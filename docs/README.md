@@ -586,7 +586,7 @@ etiquetas:
 
 ## Agregar audio (0.10.6 y 0.10.7)
 
-Música › **Agregar**: enlaces de YouTube y videos del PC pasan a ser canciones de la Colección. Nace del
+Música › **Agregar**: enlaces de YouTube y archivos del PC (audio o video) pasan a ser canciones de la Colección. Nace del
 [extractor de Martin](https://github.com/DrazerCode/youtube-audio-extractor), sin Python: Go llama directo a los programas.
 
 **Para qué es**: música propia, libre o con permiso. Los términos de YouTube no permiten descargar sin permiso suyo o de
@@ -1032,6 +1032,20 @@ Artistas que **no** tienes, parecidos a tus favoritos. Paquete `internal/descubr
   Bandcamp, MusicBrainz y ListenBrainz en el navegador.
 - La muestra suena en un `<audio>` aparte y pausa el reproductor; si este vuelve a sonar, la muestra se calla.
 - Prueba en vivo (opcional): `DESCUBRIR_VIVO=1 go test ./internal/descubrir -run TestVivo -v`.
+
+### Conseguir
+
+Cada recomendación, y cada una de «Guardados para conseguir», tiene **Conseguir**: un menú con la descarga gratis que el
+artista ofrece (si MusicBrainz la conoce), Bandcamp, Apple Music y **Ya la tengo**. La app no busca ni baja sola las
+recomendaciones: suele ser música comercial.
+
+- **Ya la tengo** abre `#/musica/agregar/<id>`. Lo que se agregue ahí (un archivo del PC o un enlace) lleva los datos de la
+  recomendación: de una canción, todos; de un disco, artista, disco, año y portada, y cada archivo conserva su título y su número.
+- **MP3 y FLAC entran sin convertir** (`esDirecto`), con sus etiquetas, y no piden las herramientas. Es una copia: el original
+  queda donde estaba.
+- **Ya la tienes** (`Biblioteca.MarcarConseguidos`): mismo artista y mismo nombre en la Colección, haya llegado como haya
+  llegado. Se calcula al mostrar; si se borra la canción, la recomendación guardada vuelve.
+- La descarga gratis puede estar en cualquier sitio, por eso `AbrirGratis` recibe el id y solo abre el enlace guardado.
 
 ### La muestra suena donde suena todo (0.7.3)
 

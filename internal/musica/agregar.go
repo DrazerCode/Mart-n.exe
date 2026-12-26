@@ -1,6 +1,6 @@
 package musica
 
-// Sección «Agregar» (0.10.7): enlaces de YouTube y videos del PC que pasan a la Colección.
+// Sección «Agregar» (0.10.7): enlaces de YouTube y archivos del PC que pasan a la Colección.
 //
 // La cola vive aquí y en la base (biblioteca/audios.go), no en la página: sigue corriendo aunque se
 // cambie de sección. Hay dos trabajadores, que se despiertan cuando llega algo y si no hay nada
@@ -10,8 +10,10 @@ package musica
 import (
 	"context"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -206,17 +208,30 @@ func (s *Servicio) conYtdlp(ctx context.Context, id int64, f func() error) error
 // está, la deja para revisar; si no, pasa sola a la espera.
 func (s *Servicio) mirarAudio(ctx context.Context, a biblioteca.Audio) error {
 	s.faseAudio(a.ID, "mirando", 0)
-	if err := prepararTodo(ctx, s.carpetaExtractor(), s.avanceHerramientas(a.ID)); err != nil {
-		return err
+	if !esDirecto(a) {
+		if err := prepararTodo(ctx, s.carpetaExtractor(), s.avanceHerramientas(a.ID)); err != nil {
+			return err
+		}
+		s.faseAudio(a.ID, "mirando", 0)
 	}
-	s.faseAudio(a.ID, "mirando", 0)
-	if a.Video != "" {
+	if esDirecto(a) {
+		if _, err := os.Stat(a.Ruta); err != nil {
+			return errors.New("no se encuentra el archivo")
+		}
+	} else if a.Video != "" {
 		var i extraer.Info
 		if err := s.conYtdlp(ctx, a.ID, func() (err error) { i, err = mirarVideo(ctx, s.carpetaExtractor(), a.Video); return }); err != nil {
 			return err
 		}
-		a.Titulo, a.Artista, a.Disco, a.Anio, a.DuracionMs = i.Titulo, i.Artista, i.Disco, i.Anio, i.DuracionMs
-		a.Portada = s.bib.GuardarPortadaAudio(portadaVideo(ctx, a.Video))
+		// Lo que ya venía (de una recomendación del Descubridor) manda.
+		a.Titulo, a.Artista, a.Disco = primero(a.Titulo, i.Titulo), primero(a.Artista, i.Artista), primero(a.Disco, i.Disco)
+		if a.Anio == 0 {
+			a.Anio = i.Anio
+		}
+		a.DuracionMs = i.DuracionMs
+		if a.Portada == "" {
+			a.Portada = s.bib.GuardarPortadaAudio(portadaVideo(ctx, a.Video))
+		}
 	} else {
 		ms, err := mirarArchivo(ctx, s.carpetaExtractor(), a.Ruta)
 		if err != nil {
@@ -245,8 +260,10 @@ func (s *Servicio) mirarAudio(ctx context.Context, a biblioteca.Audio) error {
 
 // convertirAudio baja el audio (o usa el video del PC), lo pasa a MP3 y lo guarda en la Colección.
 func (s *Servicio) convertirAudio(ctx context.Context, a biblioteca.Audio) error {
-	if err := prepararTodo(ctx, s.carpetaExtractor(), s.avanceHerramientas(a.ID)); err != nil {
-		return err
+	if !esDirecto(a) {
+		if err := prepararTodo(ctx, s.carpetaExtractor(), s.avanceHerramientas(a.ID)); err != nil {
+			return err
+		}
 	}
 	dir, err := os.MkdirTemp("", "audio-*")
 	if err != nil {
@@ -264,10 +281,17 @@ func (s *Servicio) convertirAudio(ctx context.Context, a biblioteca.Audio) error
 			return err
 		}
 	}
-	s.faseAudio(a.ID, "convirtiendo", 0)
-	mp3 := filepath.Join(dir, "listo.mp3")
-	if err := convertirAMP3(ctx, s.carpetaExtractor(), entrada, mp3, a.DuracionMs, func(v float64) { s.faseAudio(a.ID, "convirtiendo", v) }); err != nil {
-		return err
+	archivo := filepath.Join(dir, "listo.mp3")
+	if esDirecto(a) { // una copia: el original se queda donde está
+		archivo = filepath.Join(dir, "listo"+strings.ToLower(filepath.Ext(a.Ruta)))
+		if err := copiarArchivo(a.Ruta, archivo); err != nil {
+			return err
+		}
+	} else {
+		s.faseAudio(a.ID, "convirtiendo", 0)
+		if err := convertirAMP3(ctx, s.carpetaExtractor(), entrada, archivo, a.DuracionMs, func(v float64) { s.faseAudio(a.ID, "convirtiendo", v) }); err != nil {
+			return err
+		}
 	}
 	if ctx.Err() != nil {
 		return ctx.Err()
@@ -276,7 +300,7 @@ func (s *Servicio) convertirAudio(ctx context.Context, a biblioteca.Audio) error
 	if a, err = s.bib.Audio(a.ID); err != nil { // Martin pudo corregir los datos mientras tanto
 		return err
 	}
-	cancion, err := s.guardarAudio(mp3, a)
+	cancion, err := s.guardarAudio(archivo, a)
 	if err != nil {
 		return err
 	}
@@ -288,36 +312,72 @@ func (s *Servicio) convertirAudio(ctx context.Context, a biblioteca.Audio) error
 	return nil
 }
 
-func (s *Servicio) guardarAudio(mp3 string, a biblioteca.Audio) (int64, error) {
-	o := func(v, si string) string {
-		if v = strings.TrimSpace(v); v != "" {
-			return v
+func primero(v ...string) string {
+	for _, x := range v {
+		if x = strings.TrimSpace(x); x != "" {
+			return x
 		}
-		return si
 	}
-	artista := o(a.Artista, "Artista desconocido")
-	e := metadatos.Etiquetas{Titulo: a.Titulo, Artista: artista, ArtistaDisco: artista, Disco: o(a.Disco, "Sin disco"), Anio: a.Anio}
+	return ""
+}
+
+func copiarArchivo(de, a string) error {
+	in, err := os.Open(de)
+	if err != nil {
+		return errors.New("no se encuentra el archivo")
+	}
+	defer in.Close()
+	out, err := os.Create(a)
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(out, in)
+	if e := out.Close(); err == nil {
+		err = e
+	}
+	return err
+}
+
+// guardarAudio le pone las etiquetas y lo mueve a la Colección. Un MP3 o FLAC que ya traía las
+// suyas conserva lo demás: número de pista, género, su portada…
+func (s *Servicio) guardarAudio(archivo string, a biblioteca.Audio) (int64, error) {
+	antes, err := metadatos.Leer(archivo)
+	if err != nil {
+		return 0, err
+	}
+	e := antes
+	e.Titulo, e.Artista, e.Disco = a.Titulo, primero(a.Artista, "Artista desconocido"), primero(a.Disco, "Sin disco")
+	if antes.ArtistaDisco == "" || antes.Disco != e.Disco {
+		e.ArtistaDisco = e.Artista
+	}
+	if a.Anio != 0 {
+		e.Anio = a.Anio
+	}
 	var portada []byte
-	if a.Portada != "" {
+	if a.Portada != "" && !antes.Portada {
 		portada, _ = os.ReadFile(s.bib.RutaPortada(a.Portada, 600))
 	}
-	// Va a un disco que ya está: toma todo lo del disco y conserva su título y su artista.
+	// Va a un disco que ya está: toma todo lo del disco y conserva lo de la canción.
 	if a.DiscoID != 0 {
 		if d, err := s.bib.DatosDisco(a.DiscoID); err == nil {
-			d.Etiquetas.Titulo, d.Etiquetas.Artista = e.Titulo, e.Artista
-			if d.Etiquetas.Anio == 0 {
-				d.Etiquetas.Anio = e.Anio
+			de := d.Etiquetas
+			e.Disco, e.ArtistaDisco = de.Disco, de.ArtistaDisco
+			e.Genero, e.Sello = primero(de.Genero, e.Genero), primero(de.Sello, e.Sello)
+			if de.Anio != 0 {
+				e.Anio = de.Anio
 			}
-			e = d.Etiquetas
+			if de.TotalDiscos != 0 {
+				e.TotalDiscos = de.TotalDiscos
+			}
 			if len(d.Portada) > 0 {
 				portada = d.Portada
 			}
 		}
 	}
-	if err := metadatos.Escribir(mp3, e, portada); err != nil {
+	if err := metadatos.Escribir(archivo, e, portada); err != nil {
 		return 0, err
 	}
-	return s.bib.AgregarArchivo(mp3)
+	return s.bib.AgregarArchivo(archivo)
 }
 
 // ---------- Lo que llama la página ----------
@@ -343,7 +403,7 @@ func (s *Servicio) ColaAudio() (ColaAudio, error) {
 	return c, nil
 }
 
-// ResultadoAgregar: qué pasó con los enlaces o videos.
+// ResultadoAgregar: qué pasó con los enlaces o archivos.
 type ResultadoAgregar struct {
 	Agregados int `json:"agregados"`
 	EnCola    int `json:"enCola"` // ya estaban
@@ -351,59 +411,109 @@ type ResultadoAgregar struct {
 }
 
 // AgregarEnlaces recibe uno o varios enlaces, separados por espacios, comas o renglones.
-func (s *Servicio) AgregarEnlaces(texto string) (r ResultadoAgregar, err error) {
+// para: la recomendación del Descubridor que se está consiguiendo (0 = ninguna).
+func (s *Servicio) AgregarEnlaces(texto string, para int64) (r ResultadoAgregar, err error) {
 	if err := s.bib.PuedeAgregar(); err != nil {
 		return r, err
 	}
+	var lista []biblioteca.Audio
 	for _, e := range strings.FieldsFunc(texto, func(c rune) bool { return strings.ContainsRune(" ,;\t\r\n", c) }) {
 		id, err := extraer.Video(e)
 		if err != nil {
 			r.Malos++
 			continue
 		}
-		if err := s.encolar(&r, id, "", "", ""); err != nil {
-			return r, err
-		}
+		lista = append(lista, biblioteca.Audio{Video: id})
 	}
-	s.arrancar(r)
-	return r, nil
+	return r, s.encolar(&r, lista, para)
 }
 
-// ElegirVideos abre el diálogo para elegir videos o audios del PC.
-func (s *Servicio) ElegirVideos() (r ResultadoAgregar, err error) {
+// ElegirArchivos abre el diálogo para elegir audios o videos del PC.
+func (s *Servicio) ElegirArchivos(para int64) (r ResultadoAgregar, err error) {
 	if err := s.bib.PuedeAgregar(); err != nil {
 		return r, err
 	}
 	rutas, err := application.Get().Dialog.OpenFile().
-		SetTitle("Elige los videos").
+		SetTitle("Elige los archivos").
 		CanChooseFiles(true).
-		AddFilter("Video o audio", "*.mp4;*.mkv;*.mov;*.webm;*.avi;*.m4v;*.wmv;*.mpg;*.mpeg;*.3gp;*.ts;*.m4a;*.aac;*.opus;*.ogg;*.wav;*.wma").
+		AddFilter("Audio o video", "*.mp3;*.flac;*.m4a;*.aac;*.opus;*.ogg;*.wav;*.wma;*.mp4;*.mkv;*.mov;*.webm;*.avi;*.m4v;*.wmv;*.mpg;*.mpeg;*.3gp;*.ts").
 		PromptForMultipleSelection()
 	if err != nil {
 		return r, nil
 	}
-	return s.agregarVideos(rutas)
+	return s.agregarArchivos(rutas, para)
 }
 
-func (s *Servicio) agregarVideos(rutas []string) (r ResultadoAgregar, err error) {
+// esDirecto: MP3 y FLAC entran tal cual, con sus etiquetas; convertirlos solo les quitaría calidad.
+func esDirecto(a biblioteca.Audio) bool { return a.Video == "" && metadatos.SePuedeEditar(a.Ruta) }
+
+var numeroDePista = regexp.MustCompile(`^\d{1,3}[\s._-]+`)
+
+func (s *Servicio) agregarArchivos(rutas []string, para int64) (r ResultadoAgregar, err error) {
+	var lista []biblioteca.Audio
 	for _, ruta := range rutas {
-		artista, titulo := extraer.DelTitulo(strings.TrimSuffix(filepath.Base(ruta), filepath.Ext(ruta)), "")
-		if err := s.encolar(&r, "", ruta, titulo, artista); err != nil {
-			return r, err
+		a := biblioteca.Audio{Ruta: ruta}
+		if esDirecto(a) {
+			if e, err := metadatos.Leer(ruta); err == nil {
+				a.Titulo, a.Artista, a.Disco, a.Anio = e.Titulo, e.Artista, e.Disco, e.Anio
+				a.Portada = s.bib.GuardarPortadaAudio(metadatos.LeerPortada(ruta))
+			}
+		}
+		// Lo que no diga el archivo, de su nombre: «01 Artista - Título».
+		nombre := strings.TrimSuffix(filepath.Base(ruta), filepath.Ext(ruta))
+		if n := numeroDePista.ReplaceAllString(nombre, ""); n != "" {
+			nombre = n
+		}
+		artista, titulo := extraer.DelTitulo(nombre, "")
+		if a.Titulo == "" {
+			a.Titulo = titulo
+		}
+		if a.Artista == "" {
+			a.Artista = artista
+		}
+		lista = append(lista, a)
+	}
+	return r, s.encolar(&r, lista, para)
+}
+
+// encolar pone los audios en la cola. Si son para una recomendación, llevan sus datos: de una
+// canción, todos; de un disco, el artista, el disco, el año y la portada.
+func (s *Servicio) encolar(r *ResultadoAgregar, lista []biblioteca.Audio, para int64) error {
+	if para != 0 && len(lista) > 0 {
+		d, err := s.bib.Descubrimiento(para)
+		if err != nil {
+			return errors.New("esa recomendación ya no está")
+		}
+		portada := s.bib.GuardarPortadaAudio(portadaApple(s.ctx, d.Portada))
+		for i := range lista {
+			a := &lista[i]
+			a.Artista, a.Disco = d.Artista, d.Disco
+			if d.Tipo == "disco" {
+				a.Disco = d.Titulo
+			} else if len(lista) == 1 {
+				a.Titulo = d.Titulo
+			}
+			if d.Anio != 0 {
+				a.Anio = d.Anio
+			}
+			if portada != "" {
+				a.Portada = portada
+			}
 		}
 	}
-	s.arrancar(r)
-	return r, nil
-}
-
-func (s *Servicio) encolar(r *ResultadoAgregar, video, ruta, titulo, artista string) error {
-	nuevo, err := s.bib.AgregarAudio(video, ruta, titulo, artista)
-	if nuevo {
-		r.Agregados++
-	} else if err == nil {
-		r.EnCola++
+	for _, a := range lista {
+		nuevo, err := s.bib.AgregarAudio(a)
+		if err != nil {
+			return err
+		}
+		if nuevo {
+			r.Agregados++
+		} else {
+			r.EnCola++
+		}
 	}
-	return err
+	s.arrancar(*r)
+	return nil
 }
 
 func (s *Servicio) arrancar(r ResultadoAgregar) {
