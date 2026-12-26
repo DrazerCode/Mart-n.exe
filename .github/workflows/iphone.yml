@@ -1,0 +1,24 @@
+# Compila la app de iPhone y deja Martin.ipa descargable en la pestaña Actions (artefacto).
+# GitHub presta el Mac (gratis en un repositorio público). Corre solo si cambia algo de la app.
+name: App de iPhone
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - iphone/**
+      - .github/workflows/iphone.yml
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: iphone/compilar.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Martin-iphone
+          path: salida/iphone/Martin.ipa
