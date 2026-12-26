@@ -1,42 +1,88 @@
 // PC.swift: habla con el Remoto de Martín.exe en el PC (internal/remoto).
 // La dirección es la misma del código QR: http://<ip>:47810/<clave>/
+//
+// Con la app abierta pregunta el estado cada poco (/ahora): así sabe si el PC está y qué suena allá.
 import Foundation
 
 @MainActor
 final class PC {
+    /// Cambió la conexión (true = el PC responde).
+    var alCambiar: ((Bool) -> Void)?
+    /// Llegó el estado del PC, como texto JSON.
+    var alLlegar: ((String) -> Void)?
+
     private(set) var direccion = UserDefaults.standard.string(forKey: "direccion")
+    private(set) var conectado = false
+    private var ronda: Task<Void, Never>?
 
     /// Prueba la dirección y, si responde Martín.exe, la recuerda.
     func conectar(_ texto: String) async throws {
         var limpia = texto.trimmingCharacters(in: .whitespacesAndNewlines)
         if !limpia.hasSuffix("/") { limpia += "/" }
-        // Solo direcciones del Remoto: http, con el puerto y la clave.
         guard let url = URL(string: limpia), url.scheme == "http", url.host != nil, url.pathComponents.count == 2 else {
             throw Falla("Esa no es la dirección del Remoto")
         }
         let anterior = direccion
         direccion = limpia
         do {
-            let (datos, _) = try await traer("ahora")
-            _ = try JSONSerialization.jsonObject(with: datos, options: .fragmentsAllowed)
+            _ = try JSONSerialization.jsonObject(with: try await traer("ahora", espera: 6), options: .fragmentsAllowed)
         } catch {
             direccion = anterior
             throw error
         }
         UserDefaults.standard.set(limpia, forKey: "direccion")
+        vigilar()
     }
 
-    private func url(_ ruta: String) throws -> URL {
+    // ---------- Estado ----------
+
+    func vigilar() {
+        ronda?.cancel()
+        guard direccion != nil else { return }
+        ronda = Task { [weak self] in
+            var fallos = 0
+            while !Task.isCancelled, let self {
+                do {
+                    let datos = try await self.traer("ahora", espera: 4)
+                    if Task.isCancelled { return }
+                    fallos = 0
+                    self.poner(true)
+                    self.alLlegar?(String(decoding: datos, as: UTF8.self))
+                } catch {
+                    if Task.isCancelled { return }
+                    fallos += 1
+                    if fallos > 1 || !self.conectado { self.poner(false) } // un tropiezo suelto no cuenta
+                }
+                try? await Task.sleep(nanoseconds: self.conectado ? 1_500_000_000 : 4_000_000_000)
+            }
+        }
+    }
+
+    func dejarDeVigilar() { ronda?.cancel() }
+
+    private func poner(_ si: Bool) {
+        guard si != conectado else { return }
+        conectado = si
+        if si { Task { await mandarPendientes() } }
+        alCambiar?(si)
+    }
+
+    // ---------- Pedidos ----------
+
+    func url(_ ruta: String) throws -> URL {
         guard let direccion, let url = URL(string: direccion + ruta) else { throw Falla("Falta conectar el PC") }
         return url
     }
 
-    func traer(_ ruta: String) async throws -> (Data, URLResponse) {
-        var pedido = URLRequest(url: try url(ruta))
-        pedido.timeoutInterval = 10
-        let r = try await URLSession.shared.data(for: pedido)
-        try revisar(r.1)
-        return r
+    func traer(_ ruta: String, espera: Double = 10) async throws -> Data {
+        try await pedir(URLRequest(url: try url(ruta), timeoutInterval: espera))
+    }
+
+    func mandar(_ ruta: String, _ cuerpo: String) async throws -> Data {
+        var p = URLRequest(url: try url(ruta), timeoutInterval: 8)
+        p.httpMethod = "POST"
+        p.httpBody = Data(cuerpo.utf8)
+        return try await pedir(p)
     }
 
     /// Baja un archivo a una ubicación temporal (sin cargarlo entero en memoria).
@@ -46,8 +92,41 @@ final class PC {
         return archivo
     }
 
+    private func pedir(_ p: URLRequest) async throws -> Data {
+        var pedido = p
+        pedido.cachePolicy = .reloadIgnoringLocalCacheData // lo guardado lo maneja Servidor.swift
+        let (datos, respuesta) = try await URLSession.shared.data(for: pedido)
+        try revisar(respuesta)
+        return datos
+    }
+
     private func revisar(_ respuesta: URLResponse) throws {
         let codigo = (respuesta as? HTTPURLResponse)?.statusCode ?? 0
-        guard codigo == 200 else { throw Falla("El PC respondió \(codigo)") }
+        guard (200..<300).contains(codigo) else { throw Falla("El PC respondió \(codigo)") }
+    }
+
+    // ---------- Órdenes ----------
+
+    /// Lo que no se puede perder si el PC está apagado: se guarda y se manda al volver a conectarse.
+    private static let importantes: Set<String> = ["escucha", "favorita", "calificar"]
+    private var pendientes: [String] {
+        get { UserDefaults.standard.stringArray(forKey: "pendientes") ?? [] }
+        set { UserDefaults.standard.set(Array(newValue.suffix(500)), forKey: "pendientes") }
+    }
+
+    /// Manda una orden ({ accion, valor } en JSON).
+    func orden(_ cuerpo: String) async throws {
+        do { _ = try await mandar("orden", cuerpo) } catch {
+            let accion = (try? JSONSerialization.jsonObject(with: Data(cuerpo.utf8)) as? [String: Any])?["accion"] as? String
+            guard let accion, Self.importantes.contains(accion) else { throw error }
+            pendientes.append(cuerpo)
+        }
+    }
+
+    private func mandarPendientes() async {
+        while let primera = pendientes.first {
+            guard (try? await mandar("orden", primera)) != nil else { return }
+            if !pendientes.isEmpty { pendientes.removeFirst() }
+        }
     }
 }

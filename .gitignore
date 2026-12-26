@@ -4,3 +4,4 @@
 /salida/
 *.test
 /.prueba/
+__pycache__/

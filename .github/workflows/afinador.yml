@@ -16,6 +16,7 @@ on:
       - frontend/js/formato.js
       - frontend/css/**
       - herramientas/armar_afinador.py
+      - herramientas/importados.py
       - .github/workflows/afinador.yml
 
 permissions:

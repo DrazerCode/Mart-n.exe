@@ -1,8 +1,8 @@
 // Puente.swift: la conversación entre la página y Swift.
 //
-//   Página → Swift:  await pedir("guardar", { id: 12 })   (web/puente.js)
+//   Página → Swift:  await pedir("buscar", { valor: 30 })   (web/puente.js)
 //                    llega aquí, a atender(), y lo que devuelve es la respuesta.
-//   Swift → página:  avisar("sonido", […])  llama a los que se anotaron con alAvisar("sonido", …).
+//   Swift → página:  avisar("musica", …)  llama a los que se anotaron con alAvisar("musica", …).
 //
 // Para una acción nueva basta agregar un «case» en atender().
 import UIKit
@@ -18,16 +18,34 @@ struct Falla: LocalizedError {
 final class Puente: NSObject, WKScriptMessageHandlerWithReply {
     weak var web: WKWebView?
     private weak var pantalla: UIViewController?
-    private let pc = PC()
-    private let musica = Musica()
+    let pc = PC()
+    private let guardadas: Guardadas
+    private let musica: Reproductor
     private let microfono = Microfono()
 
     init(pantalla: UIViewController) {
         self.pantalla = pantalla
+        guardadas = Guardadas(pc: pc)
+        musica = Reproductor(pc: pc, guardadas: guardadas)
         super.init()
-        musica.alCambiar = { [weak self] datos in self?.avisar("musica", datos) }
-        microfono.alEscuchar = { [weak self] datos in self?.avisar("sonido", datos) }
+        musica.alCambiar = { [weak self] in self?.avisar("musica", $0) }
+        musica.alFallar = { [weak self] in self?.avisar("aviso", $0) }
+        guardadas.alCambiar = { [weak self] in self?.avisar("guardadas", $0) }
+        microfono.alEscuchar = { [weak self] in self?.avisar("sonido", $0) }
+        pc.alLlegar = { [weak self] in self?.avisar("estado", $0) }
+        pc.alCambiar = { [weak self] si in
+            self?.avisar("conexion", si)
+            if si { self?.guardadas.seguir(); self?.musica.alConectar() }
+        }
+        let avisos = NotificationCenter.default
+        avisos.addObserver(self, selector: #selector(aparecio), name: UIApplication.willEnterForegroundNotification, object: nil)
+        avisos.addObserver(self, selector: #selector(seFue), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        pc.vigilar()
     }
+
+    // Solo se pregunta al PC con la app a la vista.
+    @objc private func aparecio() { pc.vigilar(); avisar("musica", musica.estado()) }
+    @objc private func seFue() { pc.dejarDeVigilar(); microfono.cerrar() }
 
     func userContentController(_ controlador: WKUserContentController, didReceive mensaje: WKScriptMessage,
                                replyHandler responder: @escaping (Any?, String?) -> Void) {
@@ -41,46 +59,58 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply {
     }
 
     private func atender(_ accion: String, _ p: [String: Any]) async throws -> Any? {
+        let canciones = (p["canciones"] as? [[String: Any]] ?? []).compactMap(Cancion.init)
+        let valor = p["valor"] as? Double ?? 0
         switch accion {
-        case "direccion":
-            return pc.direccion ?? ""
+        // El PC
+        case "inicio":
+            return ["direccion": pc.direccion ?? "", "conectado": pc.conectado, "guardadas": guardadas.estado(), "musica": musica.estado()]
         case "conectar":
             try await pc.conectar(p["direccion"] as? String ?? "")
             return pc.direccion
         case "leerQR":
             guard let pantalla else { return nil }
             return try await LectorQR.leer(sobre: pantalla)
-        case "leer": // una lectura del Remoto, tal cual (texto JSON)
-            return String(decoding: try await pc.traer(p["ruta"] as? String ?? "").0, as: UTF8.self)
-        case "guardar":
-            return try await musica.guardar(try cancion(p), desde: pc)
-        case "tocar":
-            try musica.tocar(try cancion(p))
-            return nil
-        case "alternar":
-            musica.alternar()
-            return nil
+        case "mandar": // un POST del Remoto: «orden» o «hacer/…»
+            let ruta = p["ruta"] as? String ?? "", cuerpo = p["cuerpo"] as? String ?? ""
+            if ruta == "orden" { try await pc.orden(cuerpo); return "null" }
+            guard ruta.hasPrefix("hacer/") else { throw Falla("ruta desconocida") }
+            return String(decoding: try await pc.mandar(ruta, cuerpo), as: UTF8.self)
+
+        // La música
+        case "reproducir":
+            musica.reproducir(canciones, inicio: p["inicio"] as? Int ?? 0, desde: p["desde"] as? Double ?? 0, alAzar: p["alAzar"] as? Bool)
+        case "aContinuacion": musica.aContinuacion(canciones)
+        case "alFinal": musica.alFinal(canciones)
+        case "reservar": musica.reservar(canciones)
+        case "vaciarReserva": musica.vaciarReserva()
+        case "alternar": musica.alternar()
+        case "pausar": musica.pausar()
+        case "siguiente": musica.siguiente()
+        case "anterior": musica.anterior()
+        case "irA": musica.irA(Int(valor))
+        case "buscar": musica.buscar(valor)
+        case "adelantar": musica.adelantar(valor)
+        case "aleatorio": musica.alternarAleatorio()
+        case "repetir": musica.cambiarRepetir()
+        case "airplay": if let vista = pantalla?.view { musica.elegirSalida(sobre: vista) }
+
+        // Guardar en el teléfono
+        case "guardar": guardadas.guardar(canciones)
+        case "quitar": guardadas.quitar(p["ids"] as? [Int] ?? [])
+
+        // El micrófono
         case "abrirMicrofono":
             musica.pausar()
             return try await microfono.abrir()
-        case "cerrarMicrofono":
-            microfono.cerrar()
-            return nil
-        case "copiar":
-            UIPasteboard.general.string = p["texto"] as? String
-            return nil
-        default:
-            throw Falla("La app no conoce «\(accion)»")
+        case "cerrarMicrofono": microfono.cerrar()
+
+        default: throw Falla("La app no conoce «\(accion)»")
         }
+        return nil
     }
 
-    private func cancion(_ p: [String: Any]) throws -> Cancion {
-        guard let id = p["id"] as? Int else { throw Falla("Falta el número de la canción") }
-        return Cancion(id: id, titulo: p["titulo"] as? String ?? "", artista: p["artista"] as? String ?? "",
-                       disco: p["disco"] as? String ?? "", portada: p["portada"] as? String ?? "")
-    }
-
-    private func avisar(_ nombre: String, _ datos: [String: Any]) {
+    private func avisar(_ nombre: String, _ datos: Any) {
         web?.callAsyncJavaScript("window.recibirAviso?.(nombre, datos)", arguments: ["nombre": nombre, "datos": datos],
                                  in: nil, in: .page, completionHandler: nil)
     }

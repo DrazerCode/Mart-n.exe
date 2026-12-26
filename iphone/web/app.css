@@ -1,0 +1,144 @@
+/* app.css: lo propio de la app de iPhone. La base es la del Remoto (remoto/remoto.css), y los
+   colores, los de paleta.css. */
+body { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
+body.con-sonando, body.con-flujo { overflow: hidden; }
+
+.cabecera { max-width: 1040px; margin: 0 auto; }
+.a-inicio { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 0; min-height: 44px; }
+.a-inicio .marca { font-size: 18px; }
+.cabecera .salida { min-height: 32px; padding: 0 12px; font-size: 13px; }
+[data-pc="si"] #conexion svg { color: var(--pri); }
+.pestanas button[aria-pressed="true"] { color: var(--accTx); }
+.pestanas button { font-size: 12px; }
+
+/* Inicio */
+#vista-inicio, #vista-guardado { max-width: 1040px; margin: 0 auto; }
+.banner { position: relative; height: 178px; margin: 4px 20px 0; border-radius: 18px; overflow: hidden; background: var(--side); color: #ECE8D9; }
+.banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #1B260A 22%, rgb(27 38 10 / .82) 48%, rgb(27 38 10 / .12)); }
+.banner-tapas { position: absolute; right: -26px; top: -34px; display: grid; grid-template-columns: repeat(3, 84px); gap: 8px; transform: rotate(-9deg); }
+.banner-tapas i { height: 84px; border-radius: 8px; background: center / cover no-repeat; }
+@media (min-width: 700px) {
+  .banner-tapas { grid-template-columns: repeat(6, 104px); }
+  .banner-tapas i { height: 104px; }
+}
+.banner-texto { position: absolute; left: 20px; bottom: 18px; z-index: 1; }
+.banner-texto svg { width: 28px; height: 28px; color: #DAA339; display: block; }
+.banner-texto h1 { margin: 8px 0 0; font: 700 38px/1 "Bricolage Grotesque", sans-serif; }
+#vista-inicio .carril .tarjeta { flex: 0 0 132px; width: 132px; scroll-snap-align: start; }
+#vista-inicio .pistas { max-width: none; }
+.accesos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 18px 20px 0; }
+.accesos button { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 80%, transparent); font-size: 15px; font-weight: 500; }
+.accesos svg { width: 21px; height: 21px; color: var(--accTx); flex: 0 0 21px; }
+.conectar { display: block; margin: 20px 20px 0; width: calc(100% - 40px); min-height: 52px; border: 0; border-radius: 14px; font-size: 17px; font-weight: 600; }
+
+/* Marca de guardado: el círculo verde con la flecha */
+.tarjeta { position: relative; }
+.tarjeta.guardada .tapa { position: relative; }
+.tarjeta.guardada .tapa::after, .pistas li.guardada .tocar::after {
+  content: ""; width: 17px; height: 17px; flex: 0 0 17px; border-radius: 50%; background: var(--pri);
+  -webkit-mask: var(--flecha-hueca); mask: var(--flecha-hueca);
+}
+.tarjeta.guardada .tapa::after { position: absolute; right: 7px; bottom: 7px; width: 20px; height: 20px; background: var(--pri); box-shadow: none; }
+:root { --flecha-hueca: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cmask id='m'%3E%3Crect width='24' height='24' fill='white'/%3E%3Cpath d='M12 6.5v10M7.500 12l4.500 4.500 4.500-4.500' fill='none' stroke='black' stroke-width='2.600' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/mask%3E%3Ccircle cx='12' cy='12' r='12' mask='url(%23m)'/%3E%3C/svg%3E") center / contain no-repeat; }
+.pistas li.bajando-ahora .tocar::after { content: ""; width: 15px; height: 15px; flex: 0 0 15px; border-radius: 50%; border: 2.5px solid var(--line); border-top-color: var(--pri); animation: girar 1s linear infinite; }
+@keyframes girar { to { transform: rotate(1turn); } }
+.pistas .tocar::after { order: 1; }
+.pistas .tocar > small { order: 2; }
+/* Sin el PC, lo que no está guardado se ve apagado */
+[data-pc="no"] .pistas li[data-cancion]:not(.guardada), [data-pc="no"] .tarjeta:not(.guardada) { opacity: .4; }
+#discos.solo-guardados .tarjeta:not(.guardada), #discos.solo-guardados .pistas li:not(.guardada) { display: none; }
+.filtros { overflow-x: auto; margin: 8px -16px 0; padding: 0 16px; scrollbar-width: none; }
+.filtros::-webkit-scrollbar { display: none; }
+#solo-guardados[aria-pressed="true"] { background: var(--pri); color: var(--onPri); }
+
+/* Guardar un disco */
+.disco-botones #detalle-guardar.lleno { color: var(--pri); }
+.bajando { display: flex; align-items: center; gap: 12px; }
+#detalle-bajando { max-width: 496px; margin: 8px auto 0; width: calc(100% - 40px); padding: 11px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+.bajando > svg { width: 20px; height: 20px; color: var(--pri); flex: 0 0 20px; }
+.bajando > div { flex: 1; }
+.bajando p { display: flex; justify-content: space-between; margin: 0; font-size: 14px; }
+.bajando .mono { color: var(--mut); }
+.avance { height: 4px; border-radius: 2px; background: var(--line); margin-top: 7px; overflow: hidden; }
+.avance i { display: block; height: 100%; background: var(--pri); transition: width .3s; }
+
+/* En este iPhone */
+.guardado { padding: 10px 20px 0; }
+.guardado h2 { font: 700 19px "Bricolage Grotesque", sans-serif; margin: 24px 0 10px; }
+.caja { padding: 16px; border-radius: 16px; background: color-mix(in srgb, var(--panel) 85%, transparent); border: 1px solid var(--line); }
+.espacio { display: flex; align-items: baseline; justify-content: space-between; margin: 0; }
+.espacio b { font: 700 24px "Bricolage Grotesque", sans-serif; }
+.espacio span { color: var(--mut); font-size: 14px; }
+.reparto { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--line); margin: 12px 0 10px; }
+.reparto i:first-child { background: var(--pri); }
+.reparto i:last-child { background: var(--acc); }
+.leyenda { display: flex; gap: 16px; margin: 0; font-size: 13px; color: var(--mut); }
+.leyenda span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--pri); margin-right: 6px; }
+.leyenda span:last-child::before { background: var(--acc); }
+.caja .bajando { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.reglas { padding: 0 14px; }
+.reglas button { width: 100%; min-height: 54px; display: flex; align-items: center; gap: 12px; border: 0; background: none; padding: 0; text-align: left; font-size: 16px; }
+.reglas button + button { border-top: 1px solid var(--line); }
+.reglas button:active { transform: none; }
+.reglas svg { width: 21px; height: 21px; color: var(--accTx); flex: 0 0 21px; }
+.reglas span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reglas i { width: 50px; height: 30px; border-radius: 99px; background: var(--line); padding: 3px; flex: 0 0 50px; transition: background .2s; }
+.reglas i::before { content: ""; display: block; width: 24px; height: 24px; border-radius: 50%; background: var(--panel); transition: transform .2s; }
+.reglas [aria-checked="true"] i { background: var(--pri); }
+.reglas [aria-checked="true"] i::before { transform: translateX(20px); background: var(--onPri); }
+.guardado-discos button { width: 100%; min-height: 60px; display: flex; align-items: center; gap: 12px; border: 0; background: none; padding: 0; text-align: left; }
+.guardado-discos button > span:not(.mini-tapa) { flex: 1; min-width: 0; }
+.guardado-discos b, .guardado-discos span small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.guardado-discos b { font-weight: 500; font-size: 16px; }
+.guardado-discos small { color: var(--mut); font-size: 13px; }
+
+/* Reproductor chico */
+#mini { bottom: calc(70px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; padding: 6px 4px 6px 8px; gap: 0; }
+#mini .mini-abrir { flex: 1; min-width: 0; width: auto; display: flex; align-items: center; gap: 11px; padding: 0; text-align: left; }
+#mini .mini-abrir:active { transform: none; }
+.mini-textos b { font-size: 15px; }
+.mini-textos span { font-size: 13px; }
+
+/* Sonando */
+.pantalla-sonando {
+  position: fixed; inset: 0; z-index: 7; display: flex; flex-direction: column; overflow: hidden;
+  padding: calc(env(safe-area-inset-top) + 8px) 0 calc(env(safe-area-inset-bottom) + 10px);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tono) 45%, var(--bg)), var(--bg) 62%);
+  animation: abrir .28s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes abrir { from { transform: translateY(100%); } }
+.sonando-arriba { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; }
+.sonando-arriba .redondo { background: none; width: 44px; height: 44px; }
+.sonando-arriba .redondo svg { width: 25px; height: 25px; }
+.sonando-arriba [aria-pressed="true"] { color: var(--acc); }
+.pantalla-sonando .salida { margin: 0; min-height: 34px; padding: 0 14px; font-size: 14px; color: var(--tx); background: color-mix(in srgb, var(--bg) 75%, transparent); }
+.pantalla-sonando .salida svg { width: 16px; height: 16px; }
+.pantalla-sonando main.ahora { flex: 1; min-height: 0; width: 100%; max-width: 560px; padding: 12px 26px 0; display: flex; flex-direction: column; }
+.centro { flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
+.centro > * { grid-area: 1 / 1; }
+.pantalla-sonando .portada { width: min(100cqw, 100cqh); margin: 0; border-radius: 16px; }
+.pantalla-sonando .letra, .pantalla-sonando .cola { width: 100%; height: 100%; margin: 0; padding: 0; }
+.pantalla-sonando .letra p { font-size: 20px; }
+.pantalla-sonando .cola { overflow-y: auto; scrollbar-width: none; }
+.pantalla-sonando .textos { margin-top: 18px; }
+.pantalla-sonando .textos h1 { font-size: 26px; }
+.pantalla-sonando .textos p { font-size: 16px; }
+.pantalla-sonando .extras { justify-content: space-between; margin: 6px 0 0; }
+
+/* Cover Flow con el teléfono acostado */
+.flujo { position: fixed; inset: 0; z-index: 8; background: #000; color: #ECE8D9; }
+.cf-escenario { position: absolute; inset: 0; overflow: hidden; perspective: 1100px; outline: none; touch-action: none; }
+.cf-portada { position: absolute; left: calc(50% - 110px); top: calc(50% - 142px); width: 220px; height: 220px; padding: 0; border: 0; background: #111; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.2,.7,.2,1), opacity .45s; }
+.cf-reflejo { position: absolute; left: 0; top: calc(100% + 2px); width: 100%; height: 100%; transform: scaleY(-1); pointer-events: none; }
+.cf-reflejo > *, .cf-portada > img, .cf-portada > .cf-sin-portada { position: absolute; inset: 0; }
+.cf-reflejo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(0 0 0 / .62), #000 48%); }
+.cf-portada img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.cf-sin-portada { display: flex; flex-direction: column; justify-content: space-between; padding: 14px 16px; color: rgb(255 255 255 / .85); text-align: left; }
+.cf-sin-portada svg { width: 44px; height: 44px; opacity: .5; align-self: center; margin-top: 40px; }
+.flujo-textos { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 6px); text-align: center; pointer-events: none; text-shadow: 0 1px 6px #000; }
+.flujo-textos b { display: block; font: 700 20px "Bricolage Grotesque", sans-serif; }
+.flujo-textos span { font-size: 14px; color: #ADA896; }
+.con-flujo .aviso { bottom: 60px; }
+
+/* Ensayo: «Escuchar» queda a la vista, bajo las cuerdas */
+.afinador .af-la, .afinador #af-modo { order: 1; }

@@ -2,43 +2,131 @@
 <html lang="es" data-modo="oscuro">
 <head>
   <meta charset="utf-8">
-  <!-- Página de la app de iPhone. Etapa 1: comprobar lo que la app necesita dentro de BloomBox. -->
+  <!-- Página de la app de iPhone. Los id de Colección, Descubridor, Ensayo y el detalle son los de
+       frontend/remoto/index.html: usan el mismo código. Lo propio de la app está en esta carpeta. -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Martín.exe</title>
   <link rel="stylesheet" href="css/fuentes.css">
   <link rel="stylesheet" href="css/paleta.css">
-  <link rel="stylesheet" href="prueba.css">
+  <link rel="stylesheet" href="css/medidor.css">
+  <link rel="stylesheet" href="remoto/remoto.css">
+  <link rel="stylesheet" href="app.css">
 </head>
 <body>
-  <header><img src="img/logo-blanco.svg" alt=""><h1>Martín.exe</h1></header>
-  <main>
-    <section>
-      <div class="titulo"><h2>Conexión con el PC</h2><span class="marca" id="m-pc"></span></div>
-      <button class="primario" id="qr">Leer código QR</button>
-      <form id="form"><input id="direccion" type="url" placeholder="http://…:47810/…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Dirección del Remoto"><button>Conectar</button></form>
-      <p id="t-pc" role="status"></p>
-    </section>
-    <section>
-      <div class="titulo"><h2>Música en el iPhone</h2></div>
-      <div id="canciones"></div>
-      <button class="primario" id="alternar" hidden>Pausar</button>
-      <ul>
-        <li><span class="marca" id="m-guardar"></span>Se guarda en el teléfono</li>
-        <li><span class="marca" id="m-tocar"></span>Suena</li>
-        <li><span class="marca" id="m-bloqueo"></span>Sigue con la pantalla bloqueada</li>
-        <li><span class="marca" id="m-mandos"></span>Botones de la pantalla bloqueada</li>
-      </ul>
-      <p id="t-musica" role="status"></p>
-    </section>
-    <section>
-      <div class="titulo"><h2>Afinador</h2><span class="marca" id="m-mic"></span></div>
-      <div class="nota"><b id="nota">–</b><span id="hz">&nbsp;</span></div>
-      <div class="nivel"><i id="nivel"></i></div>
-      <button class="primario" id="mic">Abrir micrófono</button>
-      <p id="t-mic" role="status"></p>
-    </section>
-    <button id="copiar">Copiar resultado</button>
-  </main>
-  <script type="module" src="prueba.js"></script>
+  <header class="cabecera">
+    <button class="a-inicio" id="a-inicio" aria-label="Inicio de Música"><img class="logo" src="img/logo-blanco.svg" alt=""><span class="marca">Martín.exe</span></button>
+    <button class="salida" id="conexion"></button>
+  </header>
+
+  <div class="vista" id="vista-inicio">
+    <section class="banner"><div class="banner-tapas" id="banner-tapas"></div><div class="banner-texto"><span id="banner-icono"></span><h1>Música</h1></div></section>
+    <div id="inicio-discos"></div>
+    <div class="accesos" id="accesos"></div>
+    <div id="inicio-canciones"></div>
+  </div>
+
+  <div class="vista" id="vista-coleccion" hidden>
+    <div class="segmentos secciones">
+      <button data-seccion="discos">Discos</button>
+      <button data-seccion="listas">Listas</button>
+    </div>
+    <div id="seccion-discos">
+      <div class="buscador">
+        <input type="search" id="buscar" placeholder="Disco, artista o canción" autocomplete="off" enterkeyhint="search">
+        <div class="filtros"><button class="chip-boton" id="orden"></button><button class="chip-boton" id="genero"></button><button class="chip-boton" id="solo-guardados"></button></div>
+      </div>
+      <div class="discos" id="discos"></div>
+      <p class="vacio" id="sin-guardados" hidden></p>
+    </div>
+    <div class="listas" id="listas" hidden></div>
+  </div>
+
+  <div class="vista" id="vista-descubridor" hidden>
+    <div class="titulo-vista"><h1>Descubridor</h1><button class="redondo" id="desc-actualizar" aria-label="Actualizar"></button></div>
+    <div id="descubridor"></div>
+  </div>
+
+  <div class="vista" id="vista-ensayo" hidden>
+    <div class="segmentos secciones">
+      <button data-herramienta="afinador">Afinador</button>
+      <button data-herramienta="metronomo">Metrónomo</button>
+    </div>
+    <div class="ensayo" id="ensayo"></div>
+  </div>
+
+  <div class="vista" id="vista-detalle" hidden>
+    <button class="volver" id="volver"></button>
+    <div class="disco-cabecera">
+      <div class="disco-portada" id="detalle-portada"></div>
+      <h1 id="detalle-titulo"></h1>
+      <p id="detalle-datos"></p>
+      <div class="disco-botones">
+        <button class="primario" id="detalle-tocar"></button>
+        <button id="detalle-azar" aria-label="Aleatorio"></button>
+        <button id="detalle-siguiente" aria-label="Reproducir a continuación"></button>
+        <button id="detalle-final" aria-label="Agregar al final de la cola"></button>
+        <button id="detalle-guardar"></button>
+        <button id="detalle-mas" aria-label="Más opciones"></button>
+      </div>
+    </div>
+    <div class="bajando" id="detalle-bajando" hidden></div>
+    <ol class="pistas" id="detalle-pistas"></ol>
+  </div>
+
+  <div class="vista" id="vista-guardado" hidden>
+    <div class="titulo-vista"><h1 id="guardado-titulo"></h1></div>
+    <div class="guardado" id="guardado"></div>
+  </div>
+
+  <div class="mini" id="mini" hidden>
+    <button class="mini-abrir" id="mini-abrir" aria-label="Ver lo que suena"><span class="mini-portada" id="mini-portada"></span><span class="mini-textos"><b id="mini-titulo"></b><span id="mini-artista"></span></span></button>
+    <button id="mini-alternar" aria-label="Reproducir"></button>
+    <button id="mini-siguiente" aria-label="Siguiente"></button>
+  </div>
+  <nav class="pestanas" id="pestanas"></nav>
+
+  <div class="pantalla-sonando" id="sonando" hidden>
+    <div class="sonando-arriba">
+      <button class="redondo" id="cerrar-sonando" aria-label="Cerrar"></button>
+      <button class="salida" id="salida" aria-haspopup="dialog"></button>
+      <button class="redondo" id="ver-cola" aria-label="Cola" aria-pressed="false"></button>
+    </div>
+    <main class="ahora" id="ahora">
+      <div class="centro">
+        <div class="portada" id="portada"></div>
+        <div class="letra" id="letra" hidden></div>
+        <section class="cola" id="panel-cola" hidden><ol id="cola"></ol></section>
+      </div>
+      <div class="textos">
+        <div><h1 id="titulo"></h1><p><button id="ir-artista"></button><button id="ir-disco"></button></p></div>
+        <span id="mi-corazon"></span>
+      </div>
+      <div class="tiempo">
+        <input type="range" id="barra" min="0" max="1000" value="0" aria-label="Avance de la canción">
+        <div class="cifras mono"><span id="actual">0:00</span><span id="total">0:00</span></div>
+      </div>
+      <div class="controles">
+        <button class="chico" id="atras5" aria-label="Retroceder 5 segundos"></button>
+        <button id="anterior" aria-label="Anterior"></button>
+        <button class="grande" id="alternar" aria-label="Reproducir"></button>
+        <button id="siguiente" aria-label="Siguiente"></button>
+        <button class="chico" id="adelante5" aria-label="Adelantar 5 segundos"></button>
+      </div>
+      <div class="extras">
+        <button id="aleatorio" aria-label="Aleatorio" aria-pressed="false"></button>
+        <button id="ver-letra" aria-label="Letra" aria-pressed="false"></button>
+        <button id="opciones" aria-label="Más opciones"></button>
+        <button id="repetir" aria-label="Repetir" aria-pressed="false"></button>
+      </div>
+    </main>
+  </div>
+
+  <div class="flujo" id="flujo" hidden><div id="flujo-escenario"></div><div class="flujo-textos"><b id="flujo-titulo"></b><span id="flujo-datos"></span></div></div>
+
+  <div class="hoja-fondo" id="hoja-fondo" hidden></div>
+  <div class="hoja" id="hoja" role="dialog" hidden><h2 id="hoja-titulo"></h2><div id="hoja-contenido"></div></div>
+  <div class="aviso" id="aviso" hidden></div>
+
+  <script type="module" src="app.js"></script>
 </body>
 </html>
