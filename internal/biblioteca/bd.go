@@ -304,6 +304,19 @@ var migraciones = []string{
 	CREATE INDEX audios_cancion ON audios(cancion_id);`,
 	// 18: el disco de la Colección elegido para un audio de «Agregar» (0.10.8): toma sus datos.
 	`ALTER TABLE audios ADD COLUMN disco_id INTEGER REFERENCES discos(id) ON DELETE SET NULL;`,
+	// 19: tablaturas (v0.11). El contenido es JSON de la interfaz (ensayo/tablatura.js).
+	`CREATE TABLE tablaturas (
+		id          INTEGER PRIMARY KEY,
+		titulo      TEXT NOT NULL,
+		instrumento TEXT NOT NULL,             -- guitarra | ukelele | bajo
+		afinacion   TEXT NOT NULL DEFAULT '',  -- el nombre que se muestra
+		cuerdas     TEXT NOT NULL,             -- JSON: notas MIDI, de grave a aguda
+		compas      TEXT NOT NULL,             -- «4/4»
+		bpm         INTEGER NOT NULL,
+		contenido   TEXT NOT NULL,             -- JSON: compases, pulsos y notas
+		creada      INTEGER NOT NULL,
+		modificada  INTEGER NOT NULL
+	);`,
 }
 
 // migrar aplica las migraciones que falten. SQLite guarda el número en "user_version".

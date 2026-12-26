@@ -35,6 +35,7 @@ import { abrirEscenario, escenarioAvanza } from "../ensayo/escenario.js";
 import { acordeActual, acordesDetectados } from "../ensayo/acorde-actual.js";
 import { tiempoEnsayo } from "../ensayo/tiempo-ensayo.js";
 import { tomarPedida } from "../ensayo/abrir-cancionero.js";
+import { llenarPantalla } from "../ensayo/llenar-pantalla.js";
 
 const ESPERA_GUARDAR = 500;
 // Desde qué puntaje una hoja calza con la canción (internal/acordes/ubicar.go). Con 15 canciones
@@ -728,17 +729,7 @@ export function activarCancionero(caja) {
   reproductor.addEventListener("tiempo", seguirCancion);
 
   // ---------- Tamaño: la pantalla se llena justa, y cada lado se desplaza solo ----------
-  const pagina = document.getElementById("pagina");
-  const medir = () => {
-    const zona = $("cn");
-    if (!zona) return;
-    const relleno = parseFloat(getComputedStyle(pagina).paddingBottom) || 0;
-    const arriba = zona.getBoundingClientRect().top - pagina.getBoundingClientRect().top + pagina.scrollTop;
-    zona.style.height = `${Math.max(380, pagina.clientHeight - arriba - relleno)}px`;
-    revisarDeslizador();
-  };
-  const vigia = new ResizeObserver(medir);
-  vigia.observe(pagina);
+  const pantalla = llenarPantalla($("cn"), () => revisarDeslizador());
 
   // ---------- Partir ----------
   async function cargar() {
@@ -749,7 +740,7 @@ export function activarCancionero(caja) {
   }
   (async () => {
     dibujarCancion();
-    medir();
+    pantalla.medir();
     await cargar();
     if (!vivo) return;
     dibujarLista();
@@ -764,7 +755,7 @@ export function activarCancionero(caja) {
     if (reloj) guardarYa();
     vivo = false;
     deslizador?.parar();
-    vigia.disconnect();
+    pantalla.soltar();
     editor?.cerrar();
     reproductor.removeEventListener("cambio", alCambiarCancion);
     reproductor.removeEventListener("estado", pintarTocar);

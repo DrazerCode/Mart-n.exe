@@ -8,6 +8,8 @@
 //
 // Cancionero (v0.10): su pantalla está en paginas/cancionero.js.
 //
+// Tablaturas (v0.11): su pantalla está en paginas/tablaturas.js.
+//
 // Afinador (etapa 1, 0.8.1):
 //   - ensayo/afinaciones.js: notas, catálogo de afinaciones y plantillas propias
 //   - ensayo/deteccion.js: encontrar la nota en lo que entra por el micrófono
@@ -31,6 +33,7 @@ import { tocarNota, ponerSalida } from "../ensayo/cuerda.js";
 import { activarMetronomo } from "./metronomo.js";
 import { activarAcordes } from "./acordes.js";
 import { activarCancionero } from "./cancionero.js";
+import { activarTablaturas } from "./tablaturas.js";
 import { tiempoEnsayo } from "../ensayo/tiempo-ensayo.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 
@@ -47,15 +50,14 @@ const PESTANAS = [
   { id: "metronomo", nombre: "Metrónomo" },
   { id: "acordes", nombre: "Acordes" },
   { id: "cancionero", nombre: "Cancionero" },
-  { id: "tablaturas", nombre: "Tablaturas", llega: "la v0.11" },
+  { id: "tablaturas", nombre: "Tablaturas" },
 ];
 
 // Cada una arma su pantalla y devuelve cómo apagarla.
-const HERRAMIENTAS = { afinador: activarAfinador, metronomo: activarMetronomo, acordes: activarAcordes, cancionero: activarCancionero };
+const HERRAMIENTAS = { afinador: activarAfinador, metronomo: activarMetronomo, acordes: activarAcordes, cancionero: activarCancionero, tablaturas: activarTablaturas };
 
-// Las que cuentan como tiempo de ensayo. El Afinador no, por decisión de Martin; Tablaturas se
-// agrega aquí cuando exista (v0.11).
-const CUENTAN = ["metronomo", "acordes", "cancionero"];
+// Las que cuentan como tiempo de ensayo. El Afinador no, por decisión de Martin.
+const CUENTAN = ["metronomo", "acordes", "cancionero", "tablaturas"];
 
 export function paginaEnsayo() {
   return `
@@ -63,7 +65,7 @@ export function paginaEnsayo() {
     <nav class="pestanas" role="tablist">
       ${PESTANAS.map((p) => `<button role="tab" data-pestana="${p.id}" aria-selected="false">${p.nombre}</button>`).join("")}
     </nav>
-    ${PESTANAS.map((p) => `<div id="ensayo-${p.id}" hidden>${p.llega ? `<p class="apagado">Llega en ${p.llega}.</p>` : ""}</div>`).join("")}`;
+    ${PESTANAS.map((p) => `<div id="ensayo-${p.id}" hidden></div>`).join("")}`;
 }
 
 export function activarEnsayo(raiz, ruta) {

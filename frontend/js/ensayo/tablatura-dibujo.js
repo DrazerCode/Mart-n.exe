@@ -1,0 +1,145 @@
+// tablatura-dibujo.js: dónde va cada cosa de una tablatura y su dibujo en SVG (v0.11).
+// Recibe el Editor de tablatura.js. Los colores están en css/tablaturas.css.
+//
+// Cada fila de compases es un SVG aparte: al escribir se vuelve a dibujar solo la que cambió. El
+// cursor y la línea que marca lo que suena van encima, y moverlos no dibuja nada.
+import { capacidad, partes, partesDe, tiemposDe } from "./tablatura.js";
+
+export const ENTRE = 14;   // de una cuerda a la siguiente
+const ARRIBA = 24;         // para el número del compás
+const ABAJO = 46;          // para el ritmo
+const IZQUIERDA = 30;      // para «TAB»
+const MARGEN = 20;         // de la barra del compás al primer pulso
+const LIBRE = 26;          // el lugar donde se escribe el próximo pulso
+const ANCHOS = { 1: 66, 2: 52, 4: 40, 8: 31, 16: 25, 32: 22 };
+
+const anchoPulso = (x) => ANCHOS[x.d] * (x.p ? 1.15 : 1);
+export const altoFila = (cuerdas) => ARRIBA + (cuerdas - 1) * ENTRE + ABAJO;
+export const yCuerda = (c, cuerdas) => ARRIBA + (cuerdas - 1 - c) * ENTRE;
+
+// Reparte los compases en filas del ancho pedido: [[{ m, x, ancho, xs }]]. xs = el centro de cada
+// pulso y, al final, el del lugar libre si lo hay. Las filas se estiran hasta el borde, menos la
+// última: así lo que se está escribiendo no se corre a cada rato.
+export function disponer(ed, ancho) {
+  const util = Math.max(120, ancho - IZQUIERDA - 2);
+  const filas = [[]];
+  let usado = 0;
+  ed.compases.forEach((c, m) => {
+    const libre = ed.haySitio(m) || !c.pulsos.length;
+    const natural = Math.max(84, MARGEN + c.pulsos.reduce((s, x) => s + anchoPulso(x), 0) + (libre ? LIBRE : 0));
+    if (usado && usado + natural > util) { filas.push([]); usado = 0; }
+    filas.at(-1).push({ m, natural, libre });
+    usado += natural;
+  });
+  return filas.map((fila, f) => {
+    const suma = fila.reduce((s, c) => s + c.natural, 0);
+    const estira = f < filas.length - 1 || suma > util ? util / suma : 1;
+    let x = IZQUIERDA;
+    return fila.map(({ m, natural, libre }) => {
+      const puesto = { m, x, ancho: natural * estira, xs: [] };
+      let en = x + MARGEN * estira;
+      for (const p of ed.compases[m].pulsos) { puesto.xs.push(en); en += anchoPulso(p) * estira; }
+      if (libre) puesto.xs.push(en);
+      x += puesto.ancho;
+      return puesto;
+    });
+  });
+}
+
+const red = (n) => Math.round(n * 10) / 10;
+const linea = (x1, y1, x2, y2, clase) => `<line class="${clase}" x1="${red(x1)}" y1="${red(y1)}" x2="${red(x2)}" y2="${red(y2)}"/>`;
+const colas = (d) => Math.max(0, Math.log2(d) - 2); // corchea 1, semicorchea 2, fusa 3
+
+function silencio(d, x, y) {
+  if (d <= 2) return `<rect class="tb-relleno" x="${red(x - 5)}" y="${d === 1 ? y - ENTRE / 2 : y - 5}" width="10" height="5"/>`;
+  if (d === 4) return `<path class="tb-trazo" d="M${red(x - 2.5)} ${y - 9}l5 6-4 5 5 6q-6-3-5 3"/>`;
+  const n = colas(d);
+  const puntas = Array.from({ length: n }, (_, i) => `<circle class="tb-relleno" cx="${red(x - 3 - i)}" cy="${y - 5 + i * 5}" r="1.8"/><path class="tb-trazo" d="M${red(x - 3 - i)} ${y - 4 + i * 5}q4 2 ${7 - 0.4 * i} -1.5"/>`).join("");
+  return `${puntas}<path class="tb-trazo" d="M${red(x + 4)} ${y - 6}l-4 ${11 + n * 3}"/>`;
+}
+
+// El ritmo bajo las cuerdas: palitos, uniones, puntillos y tresillos.
+function ritmo(pulsos, xs, compas, y0) {
+  const partidas = tiemposDe(compas);
+  const largo = capacidad(compas);
+  const y1 = y0 + 20;
+  let en = 0;
+  const grupo = pulsos.map((x) => { const g = partidas.findLastIndex((p) => p <= (en % largo) + 0.01) + Math.floor(en / largo + 1e-6) * partidas.length; en += partes(x); return g; });
+  const s = [];
+  const une = (i, k, nivel) => pulsos[k] && grupo[i] === grupo[k] && pulsos[k].n.length && colas(pulsos[k].d) >= nivel;
+  pulsos.forEach((x, i) => {
+    const px = xs[i];
+    if (x.n.length && x.d > 1) s.push(linea(px, x.d === 2 ? y0 + 10 : y0, px, y1, "tb-palo"));
+    if (x.p) s.push(`<circle class="tb-relleno" cx="${red(px + 5)}" cy="${y1 - 3}" r="1.7"/>`);
+    if (!x.n.length) return;
+    const solo = !une(i, i - 1, 1) && !une(i, i + 1, 1);
+    for (let nivel = 1; nivel <= colas(x.d); nivel++) {
+      const y = y1 - (nivel - 1) * 5;
+      if (solo) s.push(`<path class="tb-trazo" d="M${red(px)} ${y}q6 -2 5 -8"/>`);
+      else if (une(i, i + 1, nivel)) s.push(linea(px, y, xs[i + 1], y, "tb-union"));
+      else if (!une(i, i - 1, nivel)) s.push(linea(px, y, px + (une(i, i + 1, 1) ? 7 : -7), y, "tb-union"));
+    }
+  });
+  for (let i = 0; i < pulsos.length; i++) {
+    if (!pulsos[i].t) continue;
+    let k = i;
+    while (k < i + 2 && pulsos[k + 1]?.t) k++;
+    s.push(`<text class="tb-tres" x="${red((xs[i] + xs[k]) / 2)}" y="${y1 + 13}">3</text>`);
+    i = k;
+  }
+  return s.join("");
+}
+
+export function svgFila(ed, fila, ancho) {
+  const n = ed.cuerdas.length;
+  const alto = altoFila(n);
+  const y0 = ARRIBA, y1 = yCuerda(0, n), medio = (y0 + y1) / 2;
+  const fin = fila.at(-1).x + fila.at(-1).ancho;
+  const s = [];
+  for (let c = 0; c < n; c++) s.push(linea(1, yCuerda(c, n), fin, yCuerda(c, n), "tb-cuerda"));
+  s.push(linea(1, y0, 1, y1, "tb-barra"));
+  ["T", "A", "B"].forEach((l, i) => s.push(`<text class="tb-tab" x="14" y="${red(medio + (i - 1) * 13 + 4.5)}">${l}</text>`));
+  for (const { m, x, ancho: w, xs } of fila) {
+    const { pulsos } = ed.compases[m];
+    const resto = capacidad(ed.compas) - partesDe(ed.compases[m]);
+    // Le falta o le sobra: su número se marca. Uno vacío todavía no está mal.
+    const mal = pulsos.length && Math.abs(resto) > 1;
+    s.push(`<text class="tb-numero${mal ? (resto < 0 ? " sobra" : " falta") : ""}" x="${red(x + 4)}" y="${y0 - 9}">${m + 1}</text>`);
+    s.push(linea(x + w, y0, x + w, y1, "tb-barra"));
+    pulsos.forEach((p, i) => {
+      if (!p.n.length) s.push(silencio(p.d, xs[i], medio));
+      for (const [c, traste] of p.n) {
+        const y = yCuerda(c, n), a = traste > 9 ? 18 : 11;
+        s.push(`<rect class="tb-fondo" x="${red(xs[i] - a / 2)}" y="${y - 7}" width="${a}" height="14"/><text class="tb-traste" x="${red(xs[i])}" y="${y + 4.7}">${traste}</text>`);
+      }
+    });
+    s.push(ritmo(pulsos, xs, ed.compas, y1 + 9));
+  }
+  return `<svg width="${ancho}" height="${alto}" viewBox="0 0 ${ancho} ${alto}" aria-hidden="true">${s.join("")}</svg>`;
+}
+
+// Dónde está un pulso: { fila, x }, en píxeles dentro de su fila.
+export function lugarDe(filas, m, b) {
+  const fila = filas.findIndex((f) => f.some((c) => c.m === m));
+  const puesto = filas[fila]?.find((c) => c.m === m);
+  if (!puesto) return null;
+  return { fila, x: puesto.xs[Math.min(b, puesto.xs.length - 1)] ?? puesto.x + MARGEN };
+}
+
+// Al revés: qué pulso y qué cuerda hay en un punto de una fila.
+export function pulsoEn(fila, x, y, cuerdas) {
+  const puesto = fila.find((c) => x < c.x + c.ancho) || fila.at(-1);
+  let b = 0;
+  puesto.xs.forEach((v, i) => { if (Math.abs(v - x) < Math.abs(puesto.xs[b] - x)) b = i; });
+  const c = cuerdas - 1 - Math.round((y - ARRIBA) / ENTRE);
+  return { m: puesto.m, b, c: Math.max(0, Math.min(cuerdas - 1, c)) };
+}
+
+// Los botones de duración.
+export function notaSvg(d) {
+  const cabeza = d < 4 ? `class="hueca"` : `class="llena"`;
+  const palo = d > 1 ? `<path d="M12 18V4"/>` : "";
+  const flecos = Array.from({ length: colas(d) }, (_, i) => `<path d="M12 ${4 + i * 4}q5 2 3.5 6.5"/>`).join("");
+  return `<svg class="tb-nota" viewBox="0 0 20 22" aria-hidden="true"><ellipse ${cabeza} cx="8" cy="18" rx="4" ry="3"/>${palo}${flecos}</svg>`;
+}
+export const silencioSvg = `<svg class="tb-nota" viewBox="0 0 20 22" aria-hidden="true"><path d="M8 3l5 6-4 5 5 6q-6-3-5 2"/></svg>`;
