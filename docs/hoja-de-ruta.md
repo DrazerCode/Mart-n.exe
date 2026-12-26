@@ -75,7 +75,7 @@ Decisiones de Martin (25-12-2026):
 - **Whisper** (sincronizar letras con IA cuando LRCLIB no las tiene): revisar cerca de cerrar la v1.0, solo si hace falta.
 - **YouTube Data API** para el Descubridor: solo si las muestras de Apple no bastan.
 
-### Agregar audio (hecho, falta probarlo con descargas reales)
+### Agregar audio (0.10.6, hecho, falta probarlo con descargas reales)
 
 Decisiones de Martin (26-12-2026):
 

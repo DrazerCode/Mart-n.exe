@@ -583,7 +583,7 @@ etiquetas:
   se relee la Colección y aparece el aviso «N canciones nuevas en tu Colección» (evento `musica:entrada`).
 - La entrada no puede estar dentro de una carpeta de la Colección (ni al revés): se movería en círculo.
 
-## Agregar audio
+## Agregar audio (0.10.6)
 
 Colección › **Agregar audio**: un enlace de YouTube o un video del PC pasa a ser una canción de la Colección. Nace del
 [extractor de Martin](https://github.com/DrazerCode/youtube-audio-extractor), sin Python: Go llama directo a los programas.
