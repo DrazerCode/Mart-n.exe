@@ -1,7 +1,7 @@
 # Hoja de ruta
 
 Dónde va Martín.exe y qué sigue. El detalle técnico de lo ya hecho está en [README.md](README.md).
-Se actualiza al cerrar cada etapa. Última revisión: 22-12-2026, versión 0.9.1.
+Se actualiza al cerrar cada etapa. Última revisión: 26-12-2026, versión 0.10.9.
 
 ## Música
 
@@ -17,7 +17,7 @@ Se actualiza al cerrar cada etapa. Última revisión: 22-12-2026, versión 0.9.1
 | v0.8 | Descubridor: tus gustos, música nueva, mezclas | Cerrada |
 | v0.9 | Ensayo: afinador, metrónomo y acordes | Cerrada |
 | v0.10 | Cancionero | Cerrada |
-| **v0.11** | **Tablaturas** | **Sigue** |
+| **v0.11** | **Tablaturas** | **En curso** (etapa 1 de 6 hecha) |
 | v1.0 | Música completa | Pendiente |
 
 Orden de prioridad de instrumentos: guitarra, ukelele, bajo.
@@ -46,13 +46,30 @@ Decisiones:
 
 Editor de tablaturas del estilo de Guitar Pro.
 
-Pendiente al hacerla: que su tiempo cuente como ensayo (ver «Tiempo de ensayo»). Hasta entonces, la pestaña avisa que está pendiente.
+Decisiones de Martin (26-12-2026):
+
+- Para guitarra, ukelele y bajo, en ese orden.
+- Se escribe con el teclado: números para los trastes, flechas para moverse, y duraciones, silencios y técnicas (ligados, slides, bends, palm mute).
+- Se escucha con cursor, se cambia la velocidad y se repite un tramo.
+- Reutiliza las afinaciones, el sonido de cuerda, el metrónomo y el diccionario de acordes.
+- Una tablatura se puede enlazar con una canción de la Colección.
+- El editor se hace propio, y alphaTab se usa solo para abrir archivos de Guitar Pro: alphaTab muestra y toca, pero no trae editor.
+- Pantalla: la lista a la izquierda, que se puede ocultar, y la hoja a la derecha, como el Cancionero.
+
+Etapas:
+
+1. **Escribir y escuchar** (0.10.9, hecho): crear y guardar tablaturas, notas, duraciones, silencios, compases, deshacer, reproducción con cursor y tiempo de ensayo.
+2. **Practicar** (0.10.10): velocidad, repetir un tramo, metrónomo y cuenta de entrada.
+3. **Técnicas** (0.10.11): ligados, slides, bends y palm mute, con sonido.
+4. **Colección y acordes** (0.10.12): enlazar con una canción e insertar acordes del diccionario.
+5. **Abrir Guitar Pro** (0.10.13): `.gp3` a `.gp5`, `.gpx` y `.gp`.
+6. **Cierre** (0.11.0).
 
 ### Tiempo de ensayo en el inicio de Música (0.10.1, hecho)
 
 Tiempo de la semana, racha y «Las más ensayadas». Decisiones de Martin (22-12-2026):
 
-- Cuentan Metrónomo, Acordes y Cancionero (con el modo escenario). El Afinador no.
+- Cuentan Metrónomo, Acordes, Cancionero (con el modo escenario) y, desde la 0.10.9, Tablaturas. El Afinador no.
 - Pausa tras 10 minutos sin mouse ni teclado, y esos 10 minutos se descuentan. No se pausa si suena el metrónomo, avanza la letra o suena la canción abierta en el Cancionero; otra música no cuenta, para no inflar el tiempo.
 - «Esta semana» son hoy y los 6 días anteriores, completos, tanto para el ensayo como para la escucha.
 - Racha: días seguidos con 10 minutos o más. Si hoy falta, se muestra hasta ayer.

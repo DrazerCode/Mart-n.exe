@@ -8,7 +8,7 @@ Si una maqueta antigua dice otra cosa, manda este archivo.
 - La barra lateral no lleva ítem «Inicio»: al entrar a un área se abre su página de inicio, con un solo clic.
 - Cada área es un desplegable, contraído por defecto. Responde toda la fila (punto, nombre y flecha), con hover en toda la fila.
 - Cada área tiene nombre de una palabra: Música, Videojuegos, Biblioteca, Cartelera.
-- Música tiene solo tres secciones: **Colección** (Discos, Listas), **Descubridor** y **Ensayo** (Afinador, Metrónomo, Acordes, Cancionero, Tablaturas). Las herramientas musicales nuevas van en Ensayo. Reproductor, Sonido y Karaoke se abren desde la barra de reproducción.
+- Música tiene solo cuatro secciones: **Colección** (Discos, Listas), **Descubridor**, **Ensayo** (Afinador, Metrónomo, Acordes, Cancionero, Tablaturas) y **Agregar** (26-12-2026). Las herramientas musicales nuevas van en Ensayo. Reproductor, Sonido y Karaoke se abren desde la barra de reproducción.
 - La página de inicio de un área debe verse viva: banner con su nombre e iconografía, portadas, resúmenes y accesos rápidos.
 - La app abre maximizada; F11 es pantalla completa.
 
