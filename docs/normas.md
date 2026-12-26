@@ -35,7 +35,7 @@ Si una maqueta antigua dice otra cosa, manda este archivo.
 
 ## Producto
 
-- **Sin descargas desde plataformas** como YouTube o Spotify. Sí: enlaces para comprar o descargar legalmente, y guardar en Pendientes.
+- **Descargas**: se puede agregar audio desde un enlace de YouTube, como módulo opcional y pensado para lo que se tenga derecho a bajar (26-12-2026: la norma anterior era un lineamiento, no algo decisivo). De Spotify no se descarga. Siguen los enlaces para comprar o descargar legalmente, y guardar en Pendientes.
 - **Automático antes que manual**: la app arregla sola lo seguro y deja a Martin solo lo dudoso, siempre con Deshacer.
 - **Los archivos de Martin se cuidan**: lo que editó a mano no se pisa.
 - **Módulos independientes**: cada uno debe poder ser también una herramienta aparte, con su propio repositorio.

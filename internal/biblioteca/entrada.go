@@ -116,18 +116,9 @@ func (b *Biblioteca) Importar() (Importacion, error) {
 	if _, err := os.Stat(e.Ruta); err != nil {
 		return res, nil // la carpeta de entrada no está (USB fuera): nada que hacer
 	}
-	var destino string
-	carpetas, err := b.Carpetas()
+	destino, err := b.carpetaDestino(e.Destino)
 	if err != nil {
 		return res, err
-	}
-	for _, c := range carpetas {
-		if c.ID == e.Destino && c.Conectada {
-			destino = c.Ruta
-		}
-	}
-	if destino == "" {
-		return res, errors.New("la carpeta de música de destino no está conectada")
 	}
 
 	var archivos []string
@@ -171,6 +162,66 @@ func (b *Biblioteca) Importar() (Importacion, error) {
 		borrarCarpetasVacias(e.Ruta)
 	}
 	return res, nil
+}
+
+func (b *Biblioteca) carpetaDestino(id int64) (string, error) {
+	carpetas, err := b.Carpetas()
+	if err != nil {
+		return "", err
+	}
+	if len(carpetas) == 0 {
+		return "", errors.New("primero agrega una carpeta de música en Ajustes")
+	}
+	for _, c := range carpetas {
+		if c.ID == id && c.Conectada {
+			return c.Ruta, nil
+		}
+	}
+	return "", errors.New("la carpeta de música de destino no está conectada")
+}
+
+// PuedeAgregar: si hay dónde guardar una canción nueva (la misma carpeta de «Se mueve a»).
+func (b *Biblioteca) PuedeAgregar() error {
+	e, err := b.LeerEntrada()
+	if err == nil {
+		_, err = b.carpetaDestino(e.Destino)
+	}
+	return err
+}
+
+// AgregarArchivo mueve una canción a la Colección, ordenada por sus etiquetas, la lee y devuelve su
+// id. Es lo que usa «Agregar audio» (0.10.6). Quien llama avisa del cambio.
+func (b *Biblioteca) AgregarArchivo(origen string) (int64, error) {
+	b.escritorEntrada.Lock()
+	defer b.escritorEntrada.Unlock()
+	e, err := b.LeerEntrada()
+	if err != nil {
+		return 0, err
+	}
+	destino, err := b.carpetaDestino(e.Destino)
+	if err != nil {
+		return 0, err
+	}
+	info, err := os.Stat(origen)
+	if err != nil {
+		return 0, err
+	}
+	final, repetida := libre(filepath.Join(destino, rutaOrdenada(leerFicha(origen), filepath.Ext(origen))), info.Size())
+	if !repetida {
+		if err := mover(origen, final); err != nil {
+			return 0, err
+		}
+	}
+	if _, err := b.LeerCarpeta(e.Destino, nil); err != nil {
+		return 0, err
+	}
+	rel, err := filepath.Rel(destino, final)
+	if err != nil {
+		return 0, err
+	}
+	var id int64
+	err = b.bd.QueryRow(`SELECT id FROM canciones WHERE carpeta_id = ? AND ruta = ?`, e.Destino, filepath.ToSlash(rel)).Scan(&id)
+	return id, err
 }
 
 // rutaOrdenada: «Artista/Disco/01 Título.mp3» (con «1-01» si el disco tiene varios CD).

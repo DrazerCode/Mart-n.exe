@@ -74,7 +74,14 @@ Decisiones de Martin (25-12-2026):
 
 - **Whisper** (sincronizar letras con IA cuando LRCLIB no las tiene): revisar cerca de cerrar la v1.0, solo si hace falta.
 - **YouTube Data API** para el Descubridor: solo si las muestras de Apple no bastan.
-- **Extractor de audio** de videos locales con FFmpeg: aceptado, sin versión asignada.
+
+### Agregar audio (0.10.6, hecho, falta probarlo con descargas reales)
+
+Decisiones de Martin (26-12-2026):
+
+- Se integra su extractor de audio de YouTube como módulo opcional: las herramientas se bajan al usarlo por primera vez y se actualizan solas.
+- Empieza como un botón «Agregar audio» en la Colección, que también saca el audio de videos del PC.
+- Queda dibujada, sin hacer, la opción de una sección propia en Música con cola e historial: la pidió ver para comparar.
 
 ## Después de Música
 

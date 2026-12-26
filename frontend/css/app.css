@@ -226,6 +226,8 @@ h2.titulo-pagina { font-family: var(--fuente-titulos); font-weight: 700; font-si
 .cabecera-coleccion { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .cabecera-coleccion .titulo-pagina { margin: 0; font-size: 32px; }
 .cabecera-coleccion p { margin: 4px 0 0; }
+.cabecera-coleccion .botones { flex-wrap: wrap; }
+.cabecera-coleccion .boton { min-height: 40px; border-radius: 10px; padding: 8px 16px; white-space: nowrap; }
 .boton.principal.con-icono { min-height: 40px; border-radius: 10px; padding: 8px 16px; }
 
 .herramientas { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -1203,3 +1205,20 @@ dialog.ventana.ventana-atajos { width: min(860px, 92vw); max-height: 88vh; overf
 .atajos dd { margin: 0; }
 .atajos kbd { display: inline-block; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); font-family: var(--fuente-mono); font-size: 12px; white-space: nowrap; }
 @media (max-width: 760px) { .atajos { grid-template-columns: 1fr; } }
+
+/* Agregar audio (js/coleccion/agregar-audio.js) */
+dialog.ventana.ag-ventana { width: min(560px, 92vw); }
+.ag-ventana label { display: grid; gap: 4px; font-size: 13px; color: var(--mut); }
+dialog.ventana.ag-ventana p { margin: 10px 0 0; }
+dialog.ventana .ag-problema { color: var(--accTx); }
+.ag-problema:empty { display: none; }
+.ag-datos { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; }
+.ag-campos { display: grid; gap: 10px; }
+.ag-portada { display: grid; justify-items: center; align-content: start; gap: 8px; font-size: 13px; }
+.ag-portada img, .ag-portada > svg { width: 132px; height: 132px; border-radius: 10px; object-fit: cover; }
+.ag-portada > svg { padding: 42px; background: var(--soft); color: var(--mut); }
+.ag-barra { height: 6px; margin-top: 14px; border-radius: 3px; background: var(--soft); overflow: hidden; }
+.ag-barra i { display: block; width: 0; height: 100%; border-radius: 3px; background: var(--acc); transition: width .2s; }
+.ag-barra.sin-medida i { width: 30%; animation: ag-pasar 1.4s ease-in-out infinite alternate; }
+@keyframes ag-pasar { to { transform: translateX(233%); } }
+@media (prefers-reduced-motion: reduce) { .ag-barra.sin-medida i { width: 100%; animation: none; opacity: .5; } }
