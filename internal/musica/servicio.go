@@ -525,6 +525,26 @@ func (s *Servicio) FichaDisco(disco int64) (biblioteca.FichaDisco, error) {
 	return s.bib.FichaDisco(disco)
 }
 
+// DatosDeDisco: los datos y la portada de un disco de la Colección, para ponérselos a otras canciones.
+type DatosDeDisco struct {
+	Etiquetas metadatos.Etiquetas `json:"etiquetas"`
+	Portada   *PortadaElegida     `json:"portada"`
+}
+
+func (s *Servicio) DatosDeDisco(disco int64) (r DatosDeDisco, err error) {
+	d, err := s.bib.DatosDisco(disco)
+	if err != nil {
+		return r, err
+	}
+	r.Etiquetas = d.Etiquetas
+	if len(d.Portada) > 0 {
+		if lista, ancho, alto, err := metadatos.PrepararPortada(d.Portada); err == nil {
+			r.Portada = &PortadaElegida{Datos: lista, Tipo: http.DetectContentType(lista), Ancho: ancho, Alto: alto}
+		}
+	}
+	return r, nil
+}
+
 // PortadaElegida: imagen lista para incrustar (en JSON, Datos viaja en base64).
 type PortadaElegida struct {
 	Datos []byte `json:"datos"`

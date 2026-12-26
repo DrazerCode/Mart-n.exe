@@ -301,6 +301,19 @@ func (s *Servicio) guardarAudio(mp3 string, a biblioteca.Audio) (int64, error) {
 	if a.Portada != "" {
 		portada, _ = os.ReadFile(s.bib.RutaPortada(a.Portada, 600))
 	}
+	// Va a un disco que ya está: toma todo lo del disco y conserva su título y su artista.
+	if a.DiscoID != 0 {
+		if d, err := s.bib.DatosDisco(a.DiscoID); err == nil {
+			d.Etiquetas.Titulo, d.Etiquetas.Artista = e.Titulo, e.Artista
+			if d.Etiquetas.Anio == 0 {
+				d.Etiquetas.Anio = e.Anio
+			}
+			e = d.Etiquetas
+			if len(d.Portada) > 0 {
+				portada = d.Portada
+			}
+		}
+	}
 	if err := metadatos.Escribir(mp3, e, portada); err != nil {
 		return 0, err
 	}
@@ -408,7 +421,8 @@ func (s *Servicio) PausarCola(si bool) {
 }
 
 // EditarAudio guarda los datos corregidos. Si estaba para revisar, pasa a la espera tal cual.
-func (s *Servicio) EditarAudio(id int64, titulo, artista, disco string) error {
+// discoID: el disco de la Colección elegido de la lista (0 = el nombre se escribió a mano).
+func (s *Servicio) EditarAudio(id int64, titulo, artista, disco string, discoID int64) error {
 	if strings.TrimSpace(titulo) == "" {
 		return errors.New("falta el título")
 	}
@@ -419,7 +433,7 @@ func (s *Servicio) EditarAudio(id int64, titulo, artista, disco string) error {
 	if a.Estado != biblioteca.AudioRevisar && a.Estado != biblioteca.AudioEspera {
 		return errors.New("ya no se puede cambiar aquí: hazlo desde Editar metadatos")
 	}
-	a.Titulo, a.Artista, a.Disco = titulo, artista, disco
+	a.Titulo, a.Artista, a.Disco, a.DiscoID = titulo, artista, disco, discoID
 	if err := s.bib.PonerDatosAudio(a); err != nil {
 		return err
 	}

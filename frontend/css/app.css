@@ -1236,3 +1236,13 @@ dialog.ventana.ventana-atajos { width: min(860px, 92vw); max-height: 88vh; overf
 .ag-barra.sin-medida i { width: 30%; animation: ag-pasar 1.4s ease-in-out infinite alternate; }
 @keyframes ag-pasar { to { transform: translateX(233%); } }
 @media (prefers-reduced-motion: reduce) { .ag-barra.sin-medida i { width: 100%; animation: none; opacity: .5; } }
+
+/* Lista de discos al escribir el nombre (js/coleccion/elegir-disco.js) */
+.sug-discos { position: fixed; z-index: 60; max-height: 340px; overflow-y: auto; padding: 6px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); color: var(--tx); box-shadow: 0 12px 32px rgb(0 0 0 / .28); }
+.sug-discos [role="option"] { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+.sug-discos [role="option"]:hover { background: var(--soft); }
+.sug-discos [aria-selected="true"], .sug-discos [aria-selected="true"]:hover { background: var(--accSoft); }
+.sug-discos .mini-portada { flex: none; margin: 0; }
+.sug-texto { flex: 1; min-width: 0; display: grid; }
+.sug-texto b, .sug-texto small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.sug-texto small { color: var(--mut); font-size: 12px; font-weight: 400; }

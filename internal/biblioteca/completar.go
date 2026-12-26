@@ -43,6 +43,42 @@ var camposDisco = []struct {
 	{func(e metadatos.Etiquetas) string { return strconv.Itoa(e.TotalDiscos) }, func(e *metadatos.Etiquetas, v string) { e.TotalDiscos, _ = strconv.Atoi(v) }},
 }
 
+// DatosDisco: lo que comparten las canciones de un disco, para ponérselo a otra que se le suma.
+type DatosDisco struct {
+	Etiquetas metadatos.Etiquetas // solo los campos del disco; lo que no se sabe queda vacío
+	Portada   []byte
+}
+
+func (b *Biblioteca) DatosDisco(disco int64) (DatosDisco, error) {
+	var r DatosDisco
+	ficha, err := b.FichaDisco(disco)
+	if err != nil {
+		return r, err
+	}
+	// De respaldo, lo que sabe la base (canciones que no se pueden leer, o que no están de acuerdo).
+	if err := b.bd.QueryRow(`SELECT anio, genero FROM discos WHERE id = ?`, disco).Scan(&r.Etiquetas.Anio, &r.Etiquetas.Genero); err != nil {
+		return r, err
+	}
+	for _, c := range camposDisco {
+		if v := comun(ficha.Canciones, c.leer); v != "" {
+			c.poner(&r.Etiquetas, v)
+		}
+	}
+	// Con estos dos se agrupa: tienen que ser los del disco, tal cual.
+	r.Etiquetas.Disco, r.Etiquetas.ArtistaDisco = ficha.Titulo, ficha.Artista
+	for _, c := range ficha.Canciones {
+		if !c.Editable || !c.Etiquetas.Portada {
+			continue
+		}
+		if ruta, err := b.RutaCancion(c.ID); err == nil {
+			if r.Portada = metadatos.LeerPortada(ruta); len(r.Portada) > 0 {
+				break
+			}
+		}
+	}
+	return r, nil
+}
+
 // CompletarDisco copia los datos del disco a las canciones que no los tienen.
 // Devuelve cuántas canciones se escribieron.
 func (b *Biblioteca) CompletarDisco(disco int64) (int, error) {

@@ -36,14 +36,17 @@ type Audio struct {
 	Portada    string `json:"portada"` // huella
 	Estado     string `json:"estado"`
 	Problema   string `json:"problema"`
+	DiscoID    int64  `json:"discoId"` // disco de la Colección elegido (0 = se escribió a mano). Ya agregado, donde está la canción
 	Cancion    int64  `json:"cancion"` // 0 = no está, o ya se borró
 	Fecha      int64  `json:"fecha"`
 }
 
-const columnasAudio = `a.id, a.video, a.ruta, a.titulo, a.artista, a.disco, a.anio, a.duracion_ms, a.portada, a.estado, a.problema, COALESCE(a.cancion_id, 0), a.fecha`
+// Si la canción ya está en la Colección, se muestran sus datos de ahora (pudieron corregirse después).
+const columnasAudio = `a.id, a.video, a.ruta, COALESCE(c.titulo, a.titulo), COALESCE(c.artista, a.artista), COALESCE(d.titulo, a.disco), a.anio,
+	a.duracion_ms, COALESCE(NULLIF(d.portada, ''), a.portada), a.estado, a.problema, COALESCE(c.disco_id, a.disco_id, 0), COALESCE(c.id, 0), a.fecha`
 
 func (b *Biblioteca) audios(resto string, args ...any) ([]Audio, error) {
-	filas, err := b.bd.Query(`SELECT `+columnasAudio+` FROM audios a `+resto, args...)
+	filas, err := b.bd.Query(`SELECT `+columnasAudio+` FROM audios a LEFT JOIN canciones c ON c.id = a.cancion_id LEFT JOIN discos d ON d.id = c.disco_id `+resto, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -51,7 +54,7 @@ func (b *Biblioteca) audios(resto string, args ...any) ([]Audio, error) {
 	lista := []Audio{}
 	for filas.Next() {
 		var a Audio
-		if err := filas.Scan(&a.ID, &a.Video, &a.Ruta, &a.Titulo, &a.Artista, &a.Disco, &a.Anio, &a.DuracionMs, &a.Portada, &a.Estado, &a.Problema, &a.Cancion, &a.Fecha); err != nil {
+		if err := filas.Scan(&a.ID, &a.Video, &a.Ruta, &a.Titulo, &a.Artista, &a.Disco, &a.Anio, &a.DuracionMs, &a.Portada, &a.Estado, &a.Problema, &a.DiscoID, &a.Cancion, &a.Fecha); err != nil {
 			return nil, err
 		}
 		lista = append(lista, a)
@@ -94,8 +97,8 @@ func (b *Biblioteca) AgregarAudio(video, ruta, titulo, artista string) (bool, er
 
 // PonerDatosAudio guarda los datos de la canción (título, artista, disco…), no su estado.
 func (b *Biblioteca) PonerDatosAudio(a Audio) error {
-	_, err := b.bd.Exec(`UPDATE audios SET titulo = ?, artista = ?, disco = ?, anio = ?, duracion_ms = ?, portada = ? WHERE id = ?`,
-		strings.TrimSpace(a.Titulo), strings.TrimSpace(a.Artista), strings.TrimSpace(a.Disco), a.Anio, a.DuracionMs, a.Portada, a.ID)
+	_, err := b.bd.Exec(`UPDATE audios SET titulo = ?, artista = ?, disco = ?, anio = ?, duracion_ms = ?, portada = ?, disco_id = NULLIF(?, 0) WHERE id = ?`,
+		strings.TrimSpace(a.Titulo), strings.TrimSpace(a.Artista), strings.TrimSpace(a.Disco), a.Anio, a.DuracionMs, a.Portada, a.DiscoID, a.ID)
 	return err
 }
 

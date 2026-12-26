@@ -151,7 +151,7 @@ function alTeclear(e) {
       return void setTimeout(() => enfocarInicio(), 350); // el buscador espera a que se deje de escribir
     }
     if (e.key === "Escape" && !enMenu && !el.value) { hecho(); olvidar(); enfocar(pagina()); }
-    else if ((flecha === "arriba" || flecha === "abajo") && el.type !== "number" && !e.shiftKey && !el.hasAttribute("list")) { hecho(); mover(flecha); }
+    else if ((flecha === "arriba" || flecha === "abajo") && el.type !== "number" && !e.shiftKey && !el.hasAttribute("list") && el.getAttribute("aria-expanded") !== "true") { hecho(); mover(flecha); }
     return;
   }
 

@@ -24,6 +24,7 @@ import { avisar, confirmar, preguntar, pedirLetra } from "../aviso.js";
 import { htmlEstrellas, conectarEstrellas } from "../estrellas.js";
 import { ir } from "../rutas.js";
 import { rutaMetadatos } from "../coleccion/editar-cancion.js";
+import { conectarDiscos } from "../coleccion/elegir-disco.js";
 import { listaDe, pintarSugerencias, recordarUsados } from "../coleccion/sugerencias.js";
 import {
   faltantes, valorComun, contarCambios, CAMPOS_DISCO, CAMPOS_CANCION,
@@ -82,6 +83,7 @@ export function activarMetadatos(raiz, ruta) {
   const asistente = ruta.detalle === "arreglar" ? { cola: [], total: 0, hechos: 0 } : null;
   let disco = asistente ? 0 : Number(ruta.detalle);
   const solo = asistente ? 0 : Number(ruta.cancion) || 0; // la única canción que se edita (0 = todo el disco)
+  const deAgregar = ruta.desde === "agregar";
   let ficha = null;
   let original = [];          // etiquetas como están en los archivos
   let editado = [];           // lo que se ve (armarEditado)
@@ -124,8 +126,8 @@ export function activarMetadatos(raiz, ruta) {
       avisar(err?.message || "No se pudo guardar la letra");
     }
   });
-  $("#md-volver").onclick = () => salirSiSePuede(() => ir(asistente ? "#/musica/metadatos/automatico" : "#/musica/coleccion"));
-  $("#md-volver span").textContent = asistente ? "Volver a Metadatos" : "Volver a la Colección";
+  $("#md-volver").onclick = () => salirSiSePuede(() => ir(asistente ? "#/musica/metadatos/automatico" : deAgregar ? "#/musica/agregar" : "#/musica/coleccion"));
+  $("#md-volver span").textContent = asistente ? "Volver a Metadatos" : deAgregar ? "Volver a Agregar" : "Volver a la Colección";
 
   const editables = () => ficha.canciones.map((c, i) => ({ c, i })).filter(({ c }) => c.editable);
   const todos = () => editables().map(({ i }) => i);
@@ -151,6 +153,25 @@ export function activarMetadatos(raiz, ruta) {
   function poner(i, clave, valor) {
     manual.set(`${i}:${clave}`, valor);
     editado[i][clave] = valor;
+  }
+
+  // ---------- Ponerle los datos de otro disco ----------
+
+  let discos = null; // los de la Colección; se piden al escribir por primera vez
+  const pedirDiscos = () => (discos ??= llamar("musica.Servicio.Discos").catch(() => { discos = null; return []; }));
+
+  // Rellena lo del disco (y su portada). Título, artista y número de cada canción no se tocan.
+  async function usarDisco(d) {
+    const r = await llamar("musica.Servicio.DatosDeDisco", d.id).catch((e) => { avisar(e?.message || "No se pudo leer ese disco"); return null; });
+    if (!r || !vivo || !ficha) return;
+    for (const clave of [...CAMPOS_DISCO.map((c) => c.clave), "totalDiscos"]) {
+      if (r.etiquetas[clave]) for (const i of ambito()) poner(i, clave, r.etiquetas[clave]);
+    }
+    if (r.portada) {
+      portadaArchivo = { ...r.portada, deDisco: true };
+      portadaElegida = "archivo";
+    }
+    repintar();
   }
 
   // ---------- Cargar y buscar ----------
@@ -355,7 +376,7 @@ export function activarMetadatos(raiz, ruta) {
     const actual = ficha.portada ? `<img src="/medios/portada/${ficha.portada}/600" alt="">` : `<span class="md-sin-portada">${iconos.nota}</span>`;
     const opciones = [{ id: "actual", html: actual, nombre: ficha.portada ? "La de ahora" : "Sin portada" }];
     if (sugerencia?.portada) opciones.push({ id: "sugerida", html: `<img src="data:${sugerencia.portada.tipo};base64,${sugerencia.portada.datos}" alt="">`, nombre: `Encontrada · ${sugerencia.portada.ancho} px` });
-    if (portadaArchivo) opciones.push({ id: "archivo", html: `<img src="data:${portadaArchivo.tipo};base64,${portadaArchivo.datos}" alt="">`, nombre: `Tu imagen · ${portadaArchivo.ancho} px` });
+    if (portadaArchivo) opciones.push({ id: "archivo", html: `<img src="data:${portadaArchivo.tipo};base64,${portadaArchivo.datos}" alt="">`, nombre: `${portadaArchivo.deDisco ? "La del disco" : "Tu imagen"} · ${portadaArchivo.ancho} px` });
     caja.innerHTML = `
       <div class="md-rev-opciones">${opciones.map((o) => `
         <button class="md-rev-portada ${portadaElegida === o.id ? "elegida" : ""}" data-portada="${o.id}" ${opciones.length === 1 ? "tabindex='-1'" : ""}>
@@ -417,6 +438,7 @@ export function activarMetadatos(raiz, ruta) {
       };
       inp.onkeydown = teclas;
     });
+    conectarDiscos(caja.querySelector("[data-campo=disco]"), pedirDiscos, usarDisco);
     caja.querySelectorAll("[data-revertir]").forEach((b) => {
       b.onclick = () => {
         const clave = b.dataset.revertir;
@@ -633,6 +655,7 @@ export function activarMetadatos(raiz, ruta) {
     const idx = ambito();
     $("#md-campos-disco").innerHTML = CAMPOS_DISCO.map((c) => campo(c, valorComun(editado, idx, c.clave), c.ancho ? "ancho" : "")).join("");
     conectarCampos($("#md-campos-disco"), ambito);
+    conectarDiscos($("#md-campos-disco [data-campo=disco]"), pedirDiscos, usarDisco);
     pintarPortadaDetalle();
   }
 
@@ -840,7 +863,7 @@ export function activarMetadatos(raiz, ruta) {
         else if (m.movidas) mensaje += ` · ${m.movidas} ${m.movidas === 1 ? "archivo ordenado" : "archivos ordenados"}`;
       }
       avisar(mensaje);
-      if (!asistente && id !== disco) history.replaceState(null, "", rutaMetadatos(id, solo));
+      if (!asistente && id !== disco) history.replaceState(null, "", rutaMetadatos(id, solo, ruta.desde));
     } catch (err) {
       avisar(err?.message || "No se pudo guardar");
     } finally {

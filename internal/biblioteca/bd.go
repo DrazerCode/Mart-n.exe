@@ -302,6 +302,8 @@ var migraciones = []string{
 		fecha       INTEGER NOT NULL
 	);
 	CREATE INDEX audios_cancion ON audios(cancion_id);`,
+	// 18: el disco de la Colección elegido para un audio de «Agregar» (0.10.8): toma sus datos.
+	`ALTER TABLE audios ADD COLUMN disco_id INTEGER REFERENCES discos(id) ON DELETE SET NULL;`,
 }
 
 // migrar aplica las migraciones que falten. SQLite guarda el número en "user_version".
