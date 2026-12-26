@@ -122,12 +122,15 @@ func TestColaDeAudio(t *testing.T) {
 	if mal.Estado != biblioteca.AudioError {
 		mal, bien = bien, mal
 	}
-	if mal.Problema != "el video es privado" || bien.Cancion == 0 {
+	if mal.Problema != "el video es privado" || mal.Tamano != 0 || bien.Cancion == 0 {
 		t.Errorf("%+v %+v", mal, bien)
 	}
 	ruta, err := s.bib.RutaCancion(bien.Cancion)
 	if err != nil || filepath.Base(filepath.Dir(ruta)) != "Disco" || filepath.Base(filepath.Dir(filepath.Dir(ruta))) != "Los Corregidos" {
 		t.Errorf("%s %v", ruta, err)
+	}
+	if st, err := os.Stat(ruta); err != nil || st.Size() != bien.Tamano {
+		t.Errorf("tamaño: %d %v", bien.Tamano, err)
 	}
 	if e, err := metadatos.Leer(ruta); err != nil || e.Titulo != "Tema: uno" || e.Artista != "Los Corregidos" || e.Anio != 2020 || !e.Portada {
 		t.Errorf("%+v %v", e, err)

@@ -87,7 +87,7 @@ Decisiones de Martin (26-12-2026):
 - Va en su propia sección de Música, con cola e historial, y no como botón en la Colección: la probó como botón y prefirió separarla.
 - La cola sigue corriendo al cambiar de sección.
 - Avisa cuando el nombre de una canción coincide con una que ya está en la Colección.
-- Desde el historial se editan los metadatos de la canción agregada.
+- Desde el historial se editan los metadatos de la canción agregada, y se ve cuánto pesa.
 - Al escribir el nombre de un disco se despliegan los de la Colección; elegir uno rellena los datos del disco, no los de la canción.
 
 ## Después de Música

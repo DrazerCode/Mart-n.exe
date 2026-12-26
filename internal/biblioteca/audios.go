@@ -38,12 +38,13 @@ type Audio struct {
 	Problema   string `json:"problema"`
 	DiscoID    int64  `json:"discoId"` // disco de la Colección elegido (0 = se escribió a mano). Ya agregado, donde está la canción
 	Cancion    int64  `json:"cancion"` // 0 = no está, o ya se borró
+	Tamano     int64  `json:"tamano"`  // bytes del archivo en la Colección (0 si no está)
 	Fecha      int64  `json:"fecha"`
 }
 
 // Si la canción ya está en la Colección, se muestran sus datos de ahora (pudieron corregirse después).
 const columnasAudio = `a.id, a.video, a.ruta, COALESCE(c.titulo, a.titulo), COALESCE(c.artista, a.artista), COALESCE(d.titulo, a.disco), a.anio,
-	a.duracion_ms, COALESCE(NULLIF(d.portada, ''), a.portada), a.estado, a.problema, COALESCE(c.disco_id, a.disco_id, 0), COALESCE(c.id, 0), a.fecha`
+	a.duracion_ms, COALESCE(NULLIF(d.portada, ''), a.portada), a.estado, a.problema, COALESCE(c.disco_id, a.disco_id, 0), COALESCE(c.id, 0), COALESCE(c.tamano, 0), a.fecha`
 
 func (b *Biblioteca) audios(resto string, args ...any) ([]Audio, error) {
 	filas, err := b.bd.Query(`SELECT `+columnasAudio+` FROM audios a LEFT JOIN canciones c ON c.id = a.cancion_id LEFT JOIN discos d ON d.id = c.disco_id `+resto, args...)
@@ -54,7 +55,7 @@ func (b *Biblioteca) audios(resto string, args ...any) ([]Audio, error) {
 	lista := []Audio{}
 	for filas.Next() {
 		var a Audio
-		if err := filas.Scan(&a.ID, &a.Video, &a.Ruta, &a.Titulo, &a.Artista, &a.Disco, &a.Anio, &a.DuracionMs, &a.Portada, &a.Estado, &a.Problema, &a.DiscoID, &a.Cancion, &a.Fecha); err != nil {
+		if err := filas.Scan(&a.ID, &a.Video, &a.Ruta, &a.Titulo, &a.Artista, &a.Disco, &a.Anio, &a.DuracionMs, &a.Portada, &a.Estado, &a.Problema, &a.DiscoID, &a.Cancion, &a.Tamano, &a.Fecha); err != nil {
 			return nil, err
 		}
 		lista = append(lista, a)
