@@ -30,7 +30,7 @@
 .cn-fila { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 9px; cursor: pointer; }
 .cn-fila:hover { background: var(--soft); }
 .cn-fila.elegida { background: var(--accSoft); }
-.cn-fila:focus-visible, .cn-palabra:focus-visible { outline: 2px solid var(--acc); outline-offset: -1px; }
+.cn-fila:focus-visible { outline: 2px solid var(--acc); outline-offset: -1px; }
 .cn-textos { flex: 1; min-width: 0; }
 .cn-textos > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cn-textos .apagado { font-size: 12px; }
@@ -56,7 +56,8 @@
 .cn-deslizar { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; }
 .cn-deslizar .deslizador { width: 120px; }
 .cn-deslizar .deslizador::-webkit-slider-thumb { opacity: 1; }
-.cn-edicion { display: flex; gap: 8px; }
+.cn-edicion { display: flex; flex-wrap: wrap; gap: 8px; }
+.cn-edicion .boton { white-space: nowrap; }
 .cn-diagramas { display: flex; gap: 4px; overflow-x: auto; flex: 0 0 auto; padding-bottom: 2px; }
 .cn-diagramas button { flex: 0 0 auto; display: grid; justify-items: center; gap: 2px; padding: 6px 4px 2px 10px; border: 1px solid transparent; border-radius: 10px; background: transparent; cursor: pointer; }
 .cn-diagramas button:hover { border-color: var(--acc); }
@@ -78,14 +79,19 @@
 .cn-trozo > span { display: inline-block; min-height: 1.3em; }
 .solo-acordes .cn-trozo > span { display: none; }
 
-/* Editar: cada letra responde al clic */
-.cn-hoja.editando .cn-linea { padding-top: 1.2em; margin-bottom: 0; }
-.cn-hoja.editando .cn-linea.con-acordes:has(b) { padding-top: 0; }
-.cn-hoja.editando .cn-palabra { cursor: pointer; border-radius: 4px; }
-.cn-hoja.editando .cn-palabra:hover { background: var(--soft); }
-.cn-hoja.editando i { font-style: normal; border-radius: 2px; }
-.cn-hoja.editando i:hover, .cn-hoja.editando i.eligiendo, .cn-palabra.eligiendo { background: var(--acc); color: var(--onAcc); }
-.cn-final { padding: 0 8px; margin-left: 6px; color: var(--mut); }
+/* Editar: la letra se escribe y los acordes flotan en el renglón de arriba (editor-hoja.js) */
+.ed-hoja { padding-bottom: 3em; }
+.ed-linea { position: relative; }
+.ed-linea p { margin: 0 -6px; padding: 0 6px; min-height: 2.7em; line-height: 2.7em; white-space: pre-wrap; border-radius: 6px; outline: none; cursor: text; }
+.ed-linea p:focus { background: linear-gradient(var(--soft), var(--soft)) center / 100% 1.5em no-repeat; }
+.ed-linea.titulo p { min-height: 2.2em; line-height: 2.2em; font-family: var(--fuente-titulos); font-size: .95em; color: var(--mut); font-weight: 700; }
+.ed-hoja.poniendo p { cursor: copy; }
+.ed-acorde, .ed-fantasma { position: absolute; transform: translateY(-88%); font-family: var(--fuente-mono); font-size: .92em; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+.ed-acorde { padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--accTx); cursor: grab; touch-action: none; }
+.ed-acorde:hover, .ed-acorde:focus-visible, .ed-acorde.eligiendo { color: var(--onAcc); background: var(--acc); box-shadow: 0 0 0 .14em var(--acc); outline: none; }
+.ed-acorde.moviendo { opacity: .45; cursor: grabbing; }
+.ed-fantasma { padding: 0 .3em; border-radius: 4px; background: var(--acc); color: var(--onAcc); pointer-events: none; }
+@media (max-height: 820px) { .cn-cancion:has(.cn-hoja.editando) .cn-diagramas { display: none; } } /* más lugar para escribir */
 
 /* ---------- Ventanas ---------- */
 .menu.cn-elegir { position: fixed; width: 250px; z-index: 100; gap: 6px; }
@@ -106,9 +112,6 @@ dialog.ventana .buscador input { border: 0; padding: 0; min-height: 0; backgroun
 .cn-ventana-texto textarea.mono { font-size: 13px; line-height: 1.5; height: min(440px, 50vh); }
 
 /* ---------- El acorde que suena ---------- */
-.br-acorde { flex: 0 0 50px; min-height: 32px; padding: 0 4px; border: 1px solid var(--line); border-radius: 9px; background: transparent; color: var(--accTx); font-size: 15px; font-weight: 700; cursor: pointer; }
-.br-acorde.largo { font-size: 11px; letter-spacing: -.03em; }
-.br-acorde:hover { border-color: var(--acc); }
 .cn-diagramas button.suena { border-color: var(--acc); background: var(--accSoft); }
 #cn-espera { font-size: 13px; white-space: nowrap; }
 
@@ -136,7 +139,5 @@ footer.es-barra { bottom: 0; padding-top: 40px; background: linear-gradient(tran
 /* Quieto un rato: se van los controles y el puntero; queda el acorde que suena. */
 .escenario.quieto { cursor: none; }
 .escenario.quieto footer.es-barra, .escenario.quieto .boton-redondo { opacity: 0; pointer-events: none; }
-/* En ventanas angostas, que no pise los controles. */
-@media (max-width: 1150px) { .br-acorde { flex-basis: 42px; font-size: 13px; } .br-acorde.largo { font-size: 10px; } .br-acorde:not([hidden]) ~ .br-volumen { width: 34px; } }
-.cn-ventana-texto .botones { align-items: center; }
+@media (max-width: 1150px) { .cn-ventana-texto .botones { align-items: center; }
 .cn-cuantos-acordes { font-size: 13px; }

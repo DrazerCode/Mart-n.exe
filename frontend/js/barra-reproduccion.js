@@ -17,7 +17,6 @@ import { confirmar, menuContextual } from "./aviso.js";
 import { opcionesDeListas, crearListaCon } from "./coleccion/agregar-a-lista.js";
 import { encima } from "./teclado/foco.js";
 import { htmlCorazon } from "./favoritos.js";
-import { acordeActual } from "./ensayo/acorde-actual.js";
 import { abrirEnCancionero } from "./ensayo/abrir-cancionero.js";
 import { htmlEstrellas, conectarEstrellas, alCalificar, actualizarCalificacion } from "./estrellas.js";
 
@@ -54,10 +53,10 @@ export function montarBarraReproduccion() {
       </div>
     </div>
     <div class="br-derecha">
-      <button class="br-acorde mono" id="br-acorde" title="Abrir en el Cancionero" hidden></button>
       <button class="br-boton" id="br-silencio" title="Volumen">${iconos.volumen}</button>
       <input type="range" class="deslizador br-volumen" id="br-volumen" min="0" max="100" aria-label="Volumen">
       <button class="br-boton" id="br-letra" title="Letra" aria-pressed="false">${iconos.letra}</button>
+      <button class="br-boton" id="br-acordes" title="Acordes">${iconos.pua}</button>
       <button class="br-boton" id="br-karaoke" title="Karaoke">${iconos.microfono}</button>
       <button class="br-boton" id="br-sonido" title="Sonido">${iconos.sonido}</button>
       <button class="br-boton" id="br-cola" title="Cola" aria-expanded="false">${iconos.subir}</button>
@@ -121,15 +120,8 @@ export function montarBarraReproduccion() {
     else pintarCola();
     marcarLetra();
   };
-  // El acorde que suena (0.9.4): lleva a la canción en el Cancionero.
-  const pintarAcorde = () => {
-    const b = $("br-acorde");
-    b.hidden = !acordeActual.tramos.length;
-    b.textContent = acordeActual.nombre || "–";
-    b.classList.toggle("largo", acordeActual.nombre.length > 4); // F♯m7♭5
-  };
-  acordeActual.addEventListener("acorde", pintarAcorde);
-  $("br-acorde").onclick = () => { if (reproductor.actual) abrirEnCancionero(reproductor.actual); };
+  // Acordes: la canción que suena, en el Cancionero (o el Cancionero, si no suena nada).
+  $("br-acordes").onclick = () => (reproductor.actual ? abrirEnCancionero(reproductor.actual) : ir("#/musica/ensayo/cancionero"));
   $("br-karaoke").onclick = (e) => {
     confirmar(e.currentTarget);
     if (!panel.hidden) $("br-cola").click();

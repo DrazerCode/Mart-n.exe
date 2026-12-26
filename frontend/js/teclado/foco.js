@@ -17,7 +17,7 @@
 import { masCercana } from "./geometria.js";
 
 export const FILAS = ".tabla-canciones .fila[data-i], .fila-disco, .fila-top, .lista-cola li, .cn-fila";
-const TARJETAS = ".tarjeta-disco, .tarjeta-mezcla, .descubre-cabeza[data-abrir], .letra p[data-i], .karaoke p[data-i], .cn-palabra";
+const TARJETAS = ".tarjeta-disco, .tarjeta-mezcla, .descubre-cabeza[data-abrir], .letra p[data-i], .karaoke p[data-i]";
 const CONTROLES = 'button:not([disabled]):not([tabindex="-1"]), a[href], input:not([disabled]), select:not([disabled]), textarea, [tabindex="0"]';
 const ZONAS = ["#barra-lateral", "#pagina", "#panel-cola", "#barra-reproduccion"];
 // Lo que se abre encima y, mientras está, se queda con las flechas (el último gana).

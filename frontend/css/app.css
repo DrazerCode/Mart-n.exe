@@ -889,6 +889,9 @@ button.volver svg { width: 18px; height: 18px; }
 .letra.sincronizada p.actual { color: var(--accTx); transform: scale(1.06); opacity: 1; }
 .letra:not(.sincronizada) { padding: 8px 12px; mask-image: none; }
 .letra:not(.sincronizada) p { font-size: 15px; font-weight: 500; padding: 2px 8px; }
+.letra .traduccion { display: block; font-size: .82em; font-weight: 400; opacity: .85; }
+.letra-barra { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; margin: 4px 0; font-size: 13px; }
+.letra-barra .boton[aria-pressed="true"] { border-color: var(--acc); color: var(--accTx); }
 .letra-nota { font-size: 12px; text-align: center; margin: 8px 0 0; }
 
 /* Portadas mejoradas (0.6.2): antes → después y comparación grande. */
@@ -1183,7 +1186,7 @@ dialog.ventana .botones .separa { flex: 1; }
 .enlace { border: 0; padding: 0; background: none; font: inherit; color: inherit; cursor: pointer; border-radius: 4px; }
 .enlace:hover { color: var(--tx); text-decoration: underline; text-underline-offset: 3px; }
 #br-atras5 svg, #br-adelante5 svg { width: 24px; height: 24px; }
-@media (max-width: 1150px) { .br-controles { gap: 2px; } .br-derecha { gap: 0; } .br-volumen { width: 56px; } }
+@media (max-width: 1150px) { .br-controles { gap: 2px; } .br-derecha { gap: 0; } .br-volumen { width: 36px; } }
 
 /* Teclado: dónde está el foco (teclado/foco.js) */
 #pagina:focus { outline: none; }
