@@ -12,6 +12,7 @@ import { paginaDescubridor, activarDescubridor } from "./paginas/descubridor.js"
 import { paginaAjustes, activarAjustes } from "./paginas/ajustes.js";
 import { paginaColeccion, activarColeccion } from "./paginas/coleccion.js";
 import { paginaSonido, activarSonido } from "./paginas/sonido.js";
+import { paginaAgregar, activarAgregar } from "./paginas/agregar.js";
 import { paginaMetadatos, activarMetadatos } from "./paginas/metadatos.js";
 import { paginaArreglos, activarArreglos } from "./paginas/arreglos.js";
 import { paginaEnsayo, activarEnsayo } from "./paginas/ensayo.js";
@@ -32,6 +33,10 @@ sonido.addEventListener("salida-perdida", (e) => avisar(`${e.detail.nombre || "L
 
 // Música que llegó por la carpeta de entrada (se avisa esté donde esté).
 escuchar("musica:entrada", (r) => avisar(`${r.movidas} ${r.movidas === 1 ? "canción nueva" : "canciones nuevas"} en tu Colección`));
+// Terminó algo de «Agregar»: se avisa si se está en otra sección (ahí mismo ya se ve).
+escuchar("musica:agregar-fin", (r) => {
+  if (leerRuta().seccion !== "agregar") avisar(r.problema ? `No se pudo agregar «${r.titulo || "un audio"}»` : `«${r.titulo}» ya está en tu Colección`);
+});
 // Una canción escuchada entera sale sola de «Pendientes por escuchar».
 reproductor.alTerminar = (c) => llamar("musica.Servicio.QuitarDePendientes", c.id)
   .then((quitada) => { if (quitada) avisar(`«${c.titulo}» salió de Pendientes`); })
@@ -73,6 +78,9 @@ function mostrar() {
     } else if (area.id === "musica" && seccion?.id === "descubridor") {
       pagina.innerHTML = paginaDescubridor();
       salirDePagina = activarDescubridor(pagina);
+    } else if (area.id === "musica" && seccion?.id === "agregar") {
+      pagina.innerHTML = paginaAgregar();
+      salirDePagina = activarAgregar(pagina);
     } else if (area.id === "musica" && seccion?.id === "ensayo") {
       pagina.innerHTML = paginaEnsayo();
       salirDePagina = activarEnsayo(pagina, ruta);

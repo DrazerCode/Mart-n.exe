@@ -60,7 +60,7 @@ type Servicio struct {
 	portadas   mejorador      // portadas mejoradas (portadas.go)
 	acordes    detector       // acordes desde el audio (acordes.go)
 	separador  preparador     // IA para quitar la voz del karaoke (sinvoz.go)
-	extraccion extractor      // «Agregar audio» (extraer.go)
+	agregador  agregador      // cola de «Agregar» (agregar.go)
 
 	muSalida    sync.Mutex
 	transmision *salidas.Transmision // aparato de la red elegido como salida (nil = ninguno)
@@ -83,6 +83,7 @@ func (s *Servicio) ServiceStartup(ctx context.Context, _ application.ServiceOpti
 	s.remoto.Iniciar()
 	ctx, s.cancelar = context.WithCancel(ctx)
 	s.ctx = ctx
+	s.iniciarAgregador()
 	go func() {
 		s.Releer() // al abrir: leer lo que cambió mientras la app estaba cerrada
 		s.analizar()

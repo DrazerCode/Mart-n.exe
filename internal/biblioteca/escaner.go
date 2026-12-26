@@ -225,6 +225,7 @@ func rescatar(tx *sql.Tx, vieja int64, ahora int64) error {
 		`UPDATE OR IGNORE lista_canciones SET cancion_id = ?1 WHERE cancion_id = ?2`,
 		`UPDATE OR IGNORE hojas SET cancion_id = ?1 WHERE cancion_id = ?2`, // sus acordes (cancionero.go)
 		`UPDATE OR IGNORE acordes_detectados SET cancion_id = ?1 WHERE cancion_id = ?2`,
+		`UPDATE audios SET cancion_id = ?1 WHERE cancion_id = ?2`,
 		`UPDATE OR IGNORE traducciones SET cancion_id = ?1 WHERE cancion_id = ?2`,
 		`UPDATE canciones SET tiene_acordes = (SELECT tiene_acordes FROM canciones WHERE id = ?2) WHERE id = ?1`,
 	}

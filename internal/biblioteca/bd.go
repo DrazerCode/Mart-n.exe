@@ -285,6 +285,23 @@ var migraciones = []string{
 		huella     TEXT NOT NULL,   -- de la letra que se tradujo
 		lineas     TEXT NOT NULL    -- JSON: una por línea ("" = no hace falta)
 	);`,
+	// 17: cola e historial de «Agregar» (0.10.7).
+	`CREATE TABLE audios (
+		id          INTEGER PRIMARY KEY,
+		video       TEXT NOT NULL DEFAULT '',  -- de YouTube
+		ruta        TEXT NOT NULL DEFAULT '',  -- o un archivo del PC
+		titulo      TEXT NOT NULL DEFAULT '',
+		artista     TEXT NOT NULL DEFAULT '',
+		disco       TEXT NOT NULL DEFAULT '',
+		anio        INTEGER NOT NULL DEFAULT 0,
+		duracion_ms INTEGER NOT NULL DEFAULT 0,
+		portada     TEXT NOT NULL DEFAULT '',  -- huella
+		estado      TEXT NOT NULL,             -- nuevo | revisar | espera | listo | error
+		problema    TEXT NOT NULL DEFAULT '',
+		cancion_id  INTEGER REFERENCES canciones(id) ON DELETE SET NULL,
+		fecha       INTEGER NOT NULL
+	);
+	CREATE INDEX audios_cancion ON audios(cancion_id);`,
 }
 
 // migrar aplica las migraciones que falten. SQLite guarda el número en "user_version".
