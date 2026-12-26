@@ -46,6 +46,14 @@ Decisiones:
 
 Editor de tablaturas del estilo de Guitar Pro.
 
+Decisiones de Martin (26-12-2026):
+
+- Para guitarra, ukelele y bajo, en ese orden.
+- Se escribe con el teclado: números para los trastes, flechas para moverse, y duraciones, silencios y técnicas (ligados, slides, bends, palm mute).
+- Se escucha con cursor, se cambia la velocidad y se repite un tramo.
+- Reutiliza las afinaciones, el sonido de cuerda, el metrónomo y el diccionario de acordes.
+- Una tablatura se puede enlazar con una canción de la Colección.
+
 Pendiente al hacerla: que su tiempo cuente como ensayo (ver «Tiempo de ensayo»). Hasta entonces, la pestaña avisa que está pendiente.
 
 ### Tiempo de ensayo en el inicio de Música (0.10.1, hecho)
