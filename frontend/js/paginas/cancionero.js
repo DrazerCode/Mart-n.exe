@@ -20,10 +20,11 @@ import { leerAcorde, notasQueSuenan, posiciones } from "../ensayo/acordes.js";
 import { svgDiagrama } from "../ensayo/diagrama.js";
 import { callarAcorde, tocarAcorde } from "../ensayo/cuerda.js";
 import {
-  acordesDe, diatonicos, escribirCancion, leerCancion, ponerAcorde, tonoDeTexto,
+  acordesDe, diatonicos, escribirCancion, leerCancion, tonoDeTexto,
   transponer, transponerLineas, transponerTexto, transponerTono, usaBemoles, borradorDetectado, desdeLetra,
 } from "../ensayo/cancion.js";
 import { htmlHoja, marcarAcorde, marcarLinea } from "../ensayo/hoja.js";
+import { montarEditor } from "../ensayo/editor-hoja.js";
 import { buscadosDe, claveDe, desplegar, guionDe, lugarEn, paraGo, tiemposDeLineas } from "../ensayo/guion.js";
 import { Deslizador, VELOCIDAD, encajar, velocidadPara } from "../ensayo/deslizador.js";
 import { SIN_FILTROS, cuantosFiltros, filtrar, valoresDe } from "../ensayo/filtros-cancionero.js";
@@ -77,6 +78,8 @@ export function activarCancionero(caja) {
   let h = null;            // la hoja abierta
   let editando = false;
   let historia = [];       // cómo estaba antes de cada cambio, para Deshacer
+  let editor = null;       // el de la hoja, mientras se edita
+  let ultimaLetra = 0;
   let guion = [];          // qué línea y qué acorde van en cada segundo (guion.js)
   let ubicando = null;     // hoja cuyos acordes se están ubicando en el tiempo
   let deslizador = null;
@@ -482,6 +485,7 @@ export function activarCancionero(caja) {
       </div>
       <div class="cn-edicion" id="cn-edicion" hidden>
         <button class="boton chico" id="cn-deshacer">${iconos.restablecer}Deshacer</button>
+        <button class="boton chico con-icono" id="cn-parte">${iconos.mas}Parte</button>
         <button class="boton chico con-icono" id="cn-buscar-acordes">${iconos.buscar}Buscar acordes</button>
         <button class="boton chico" id="cn-texto">Editar como texto…</button>
       </div>
@@ -515,9 +519,17 @@ export function activarCancionero(caja) {
       dibujarHoja();
     };
     $("cn-texto").onclick = () => comoTexto();
+    $("cn-parte").onclick = () => editor?.agregarParte();
     $("cn-buscar-acordes").onclick = () => buscarAcordes();
     const mover = (que, valor) => { h[que] = valor; guardar(); dibujarHoja(); };
     const vuelta = (n) => (n > 11 || n < -11 ? 0 : n);
+    // Ctrl + Z al editar: el Deshacer de la canción, que incluye los acordes.
+    $("cn-hoja").addEventListener("keydown", (e) => {
+      if (!editando || !e.ctrlKey || e.key.toLowerCase() !== "z") return;
+      e.preventDefault();
+      e.stopPropagation();
+      $("cn-deshacer").click();
+    }, true);
     $("cn-tono-menos").onclick = () => mover("transporte", vuelta(h.transporte - 1));
     $("cn-tono-mas").onclick = () => mover("transporte", vuelta(h.transporte + 1));
     $("cn-tono").onclick = () => mover("transporte", 0);
@@ -572,8 +584,11 @@ export function activarCancionero(caja) {
     const zona = $("cn-hoja");
     const lineas = lineasVistas();
     const arriba = zona.scrollTop;
-    zona.innerHTML = h.texto.trim() ? htmlHoja(lineas, { editar: editando }) : `<p class="apagado vacio">Sin letra todavía.</p>`;
+    editor?.cerrar();
+    editor = null;
+    if (!editando) zona.innerHTML = h.texto.trim() ? htmlHoja(lineas) : `<p class="apagado vacio">Sin letra todavía.</p>`;
     zona.classList.toggle("editando", editando);
+    if (editando) activarEdicion(zona, lineas);
     zona.scrollTop = arriba;
     const semitonos = h.transporte ? ` · ${h.transporte > 0 ? "+" : "−"}${Math.abs(h.transporte)}` : "";
     $("cn-tono").textContent = `${transponerTono(h.tono, h.transporte) || "—"}${semitonos}`;
@@ -582,8 +597,7 @@ export function activarCancionero(caja) {
     $("cn-deshacer").disabled = !historia.length;
     $("cn-editar").setAttribute("aria-pressed", String(editando));
     $("cn-editar").classList.toggle("encendido", editando);
-    if (editando) activarEdicion(zona, lineas);
-    else zona.querySelectorAll("b[data-acorde]").forEach((b) => { b.onclick = () => sonar(b.dataset.acorde); });
+    if (!editando) zona.querySelectorAll("b[data-acorde]").forEach((b) => { b.onclick = () => sonar(b.dataset.acorde); });
     dibujarDiagramas();
     revisarDeslizador();
     calzarTiempos();
@@ -626,27 +640,25 @@ export function activarCancionero(caja) {
     deslizador.parar();
     dibujarHoja();
   }
+  // La hoja se edita ahí mismo (ensayo/editor-hoja.js): la letra se escribe y los acordes van arriba.
   function activarEdicion(zona, lineas) {
-    zona.querySelectorAll(".cn-palabra").forEach((p) => {
-      p.onclick = async (e) => {
-        const i = Number(p.closest("[data-linea]").dataset.linea);
-        // Clic en un acorde: ese. Clic en una letra: ahí. Con el teclado: el comienzo de la palabra.
-        const sobre = e.target.closest("b[data-acorde]");
-        const letra = sobre ? sobre.nextElementSibling.querySelector("[data-pos]") : e.target.closest("i[data-pos]");
-        const pos = Number((letra || p).dataset.pos);
-        const actual = lineas[i].acordes.find((a) => a.pos === pos)?.nombre || "";
-        const usados = [...new Set(lineas.flatMap((l) => (l.acordes || []).map((a) => a.nombre)))];
-        (letra || p).classList.add("eligiendo");
-        const elegido = await elegirAcorde(letra || p, { actual, usados, delTono: diatonicos(tonoVisto()) });
-        if (!vivo || !zona.isConnected) return;
-        (letra || p).classList.remove("eligiendo");
-        if (elegido === null || elegido === actual) return;
-        // Lo que se ve lleva tono y cejilla: se guarda como suena.
-        const guardado = elegido && transponer(elegido, -corrido(), usaBemoles(h.tono));
-        cambiarTexto(escribirCancion(ponerAcorde(leerCancion(h.texto), i, pos, guardado)));
-        dibujarHoja();
-        $("cn-hoja").querySelector(`[data-linea="${i}"] [data-pos="${pos}"]`)?.closest(".cn-palabra")?.focus({ preventScroll: true });
-      };
+    editor = montarEditor(zona, lineas, {
+      pedirAcorde: (donde, actual) => {
+        const usados = [...new Set(lineasVistas().flatMap((l) => (l.acordes || []).map((a) => a.nombre)))];
+        return elegirAcorde(donde, { actual, usados, delTono: diatonicos(tonoVisto()) });
+      },
+      alCambiar: (vistas, { escribiendo }) => {
+        // Lo que se ve lleva tono y cejilla: se guarda como suena. Al escribir, Deshacer vuelve
+        // de a trozos y no letra por letra.
+        const ahora = performance.now();
+        const seguido = escribiendo && ahora - ultimaLetra < 1500;
+        ultimaLetra = escribiendo ? ahora : 0;
+        const eran = h.acordes.join(" ");
+        const bemoles = usaBemoles(h.tono);
+        cambiarTexto(escribirCancion(transponerLineas(vistas, -corrido(), bemoles)), { conHistoria: !seguido });
+        $("cn-deshacer").disabled = !historia.length;
+        if (h.acordes.join(" ") !== eran) dibujarDiagramas();
+      },
     });
   }
   async function comoTexto() {
@@ -753,6 +765,7 @@ export function activarCancionero(caja) {
     vivo = false;
     deslizador?.parar();
     vigia.disconnect();
+    editor?.cerrar();
     reproductor.removeEventListener("cambio", alCambiarCancion);
     reproductor.removeEventListener("estado", pintarTocar);
     reproductor.removeEventListener("tiempo", seguirCancion);

@@ -67,6 +67,15 @@ export function paginaAjustes() {
           <a class="boton" href="https://acoustid.org/new-application" target="_blank" rel="noopener">Pedir una</a>
         </div>
       </div>
+      <div class="fila-ajuste">
+        <span>Clave de DeepL <span class="apagado" id="deepl-estado"></span></span>
+        <div class="botones acoustid">
+          <input type="password" class="mono" id="deepl-clave" spellcheck="false" autocomplete="off" aria-label="Clave de DeepL">
+          <button class="boton" id="deepl-guardar">Guardar</button>
+          <button class="boton" id="deepl-quitar" hidden>Quitar</button>
+          <a class="boton" id="deepl-pedir" href="https://www.deepl.com/pro-api" target="_blank" rel="noopener">Pedir una</a>
+        </div>
+      </div>
     </div>
     <div class="panel">
       <div class="fila-ajuste">
@@ -132,6 +141,7 @@ export function activarAjustes(raiz) {
   pintarRegistro();
   activarRemoto(raiz);
   activarAcoustID(raiz);
+  activarDeepL(raiz);
   return salir;
 }
 
@@ -169,6 +179,30 @@ function activarRemoto(raiz) {
     confirmar(e.currentTarget, "Clave nueva: hay que volver a escanear el código");
   };
   llamar("musica.Servicio.Remoto").then(pintar).catch(() => {});
+}
+
+// Clave de DeepL (0.10.5): para traducir las letras. No vuelve a mostrarse una vez guardada.
+function activarDeepL(raiz) {
+  const campo = raiz.querySelector("#deepl-clave");
+  const pintar = (e) => {
+    const n = (x) => Number(x || 0).toLocaleString("es-CL");
+    raiz.querySelector("#deepl-estado").textContent = e?.problema ? `· ${e.problema}` : e?.clave ? `· ${n(e.usados)} de ${n(e.limite)} caracteres este mes` : "· para traducir las letras";
+    campo.placeholder = e?.clave ? "••••••••" : "";
+    raiz.querySelector("#deepl-quitar").hidden = !e?.clave;
+    raiz.querySelector("#deepl-pedir").hidden = Boolean(e?.clave);
+  };
+  const poner = async (clave, boton, aviso) => {
+    const e = await llamar("musica.Servicio.PonerClaveDeepL", clave).catch((x) => ({ problema: x?.message || String(x) }));
+    pintar(e);
+    if (e.problema && clave) return;
+    campo.value = "";
+    confirmar(boton, aviso);
+  };
+  llamar("musica.Servicio.EstadoDeepL").then(pintar).catch(() => {});
+  const guardar = () => { if (campo.value.trim()) poner(campo.value.trim(), raiz.querySelector("#deepl-guardar"), "Clave guardada"); };
+  raiz.querySelector("#deepl-guardar").onclick = guardar;
+  raiz.querySelector("#deepl-quitar").onclick = (e) => poner("", e.currentTarget, "Clave quitada");
+  campo.onkeydown = (e) => { if (e.key === "Enter") guardar(); };
 }
 
 // Clave de AcoustID (v0.6): con ella, Autocompletar reconoce las canciones por el sonido.

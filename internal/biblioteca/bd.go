@@ -279,6 +279,12 @@ var migraciones = []string{
 	// 15: en qué segundo suena cada acorde de una hoja (0.10.4). Es JSON de la interfaz
 	// (ensayo/guion.js): se vuelve a calcular si cambian los acordes.
 	`ALTER TABLE hojas ADD COLUMN ubicacion TEXT NOT NULL DEFAULT '';`,
+	// 16: letras traducidas (0.10.5).
+	`CREATE TABLE traducciones (
+		cancion_id INTEGER PRIMARY KEY REFERENCES canciones(id) ON DELETE CASCADE,
+		huella     TEXT NOT NULL,   -- de la letra que se tradujo
+		lineas     TEXT NOT NULL    -- JSON: una por línea ("" = no hace falta)
+	);`,
 }
 
 // migrar aplica las migraciones que falten. SQLite guarda el número en "user_version".

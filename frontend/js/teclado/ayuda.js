@@ -52,6 +52,9 @@ const GRUPOS = [
   ["Cancionero", [
     ["D", "Deslizar la letra o detenerla"],
     ["E", "Modo escenario"],
+    ["Ctrl + K", "Al editar: acorde donde está el cursor"],
+    ["Supr", "Al editar: quitar el acorde enfocado"],
+    ["Alt + ← →", "Al editar: correr el acorde enfocado"],
     ["+ −", "Tamaño de la letra, en el escenario"],
   ]],
 ];

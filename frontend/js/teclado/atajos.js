@@ -85,7 +85,7 @@ const DEL_METRONOMO = { p: "mt-iniciar", t: "mt-tap", "+": "mt-mas", "-": "mt-me
 
 // ¿Se está escribiendo? (los deslizadores y casillas no cuentan)
 const NO_ESCRIBEN = ["range", "checkbox", "radio", "button", "submit", "color", "file"];
-const escribe = (el) => el.matches?.("textarea, select, [contenteditable=true]") || (el.tagName === "INPUT" && !NO_ESCRIBEN.includes(el.type));
+const escribe = (el) => el.isContentEditable || el.matches?.("textarea, select") || (el.tagName === "INPUT" && !NO_ESCRIBEN.includes(el.type));
 
 function alTeclear(e) {
   if (e.defaultPrevented || e.isComposing) return;
@@ -139,6 +139,10 @@ function alTeclear(e) {
 
   // ----- Escribiendo: solo se sale del campo -----
   if (texto) {
+    if (el.isContentEditable) { // la letra del Cancionero: sus teclas están en editor-hoja.js
+      if (e.key === "Escape") { hecho(); el.blur(); enfocar(pagina()); }
+      return;
+    }
     if (el.tagName === "SELECT") { if (lateral) { hecho(); mover(flecha); } return; }
     if (el.tagName === "TEXTAREA" || enVentana) return;
     if (el.type === "search" && e.key === "Enter") {

@@ -62,6 +62,14 @@ Tiempo de la semana, racha y «Las más ensayadas». Decisiones de Martin (22-12
 
 La app abre el navegador, Martin copia y pega, y la app ajusta el tono y ubica cada acorde en el tiempo. No los baja sola: los sitios lo prohíben (25-12-2026).
 
+### Letra y acordes (0.10.5, hecho)
+
+Decisiones de Martin (25-12-2026):
+
+- La letra y los acordes se editan en el mismo lugar: clic en la letra para escribir, clic arriba para un acorde.
+- En la barra, los acordes se abren con un ícono fijo (una púa con nota), no con el acorde que va cambiando.
+- La letra se puede ver traducida entre paréntesis, con DeepL y su clave gratuita.
+
 ### Postergado
 
 - **Whisper** (sincronizar letras con IA cuando LRCLIB no las tiene): revisar cerca de cerrar la v1.0, solo si hace falta.
