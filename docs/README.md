@@ -38,6 +38,7 @@ Mart-n.exe/
       renombrar.go        ordenar y renombrar los archivos de un disco con un patrón
       arreglos.go         arreglo automático: qué disco se revisó, cómo terminó, respaldo para deshacer
       testdata/           MP3 y FLAC de prueba (diminutos)
+    extraer/              audio de un enlace o de un video: herramientas.go (bajarlas y renovarlas) y extraer.go
     salidas/              mandar audio a aparatos de la red (no depende de Wails)
       buscar.go           buscar todo a la vez: AirPlay y Cast (mDNS) y DLNA (SSDP)
       airplay.go          parlantes AirPlay (HomePod, AirPort…) en el anuncio mDNS
@@ -580,6 +581,27 @@ etiquetas:
 - El vigilante (`VigilarEntrada`) importa 3 s después del último cambio y revisa cada 30 s. Después
   se relee la Colección y aparece el aviso «N canciones nuevas en tu Colección» (evento `musica:entrada`).
 - La entrada no puede estar dentro de una carpeta de la Colección (ni al revés): se movería en círculo.
+
+## Agregar audio
+
+Colección › **Agregar audio**: un enlace de YouTube o un video del PC pasa a ser una canción de la Colección. Nace del
+[extractor de Martin](https://github.com/DrazerCode/youtube-audio-extractor), sin Python: Go llama directo a los programas.
+
+**Para qué es**: música propia, libre o con permiso. Los términos de YouTube no permiten descargar sin permiso suyo o de
+quien tenga los derechos; lo que se baje es responsabilidad de quien usa la app.
+
+- **Módulo opcional** (`internal/extraer`, sin Wails). La primera vez se bajan yt-dlp, Deno (lo necesita yt-dlp) y FFmpeg a
+  `<datos>/herramientas/extractor`, unos 155 MB, desde sus publicaciones oficiales y comprobando el SHA-256 que da GitHub.
+  Mientras no se usa, no gasta nada. En Linux se usan los programas del sistema.
+- **Se actualiza solo** al usarlo: yt-dlp se revisa cada día, Deno cada 60 y FFmpeg cada 180. Si yt-dlp falla por algo
+  que no es del video, busca uno nuevo en el momento y reintenta. Sin internet sigue con lo que hay.
+- **Del enlace solo se usa el identificador del video** (`Video`): nada de lo pegado llega como opción a yt-dlp.
+- **Los datos se proponen y se corrigen**: usa artista, tema y disco si YouTube los trae; si no, separa «Artista - Título».
+  La portada es la miniatura cortada en cuadrado. Avisa si ya hay una canción con ese título y artista.
+- **Queda en MP3 V0** (unos 245 kbps), no en el formato original: los m4a no se pueden editar, nivelar ni analizar aquí.
+- **Se guarda** en la carpeta «Se mueve a» de la Carpeta de entrada, ordenada igual (`AgregarArchivo`). Después pasa por lo
+  de siempre: volumen, metadatos, letra y acordes.
+- Cerrar la ventana mientras se agrega no lo corta: sigue y avisa al terminar. «Cancelar» sí (`CancelarAudio`).
 
 ## Editar metadatos
 

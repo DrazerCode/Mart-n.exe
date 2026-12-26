@@ -48,6 +48,7 @@ export const iconos = {
   inteligente: svg('<path d="M4 6h9M4 11h7M4 16h5"/><path d="M17 12l1.2 2.8L21 16l-2.8 1.2L17 20l-1.2-2.8L13 16l2.8-1.2z"/>'),
   pendiente: svg('<path d="M7 3h10v18l-5-4-5 4z"/>'),
   varita: svg('<path d="M5 19L15 9M14 4v3M18 8h3M17 4l2 2"/>'),
+  video: svg('<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 11l6-3v8l-6-3"/>'),
   mas: svg('<path d="M12 5v14M5 12h14"/>'),
   editar: svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>'),
   borrar: svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),

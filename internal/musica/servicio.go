@@ -60,6 +60,7 @@ type Servicio struct {
 	portadas   mejorador      // portadas mejoradas (portadas.go)
 	acordes    detector       // acordes desde el audio (acordes.go)
 	separador  preparador     // IA para quitar la voz del karaoke (sinvoz.go)
+	extraccion extractor      // «Agregar audio» (extraer.go)
 
 	muSalida    sync.Mutex
 	transmision *salidas.Transmision // aparato de la red elegido como salida (nil = ninguno)
