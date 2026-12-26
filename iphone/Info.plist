@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key><string>com.drazercode.martin</string>
+	<key>CFBundleName</key><string>Martín.exe</string>
+	<key>CFBundleDisplayName</key><string>Martín.exe</string>
+	<key>CFBundleExecutable</key><string>Martin</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleShortVersionString</key><string>0.0.1</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>CFBundleDevelopmentRegion</key><string>es</string>
+	<key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
+	<key>LSRequiresIPhoneOS</key><true/>
+	<key>MinimumOSVersion</key><string>16.0</string>
+	<!-- 1 = iPhone, 2 = iPad -->
+	<key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
+	<key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>
+	<key>CFBundleIcons</key>
+	<dict><key>CFBundlePrimaryIcon</key><dict>
+		<key>CFBundleIconFiles</key><array><string>Icono60x60</string></array>
+	</dict></dict>
+	<key>CFBundleIcons~ipad</key>
+	<dict><key>CFBundlePrimaryIcon</key><dict>
+		<key>CFBundleIconFiles</key><array><string>Icono60x60</string><string>Icono76x76</string></array>
+	</dict></dict>
+	<!-- Vacío: ocupa la pantalla completa, sin franjas negras -->
+	<key>UILaunchScreen</key><dict/>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key><false/>
+		<key>UISceneConfigurations</key>
+		<dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>
+			<key>UISceneConfigurationName</key><string>Principal</string>
+			<key>UISceneDelegateClassName</key><string>Ventana</string>
+		</dict></array></dict>
+	</dict>
+	<!-- La música sigue con la pantalla bloqueada -->
+	<key>UIBackgroundModes</key><array><string>audio</string></array>
+	<!-- El PC habla por http dentro de la casa -->
+	<key>NSAppTransportSecurity</key>
+	<dict><key>NSAllowsLocalNetworking</key><true/><key>NSAllowsArbitraryLoads</key><true/></dict>
+	<key>NSLocalNetworkUsageDescription</key><string>Para conectarse con Martín.exe en tu PC.</string>
+	<key>NSMicrophoneUsageDescription</key><string>Para escuchar el instrumento en el Afinador.</string>
+	<key>NSCameraUsageDescription</key><string>Para leer el código QR del PC.</string>
+</dict>
+</plist>

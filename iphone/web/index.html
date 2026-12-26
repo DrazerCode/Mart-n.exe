@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es" data-modo="oscuro">
+<head>
+  <meta charset="utf-8">
+  <!-- Página de la app de iPhone. Etapa 1: comprobar lo que la app necesita dentro de BloomBox. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Martín.exe</title>
+  <link rel="stylesheet" href="css/fuentes.css">
+  <link rel="stylesheet" href="css/paleta.css">
+  <link rel="stylesheet" href="prueba.css">
+</head>
+<body>
+  <header><img src="img/logo-blanco.svg" alt=""><h1>Martín.exe</h1></header>
+  <main>
+    <section>
+      <div class="titulo"><h2>Conexión con el PC</h2><span class="marca" id="m-pc"></span></div>
+      <button class="primario" id="qr">Leer código QR</button>
+      <form id="form"><input id="direccion" type="url" placeholder="http://…:47810/…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Dirección del Remoto"><button>Conectar</button></form>
+      <p id="t-pc" role="status"></p>
+    </section>
+    <section>
+      <div class="titulo"><h2>Música en el iPhone</h2></div>
+      <div id="canciones"></div>
+      <button class="primario" id="alternar" hidden>Pausar</button>
+      <ul>
+        <li><span class="marca" id="m-guardar"></span>Se guarda en el teléfono</li>
+        <li><span class="marca" id="m-tocar"></span>Suena</li>
+        <li><span class="marca" id="m-bloqueo"></span>Sigue con la pantalla bloqueada</li>
+        <li><span class="marca" id="m-mandos"></span>Botones de la pantalla bloqueada</li>
+      </ul>
+      <p id="t-musica" role="status"></p>
+    </section>
+    <section>
+      <div class="titulo"><h2>Afinador</h2><span class="marca" id="m-mic"></span></div>
+      <div class="nota"><b id="nota">–</b><span id="hz">&nbsp;</span></div>
+      <div class="nivel"><i id="nivel"></i></div>
+      <button class="primario" id="mic">Abrir micrófono</button>
+      <p id="t-mic" role="status"></p>
+    </section>
+    <button id="copiar">Copiar resultado</button>
+  </main>
+  <script type="module" src="prueba.js"></script>
+</body>
+</html>
