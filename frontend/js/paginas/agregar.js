@@ -123,7 +123,7 @@ export function activarAgregar(raiz) {
       <span class="ag-foto">${foto(a)}</span>
       <div class="ag-datos">
         <div class="ag-nombre">${texto(nombre(a))}</div>
-        <div class="ag-detalle">${mal ? `<span class="ag-estado">${texto(mensaje(a.problema))}</span>` : `<span class="apagado">${texto([a.artista, peso(a.tamano), hace(a.fecha)].filter(Boolean).join(" · "))}</span>`}</div>
+        <div class="ag-detalle">${mal ? `<span class="ag-estado">${texto(mensaje(a.problema))}</span>` : `<span class="apagado">${texto([a.artista, a.duracionMs ? reloj(a.duracionMs) : "", peso(a.tamano), hace(a.fecha)].filter(Boolean).join(" · "))}</span>`}</div>
       </div>
       ${mal ? `<button class="boton" data-reintentar>Reintentar</button>` : a.cancion ? `<button class="boton con-icono" data-oir>${iconos.reproducir}Oír</button>
         <button class="br-boton chico" data-metadatos title="Editar metadatos">${iconos.editar}</button>` : ""}

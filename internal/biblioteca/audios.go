@@ -44,7 +44,7 @@ type Audio struct {
 
 // Si la canción ya está en la Colección, se muestran sus datos de ahora (pudieron corregirse después).
 const columnasAudio = `a.id, a.video, a.ruta, COALESCE(c.titulo, a.titulo), COALESCE(c.artista, a.artista), COALESCE(d.titulo, a.disco), a.anio,
-	a.duracion_ms, COALESCE(NULLIF(d.portada, ''), a.portada), a.estado, a.problema, COALESCE(c.disco_id, a.disco_id, 0), COALESCE(c.id, 0), COALESCE(c.tamano, 0), a.fecha`
+	COALESCE(NULLIF(c.duracion_ms, 0), a.duracion_ms), COALESCE(NULLIF(d.portada, ''), a.portada), a.estado, a.problema, COALESCE(c.disco_id, a.disco_id, 0), COALESCE(c.id, 0), COALESCE(c.tamano, 0), a.fecha`
 
 func (b *Biblioteca) audios(resto string, args ...any) ([]Audio, error) {
 	filas, err := b.bd.Query(`SELECT `+columnasAudio+` FROM audios a LEFT JOIN canciones c ON c.id = a.cancion_id LEFT JOIN discos d ON d.id = c.disco_id `+resto, args...)

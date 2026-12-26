@@ -610,7 +610,7 @@ quien tenga los derechos; lo que se baje es responsabilidad de quien usa la app.
 - **Estados**: nuevo → espera → listo o error, con una parada en «revisar» si falta el título o el artista, o si la canción
   ya está. Los datos se pueden corregir hasta que se guarda.
 - **Desde el historial**: Oír, y el lápiz abre los metadatos de esa sola canción («Volver» regresa a Agregar). El historial
-  muestra los datos de ahora y cuánto pesa el archivo, no lo que tenía al agregarse.
+  muestra los datos de ahora, cuánto dura y cuánto pesa, no lo que tenía al agregarse.
 - **¿Ya la tengo?** (`Biblioteca.Coincidencias`, sin fijarse en tildes, mayúsculas ni signos): mismo título y artista detiene
   la descarga hasta confirmar. Si solo coincide el nombre, o es otra versión («En vivo», «Remaster»), avisa y sigue.
 
