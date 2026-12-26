@@ -35,7 +35,7 @@ const GRUPOS = [
   ]],
   ["Ir a", [
     ["Ctrl + 0", "Inicio del área"],
-    ["Ctrl + 1, 2, 3", "Secciones del área"],
+    ["Ctrl + 1, 2, 3, 4", "Secciones del área"],
     ["Alt + 1, 2, 3, 4", "Áreas"],
     ["Ctrl + Tab", "Pestaña siguiente"],
     ["F6", "Barra lateral, página, cola, reproducción"],

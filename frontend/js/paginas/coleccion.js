@@ -18,7 +18,6 @@ import { tablaCanciones, tablaPorCancion, paraReproducir, reloj } from "../colec
 import { confirmar, menuContextual } from "../aviso.js";
 import { opcionesDeListas } from "../coleccion/agregar-a-lista.js";
 import { htmlListas, activarListas } from "../coleccion/listas.js";
-import { agregarAudio } from "../coleccion/agregar-audio.js";
 import { ir, artistaDeRuta } from "../rutas.js";
 
 // Se recuerdan mientras la app está abierta (al volver a Colección queda donde estaba).
@@ -35,10 +34,7 @@ export function paginaColeccion(seccion) {
     <div id="pestana-discos" class="coleccion">
       <header class="cabecera-coleccion">
         <div><h2 class="titulo-pagina">Colección</h2><p class="apagado" id="resumen">&nbsp;</p></div>
-        <div class="botones">
-          <button class="boton con-icono" id="agregar-audio">${iconos.mas}Agregar audio</button>
-          <button class="boton principal con-icono" id="aleatorio-todo">${iconos.aleatorio}Aleatorio en toda la colección</button>
-        </div>
+        <button class="boton principal con-icono" id="aleatorio-todo">${iconos.aleatorio}Aleatorio en toda la colección</button>
       </header>
       <div class="herramientas">
         <label class="buscador">${iconos.buscar}<input id="buscar" type="search" placeholder="Buscar disco, artista o canción…" aria-label="Buscar"></label>
@@ -491,7 +487,6 @@ export function activarColeccion(raiz, ruta) {
     actualizar();
   }
 
-  $("agregar-audio").onclick = agregarAudio;
   $("aleatorio-todo").onclick = async () => {
     const todas = await llamar("musica.Servicio.TodasLasCanciones").catch(() => []);
     if (!todas.length) return;

@@ -583,9 +583,9 @@ etiquetas:
   se relee la Colección y aparece el aviso «N canciones nuevas en tu Colección» (evento `musica:entrada`).
 - La entrada no puede estar dentro de una carpeta de la Colección (ni al revés): se movería en círculo.
 
-## Agregar audio (0.10.6)
+## Agregar audio (0.10.6 y 0.10.7)
 
-Colección › **Agregar audio**: un enlace de YouTube o un video del PC pasa a ser una canción de la Colección. Nace del
+Música › **Agregar**: enlaces de YouTube y videos del PC pasan a ser canciones de la Colección. Nace del
 [extractor de Martin](https://github.com/DrazerCode/youtube-audio-extractor), sin Python: Go llama directo a los programas.
 
 **Para qué es**: música propia, libre o con permiso. Los términos de YouTube no permiten descargar sin permiso suyo o de
@@ -598,11 +598,19 @@ quien tenga los derechos; lo que se baje es responsabilidad de quien usa la app.
   que no es del video, busca uno nuevo en el momento y reintenta. Sin internet sigue con lo que hay.
 - **Del enlace solo se usa el identificador del video** (`Video`): nada de lo pegado llega como opción a yt-dlp.
 - **Los datos se proponen y se corrigen**: usa artista, tema y disco si YouTube los trae; si no, separa «Artista - Título».
-  La portada es la miniatura cortada en cuadrado. Avisa si ya hay una canción con ese título y artista.
+  La portada es la miniatura cortada en cuadrado.
 - **Queda en MP3 V0** (unos 245 kbps), no en el formato original: los m4a no se pueden editar, nivelar ni analizar aquí.
 - **Se guarda** en la carpeta «Se mueve a» de la Carpeta de entrada, ordenada igual (`AgregarArchivo`). Después pasa por lo
   de siempre: volumen, metadatos, letra y acordes.
-- Cerrar la ventana mientras se agrega no lo corta: sigue y avisa al terminar. «Cancelar» sí (`CancelarAudio`).
+- **La cola corre en Go** (`musica/agregar.go`), no en la página (`paginas/agregar.js`): sigue aunque se cambie de sección, y
+  al terminar avisa donde se esté. Un trabajador mira de qué trata cada audio y otro baja y convierte, de a uno. Sin nada
+  que hacer, duermen.
+- **Se guarda en la base** (tabla `audios`, migración 17). Si se cierra la app, lo pendiente queda en pausa hasta pulsar
+  «Continuar»: no se descarga nada solo al abrirla. El historial muestra los últimos 100; vaciarlo no borra canciones.
+- **Estados**: nuevo → espera → listo o error, con una parada en «revisar» si falta el título o el artista, o si la canción
+  ya está. Los datos se pueden corregir hasta que se guarda.
+- **¿Ya la tengo?** (`Biblioteca.Coincidencias`, sin fijarse en tildes, mayúsculas ni signos): mismo título y artista detiene
+  la descarga hasta confirmar. Si solo coincide el nombre, o es otra versión («En vivo», «Remaster»), avisa y sigue.
 
 ## Editar metadatos
 
@@ -1178,7 +1186,7 @@ funcionan en cualquier página mientras no estés escribiendo.
 | Esc | Cerrar el menú, la cola, el karaoke o la ventanita |
 | Alt + ←, Alt + → | Página anterior o siguiente |
 | Ctrl + 0 | Inicio del área |
-| Ctrl + 1, 2, 3 | Secciones del área (Colección, Descubridor, Ensayo) |
+| Ctrl + 1, 2, 3, 4 | Secciones del área (Colección, Descubridor, Ensayo, Agregar) |
 | Alt + 1, 2, 3, 4 | Áreas (Música, Videojuegos, Biblioteca, Cartelera) |
 | Ctrl + Tab | Pestaña siguiente (Discos y Listas, por ejemplo); con Mayús, la anterior |
 | Ctrl + F o / | Buscar; Intro baja a los resultados |
