@@ -655,13 +655,26 @@ página Metadatos): recorre los discos que el arreglo automático dejó para rev
 vista. **Guardar y seguir** o **Saltar**; una barra muestra el avance. Mientras se revisa un disco,
 el siguiente ya se está buscando.
 
+### Una canción o varias, sin tocar el resto del disco
+
+Los datos del disco van a todas sus canciones, salvo en estos dos casos. Sirven cuando una canción quedó en el disco equivocado.
+
+- **Editar solo esta canción** (clic derecho en la canción, o el lápiz de su fila): la misma página con esa sola canción,
+  en `#/musica/metadatos/<disco>/<canción>`. MusicBrainz busca solo esa, y «ordenar los archivos» mueve solo el suyo.
+  «Todo el disco» vuelve a mostrar las demás.
+- **Solo las elegidas** (Más campos, arriba de los datos del disco): lo del disco, la portada, «Buscar de nuevo» y
+  **Guardar** valen para las canciones marcadas. Lo escrito en las otras queda pendiente, no se pierde.
+- En la página, `ambito()` dice a qué canciones se aplica todo. Cada disco al que llega una canción queda como revisado,
+  para que el arreglo automático no la devuelva.
+- La app muestra una portada por disco: si cambias la de una canción sin cambiarla de disco, se ve en todo el disco.
+
 ### Vista detallada (Más campos)
 
 - **Canciones** (izquierda): se eligen una o varias. El punto dice cómo está cada una: verde completa,
   mostaza incompleta, teja sin portada (pasando el mouse se ve qué falta). Mismo criterio en Go
   (`biblioteca.faltantes`) y en JavaScript (`coleccion/metadatos.js`).
 - **Disco**: título, artista del disco, año, género, sello y portada. Lo que se escribe aquí va a
-  **todas** las canciones del disco. «Cambiar portada» la prepara con `metadatos.PrepararPortada`:
+  **todas** las canciones del disco, o solo a las elegidas. «Cambiar portada» la prepara con `metadatos.PrepararPortada`:
   si es JPG/PNG de hasta 1200 px y 1 MB queda igual; si no, se reduce a 1200 px y se guarda como JPG.
 - **Canción**: título, artista, nº de pista (de cuántas), disco (de cuántos), compositor, BPM y tono.
   Van a las canciones elegidas; con varias elegidas, título y nº de pista se bloquean (son de una sola)

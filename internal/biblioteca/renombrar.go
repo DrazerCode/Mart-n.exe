@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/DrazerCode/Mart-n.exe/internal/metadatos"
@@ -106,7 +107,8 @@ type Renombre struct {
 }
 
 // PlanRenombrar calcula, sin mover nada, dónde quedaría cada canción del disco.
-func (b *Biblioteca) PlanRenombrar(disco int64, patron string) ([]Renombre, error) {
+// Con «solo» se limita a esas canciones.
+func (b *Biblioteca) PlanRenombrar(disco int64, patron string, solo ...int64) ([]Renombre, error) {
 	if strings.TrimSpace(patron) == "" {
 		patron = PatronPorDefecto
 	}
@@ -127,7 +129,9 @@ func (b *Biblioteca) PlanRenombrar(disco int64, patron string) ([]Renombre, erro
 			filas.Close()
 			return nil, err
 		}
-		lista = append(lista, f)
+		if len(solo) == 0 || slices.Contains(solo, f.id) {
+			lista = append(lista, f)
+		}
 	}
 	filas.Close()
 
@@ -180,11 +184,11 @@ type ResultadoRenombrar struct {
 }
 
 // Renombrar mueve los archivos del disco según el patrón y pone la base al día.
-func (b *Biblioteca) Renombrar(disco int64, patron string) (ResultadoRenombrar, error) {
+func (b *Biblioteca) Renombrar(disco int64, patron string, solo ...int64) (ResultadoRenombrar, error) {
 	res := ResultadoRenombrar{Errores: []string{}}
 	b.escritor.Lock() // el vigilante no lee mientras se mueven archivos
 	defer b.escritor.Unlock()
-	plan, err := b.PlanRenombrar(disco, patron)
+	plan, err := b.PlanRenombrar(disco, patron, solo...)
 	if err != nil {
 		return res, err
 	}
