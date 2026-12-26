@@ -71,7 +71,11 @@ const GRUPOS = [
     ["Insert", "Insertar un pulso"],
     ["Intro", "Agregar un compás"],
     ["Ctrl + Z, Ctrl + Y", "Deshacer, rehacer"],
-    ["Esc", "Salir de la hoja"],
+    ["Mayús + ← →", "Elegir los compases que se repiten"],
+    ["L", "Repetir"],
+    ["M", "Metrónomo"],
+    ["E", "Cuenta de entrada"],
+    ["Esc", "Detener, quitar el tramo o salir de la hoja"],
   ]],
 ];
 

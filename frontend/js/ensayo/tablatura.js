@@ -46,22 +46,55 @@ export function leerContenido(json, cuerdas) {
   return compases.length ? compases : [{ pulsos: [] }];
 }
 
+// Los acentos de fábrica de un compás (metronomo.js).
+const nivelesDeFabrica = (compas) => COMPASES.find((c) => c.id === compas)?.niveles || [ACENTO];
+
 // Cuándo suena cada pulso, en segundos. bpm cuenta negras. Un compás a medio escribir dura entero,
-// y uno pasado, lo que tenga. Los compases vacíos del final no se tocan.
-export function guionDe({ compases, cuerdas, compas, bpm }) {
+// y uno pasado, lo que tenga.
+//   tramo { de, a }: solo esos compases (incluidos). Sin él, todo hasta el último con algo escrito.
+//   repetir: el último compás también dura entero, para que la vuelta calce.
+//   niveles: los acentos del metrónomo, si no son los de fábrica.
+// Devuelve además golpes (los del metrónomo), y desde y porParte, para ubicar en otro guion el
+// punto por el que va (ver mismoLugar).
+export function guionDe({ compases, cuerdas, compas, bpm }, { tramo = null, repetir = false, niveles = nivelesDeFabrica(compas) } = {}) {
   const porParte = 60 / bpm / (REDONDA / 4);
-  const ultimo = compases.findLastIndex((c) => c.pulsos.length);
-  const eventos = [];
-  let desde = 0;
+  const pulsoDelCompas = REDONDA / Number(compas.split("/")[1]);
+  const primero = tramo ? tramo.de : 0;
+  const ultimo = tramo ? tramo.a : compases.findLastIndex((c) => c.pulsos.length);
+  const eventos = [], golpes = [];
+  let desde = 0; // en partes, desde el primer compás de la tablatura
+  let inicio = 0;
   compases.slice(0, ultimo + 1).forEach((c, m) => {
-    let en = desde;
-    c.pulsos.forEach((x, b) => {
-      eventos.push({ s: en * porParte, dura: partes(x) * porParte, m, b, notas: x.n.map(([cuerda, traste]) => cuerdas[cuerda] + traste) });
-      en += partes(x);
-    });
-    desde = Math.max(en, m === ultimo ? en : desde + capacidad(compas));
+    if (m === primero) inicio = desde;
+    const escrito = partesDe(c);
+    const entero = tramo || repetir || m < ultimo;
+    const largo = entero ? Math.max(escrito, capacidad(compas)) : escrito;
+    if (m >= primero) {
+      let en = desde - inicio;
+      c.pulsos.forEach((x, b) => {
+        eventos.push({ s: en * porParte, dura: partes(x) * porParte, m, b, notas: x.n.map(([cuerda, traste]) => cuerdas[cuerda] + traste) });
+        en += partes(x);
+      });
+      for (let i = 0; i * pulsoDelCompas < largo; i++) golpes.push({ s: (desde - inicio + i * pulsoDelCompas) * porParte, nivel: niveles[i % niveles.length] });
+    }
+    desde += largo;
   });
-  return { eventos, total: desde * porParte };
+  return { eventos, golpes, total: (desde - inicio) * porParte, desde: inicio, porParte };
+}
+
+// Un compás de golpes antes de empezar, siempre con los acentos de fábrica: si Martin calló
+// pulsos en el Metrónomo, la cuenta igual se oye.
+export function entradaDe({ compas, bpm }) {
+  const pulso = (60 / bpm) * (4 / Number(compas.split("/")[1]));
+  const niveles = nivelesDeFabrica(compas);
+  return { golpes: niveles.map((nivel, i) => ({ s: i * pulso, nivel })), total: niveles.length * pulso, pulso };
+}
+
+// El segundo del guion «a» donde está lo mismo que en ese segundo del guion «de»: al cambiar la
+// velocidad o el tramo mientras suena. Si ya no está, el principio.
+export function mismoLugar(de, a, segundo) {
+  const s = (de.desde + segundo / de.porParte - a.desde) * a.porParte;
+  return s >= 0 && s < a.total ? s : 0;
 }
 
 // El evento que va en un segundo (−1 = ninguno todavía).

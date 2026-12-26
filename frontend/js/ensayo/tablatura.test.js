@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Editor, capacidad, eventoEn, guionDe, leerContenido, partes, partesDe, tiemposDe } from "./tablatura.js";
+import { Editor, capacidad, entradaDe, eventoEn, guionDe, leerContenido, mismoLugar, partes, partesDe, tiemposDe } from "./tablatura.js";
 import { altoFila, disponer, lugarDe, pulsoEn, svgFila, yCuerda } from "./tablatura-dibujo.js";
-import { mezclar } from "./tablatura-sonido.js";
+import { lugarDelAudio, mezclar, mezclarEntrada } from "./tablatura-sonido.js";
 
 const GUITARRA = [40, 45, 50, 55, 59, 64];
 const nuevo = (contenido = "[]", compas = "4/4") => new Editor({ cuerdas: GUITARRA, afinacion: "Estándar", compas, contenido });
@@ -184,4 +184,70 @@ test("mezclar es rápido: 3 minutos de corcheas", async () => {
   await mezclar({ eventos, total: 180 });
   assert.ok(performance.now() - t < 2000);
   assert.equal(partesDe({ pulsos: [] }), 0);
+});
+
+// ---------- Practicar (0.10.10) ----------
+const TRES = '[{"pulsos":[{"d":4,"n":[[0,3]]}]},{"pulsos":[{"d":8,"n":[]},{"d":8,"n":[[5,0]]}]},{"pulsos":[]}]';
+const guion = (opciones, cambios) => guionDe({ compases: nuevo(TRES).compases, cuerdas: GUITARRA, compas: "4/4", bpm: 120, ...cambios }, opciones);
+
+test("tramo: solo esos compases, desde cero y enteros", () => {
+  const g = guion({ tramo: { de: 1, a: 2 } });
+  assert.deepEqual(g.eventos.map((e) => [e.m, e.s]), [[1, 0], [1, 0.25]]);
+  assert.equal(g.total, 4);
+  assert.equal(g.golpes.length, 8);
+  assert.deepEqual(g.golpes.slice(0, 5).map((x) => [x.s, x.nivel]), [[0, 2], [0.5, 1], [1, 1], [1.5, 1], [2, 2]]);
+});
+
+test("repetir todo completa el último compás escrito", () => {
+  assert.equal(guion().total, 2.5);
+  assert.equal(guion({ repetir: true }).total, 4);
+});
+
+test("un compás pasado lleva golpes hasta su final", () => {
+  const ed = nuevo('[{"pulsos":[{"d":1,"n":[]},{"d":4,"n":[[0,1]]}]}]');
+  const g = guionDe({ compases: ed.compases, cuerdas: GUITARRA, compas: "4/4", bpm: 60 });
+  assert.equal(g.golpes.length, 5);
+});
+
+test("cuenta de entrada: un compás, al tempo", () => {
+  assert.deepEqual(entradaDe({ compas: "3/4", bpm: 60 }).golpes, [{ s: 0, nivel: 2 }, { s: 1, nivel: 1 }, { s: 2, nivel: 1 }]);
+  assert.equal(entradaDe({ compas: "6/8", bpm: 60 }).total, 3);
+});
+
+test("mismo lugar al cambiar la velocidad o el tramo", () => {
+  const normal = guion(), lento = guion({}, { bpm: 60 }), tramo = guion({ tramo: { de: 1, a: 1 } });
+  assert.equal(mismoLugar(normal, lento, 1.5), 3);
+  assert.equal(mismoLugar(normal, tramo, 2.25), 0.25);
+  assert.equal(mismoLugar(tramo, normal, 0.25), 2.25);
+  assert.equal(mismoLugar(normal, tramo, 1), 0); // quedó fuera del tramo
+});
+
+test("dónde va el audio: entrada, primera pasada y vueltas", () => {
+  const r = { entrada: 2, desde: 3, vuelta: 4, repetir: true };
+  assert.deepEqual(lugarDelAudio(1.5, r), { entrada: 1.5, segundo: null });
+  assert.equal(lugarDelAudio(2.5, r).segundo, 3.5);
+  assert.equal(lugarDelAudio(3.5, r).segundo, 0.5);
+  assert.equal(lugarDelAudio(11.5, r).segundo, 0.5);
+  assert.equal(lugarDelAudio(9, { ...r, repetir: false }).segundo, 10);
+});
+
+test("mezclar una vuelta: mide justo lo que dura y lo del final sigue al principio", async () => {
+  const tasa = 8000;
+  const g = { eventos: [{ s: 0.5, dura: 0.5, notas: [40] }], golpes: [], total: 1 };
+  const vuelta = await mezclar(g, { tasa, repetir: true });
+  assert.equal(vuelta.length, tasa);
+  assert.ok(vuelta.slice(0, 200).some((v) => v !== 0)); // la nota terminando de apagarse
+  assert.ok(vuelta.slice(400, 3900).every((v) => v === 0));
+});
+
+test("metrónomo: suena en sus golpes, calla en los silencios y no satura", async () => {
+  const tasa = 8000;
+  const metronomo = { sonido: "clic", volumen: 1 };
+  const golpes = [{ s: 0, nivel: 2 }, { s: 0.5, nivel: 0 }, { s: 1, nivel: 1 }];
+  const datos = await mezclar({ eventos: [], golpes, total: 1.5 }, { tasa, metronomo });
+  const nivel = (d, a) => Math.max(...d.slice(a * tasa, (a + 0.1) * tasa).map(Math.abs));
+  assert.ok(nivel(datos, 0) > nivel(datos, 1) && nivel(datos, 1) > 0.05 && nivel(datos, 0) <= 0.9001);
+  assert.equal(nivel(datos, 0.5), 0);
+  assert.equal(nivel(await mezclar({ eventos: [], golpes, total: 1.5 }, { tasa }), 0), 0);
+  assert.equal(mezclarEntrada(entradaDe({ compas: "4/4", bpm: 60 }), metronomo, tasa).length, 4 * tasa);
 });

@@ -7,7 +7,8 @@
 // escribe con el teclado (alTeclear, más abajo); las teclas están también en teclado/ayuda.js.
 //
 // Todo se guarda solo, un momento después de cada cambio. Se recuerda en localStorage:
-//   tablaturas { lista: ¿se ve?, abierta: id }
+//   tablaturas { lista: ¿se ve?, abierta: id, metronomo, entrada }
+// La velocidad, el tramo y la repetición son de la sesión: al abrir otra tablatura parten de cero.
 import { iconos } from "../iconos.js";
 import { texto } from "../formato.js";
 import { llamar } from "../go.js";
@@ -15,7 +16,8 @@ import { avisar, menuContextual, pedirTexto, preguntar } from "../aviso.js";
 import { INSTRUMENTOS, afinacionesDe, leerPlantillas, resumen } from "../ensayo/afinaciones.js";
 import { COMPASES, limitar } from "../ensayo/metronomo.js";
 import { tocarNota } from "../ensayo/cuerda.js";
-import { DURACIONES, NOMBRES, Editor, eventoEn, guionDe } from "../ensayo/tablatura.js";
+import { leerAjustes as ajustesMetronomo, nivelesDe } from "../ensayo/metronomo-ajustes.js";
+import { DURACIONES, NOMBRES, Editor, entradaDe, eventoEn, guionDe, mismoLugar } from "../ensayo/tablatura.js";
 import { ENTRE, altoFila, disponer, lugarDe, notaSvg, pulsoEn, silencioSvg, svgFila, yCuerda } from "../ensayo/tablatura-dibujo.js";
 import { Toque } from "../ensayo/tablatura-sonido.js";
 import { llenarPantalla } from "../ensayo/llenar-pantalla.js";
@@ -23,6 +25,7 @@ import { tiempoEnsayo } from "../ensayo/tiempo-ensayo.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 
 const ESPERA_GUARDAR = 500;
+const VELOCIDAD = { min: 25, max: 150, paso: 5 }; // por ciento del tempo
 const nombreInstrumento = (id) => INSTRUMENTOS.find((i) => i.id === id)?.nombre || "";
 const laDeReferencia = () => Number(localStorage.getItem("afinador.la")) || 440;
 
@@ -40,7 +43,8 @@ const html = () => `
   </div>`;
 
 function leerAjustes() {
-  try { return { lista: true, abierta: 0, ...JSON.parse(localStorage.getItem("tablaturas") || "{}") }; } catch { return { lista: true, abierta: 0 }; }
+  const fabrica = { lista: true, abierta: 0, metronomo: false, entrada: false };
+  try { return { ...fabrica, ...JSON.parse(localStorage.getItem("tablaturas") || "{}") }; } catch { return fabrica; }
 }
 
 export function activarTablaturas(caja) {
@@ -55,6 +59,13 @@ export function activarTablaturas(caja) {
   let dibujadas = [];  // el SVG de cada fila, para no repetir las que no cambian
   let ancho = 0;
   let vivo = true;
+  // Practicar
+  let velocidad = 100;
+  let repetir = false;
+  let tramo = null;        // { de, a }: compases, incluidos
+  let ancla = 0, extremo = 0; // desde y hasta dónde se eligió: el tramo puede crecer hacia atrás
+  let arrastra = null;     // el compás donde empezó a arrastrar el mouse
+  let relojVelocidad = 0;
 
   const motor = reproductor.motor;
   const toque = new Toque({ // la misma salida que el Metrónomo
@@ -157,7 +168,9 @@ export function activarTablaturas(caja) {
   // ---------- La tablatura abierta ----------
   function abrir(x) {
     if (reloj) guardarYa();
-    toque.detener();
+    if (t) parar();
+    if (x !== t) { velocidad = 100; repetir = false; tramo = null; }
+    guion = null;
     t = x;
     ed = t && new Editor(t);
     if (t) { ajustes.abierta = t.id; recordar(); }
@@ -176,6 +189,7 @@ export function activarTablaturas(caja) {
         ${sacar}
         <div class="cn-titulo"><h3 id="tb-titulo">${texto(t.titulo)}</h3><span class="apagado" id="tb-subtitulo"></span></div>
         <span class="espacio"></span>
+        <span class="apagado mono" id="tb-donde"></span>
         <button class="boton-redondo" id="tb-deshacer" title="Deshacer" aria-label="Deshacer">${iconos.restablecer}</button>
         <button class="boton-redondo tb-rehacer" id="tb-rehacer" title="Rehacer" aria-label="Rehacer">${iconos.restablecer}</button>
         <button class="boton-redondo" id="tb-opciones" title="Más" aria-label="Más opciones">⋯</button>
@@ -195,7 +209,7 @@ export function activarTablaturas(caja) {
         <button class="boton-redondo" id="tb-menos-compas" title="Borrar el compás" aria-label="Borrar el compás">${iconos.borrar}</button>
       </div>
       <div class="panel tb-hoja" id="tb-hoja" tabindex="0" role="application" aria-label="Hoja de la tablatura">
-        <div class="tb-papel" id="tb-papel"><div id="tb-filas"></div><div class="tb-suena" id="tb-suena" hidden></div><div class="tb-cursor" id="tb-cursor"></div></div>
+        <div class="tb-papel" id="tb-papel"><div id="tb-filas"></div><div id="tb-tramo"></div><div class="tb-suena" id="tb-suena" hidden></div><div class="tb-cursor" id="tb-cursor"></div></div>
       </div>
       <div class="tb-pie">
         <button class="boton-redondo acento" id="tb-escuchar"></button>
@@ -205,8 +219,15 @@ export function activarTablaturas(caja) {
           <input class="tb-bpm" id="tb-bpm" type="text" inputmode="numeric" maxlength="3" value="${t.bpm}" aria-label="Tempo" autocomplete="off">
           <button class="boton-redondo" id="tb-bpm-mas" aria-label="Subir el tempo">+</button>
         </div>
-        <span class="espacio"></span>
-        <span class="apagado mono" id="tb-donde"></span>
+        <div class="cn-paso" role="group" aria-label="Velocidad">
+          <span class="apagado">Velocidad</span>
+          <button class="boton-redondo" id="tb-velocidad-menos" aria-label="Más lento">−</button>
+          <button class="mono cn-valor" id="tb-velocidad" title="Volver a 100 %"></button>
+          <button class="boton-redondo" id="tb-velocidad-mas" aria-label="Más rápido">+</button>
+        </div>
+        <button class="boton-herramienta" id="tb-repetir" title="Repetir">${iconos.repetir}<span>Repetir</span></button>
+        <button class="boton-herramienta" id="tb-metronomo" title="Metrónomo">${iconos.metronomo}<span>Metrónomo</span></button>
+        <button class="boton-herramienta" id="tb-entrada" title="Cuenta de entrada">${iconos.entrada}<span>Entrada</span></button>
       </div>`;
     $("tb-sacar-lista").onclick = () => mostrarLista(true);
     pintarLista();
@@ -222,6 +243,12 @@ export function activarTablaturas(caja) {
     boton("tb-mas-compas", () => cambio(ed.agregarCompas()));
     boton("tb-menos-compas", () => cambio(ed.borrarCompas()));
     boton("tb-escuchar", escuchar);
+    boton("tb-repetir", () => alternar("repetir"));
+    boton("tb-metronomo", () => alternar("metronomo"));
+    boton("tb-entrada", () => alternar("entrada"));
+    boton("tb-velocidad", () => ponerVelocidad(100));
+    boton("tb-velocidad-menos", () => ponerVelocidad(velocidad - VELOCIDAD.paso));
+    boton("tb-velocidad-mas", () => ponerVelocidad(velocidad + VELOCIDAD.paso));
     caja.querySelectorAll("[data-duracion]").forEach((b) => {
       b.onclick = (e) => { cambio(ed.ponerDuracion({ d: Number(b.dataset.duracion) })); if (e.detail) $("tb-hoja").focus({ preventScroll: true }); };
     });
@@ -243,7 +270,7 @@ export function activarTablaturas(caja) {
       },
     })));
 
-    const ponerBpm = (v) => { t.bpm = limitar(v); $("tb-bpm").value = t.bpm; parar(); guardar(); };
+    const ponerBpm = (v) => { t.bpm = limitar(v); $("tb-bpm").value = t.bpm; guardar(); retocar(); };
     $("tb-bpm-menos").onclick = () => ponerBpm(t.bpm - 1);
     $("tb-bpm-mas").onclick = () => ponerBpm(t.bpm + 1);
     const campo = $("tb-bpm");
@@ -257,20 +284,48 @@ export function activarTablaturas(caja) {
     };
 
     $("tb-hoja").onkeydown = alTeclear;
-    $("tb-hoja").onpointerdown = (e) => {
+    // Un clic pone el cursor; arrastrar, o Mayús + clic, elige los compases que se repiten.
+    const puntoDe = (e) => {
       const papel = $("tb-papel").getBoundingClientRect();
       const alto = altoFila(ed.cuerdas.length);
       const y = e.clientY - papel.top;
       const f = Math.floor(y / alto);
-      if (e.button || y < 0 || !filas[f]) return;
-      const p = pulsoEn(filas[f], e.clientX - papel.left, y - f * alto, ed.cuerdas.length);
-      ed.ir(p.m, p.b, p.c);
-      if (toque.activo) tocarDesdeCursor(); else pintarCursor();
+      return y < 0 || !filas[f] ? null : pulsoEn(filas[f], e.clientX - papel.left, y - f * alto, ed.cuerdas.length);
     };
+    const hoja = $("tb-hoja");
+    let eligio = false;
+    hoja.onpointerdown = (e) => {
+      const p = e.button ? null : puntoDe(e);
+      if (!p) return;
+      if (e.shiftKey) { e.preventDefault(); hoja.focus({ preventScroll: true }); return tramoHasta(tramo ? ancla : ed.cursor.m, p.m); }
+      ed.ir(p.m, p.b, p.c);
+      pintarCursor();
+      arrastra = p.m;
+      eligio = false;
+      hoja.setPointerCapture(e.pointerId);
+    };
+    hoja.onpointermove = (e) => {
+      if (arrastra === null) return;
+      const p = puntoDe(e);
+      if (!p || (!eligio && p.m === arrastra)) return;
+      eligio = true;
+      tramoHasta(arrastra, p.m);
+    };
+    hoja.onpointerup = () => {
+      if (arrastra === null) return;
+      const m = arrastra;
+      arrastra = null;
+      if (eligio) return retocar();
+      const fuera = tramo && (m < tramo.de || m > tramo.a);
+      if (fuera) ponerTramo(null);
+      if (toque.activo && !tramo) tocar(); // sigue desde donde se hizo clic
+    };
+    hoja.onpointercancel = () => { arrastra = null; };
     ancho = 0;
     pantalla.medir();
     dibujarHoja();
     pintarBoton();
+    pintarPractica();
   }
 
   // Después de cada cambio del Editor: guardar y dibujar.
@@ -300,6 +355,13 @@ export function activarTablaturas(caja) {
     });
     while (zona.children.length > filas.length) zona.lastChild.remove();
     dibujadas.length = filas.length;
+    if (tramo) { // se borraron compases
+      const n = ed.compases.length - 1;
+      tramo = { de: Math.min(tramo.de, n), a: Math.min(tramo.a, n) };
+      [ancla, extremo] = [Math.min(ancla, n), Math.min(extremo, n)];
+      pintarPractica();
+    }
+    pintarTramo();
     $("tb-subtitulo").textContent = subtitulo();
     $("tb-compas").innerHTML = `<span class="mono">${t.compas}</span>${iconos.abajo}`;
     $("tb-afinacion").innerHTML = `<span>${texto(t.afinacion)}</span>${iconos.abajo}`;
@@ -320,7 +382,7 @@ export function activarTablaturas(caja) {
     $("tb-silencio").setAttribute("aria-pressed", String(Boolean(ed.pulso && !ed.pulso.n.length)));
     $("tb-deshacer").disabled = !ed.puedeDeshacer;
     $("tb-rehacer").disabled = !ed.puedeRehacer;
-    $("tb-donde").textContent = `Compás ${m + 1} de ${ed.compases.length}`;
+    if (!toque.activo) pintarDonde();
   }
 
   // ---------- Teclado: con el foco en la hoja ----------
@@ -336,7 +398,10 @@ export function activarTablaturas(caja) {
     Insert: () => cambio(ed.insertarPulso()),
     Enter: () => cambio(ed.agregarCompas()),
     " ": () => escuchar(),
-    Escape: () => { if (toque.activo) parar(); else $("tb-escuchar").focus(); },
+    l: () => alternar("repetir"),
+    m: () => alternar("metronomo"),
+    e: () => alternar("entrada"),
+    Escape: () => { if (toque.activo) parar(); else if (tramo) ponerTramo(null); else $("tb-escuchar").focus(); },
   };
   function alTeclear(e) {
     if (e.altKey || e.metaKey) return;
@@ -346,7 +411,10 @@ export function activarTablaturas(caja) {
       if (letra === "z") hacer = () => cambio(e.shiftKey ? ed.rehacer() : ed.deshacer());
       else if (letra === "y") hacer = () => cambio(ed.rehacer());
     } else if (FLECHAS[e.key]) {
-      if (e.shiftKey) return; // Mayús + ← → adelantan la música
+      if (e.shiftKey) { // en el resto de la app adelantan la música
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); extenderTramo(e.key === "ArrowRight" ? 1 : -1); }
+        return;
+      }
       hacer = () => { if (toque.activo) parar(); cambio(ed.mover(FLECHAS[e.key])); };
     } else if (/^\d$/.test(e.key)) hacer = () => {
       if (e.repeat) return;
@@ -357,14 +425,14 @@ export function activarTablaturas(caja) {
     else hacer = TECLAS[letra];
     if (!hacer) return; // las demás siguen a teclado/atajos.js
     e.preventDefault();
-    if (e.repeat && [" ", "Enter", "t", "r", "."].includes(letra)) return;
+    if (e.repeat && [" ", "Enter", "t", "r", ".", "l", "m", "e"].includes(letra)) return;
     hacer();
   }
 
-  // ---------- Escuchar ----------
-  let guion = { eventos: [], total: 0 };
+  // ---------- Escuchar y practicar ----------
+  let guion = null; // el que suena
   let cuadro = 0;
-  let va = -1; // el evento que suena
+  let va = -1;      // el evento que suena
   function pintarBoton() {
     const b = $("tb-escuchar");
     if (!b) return;
@@ -379,28 +447,64 @@ export function activarTablaturas(caja) {
   function dejarDeSeguir() {
     cancelAnimationFrame(cuadro);
     va = -1;
-    if ($("tb-suena")) $("tb-suena").hidden = true;
+    if (!t || !$("tb-suena")) return;
+    $("tb-suena").hidden = true;
     pintarBoton();
+    pintarDonde();
   }
   toque.alTerminar = dejarDeSeguir;
-  const escuchar = () => (toque.activo ? parar() : tocarDesdeCursor());
-  // Parte donde está el cursor; si después no hay nada escrito, desde el principio.
-  function tocarDesdeCursor() {
-    parar();
-    guion = guionDe({ ...t, compases: ed.compases });
-    if (!guion.eventos.length) return;
+  const escuchar = () => (toque.activo ? parar() : tocar({ conEntrada: ajustes.entrada }));
+
+  // El tempo de la tablatura por la velocidad. Los acentos, el sonido y el volumen de los golpes
+  // son los del Metrónomo.
+  const alaVelocidad = () => (t.bpm * velocidad) / 100;
+  function armarGuion() {
+    const niveles = nivelesDe({ ...ajustesMetronomo(), compas: ed.compas });
+    return guionDe({ ...t, compases: ed.compases, bpm: alaVelocidad() }, { tramo, repetir, niveles });
+  }
+  // Parte al principio del tramo o, sin tramo, donde está el cursor; si después no hay nada
+  // escrito, desde el principio.
+  function tocar({ conEntrada = false } = {}) {
+    const nuevo = armarGuion();
+    if (!nuevo.eventos.length) { parar(); return avisar(tramo ? "Ese tramo está vacío" : "Todavía no hay nada escrito"); }
     const { m, b } = ed.cursor;
-    const desde = guion.eventos.find((e) => e.m > m || (e.m === m && e.b >= b))?.s || 0;
-    toque.tocar(guion, desde, laDeReferencia()).catch((e) => { dejarDeSeguir(); avisar(`No se pudo tocar: ${e.message}`); });
+    const desde = tramo ? 0 : nuevo.eventos.find((e) => e.m > m || (e.m === m && e.b >= b))?.s || 0;
+    sonar(nuevo, () => desde, conEntrada);
+  }
+  // Cambió la velocidad, el tramo, la repetición o el metrónomo: sigue por donde va.
+  function retocar() {
+    if (!toque.activo) return;
+    const antes = guion;
+    const segundo = toque.lugar?.segundo;
+    if (segundo == null) return tocar({ conEntrada: ajustes.entrada }); // estaba contando
+    const nuevo = armarGuion();
+    if (!nuevo.eventos.length) return parar();
+    sonar(nuevo, () => mismoLugar(antes, nuevo, toque.lugar?.segundo ?? segundo), false);
+  }
+  function sonar(nuevo, desde, conEntrada) {
+    const { sonido, volumen } = ajustesMetronomo();
+    toque.tocar(nuevo, {
+      desde, repetir, la: laDeReferencia(),
+      metronomo: ajustes.metronomo ? { sonido, volumen } : null,
+      entrada: conEntrada ? entradaDe({ compas: ed.compas, bpm: alaVelocidad() }) : null,
+      conEntrada: { sonido, volumen },
+      alSonar: () => { guion = nuevo; va = -1; },
+    }).catch((e) => { dejarDeSeguir(); avisar(`No se pudo tocar: ${e.message}`); });
+    guion ||= nuevo;
     pintarBoton();
+    cancelAnimationFrame(cuadro);
     seguir();
   }
   // La línea sale del reloj del propio audio: no se puede separar de lo que suena.
   function seguir() {
     if (!toque.activo) return;
     toque.seguirVolumen();
-    const s = toque.segundo;
-    const i = s === null ? -1 : eventoEn(guion.eventos, s + 0.01);
+    const lugar = toque.lugar;
+    if (lugar && lugar.segundo === null) {
+      const n = Math.floor(lugar.entrada / entradaDe({ compas: ed.compas, bpm: alaVelocidad() }).pulso) + 1;
+      pintarDonde(`Entrada: ${n}`);
+    }
+    const i = lugar && lugar.segundo !== null ? eventoEn(guion.eventos, lugar.segundo + 0.01) : -1;
     if (i !== va && i >= 0) {
       va = i;
       const { m, b } = guion.eventos[i];
@@ -409,8 +513,65 @@ export function activarTablaturas(caja) {
       poner(el, m, b, yCuerda(ed.cuerdas.length - 1, ed.cuerdas.length) - 8);
       el.hidden = false;
       el.scrollIntoView({ block: "nearest" });
+      pintarDonde(`Compás ${m + 1} de ${ed.compases.length}`);
     }
     cuadro = requestAnimationFrame(seguir);
+  }
+  function pintarDonde(que = `Compás ${ed.cursor.m + 1} de ${ed.compases.length}`) {
+    const el = $("tb-donde");
+    if (el.textContent !== que) el.textContent = que;
+  }
+
+  function ponerVelocidad(v) {
+    velocidad = Math.min(VELOCIDAD.max, Math.max(VELOCIDAD.min, v));
+    pintarPractica();
+    // Al apretar − varias veces seguidas se arma un solo audio.
+    clearTimeout(relojVelocidad);
+    relojVelocidad = setTimeout(() => { if (vivo && t) retocar(); }, 150);
+  }
+  function alternar(que) {
+    if (que === "repetir") repetir = !repetir;
+    else { ajustes[que] = !ajustes[que]; recordar(); }
+    pintarPractica();
+    if (que !== "entrada") retocar(); // la entrada vale para la próxima vez
+  }
+  // Elegir un tramo lo deja repitiendo; quitarlo, no.
+  function ponerTramo(nuevo) {
+    if (nuevo?.de === tramo?.de && nuevo?.a === tramo?.a) return;
+    if (!nuevo !== !tramo) repetir = Boolean(nuevo);
+    tramo = nuevo;
+    pintarPractica();
+    pintarTramo();
+    if (!arrastra) retocar();
+  }
+  // Mayús + flecha: el primero es el compás del cursor, y desde ahí crece o se achica.
+  function extenderTramo(paso) {
+    if (!tramo) { ancla = extremo = ed.cursor.m; } else extremo = Math.max(0, Math.min(ed.compases.length - 1, extremo + paso));
+    ponerTramo({ de: Math.min(ancla, extremo), a: Math.max(ancla, extremo) });
+    if (!toque.activo) $("tb-tramo").children[extremo < ancla ? 0 : $("tb-tramo").children.length - 1]?.scrollIntoView({ block: "nearest" });
+  }
+  function tramoHasta(desde, hasta) {
+    ancla = desde;
+    extremo = hasta;
+    ponerTramo({ de: Math.min(desde, hasta), a: Math.max(desde, hasta) });
+  }
+  // Una banda por cada fila que toca.
+  function pintarTramo() {
+    const alto = altoFila(ed.cuerdas.length);
+    $("tb-tramo").innerHTML = !tramo ? "" : filas.map((fila, f) => {
+      const dentro = fila.filter((c) => c.m >= tramo.de && c.m <= tramo.a);
+      if (!dentro.length) return "";
+      const x = dentro[0].x, fin = dentro.at(-1).x + dentro.at(-1).ancho;
+      return `<div style="left:${x}px;top:${f * alto}px;width:${fin - x}px;height:${alto - 6}px"></div>`;
+    }).join("");
+  }
+  function pintarPractica() {
+    $("tb-velocidad").textContent = `${velocidad} %`;
+    const encender = (id, si) => { $(id).setAttribute("aria-pressed", String(si)); $(id).classList.toggle("encendido", si); };
+    encender("tb-repetir", repetir);
+    encender("tb-metronomo", ajustes.metronomo);
+    encender("tb-entrada", ajustes.entrada);
+    $("tb-repetir").querySelector("span").textContent = !tramo ? "Repetir" : tramo.de === tramo.a ? `Compás ${tramo.de + 1}` : `Compases ${tramo.de + 1} a ${tramo.a + 1}`;
   }
 
   // ---------- Partir ----------
@@ -434,6 +595,7 @@ export function activarTablaturas(caja) {
   return () => {
     if (reloj) guardarYa();
     vivo = false;
+    clearTimeout(relojVelocidad);
     parar();
     vigia.disconnect();
     pantalla.soltar();

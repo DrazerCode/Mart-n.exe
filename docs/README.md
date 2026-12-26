@@ -1239,8 +1239,10 @@ funcionan en cualquier página mientras no estés escribiendo.
 | Supr, Retroceso, Insert | Borrar la nota, borrar el pulso, insertar un pulso |
 | Intro | Agregar un compás |
 | Ctrl + Z, Ctrl + Y | Deshacer, rehacer |
-| Espacio, P | Escuchar desde el cursor o detener (P, en toda la pantalla) |
-| Esc | Detener o salir de la hoja |
+| Espacio, P | Escuchar o detener (P, en toda la pantalla) |
+| Mayús + ← → | Elegir los compases que se repiten (en la hoja no adelantan la música) |
+| L, M, E | Repetir, metrónomo, cuenta de entrada |
+| Esc | Detener, quitar el tramo o salir de la hoja, en ese orden |
 
 Cómo está hecho (`js/teclado/`):
 
@@ -1509,3 +1511,17 @@ editor propio, sin bibliotecas: alphaTab muestra y toca, pero no edita, y se usa
 - **Tiempo de ensayo**: cuenta como `tablaturas`, y mientras suena no se pausa.
 - `js/ensayo/llenar-pantalla.js` es el ajuste de alto que ya tenía el Cancionero, ahora compartido. De paso se corrigió
   un aviso de tamaño («ResizeObserver loop») que quedaba en `errores.log`.
+
+### Practicar (0.10.10)
+
+- **Velocidad**, de 25 a 150 % del tempo, sin cambiar el tono: el audio se arma de nuevo con otros tiempos, no se estira.
+- **Tramo**: compases enteros. Se elige arrastrando, con Mayús + clic o con Mayús + ← →, y queda repitiendo. Con un tramo,
+  siempre se parte de su principio; un clic fuera o Esc lo quitan. «Repetir» sin tramo repite todo.
+- **Metrónomo**: usa los acentos, el sonido y el volumen que estén puestos en Ensayo › Metrónomo. **Entrada** cuenta un
+  compás antes de partir, con los acentos de fábrica, y no se repite en cada vuelta.
+- **Cómo suena** (`tablatura-sonido.js`): un solo audio con tres partes pegadas: la entrada, la tablatura desde donde se
+  parte y la vuelta repetida hasta una hora (el mismo truco del Metrónomo, que no ocupa esa memoria). Por eso no hay
+  hueco entre vueltas, y el metrónomo va dentro del mismo audio. `lugarDelAudio()` traduce el reloj a un punto de la tablatura.
+- **Cambiar algo mientras suena** no lo detiene (solo editar lo hace): lo anterior sigue hasta que lo nuevo está listo, y
+  `mismoLugar()` dice por dónde seguir.
+- **Qué se recuerda**: metrónomo y entrada. La velocidad y el tramo parten de cero al abrir otra tablatura.

@@ -38,7 +38,15 @@
 .tb-hoja:focus .tb-cursor { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 22%, transparent); }
 .tb-suena { width: 18px; margin-left: -9px; border-radius: 5px; background: color-mix(in srgb, var(--acc) 38%, transparent); scroll-margin: 60px; }
 
-.tb-pie { display: flex; align-items: center; gap: 14px; }
+/* Los compases que se repiten. */
+#tb-tramo > div { position: absolute; pointer-events: none; border-radius: 6px; background: color-mix(in srgb, var(--acc) 13%, transparent); border-inline: 2px solid var(--acc); scroll-margin: 10px; }
+
+.tb-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.cancionero .tb-pie .boton-herramienta svg { width: 17px; height: 17px; color: inherit; }
+.tb-pie .boton-herramienta { padding-inline: 11px; white-space: nowrap; }
+#tb-donde { white-space: nowrap; }
+@container (max-width: 860px) { #tb-metronomo span, #tb-entrada span { display: none; } }
+@container (max-width: 560px) { .tb-pie { gap: 8px; } .tb-pie [aria-label="Velocidad"] .apagado { display: none; } }
 .cancionero .tb-pie #tb-escuchar { width: 44px; height: 44px; flex-basis: 44px; }
 .tb-bpm { width: 52px; min-height: 32px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--tx); font: 700 15px var(--fuente-mono); text-align: center; }
 .tb-bpm:hover, .tb-bpm:focus { border-color: var(--line); background: var(--panel); outline: none; }

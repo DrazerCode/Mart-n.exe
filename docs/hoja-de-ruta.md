@@ -1,7 +1,7 @@
 # Hoja de ruta
 
 Dónde va Martín.exe y qué sigue. El detalle técnico de lo ya hecho está en [README.md](README.md).
-Se actualiza al cerrar cada etapa. Última revisión: 26-12-2026, versión 0.10.9.
+Se actualiza al cerrar cada etapa. Última revisión: 26-12-2026, versión 0.10.10.
 
 ## Música
 
@@ -17,7 +17,7 @@ Se actualiza al cerrar cada etapa. Última revisión: 26-12-2026, versión 0.10.
 | v0.8 | Descubridor: tus gustos, música nueva, mezclas | Cerrada |
 | v0.9 | Ensayo: afinador, metrónomo y acordes | Cerrada |
 | v0.10 | Cancionero | Cerrada |
-| **v0.11** | **Tablaturas** | **En curso** (etapa 1 de 6 hecha) |
+| **v0.11** | **Tablaturas** | **En curso** (etapas 1 y 2 de 6 hechas) |
 | v1.0 | Música completa | Pendiente |
 
 Orden de prioridad de instrumentos: guitarra, ukelele, bajo.
@@ -59,7 +59,7 @@ Decisiones de Martin (26-12-2026):
 Etapas:
 
 1. **Escribir y escuchar** (0.10.9, hecho): crear y guardar tablaturas, notas, duraciones, silencios, compases, deshacer, reproducción con cursor y tiempo de ensayo.
-2. **Practicar** (0.10.10): velocidad, repetir un tramo, metrónomo y cuenta de entrada.
+2. **Practicar** (0.10.10, hecho): velocidad, repetir un tramo, metrónomo y cuenta de entrada.
 3. **Técnicas** (0.10.11): ligados, slides, bends y palm mute, con sonido.
 4. **Colección y acordes** (0.10.12): enlazar con una canción e insertar acordes del diccionario.
 5. **Abrir Guitar Pro** (0.10.13): `.gp3` a `.gp5`, `.gpx` y `.gp`.
