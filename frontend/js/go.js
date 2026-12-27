@@ -4,7 +4,7 @@
 //   "<paquete de Go>.<Tipo>.<Método>"
 // Ejemplo: llamar("app.Servicio.InfoVersion") ejecuta InfoVersion() en
 // internal/app/servicio.go y devuelve una Promise con su resultado.
-import { Call, Clipboard, Events, Window } from "/wails/runtime.js";
+import { Call, Events, Window } from "/wails/runtime.js";
 
 const MODULO = "github.com/DrazerCode/Mart-n.exe/internal/";
 
@@ -40,9 +40,6 @@ export async function pantallaCompleta(si) {
     else if (!yaEstaba) await Window.UnFullscreen();
   } catch (e) { anotarError("pantalla completa", e?.message || e); }
 }
-
-// copiar deja un texto en el portapapeles de Windows.
-export const copiar = (texto) => Clipboard.SetText(texto);
 
 // escuchar("musica:cambio", (datos) => ...) recibe los avisos que manda Go con Event.Emit.
 // Devuelve una función para dejar de escuchar.

@@ -98,7 +98,7 @@ func (s *Servicio) MarcarDescubrimiento(id int64, estado string) error {
 }
 
 // Sitios que se pueden abrir en el navegador desde el Descubridor.
-var sitiosPermitidos = []string{"music.youtube.com", "music.apple.com", "bandcamp.com", "musicbrainz.org", "listenbrainz.org"}
+var sitiosPermitidos = []string{"www.youtube.com", "music.youtube.com", "music.apple.com", "bandcamp.com", "musicbrainz.org", "listenbrainz.org"}
 
 // AbrirEnlace abre en el navegador una página para escuchar o conseguir la música.
 func (s *Servicio) AbrirEnlace(u string) error {

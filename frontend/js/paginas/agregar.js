@@ -5,7 +5,7 @@
 //   musica:agregar          cambió la cola o el historial: se pide y se dibuja de nuevo
 //   musica:agregar-avance   el porcentaje de uno: solo se mueve su barra
 //   musica:agregar-fin      terminó uno (lo escucha app.js, para avisar en cualquier sección)
-import { llamar, escuchar, copiar } from "../go.js";
+import { llamar, escuchar } from "../go.js";
 import { texto, hace, peso } from "../formato.js";
 import { iconos } from "../iconos.js";
 import { avisar, confirmar, ventana } from "../aviso.js";
@@ -63,14 +63,15 @@ export function activarAgregar(raiz, ruta) {
       const quien = [d.artista, d.tipo === "disco" ? "disco" : d.disco, d.anio || ""].filter(Boolean).join(" · ");
       $("ag-para").innerHTML = `
         <span class="ag-foto">${d.portada ? `<img src="${texto(d.portada)}" alt="" referrerpolicy="no-referrer">` : iconos.nota}</span>
-        <div class="ag-datos"><div class="ag-nombre">Para ${d.enlaces?.youtube ? `<button type="button" class="ag-copiar" title="Copiar el enlace de YouTube Music">«${texto(d.titulo)}»${iconos.copiar}</button>` : `«${texto(d.titulo)}»`}</div><div class="ag-detalle">${texto(quien)}</div></div>
+        <div class="ag-datos"><div class="ag-nombre">Para <button type="button" class="ag-buscar" title="Buscar en YouTube">«${texto(d.titulo)}»${iconos.externo}</button></div><div class="ag-detalle">${texto(quien)}</div></div>
         <button type="button" class="br-boton chico" title="Agregar otra cosa">${iconos.quitar}</button>`;
       $("ag-para").querySelector(".br-boton").onclick = soltarPara;
-      const nombre = $("ag-para").querySelector(".ag-copiar");
-      // Es el mismo enlace del Descubridor: una búsqueda en YouTube Music, no un video.
-      if (nombre) nombre.onclick = () => copiar(d.enlaces.youtube)
-        .then(() => confirmar(nombre, "Enlace de búsqueda copiado"))
-        .catch(() => avisar("No se pudo copiar el enlace"));
+      // La búsqueda se abre en el navegador; elegir el video y copiar su enlace es cosa de Martin.
+      $("ag-para").querySelector(".ag-buscar").onclick = (e) => {
+        confirmar(e.currentTarget);
+        go("AbrirEnlace", `https://www.youtube.com/results?search_query=${encodeURIComponent(`${d.artista} ${d.titulo}`)}`)
+          .catch(() => avisar("No se pudo abrir el navegador"));
+      };
       $("ag-para").hidden = false;
     }).catch(() => { if (vivo) soltarPara(); });
   }

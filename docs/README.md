@@ -1030,15 +1030,15 @@ Artistas que **no** tienes, parecidos a tus favoritos. Paquete `internal/descubr
   tabla `descubrimientos` (migración 9). Un artista recomendado no se repite en 60 días; «No me
   interesa» lo quita para siempre. «Guardar» lo deja en «Guardados para conseguir».
 - `musica/descubrir.go`: `MusicaNueva()` lee la base y, si falta lo de hoy o de la semana, busca en
-  segundo plano y avisa con `musica:descubridor`. `AbrirEnlace` solo abre YouTube Music, Apple Music,
+  segundo plano y avisa con `musica:descubridor`. `AbrirEnlace` solo abre YouTube, YouTube Music, Apple Music,
   Bandcamp, MusicBrainz y ListenBrainz en el navegador.
 - La muestra suena en un `<audio>` aparte y pausa el reproductor; si este vuelve a sonar, la muestra se calla.
 - Prueba en vivo (opcional): `DESCUBRIR_VIVO=1 go test ./internal/descubrir -run TestVivo -v`.
 
 ### Conseguir
 
-En Agregar, pulsar el nombre de la recomendación copia su enlace de YouTube Music. Es una **búsqueda**, no un video: si se
-pega en Agregar, la app avisa que falta elegir la canción en el navegador.
+En Agregar, pulsar el nombre de la recomendación abre en el navegador la **búsqueda** de YouTube con el artista y el título. Si se
+pega ese enlace en vez del de un video, la app avisa que falta elegirlo.
 
 Cada recomendación, y cada una de «Guardados para conseguir», tiene **Conseguir**: un menú con la descarga gratis que el
 artista ofrece (si MusicBrainz la conoce), Bandcamp, Apple Music y **Ya la tengo**. La app no busca ni baja sola las
