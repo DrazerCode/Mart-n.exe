@@ -105,6 +105,7 @@ Decisiones de Martin (26-12-2026):
 - La cola sigue corriendo al cambiar de sección.
 - Avisa cuando el nombre de una canción coincide con una que ya está en la Colección.
 - Las recomendaciones del Descubridor tienen «Conseguir»: descarga gratis del artista, dónde comprarla o «Ya la tengo», que lleva sus datos a Agregar. La app no las busca ni las baja sola.
+- Al llegar a Agregar con «Ya la tengo», pulsar el nombre copia su enlace de YouTube Music (27-12-2026).
 - Desde el historial se editan los metadatos de la canción agregada, y se ve cuánto dura y cuánto pesa.
 - Al escribir el nombre de un disco se despliegan los de la Colección; elegir uno rellena los datos del disco, no los de la canción.
 

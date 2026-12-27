@@ -1037,6 +1037,9 @@ Artistas que **no** tienes, parecidos a tus favoritos. Paquete `internal/descubr
 
 ### Conseguir
 
+En Agregar, pulsar el nombre de la recomendación copia su enlace de YouTube Music. Es una **búsqueda**, no un video: si se
+pega en Agregar, la app avisa que falta elegir la canción en el navegador.
+
 Cada recomendación, y cada una de «Guardados para conseguir», tiene **Conseguir**: un menú con la descarga gratis que el
 artista ofrece (si MusicBrainz la conoce), Bandcamp, Apple Music y **Ya la tengo**. La app no busca ni baja sola las
 recomendaciones: suele ser música comercial.
@@ -1192,6 +1195,12 @@ La app no puede saltárselos: WebView2 ya abre el micrófono en el modo «sin pr
 el fabricante marca como permanentes. Quedaría probar el modo exclusivo de WASAPI desde Go, que ocupa el micrófono
 para la app sola.
 
+## Mover las secciones (0.10.11)
+
+Las secciones de la barra lateral se cambian de orden arrastrándolas, con **Alt + ↑ ↓** sobre la enfocada o con clic derecho
+(Subir, Bajar, Orden original). `orden-secciones.js` guarda el orden en `localStorage secciones.orden`; una sección nueva de la app
+aparece al final. **Ctrl + 1, 2, 3…** sigue el orden que se ve. Esc cancela mientras se arrastra.
+
 ## Barra de reproducción: ±5 segundos, artista y disco (0.8.7)
 
 - Los botones a los lados de ▶ retroceden o adelantan 5 segundos (`reproductor.adelantar`), sin salirse de la canción.
@@ -1220,7 +1229,7 @@ funcionan en cualquier página mientras no estés escribiendo.
 | Ctrl + Tab | Pestaña siguiente (Discos y Listas, por ejemplo); con Mayús, la anterior |
 | Ctrl + F o / | Buscar; Intro baja a los resultados |
 | Ctrl + , | Ajustes |
-| Alt + ↑, Alt + ↓ | En una lista: mover la canción de lugar |
+| Alt + ↑, Alt + ↓ | En una lista: mover la canción de lugar. En la barra lateral: mover la sección |
 | F11 | Pantalla completa |
 | F1 | Ver esta lista en la app (`js/teclado/ayuda.js`); F1 o Esc la cierra |
 
