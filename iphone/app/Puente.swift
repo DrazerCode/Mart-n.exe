@@ -68,6 +68,7 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply {
         case "conectar":
             try await pc.conectar(p["direccion"] as? String ?? "")
             return pc.direccion
+        case "problema": return pc.problema
         case "leerQR":
             guard let pantalla else { return nil }
             return try await LectorQR.leer(sobre: pantalla)

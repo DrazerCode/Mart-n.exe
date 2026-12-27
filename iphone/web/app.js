@@ -187,10 +187,11 @@ async function conectar(direccion) {
     avisar("PC conectado");
   } catch (e) { avisar(e.message); }
 }
-export function abrirConexion() {
+export async function abrirConexion() {
+  const nota = estado.conectado || !estado.direccion ? "" : await pedir("problema").catch(() => "");
   abrirHoja(estado.conectado ? "PC conectado" : "Conectar con el PC", [
     { icono: iconos.buscar, texto: "Leer código QR", hacer: () => pedir("leerQR").then(conectar, (e) => avisar(e.message)) },
-  ], { cabecera: `<form class="hoja-forma"><input type="url" value="${texto(estado.direccion)}" placeholder="http://…:47810/…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Dirección del Remoto"><button class="primario">Conectar</button></form>` });
+  ], { cabecera: `<form class="hoja-forma"><input type="url" value="${texto(estado.direccion)}" placeholder="http://…:47810/…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Dirección del Remoto"><button class="primario">Conectar</button></form>`, nota });
   $("hoja-contenido").querySelector("form").onsubmit = (e) => {
     e.preventDefault();
     const direccion = e.target.querySelector("input").value;

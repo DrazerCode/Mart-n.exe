@@ -13,7 +13,22 @@ final class PC {
 
     private(set) var direccion = UserDefaults.standard.string(forKey: "direccion")
     private(set) var conectado = false
+    /// Por qué no se llega al PC, tal como lo dice iOS (vacío si responde).
+    private(set) var problema = ""
     private var ronda: Task<Void, Never>?
+
+    /// Dos filas de pedidos. iOS abre pocas conexiones a la vez con cada equipo: con la Colección abierta,
+    /// cientos de portadas las ocupaban todas, la pregunta de estado se quedaba esperando y la app creía que
+    /// el PC no estaba.
+    private let rapidos = PC.sesion(conexiones: 4)            // estado, lecturas y órdenes
+    private let pesados = PC.sesion(conexiones: 4, espera: 60) // portadas y canciones
+    private static func sesion(conexiones: Int, espera: Double = 10) -> URLSession {
+        let c = URLSessionConfiguration.default
+        c.httpMaximumConnectionsPerHost = conexiones
+        c.timeoutIntervalForRequest = espera
+        c.urlCache = nil // lo guardado lo maneja Servidor.swift
+        return URLSession(configuration: c)
+    }
 
     /// Prueba la dirección y, si responde Martín.exe, la recuerda.
     func conectar(_ texto: String) async throws {
@@ -46,12 +61,14 @@ final class PC {
                     let datos = try await self.traer("ahora", espera: 4)
                     if Task.isCancelled { return }
                     fallos = 0
+                    self.problema = ""
                     self.poner(true)
                     self.alLlegar?(String(decoding: datos, as: UTF8.self))
                 } catch {
                     if Task.isCancelled { return }
                     fallos += 1
-                    if fallos > 1 || !self.conectado { self.poner(false) } // un tropiezo suelto no cuenta
+                    self.problema = error.localizedDescription
+                    if fallos > 2 || !self.conectado { self.poner(false) } // uno o dos tropiezos no cuentan
                 }
                 try? await Task.sleep(nanoseconds: self.conectado ? 1_500_000_000 : 4_000_000_000)
             }
@@ -75,27 +92,26 @@ final class PC {
     }
 
     func traer(_ ruta: String, espera: Double = 10) async throws -> Data {
-        try await pedir(URLRequest(url: try url(ruta), timeoutInterval: espera))
+        let portada = ruta.hasPrefix("portada/")
+        return try await pedir(URLRequest(url: try url(ruta), timeoutInterval: portada ? 60 : espera), por: portada ? pesados : rapidos)
     }
 
     func mandar(_ ruta: String, _ cuerpo: String) async throws -> Data {
         var p = URLRequest(url: try url(ruta), timeoutInterval: 8)
         p.httpMethod = "POST"
         p.httpBody = Data(cuerpo.utf8)
-        return try await pedir(p)
+        return try await pedir(p, por: rapidos)
     }
 
     /// Baja un archivo a una ubicación temporal (sin cargarlo entero en memoria).
     func bajar(_ ruta: String) async throws -> URL {
-        let (archivo, respuesta) = try await URLSession.shared.download(from: try url(ruta))
+        let (archivo, respuesta) = try await pesados.download(from: try url(ruta))
         try revisar(respuesta)
         return archivo
     }
 
-    private func pedir(_ p: URLRequest) async throws -> Data {
-        var pedido = p
-        pedido.cachePolicy = .reloadIgnoringLocalCacheData // lo guardado lo maneja Servidor.swift
-        let (datos, respuesta) = try await URLSession.shared.data(for: pedido)
+    private func pedir(_ p: URLRequest, por sesion: URLSession) async throws -> Data {
+        let (datos, respuesta) = try await sesion.data(for: p)
         try revisar(respuesta)
         return datos
     }
