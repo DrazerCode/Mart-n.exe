@@ -21,6 +21,7 @@ Si una maqueta antigua dice otra cosa, manda este archivo.
 - **Paneles y menús flotantes** se cierran al hacer clic fuera.
 - **Tablas**: los encabezados ordenan en tres toques: verde ↑ ascendente, rojo ↓ descendente, orden original. Una sola columna activa (`frontend/js/orden-columnas.js`).
 - **Ajustes**: nada desplegado por defecto.
+- **Novedades**: cada versión trae las suyas, en palabras simples, y se muestran en una ventana al actualizar (28-12-2026).
 - **Rendimiento**: el desplazamiento no se traba y el trabajo en segundo plano no se nota. Lo que corre todo el tiempo debe gastar lo mínimo (22-12-2026).
 
 ## Identidad visual
@@ -37,6 +38,6 @@ Si una maqueta antigua dice otra cosa, manda este archivo.
 
 - **Descargas**: se puede agregar audio desde un enlace de YouTube, como módulo opcional y pensado para lo que se tenga derecho a bajar (26-12-2026: la norma anterior era un lineamiento, no algo decisivo). De Spotify no se descarga. Siguen los enlaces para comprar o descargar legalmente, y guardar en Pendientes.
 - **Automático antes que manual**: la app arregla sola lo seguro y deja a Martin solo lo dudoso, siempre con Deshacer.
-- **Los archivos de Martin se cuidan**: lo que editó a mano no se pisa.
+- **Los archivos de Martin se cuidan**: lo que editó a mano no se pisa, y lo que se elimina va a la Papelera de reciclaje (28-12-2026).
 - **Módulos independientes**: cada uno debe poder ser también una herramienta aparte, con su propio repositorio.
 - **Reutilizar** lo que Martin ya tiene, como el [Actualizador](https://github.com/DrazerCode/Actualizador), antes de rehacerlo.

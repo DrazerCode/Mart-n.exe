@@ -422,6 +422,19 @@ func (s *Servicio) BuscarDiscos(texto string) ([]int64, error) { return s.bib.Bu
 
 func (s *Servicio) RegistrarEscucha(cancion int64) error { return s.bib.RegistrarEscucha(cancion) }
 
+// PapeleraPara dice si el archivo de esa canción podrá recuperarse de la Papelera.
+func (s *Servicio) PapeleraPara(cancion int64) (bool, error) { return s.bib.PapeleraPara(cancion) }
+
+// EliminarCancion la manda a la Papelera (definitivo = borrar para siempre) y la saca de la Colección.
+func (s *Servicio) EliminarCancion(cancion int64, definitivo bool) error {
+	err := s.bib.Eliminar(cancion, definitivo)
+	if err == nil {
+		os.Remove(s.rutaSinVoz(cancion)) // su pista de karaoke, si tenía
+	}
+	s.emitirCambio() // también si falló: pudo irse solo el gemelo FLAC
+	return err
+}
+
 // ---------- Listas ----------
 
 func (s *Servicio) avisarListas() { application.Get().Event.Emit(EventoListas, nil) }

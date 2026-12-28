@@ -24,7 +24,7 @@ import { Motor } from "./motor.js";
 import { leerAjustes, transicionEntre } from "./transiciones.js";
 import { gananciaPara, leerModo } from "./nivelacion.js";
 import { elegirDisco } from "./continuar.js";
-import { llamar } from "../go.js";
+import { llamar, anotarError } from "../go.js";
 
 export const urlPortada = (c, lado = 300) => (c?.portada ? `/medios/portada/${c.portada}/${lado}` : null);
 
@@ -63,7 +63,9 @@ class Reproductor extends EventTarget {
     this.motor.addEventListener("fin", () => this.#pasar(this.cola.siguiente({ automatico: true })));
     // Un cruce ya hizo sonar la siguiente: solo falta avanzar la cola.
     this.motor.addEventListener("transicion", () => this.#pasar(this.cola.siguiente({ automatico: true }), { yaSuena: true }));
-    this.motor.addEventListener("error", () => {
+    this.motor.addEventListener("error", (e) => {
+      // Es la única vez que la canción cambia por una falla: queda anotado en errores.log.
+      anotarError("canción saltada", `«${this.actual?.titulo}» (${this.motor.activo.dataset.url || "sin archivo"}): ${e.detail?.motivo}`);
       // Archivo que no se puede leer (unidad desconectada, archivo borrado): se salta,
       // pero si fallan todas seguidas se detiene para no quedar en un bucle.
       if (++this.erroresSeguidos >= Math.min(this.cola.orden.length, 5)) return this.motor.detener();
@@ -125,6 +127,21 @@ class Reproductor extends EventTarget {
   }
 
   quitar(posicion) { if (this.cola.quitar(posicion)) this.#colaCambio(); }
+
+  // La canción se eliminó de la Colección: se saca de la cola y, si sonaba, sigue la próxima.
+  // Así el reproductor suelta su archivo.
+  quitarCancion(id) {
+    if (this.enFlac.delete(id)) localStorage.setItem("sonido.flac.canciones", JSON.stringify([...this.enFlac]));
+    const sonando = this.motor.sonando;
+    const { quitada, sonaba, acabo } = this.cola.quitarCancion(id);
+    if (!quitada) return;
+    if (!sonaba) return this.#colaCambio();
+    if (this.cola.vacia) {
+      this.motor.detener();
+      return this.#avisar("cambio", { cancion: null });
+    }
+    this.#pasar(this.cola.actual(), { reproducir: sonando && !acabo });
+  }
 
   alternarAleatorio() {
     this.cola.ponerAleatorio(!this.cola.aleatorio);

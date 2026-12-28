@@ -18,10 +18,14 @@ type Servicio struct {
 	estado     EstadoActualizacion
 	nueva      *act.Info
 	rutaInicio string // la página donde estaba la versión anterior antes de actualizarse
+
+	archivoVista string // novedades.go
+	vista        string // última versión cuyas novedades se vieron
 }
 
-func NuevoServicio() *Servicio {
+func NuevoServicio(carpetaDatos string) *Servicio {
 	s := &Servicio{cfg: act.Config{Repo: "DrazerCode/Mart-n.exe", Version: versionNum, App: "MartinExe"}}
+	s.prepararNovedades(carpetaDatos)
 	// Si venimos de una actualización, la versión anterior dejó la página abierta.
 	for _, arg := range act.ArgumentosIniciales(s.cfg.App) {
 		if strings.HasPrefix(arg, "#/") {

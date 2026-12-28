@@ -1,10 +1,11 @@
 // Página Ajustes: carpetas de música, carpeta de entrada, apariencia, control desde el
-// teléfono (v0.5 Remoto) y registro de errores.
+// teléfono (v0.5 Remoto), registro de cambios y registro de errores.
 import { aplicarModo, modoGuardado } from "../modo.js";
 import { ALCANCES, alcanceGuardado, aplicarAlcance } from "../tono.js";
 import { panelCarpetas, activarCarpetas } from "./carpetas.js";
 import { panelEntrada, activarEntrada } from "./entrada.js";
 import { llamar } from "../go.js";
+import { panelCambios, activarCambios } from "../novedades/registro.js";
 import { numero, texto } from "../formato.js";
 import { confirmar } from "../aviso.js";
 
@@ -86,6 +87,7 @@ export function paginaAjustes() {
         </div>
       </div>
     </div>
+    ${panelCambios()}
     <div class="panel">
       <div class="fila-ajuste">
         <span>Registro de errores <span class="apagado" id="registro-cuenta"></span></span>
@@ -139,6 +141,8 @@ export function activarAjustes(raiz) {
     pintarRegistro();
   };
   pintarRegistro();
+  activarCambios(raiz);
+  llamar("app.Servicio.InfoVersion").then((v) => { raiz.querySelector("#cambios-version").textContent = `· versión ${v.version}`; }).catch(() => {});
   activarRemoto(raiz);
   activarAcoustID(raiz);
   activarDeepL(raiz);

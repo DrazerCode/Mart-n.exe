@@ -40,7 +40,7 @@ En Linux, compilar o probar los paquetes que usan Wails (`.`, `internal/app`, `i
 - Lo visual se decide con opciones concretas: propón 2 o 3 y recomienda una.
 - Rama nueva desde `main` actualizado y PR; nunca directo a `main`. **Martin** une los PR y publica (Actions › «Publicar»).
 - Antes de empezar, `git fetch` y revisa ramas y PR abiertos: también se trabaja desde la nube. No toques lo que otra rama tenga a medias.
-- La versión se sube solo en `internal/app/version.go`. El trabajo de la v0.N usa 0.(N-1).x y 0.N.0 la cierra (la v0.9 va en 0.8.x y cierra en 0.9.0).
+- La versión se sube solo en `internal/app/version.go`, y sus novedades se escriben en `frontend/js/novedades/versiones.js` (si faltan, fallan las pruebas). El trabajo de la v0.N usa 0.(N-1).x y 0.N.0 la cierra (la v0.9 va en 0.8.x y cierra en 0.9.0).
 - Anota las decisiones sin que Martin lo pida. Cuando decida algo que valga para más adelante (diseño, producto, prioridades, algo descartado o postergado) o se cierre una etapa, en ese mismo turno:
   - Normas de diseño o producto: `docs/normas.md`. Avance, orden de etapas e ideas futuras: `docs/hoja-de-ruta.md`.
   - Una línea por decisión, con fecha y el motivo si lo dio. Si cambia una anterior, reemplázala; no dejes las dos.

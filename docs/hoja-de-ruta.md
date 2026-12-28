@@ -1,7 +1,7 @@
 # Hoja de ruta
 
 Dónde va Martín.exe y qué sigue. El detalle técnico de lo ya hecho está en [README.md](README.md).
-Se actualiza al cerrar cada etapa. Última revisión: 26-12-2026, versión 0.10.10.
+Se actualiza al cerrar cada etapa. Última revisión: 28-12-2026, versión 0.10.12.
 
 ## Música
 
@@ -60,9 +60,9 @@ Etapas:
 
 1. **Escribir y escuchar** (0.10.9, hecho): crear y guardar tablaturas, notas, duraciones, silencios, compases, deshacer, reproducción con cursor y tiempo de ensayo.
 2. **Practicar** (0.10.10, hecho): velocidad, repetir un tramo, metrónomo y cuenta de entrada.
-3. **Técnicas** (0.10.11): ligados, slides, bends y palm mute, con sonido.
-4. **Colección y acordes** (0.10.12): enlazar con una canción e insertar acordes del diccionario.
-5. **Abrir Guitar Pro** (0.10.13): `.gp3` a `.gp5`, `.gpx` y `.gp`.
+3. **Técnicas** (0.10.13): ligados, slides, bends y palm mute, con sonido.
+4. **Colección y acordes** (0.10.14): enlazar con una canción e insertar acordes del diccionario.
+5. **Abrir Guitar Pro** (0.10.15): `.gp3` a `.gp5`, `.gpx` y `.gp`.
 6. **Cierre** (0.11.0).
 
 ### Tiempo de ensayo en el inicio de Música (0.10.1, hecho)
@@ -90,6 +90,15 @@ Decisiones de Martin (25-12-2026):
 ### Metadatos por canción (hecho)
 
 Decisión de Martin (26-12-2026): los datos del disco se pueden cambiar en una sola canción («Editar solo esta canción») o en varias («Solo las elegidas»), porque a veces dos canciones quedan por error en el mismo disco.
+
+### Eliminar canciones, novedades y registro de cambios (0.10.12, hecho)
+
+Decisiones de Martin (28-12-2026):
+
+- Las canciones se eliminan con un basurero en la fila, que se pone rojo al pasar por encima, y pregunta antes. El archivo va a la Papelera de reciclaje.
+- Al abrir una versión nueva, una ventana con el estilo de la app cuenta las novedades.
+- Ajustes guarda el registro de cambios desde la primera versión; se despliega por etapas.
+- No se lleva un registro de cada cambio de canción: le pareció en su mayoría innecesario. Solo se anota la que se salta por no poder leerse.
 
 ### Postergado
 

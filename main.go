@@ -44,7 +44,7 @@ func main() {
 		Logger:      registroWails,
 		Services: []application.Service{
 			// Métodos de Go que JavaScript puede llamar (ver frontend/js/go.js).
-			application.NewService(app.NuevoServicio()),
+			application.NewService(app.NuevoServicio(carpetaDatos)),
 			// Música: colección, carpetas, portadas y audio (estos dos últimos bajo /medios).
 			application.NewServiceWithOptions(musica.NuevoServicio(carpetaDatos, interfaz), application.ServiceOptions{Route: "/medios"}),
 		},
