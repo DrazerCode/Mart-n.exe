@@ -1264,6 +1264,7 @@ funcionan en cualquier página mientras no estés escribiendo.
 | Intro | Agregar un compás |
 | Ctrl + Z, Ctrl + Y | Deshacer, rehacer |
 | Espacio, P | Escuchar o detener (P, en toda la pantalla) |
+| Ctrl + V | Pegar una tablatura escrita como texto, después del compás del cursor |
 | Mayús + ← → | Elegir los compases que se repiten (en la hoja no adelantan la música) |
 | L, M, E | Repetir, metrónomo, cuenta de entrada |
 | Esc | Detener, quitar el tramo o salir de la hoja, en ese orden |
@@ -1549,3 +1550,29 @@ editor propio, sin bibliotecas: alphaTab muestra y toca, pero no edita, y se usa
 - **Cambiar algo mientras suena** no lo detiene (solo editar lo hace): lo anterior sigue hasta que lo nuevo está listo, y
   `mismoLugar()` dice por dónde seguir.
 - **Qué se recuerda**: metrónomo y entrada. La velocidad y el tramo parten de cero al abrir otra tablatura.
+
+### Pegar una tablatura (0.10.12)
+
+«Nueva tablatura» › «Pegar tablatura…»: a la izquierda se pega el texto y a la derecha se ve cómo queda. También con
+Ctrl + V en la hoja, que agrega los compases después del actual. Lo entiende `js/ensayo/tablatura-pegar.js`:
+
+1. **Encontrar los renglones**: los que son casi puros guiones, números y barras. Letra, acordes y títulos se saltan. Se
+   juntan de a 4, 5, 6 o 7 cuerdas, según lo que más se repita.
+2. **Afinación**: por las letras del comienzo (D A D G B e es Drop D) o por «Tuning: …». Sin letras, la estándar de esa
+   cantidad de cuerdas. Si la cuerda grave viene arriba, se da vuelta.
+3. **Notas**: lo que va en la misma columna suena junto. En 7b9 el 9 no se pulsa, así que no se anota. Las técnicas todavía no
+   existen en el editor: se saltan, y la ventana dice cuáles.
+4. **Ritmo**: el texto no lo trae. `cuadricula()` busca, en cada compás, qué figura calza con el espacio entre los números.
+   Con tablaturas parejas acierta; con las escritas a ojo es una aproximación, y se corrige con + y −. El compás (4/4) se
+   elige en la ventana.
+
+### A la par de la letra (0.10.12)
+
+- **El enlace** es la columna `hoja_id` de `tablaturas` (migración 20). Una canción del Cancionero puede tener varias; si se
+  borra la canción, sus tablaturas quedan. Se enlaza desde cualquiera de los dos lados.
+- **En el Cancionero**, el botón «Tablatura» (T) la muestra al lado de la letra, o abajo si no hay ancho. Es
+  `js/paginas/visor-tablatura.js`: se escucha (P, o un clic en un compás) y se cambia la velocidad. Para editarla se abre en Tablaturas.
+- El tono y la cejilla de la canción no cambian la tablatura.
+- **Tiempo de ensayo**: practicar una tablatura enlazada cuenta para esa canción en «Las más ensayadas».
+- `js/ensayo/tablatura-hoja.js` (la tablatura puesta en la página) y `js/ensayo/salida-musica.js` (por dónde suena) los
+  comparten el editor, el visor y la ventana de pegar.

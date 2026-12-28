@@ -1,0 +1,118 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { afinacionPegada, cuadricula, figuras, leerPegada } from "./tablatura-pegar.js";
+import { capacidad, partesDe } from "./tablatura.js";
+
+const ritmo = (c) => c.pulsos.map((p) => `${p.n.length ? "" : "s"}${p.d}${p.p ? "." : ""}${p.t ? "t" : ""}`).join(" ");
+const trastes = (c) => c.pulsos.filter((p) => p.n.length).map((p) => p.n.map((x) => x.join(":")).join(","));
+
+const ARPEGIO = `
+Intro (x2)
+Am              C
+e|---------0-------|---------0-------|
+B|-------1---1-----|-------1---1-----|
+G|-----2-------2---|-----0-------0---|
+D|---2-----------2-|---2-----------2-|
+A|-0---------------|-3---------------|
+E|-----------------|-----------------| x2
+Letra de la canción que va debajo
+`;
+
+test("arpegio: corcheas, dos compases, estándar", () => {
+  const r = leerPegada(ARPEGIO);
+  assert.equal(r.cuerdas, 6);
+  assert.equal(r.compases.length, 2);
+  assert.deepEqual(r.compases.map(ritmo), ["8 8 8 8 8 8 8 8", "8 8 8 8 8 8 8 8"]);
+  assert.deepEqual(trastes(r.compases[1]), ["1:3", "2:2", "3:0", "4:1", "5:0", "4:1", "3:0", "2:2"]);
+  assert.equal(r.notas, 16);
+  const a = afinacionPegada(r);
+  assert.deepEqual([a.instrumento, a.afinacion.id], ["guitarra", "estandar"]);
+});
+
+test("un guion de más al final no cambia el ritmo", () => {
+  const r = leerPegada(ARPEGIO.replace(/-\|(?=[-\n ]|$)/gm, "--|"));
+  assert.equal(ritmo(r.compases[0]), "8 8 8 8 8 8 8 8");
+});
+
+test("todos los compases quedan completos", () => {
+  const r = leerPegada(`
+e|--3-----2-0---|-------5h7--|-10-12--9--|
+B|--3-----------|--8---------|-----------|
+G|--0-----------|------------|-----------|
+D|--0-----------|------------|--------9--|
+A|--2-----------|------------|-----------|
+E|--3---3-------|------------|-----------|`);
+  for (const c of r.compases) assert.ok(Math.abs(partesDe(c) - capacidad("4/4")) < 0.01, ritmo(c));
+  assert.deepEqual(trastes(r.compases[1]), ["4:8", "5:5", "5:7"]);
+  assert.deepEqual(trastes(r.compases[2]), ["5:10", "5:12", "2:9,5:9"]);
+  assert.deepEqual(r.tecnicas, ["ligados"]);
+});
+
+test("margen disparejo: ningún compás parte con silencio, salvo que el hueco sea grande", () => {
+  const r = leerPegada(["-0-2-3-5-|--0------|-----7---", ...Array(5).fill("---------|---------|---------")].map((c, i) => `${"eBGDAE"[i]}|${c}|`).join("\n"));
+  assert.deepEqual(r.compases.map((c) => c.pulsos[0].n.length), [1, 1, 0]);
+});
+
+test("acorde con 10 y 9 alineados a la derecha", () => {
+  const r = leerPegada("e|--10----|\nB|--10----|\nG|---9----|\nD|--------|\nA|--------|\nE|--------|");
+  assert.deepEqual(trastes(r.compases[0]), ["3:9,4:10,5:10"]);
+});
+
+test("bends: el destino y la vuelta no se pulsan; un slide sí", () => {
+  const una = (cuerpo) => trastes(leerPegada(`e|${cuerpo}|\n${"BGDAE".split("").map((l) => `${l}|${"-".repeat(cuerpo.length)}|`).join("\n")}`).compases[0]);
+  assert.deepEqual(una("--7b9r7--5--"), ["5:7", "5:5"]);
+  assert.deepEqual(una("--7b(9)--5--"), ["5:7", "5:5"]);
+  assert.deepEqual(una("--5/7---(5)-"), ["5:5", "5:7", "5:5"]);
+  assert.deepEqual(una("--x--3--<12>"), ["5:3", "5:12"]);
+});
+
+test("Drop D, bajo y ukelele por sus letras", () => {
+  const de = (letras) => {
+    const r = leerPegada(letras.split(" ").map((l) => `${l}|--0--2--3--|`).join("\n"));
+    const a = afinacionPegada(r);
+    return `${a.instrumento} ${a.afinacion.id}`;
+  };
+  assert.equal(de("e B G D A D"), "guitarra drop-d");
+  assert.equal(de("G D A E"), "bajo estandar");
+  assert.equal(de("A E C G"), "ukelele estandar");
+  assert.equal(de("Eb Bb Gb Db Ab Eb"), "guitarra medio-abajo");
+});
+
+test("la grave arriba se da vuelta", () => {
+  const r = leerPegada("E|--3--|\nA|-----|\nD|-----|\nG|-----|\nB|-----|\ne|-----|");
+  assert.deepEqual(trastes(r.compases[0]), ["0:3"]);
+});
+
+test("sin letras, sin barras o con renglones en blanco entre medio", () => {
+  const cuerpo = ["--0--1--3--0--", ...Array(5).fill("--------------")];
+  assert.deepEqual(trastes(leerPegada(cuerpo.join("\n")).compases[0]), ["5:0", "5:1", "5:3", "5:0"]);
+  assert.equal(leerPegada(cuerpo.map((l) => `|${l}|`).join("\n\n")).cuerdas, 6);
+  const dichas = leerPegada(`Tuning: D A D G B E\n${cuerpo.join("\n")}`);
+  assert.equal(afinacionPegada(dichas).afinacion.id, "drop-d");
+  assert.equal(afinacionPegada({ cuerdas: 4, etiquetas: null }, { texto: "Bass tab" }).instrumento, "bajo");
+});
+
+test("varios sistemas seguidos, sin espacio entre ellos", () => {
+  const s = "e|--0--|\nB|--1--|\nG|-----|\nD|-----|\nA|-----|\nE|-----|";
+  assert.equal(leerPegada(`${s}\n${s}\n${s}`).compases.length, 3);
+});
+
+test("tresillos y compás de 3/4", () => {
+  assert.deepEqual(cuadricula([0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22], 24, 3840).paso, 320);
+  const linea = "e|-0-1-3-0-1-3-|\n" + "BGDAE".split("").map((l) => `${l}|-------------|`).join("\n");
+  assert.equal(ritmo(leerPegada(linea, { compas: "3/4" }).compases[0]), "8 8 8 8 8 8");
+});
+
+test("figuras: una duración rara se parte en nota y silencios", () => {
+  assert.deepEqual(figuras(1200), [{ d: 4 }, { d: 16 }]);
+  assert.deepEqual(figuras(1440), [{ d: 4, p: true }]);
+  assert.deepEqual(figuras(320, true), [{ d: 8, t: true }]);
+});
+
+test("muy apretada no revienta, y lo que no es tablatura da null", () => {
+  const r = leerPegada(`e|${"5".padEnd(2, "-").repeat(40)}|\n${"BGDAE".split("").map((l) => `${l}|${"-".repeat(80)}|`).join("\n")}`);
+  assert.equal(r.notas, 40);
+  assert.equal(leerPegada("Am  F  C  G\nGuardé la tarde - en un cajón - y no volvió"), null);
+  assert.equal(leerPegada(""), null);
+  assert.equal(leerPegada("e|-----|\nB|-----|\nG|-----|\nD|-----|\nA|-----|\nE|-----|"), null);
+});

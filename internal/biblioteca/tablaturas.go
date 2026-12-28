@@ -24,13 +24,14 @@ type Tablatura struct {
 	Compas      string `json:"compas"`      // «4/4»
 	Bpm         int    `json:"bpm"`
 	Contenido   string `json:"contenido"` // JSON
+	Hoja        int64  `json:"hoja"`      // la canción del Cancionero (0 = ninguna); una canción puede tener varias
 	Modificada  int64  `json:"modificada"`
 }
 
 // Tablaturas devuelve todas, por título.
 func (b *Biblioteca) Tablaturas() ([]Tablatura, error) {
 	r := []Tablatura{}
-	filas, err := b.bd.Query(`SELECT id, titulo, instrumento, afinacion, cuerdas, compas, bpm, contenido, modificada
+	filas, err := b.bd.Query(`SELECT id, titulo, instrumento, afinacion, cuerdas, compas, bpm, contenido, coalesce(hoja_id, 0), modificada
 		FROM tablaturas ORDER BY titulo COLLATE NOCASE, id`)
 	if err != nil {
 		return r, err
@@ -39,7 +40,7 @@ func (b *Biblioteca) Tablaturas() ([]Tablatura, error) {
 	for filas.Next() {
 		var t Tablatura
 		var cuerdas string
-		if err := filas.Scan(&t.ID, &t.Titulo, &t.Instrumento, &t.Afinacion, &cuerdas, &t.Compas, &t.Bpm, &t.Contenido, &t.Modificada); err != nil {
+		if err := filas.Scan(&t.ID, &t.Titulo, &t.Instrumento, &t.Afinacion, &cuerdas, &t.Compas, &t.Bpm, &t.Contenido, &t.Hoja, &t.Modificada); err != nil {
 			return r, err
 		}
 		if err := json.Unmarshal([]byte(cuerdas), &t.Cuerdas); err != nil {
@@ -66,19 +67,21 @@ func (b *Biblioteca) GuardarTablatura(t Tablatura) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
+	// Si la canción se borró mientras tanto, la tablatura queda sin canción.
+	const hoja = `(SELECT id FROM hojas WHERE id = ?)`
 	ahora := time.Now().Unix()
 	if t.ID == 0 {
-		res, err := b.bd.Exec(`INSERT INTO tablaturas (titulo, instrumento, afinacion, cuerdas, compas, bpm, contenido, creada, modificada)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			t.Titulo, t.Instrumento, t.Afinacion, string(cuerdas), t.Compas, t.Bpm, t.Contenido, ahora, ahora)
+		res, err := b.bd.Exec(`INSERT INTO tablaturas (titulo, instrumento, afinacion, cuerdas, compas, bpm, contenido, hoja_id, creada, modificada)
+			VALUES (?, ?, ?, ?, ?, ?, ?, `+hoja+`, ?, ?)`,
+			t.Titulo, t.Instrumento, t.Afinacion, string(cuerdas), t.Compas, t.Bpm, t.Contenido, t.Hoja, ahora, ahora)
 		if err != nil {
 			return 0, err
 		}
 		return res.LastInsertId()
 	}
 	res, err := b.bd.Exec(`UPDATE tablaturas SET titulo = ?, instrumento = ?, afinacion = ?, cuerdas = ?, compas = ?, bpm = ?,
-		contenido = ?, modificada = ? WHERE id = ?`,
-		t.Titulo, t.Instrumento, t.Afinacion, string(cuerdas), t.Compas, t.Bpm, t.Contenido, ahora, t.ID)
+		contenido = ?, hoja_id = `+hoja+`, modificada = ? WHERE id = ?`,
+		t.Titulo, t.Instrumento, t.Afinacion, string(cuerdas), t.Compas, t.Bpm, t.Contenido, t.Hoja, ahora, t.ID)
 	if err != nil {
 		return 0, err
 	}

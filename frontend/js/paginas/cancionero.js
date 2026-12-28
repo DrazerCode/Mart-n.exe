@@ -10,7 +10,9 @@
 // guardan como suenan; lo que se ve depende de Tono y Cejilla: visto = guardado + tono − cejilla.
 //
 // Todo se guarda solo, un momento después de cada cambio. Se recuerda en localStorage:
-//   cancionero { instrumento, lista: ¿se ve?, abierta: id, grupo }
+//   cancionero { instrumento, lista: ¿se ve?, abierta: id, grupo, tablatura: ¿se ve?, cual: { hoja: tablatura } }
+//
+// Una canción puede tener tablaturas (Ensayo › Tablaturas): se ven al lado de la letra (visor-tablatura.js).
 import { iconos } from "../iconos.js";
 import { texto } from "../formato.js";
 import { escuchar, llamar } from "../go.js";
@@ -30,7 +32,10 @@ import { Deslizador, VELOCIDAD, encajar, velocidadPara } from "../ensayo/desliza
 import { SIN_FILTROS, cuantosFiltros, filtrar, valoresDe } from "../ensayo/filtros-cancionero.js";
 import { leerLetra } from "../coleccion/letra.js";
 import { reproductor } from "../motor-audio/reproductor.js";
-import { editarTexto, elegirAcorde, elegirCancion, pegarAcordes } from "./cancionero-ventanas.js";
+import { editarTexto, elegirAcorde, elegirCancion, elegirDeLista, pegarAcordes } from "./cancionero-ventanas.js";
+import { pegarTablatura } from "./tablaturas-ventanas.js";
+import { montarVisor } from "./visor-tablatura.js";
+import { abrirTablatura } from "../ensayo/abrir-tablatura.js";
 import { abrirEscenario, escenarioAvanza } from "../ensayo/escenario.js";
 import { acordeActual, acordesDetectados } from "../ensayo/acorde-actual.js";
 import { tiempoEnsayo } from "../ensayo/tiempo-ensayo.js";
@@ -61,7 +66,7 @@ const html = () => `
   </div>`;
 
 function leerAjustes() {
-  const fabrica = { instrumento: "guitarra", lista: true, abierta: 0, grupo: "todas" };
+  const fabrica = { instrumento: "guitarra", lista: true, abierta: 0, grupo: "todas", tablatura: true, cual: {} };
   try {
     const a = { ...fabrica, ...JSON.parse(localStorage.getItem("cancionero") || "{}") };
     if (!INSTRUMENTOS.some((i) => i.id === a.instrumento)) a.instrumento = "guitarra";
@@ -84,6 +89,8 @@ export function activarCancionero(caja) {
   let guion = [];          // qué línea y qué acorde van en cada segundo (guion.js)
   let ubicando = null;     // hoja cuyos acordes se están ubicando en el tiempo
   let deslizador = null;
+  let tablaturas = [];     // todas las de Ensayo › Tablaturas
+  let visor = null;        // la que se ve al lado de la letra
   let vivo = true;
   let esperando = null;    // hoja cuyos acordes se están detectando
   const formas = new Map(); // «instrumento|acorde» → posición más cómoda
@@ -400,6 +407,8 @@ export function activarCancionero(caja) {
   function abrir(hoja) {
     if (reloj) guardarYa();
     deslizador?.parar();
+    visor?.soltar();
+    visor = null;
     h = hoja;
     editando = false;
     historia = [];
@@ -470,6 +479,7 @@ export function activarCancionero(caja) {
         <span class="apagado" id="cn-espera" role="status" hidden>Detectando acordes…</span>
         ${h.cancionId ? `<button class="boton-herramienta" id="cn-tocar" title="Reproducir">${iconos.reproducir}<span>Reproducir</span></button>` : ""}
         <button class="boton-herramienta" id="cn-editar" title="Editar" aria-pressed="false">${iconos.editar}<span>Editar</span></button>
+        <button class="boton-herramienta" id="cn-tablatura" title="Tablatura" aria-pressed="false">${iconos.tablatura}<span>Tablatura</span></button>
         <button class="boton-herramienta" id="cn-escenario" title="Escenario">${iconos.escenario}<span>Escenario</span></button>
         <button class="boton-redondo" id="cn-opciones" title="Más" aria-label="Más opciones">⋯</button>
       </div>
@@ -491,7 +501,10 @@ export function activarCancionero(caja) {
         <button class="boton chico" id="cn-texto">Editar como texto…</button>
       </div>
       <div class="cn-diagramas" id="cn-diagramas"></div>
-      <div class="panel cn-hoja" id="cn-hoja" tabindex="-1"></div>`;
+      <div class="cn-par">
+        <div class="panel cn-hoja" id="cn-hoja" tabindex="-1"></div>
+        <section class="panel cn-visor" id="cn-visor" aria-label="Tablatura" hidden></section>
+      </div>`;
 
     $("cn-sacar-lista").onclick = () => mostrarLista(true);
     if (h.cancionId) $("cn-tocar").onclick = tocarCancion;
@@ -546,6 +559,18 @@ export function activarCancionero(caja) {
       };
     });
 
+    $("cn-tablatura").onclick = (e) => {
+      if (!tablaturasDe(h).length) { e.stopPropagation(); return menuTablatura(e.currentTarget); }
+      ajustes.tablatura = !ajustes.tablatura;
+      recordar();
+      pintarTablatura();
+    };
+    visor?.soltar();
+    visor = montarVisor($("cn-visor"), {
+      opciones: opcionesTablatura,
+      alElegir: (x) => { ajustes.cual = { ...ajustes.cual, [h.id]: x.id }; recordar(); },
+    });
+
     deslizador = new Deslizador($("cn-hoja"), pintarDeslizador);
     const aMano = () => { sigueHasta = performance.now() + 5000; };
     ["wheel", "pointerdown", "keydown"].forEach((e) => $("cn-hoja").addEventListener(e, aMano, { passive: true }));
@@ -554,6 +579,7 @@ export function activarCancionero(caja) {
     velocidad.oninput = () => { deslizador.velocidad = h.velocidad = Number(velocidad.value); pintarVelocidad(); guardar(); };
     pintarDeslizador(false);
     pintarLista();
+    pintarTablatura();
     dibujarHoja();
     pintarTocar();
     pintarEspera();
@@ -677,6 +703,60 @@ export function activarCancionero(caja) {
     if (seguia) editar(true);
   }
 
+  // ---------- La tablatura, al lado ----------
+  const tablaturasDe = (x) => (x?.id ? tablaturas.filter((y) => y.hoja === x.id) : []);
+  function pintarTablatura() {
+    const suyas = tablaturasDe(h);
+    const ver = ajustes.tablatura && suyas.length > 0;
+    $("cn-visor").hidden = !ver;
+    $("cn-tablatura").setAttribute("aria-pressed", String(ver));
+    $("cn-tablatura").classList.toggle("encendido", ver);
+    visor.poner(ver ? suyas : [], ajustes.cual?.[h.id]);
+    revisarDeslizador(); // la letra cambió de ancho
+  }
+  const agregarTablatura = () => {
+    const libres = tablaturas.filter((x) => x.hoja !== h.id);
+    return [
+      { texto: "Pegar tablatura…", icono: iconos.letra, accion: pegarLaTablatura },
+      ...(libres.length ? [{ texto: "Elegir una de Tablaturas…", icono: iconos.enlace, accion: () => elegirTablatura(libres) }] : []),
+    ];
+  };
+  function menuTablatura(boton) {
+    const r = boton.getBoundingClientRect();
+    menuContextual({ clientX: r.left, clientY: r.bottom + 6 }, agregarTablatura());
+  }
+  const opcionesTablatura = (x) => [
+    { texto: "Editar en Tablaturas", icono: iconos.editar, accion: () => abrirTablatura(x.id) },
+    { texto: "Quitar de esta canción", icono: iconos.quitar, accion: () => enlazarTablatura(x, 0) },
+    "-",
+    ...agregarTablatura(),
+  ];
+  async function pegarLaTablatura() {
+    const esta = h;
+    const nueva = await pegarTablatura({ titulo: esta.titulo });
+    if (nueva) await enlazarTablatura(nueva, esta);
+  }
+  async function elegirTablatura(libres) {
+    const esta = h;
+    const x = await elegirDeLista({
+      titulo: "De Tablaturas", busca: "Tablatura",
+      filas: libres.map((y) => ({ valor: y, nombre: y.titulo, detalle: [INSTRUMENTOS.find((i) => i.id === y.instrumento)?.nombre, datos.hojas.find((z) => z.id === y.hoja)?.titulo].filter(Boolean).join(" · ") })),
+    });
+    if (x) await enlazarTablatura(x, esta);
+  }
+  // Guarda una tablatura con su canción (0 = ninguna). Una canción recién agregada espera su id.
+  async function enlazarTablatura(x, hoja) {
+    const antes = x.hoja;
+    try {
+      if (hoja && !hoja.id) await guardando;
+      x.hoja = hoja ? hoja.id : 0;
+      x.id = await llamar("musica.Servicio.GuardarTablatura", x);
+    } catch (e) { x.hoja = antes; return avisar(`No se pudo guardar: ${e?.message || e}`); }
+    if (!tablaturas.includes(x)) tablaturas.push(x);
+    if (hoja) { ajustes.tablatura = true; ajustes.cual = { ...ajustes.cual, [hoja.id]: x.id }; recordar(); }
+    if (vivo && h) pintarTablatura();
+  }
+
   // ---------- Con la música ----------
   const suenaEsta = () => Boolean(h?.cancionId && reproductor.actual?.id === h.cancionId);
   async function tocarCancion() {
@@ -722,7 +802,7 @@ export function activarCancionero(caja) {
   }
   acordeActual.addEventListener("acorde", seguirAcorde);
   // Lo que evita que se pause el tiempo de ensayo: la letra avanzando o esta canción sonando.
-  tiempoEnsayo.mientras = () => Boolean(deslizador?.andando || escenarioAvanza() || (suenaEsta() && reproductor.sonando));
+  tiempoEnsayo.mientras = () => Boolean(deslizador?.andando || visor?.activo || escenarioAvanza() || (suenaEsta() && reproductor.sonando));
   const alCambiarCancion = () => { pintarTocar(); if (suenaEsta()) calzarTiempos(); else seguirCancion(); };
   reproductor.addEventListener("cambio", alCambiarCancion);
   reproductor.addEventListener("estado", pintarTocar);
@@ -736,6 +816,7 @@ export function activarCancionero(caja) {
     const r = await llamar("musica.Servicio.Cancionero").catch(() => null);
     if (!r) return;
     datos = r;
+    tablaturas = (await llamar("musica.Servicio.Tablaturas").catch(() => null)) || [];
     if (ajustes.grupo !== "todas" && !datos.cancioneros.some((g) => g.id === ajustes.grupo)) ajustes.grupo = "todas";
   }
   (async () => {
@@ -755,6 +836,7 @@ export function activarCancionero(caja) {
     if (reloj) guardarYa();
     vivo = false;
     deslizador?.parar();
+    visor?.soltar();
     pantalla.soltar();
     editor?.cerrar();
     reproductor.removeEventListener("cambio", alCambiarCancion);

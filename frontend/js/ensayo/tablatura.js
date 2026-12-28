@@ -256,6 +256,14 @@ export class Editor {
       this.cursor = { ...this.cursor, m: this.cursor.m + 1, b: 0 };
     });
   }
+  // Pega compases después del actual o, si no hay nada escrito, en vez de lo que hay.
+  insertarCompases(nuevos) {
+    const vacia = this.compases.every((c) => !c.pulsos.length);
+    return this.#cambiar(() => {
+      this.compases.splice(vacia ? 0 : this.cursor.m + 1, vacia ? this.compases.length : 0, ...structuredClone(nuevos));
+      this.cursor = { ...this.cursor, m: vacia ? 0 : this.cursor.m + 1, b: 0 };
+    });
+  }
   borrarCompas() {
     return this.#cambiar(() => {
       if (this.compases.length === 1) this.compases = [{ pulsos: [] }];

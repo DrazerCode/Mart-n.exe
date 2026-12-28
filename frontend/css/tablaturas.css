@@ -10,12 +10,13 @@
 .tb-herramientas .boton-redondo:disabled { opacity: .4; cursor: default; border-color: var(--line); }
 .tb-rehacer svg { transform: scaleX(-1); }
 
+/* La hoja del editor; el visor del Cancionero y la vista previa usan solo «tb-hoja». */
 .panel.tb-hoja { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 14px 18px; outline: none; cursor: text; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .panel.tb-hoja:focus-visible { border-color: var(--acc); }
 .tb-papel { position: relative; }
 .tb-papel svg { display: block; }
 /* Las filas que no se ven no se calculan: con 200 compases, escribir sigue siendo inmediato. */
-#tb-filas > div { content-visibility: auto; }
+.tb-filas > div { content-visibility: auto; }
 
 .tb-cuerda { stroke: color-mix(in srgb, var(--mut) 45%, var(--panel)); stroke-width: 1; }
 .tb-barra { stroke: var(--mut); stroke-width: 1.2; }
@@ -50,3 +51,30 @@
 .cancionero .tb-pie #tb-escuchar { width: 44px; height: 44px; flex-basis: 44px; }
 .tb-bpm { width: 52px; min-height: 32px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--tx); font: 700 15px var(--fuente-mono); text-align: center; }
 .tb-bpm:hover, .tb-bpm:focus { border-color: var(--line); background: var(--panel); outline: none; }
+.cancionero .boton-herramienta.tb-cancion svg { width: 16px; height: 16px; color: inherit; }
+.tb-cancion { min-width: 0; max-width: 260px; }
+.tb-cancion span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Pegar una tablatura ---------- */
+dialog.ventana.ancha.tb-ventana-pegar { width: min(1100px, 94vw); }
+.tb-pegar { position: relative; }
+.tb-pegar .info { top: -6px; right: -6px; }
+.tb-pegar-campos { display: flex; gap: 10px; margin-bottom: 12px; }
+.tb-pegar-campos label { display: grid; gap: 4px; font-size: 13px; color: var(--mut); }
+.tb-pegar-campos label:first-child { flex: 1; }
+.tb-pegar-campos select { min-height: 38px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--tx); font: inherit; }
+.tb-pegar-lados { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tb-pegar .tb-pegar-lados textarea { height: min(440px, 50vh); overflow: auto; resize: none; }
+.tb-previa { height: min(440px, 50vh); box-sizing: border-box; overflow-y: auto; padding: 8px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.tb-pegar .botones { align-items: center; }
+.tb-pegar-estado { font-size: 13px; }
+
+/* ---------- La tablatura al lado de la letra, en el Cancionero ---------- */
+.cn-par { flex: 1; min-height: 0; display: flex; gap: 12px; }
+.panel.cn-visor { flex: 1.25; min-width: 0; margin: 0; padding: 10px 0 0; display: flex; flex-direction: column; }
+.panel.cn-visor[hidden] { display: none; }
+.cn-visor-cabecera { display: flex; align-items: center; gap: 10px; padding: 0 12px 8px; border-bottom: 1px solid var(--line); }
+.cn-visor-cabecera .boton-herramienta.cn-grupo { flex: 0 1 auto; min-height: 36px; padding-block: 6px; }
+.cn-visor-titulo { min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cn-visor-hoja { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 14px; cursor: pointer; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+@container (max-width: 820px) { .cn-par { flex-direction: column; } .panel.cn-visor { flex: 1; min-height: 190px; } }

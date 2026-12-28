@@ -52,6 +52,8 @@ const GRUPOS = [
   ["Cancionero", [
     ["D", "Deslizar la letra o detenerla"],
     ["E", "Modo escenario"],
+    ["T", "Ver la tablatura al lado"],
+    ["P", "Escuchar la tablatura o detenerla"],
     ["Ctrl + K", "Al editar: acorde donde está el cursor"],
     ["Supr", "Al editar: quitar el acorde enfocado"],
     ["Alt + ← →", "Al editar: correr el acorde enfocado"],
@@ -71,6 +73,7 @@ const GRUPOS = [
     ["Insert", "Insertar un pulso"],
     ["Intro", "Agregar un compás"],
     ["Ctrl + Z, Ctrl + Y", "Deshacer, rehacer"],
+    ["Ctrl + V", "Pegar una tablatura escrita como texto"],
     ["Mayús + ← →", "Elegir los compases que se repiten"],
     ["L", "Repetir"],
     ["M", "Metrónomo"],

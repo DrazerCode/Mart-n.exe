@@ -251,3 +251,17 @@ test("metrónomo: suena en sus golpes, calla en los silencios y no satura", asyn
   assert.equal(nivel(await mezclar({ eventos: [], golpes, total: 1.5 }, { tasa }), 0), 0);
   assert.equal(mezclarEntrada(entradaDe({ compas: "4/4", bpm: 60 }), metronomo, tasa).length, 4 * tasa);
 });
+
+test("pegar compases: después del actual o en vez de una vacía, y se deshace", () => {
+  const dos = [{ pulsos: [{ d: 1, n: [[0, 1]] }] }, { pulsos: [{ d: 1, n: [[0, 2]] }] }];
+  const ed = nuevo();
+  ed.insertarCompases(dos);
+  assert.equal(ed.compases.length, 2);
+  ed.insertarCompases(dos);
+  assert.deepEqual(ed.compases.map((c) => c.pulsos[0].n[0][1]), [1, 1, 2, 2]);
+  assert.equal(ed.cursor.m, 1);
+  ed.pulso.n = []; // lo pegado es una copia
+  assert.equal(dos[0].pulsos[0].n.length, 1);
+  ed.deshacer();
+  assert.equal(ed.compases.length, 2);
+});

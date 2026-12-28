@@ -17,7 +17,7 @@ Se actualiza al cerrar cada etapa. Última revisión: 26-12-2026, versión 0.10.
 | v0.8 | Descubridor: tus gustos, música nueva, mezclas | Cerrada |
 | v0.9 | Ensayo: afinador, metrónomo y acordes | Cerrada |
 | v0.10 | Cancionero | Cerrada |
-| **v0.11** | **Tablaturas** | **En curso** (etapas 1 y 2 de 6 hechas) |
+| **v0.11** | **Tablaturas** | **En curso** (falta cerrarla) |
 | v1.0 | Música completa | Pendiente |
 
 Orden de prioridad de instrumentos: guitarra, ukelele, bajo.
@@ -52,7 +52,9 @@ Decisiones de Martin (26-12-2026):
 - Se escribe con el teclado: números para los trastes, flechas para moverse, y duraciones, silencios y técnicas (ligados, slides, bends, palm mute).
 - Se escucha con cursor, se cambia la velocidad y se repite un tramo.
 - Reutiliza las afinaciones, el sonido de cuerda, el metrónomo y el diccionario de acordes.
-- Una tablatura se puede enlazar con una canción de la Colección.
+- Una tablatura se enlaza con una canción del Cancionero y se ve a la par de su letra (28-12-2026; antes iba a ser con la Colección).
+- Se puede pegar una tablatura escrita con números, como las de internet (28-12-2026).
+- Se cierra por ahora con esas dos cosas; lo que faltaba queda postergado (28-12-2026).
 - El editor se hace propio, y alphaTab se usa solo para abrir archivos de Guitar Pro: alphaTab muestra y toca, pero no trae editor.
 - Pantalla: la lista a la izquierda, que se puede ocultar, y la hoja a la derecha, como el Cancionero.
 
@@ -60,10 +62,14 @@ Etapas:
 
 1. **Escribir y escuchar** (0.10.9, hecho): crear y guardar tablaturas, notas, duraciones, silencios, compases, deshacer, reproducción con cursor y tiempo de ensayo.
 2. **Practicar** (0.10.10, hecho): velocidad, repetir un tramo, metrónomo y cuenta de entrada.
-3. **Técnicas** (0.10.11): ligados, slides, bends y palm mute, con sonido.
-4. **Colección y acordes** (0.10.12): enlazar con una canción e insertar acordes del diccionario.
-5. **Abrir Guitar Pro** (0.10.13): `.gp3` a `.gp5`, `.gpx` y `.gp`.
-6. **Cierre** (0.11.0).
+3. **Pegar y enlazar** (0.10.12, hecho): pegar una tablatura escrita como texto, y verla al lado de la letra en el Cancionero.
+4. **Cierre** (0.11.0).
+
+Postergado:
+
+- **Técnicas**: ligados, slides, bends y palm mute, con sonido. Al pegar una tablatura, por ahora se saltan.
+- **Acordes**: insertarlos desde el diccionario.
+- **Abrir Guitar Pro**: `.gp3` a `.gp5`, `.gpx` y `.gp`.
 
 ### Tiempo de ensayo en el inicio de Música (0.10.1, hecho)
 
