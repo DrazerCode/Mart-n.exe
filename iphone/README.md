@@ -19,6 +19,7 @@ iphone/
     Cola.swift            qué viene después, aleatorio y repetir (js/motor-audio/cola.js, en Swift)
     Guardadas.swift       las canciones guardadas y la fila de descargas
     Biblioteca.swift      la música que ya está en el aparato (la de la app Música, pasada con iTunes)
+    Caratulas.swift       sus portadas, de a pocas y con tiempo máximo
     Cruce.swift           la compara con la del PC, para no repetir canciones
     Microfono.swift       abre el micrófono y manda el sonido a la página
     LectorQR.swift        lee el código QR con la cámara
@@ -82,5 +83,5 @@ hace de Swift: se ven y se tocan todas las pantallas, pero no suena.
 1. **Prueba** (0.0.1): conexión, música guardada, pantalla bloqueada y micrófono dentro de BloomBox. Funcionó en el iPhone y en
    el iPad (26-12-2026).
 2. **Pantallas** (0.1.0): Inicio, Colección con música guardada, Sonando, Cover Flow al girar el teléfono, y Descubridor, Afinador y
-   Metrónomo del Remoto. Falta que Martin la pruebe. En la 0.1.2, también la música que ya está en el aparato.
+   Metrónomo del Remoto. Falta que Martin la pruebe. En la 0.1.2, también la música que ya está en el aparato. La 0.1.3 corrige las portadas, los discos que se abrían vacíos y el Descubridor que se quedaba cargando.
 3. **Ensayo**: Acordes y Cancionero.

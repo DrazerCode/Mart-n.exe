@@ -1,6 +1,9 @@
 /* app.css: lo propio de la app de iPhone. La base es la del Remoto (remoto/remoto.css), y los
    colores, los de paleta.css. */
 body { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
+/* Detrás de la hora y la batería: lo que sube al deslizar no se mezcla con ellas */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top); z-index: 4; background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.buscador { top: env(safe-area-inset-top); }
 body.con-sonando, body.con-flujo { overflow: hidden; }
 
 .cabecera { max-width: 1040px; margin: 0 auto; }
@@ -30,6 +33,9 @@ body.con-sonando, body.con-flujo { overflow: hidden; }
 .accesos button { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 80%, transparent); font-size: 15px; font-weight: 500; }
 .accesos svg { width: 21px; height: 21px; color: var(--accTx); flex: 0 0 21px; }
 .conectar { display: block; margin: 20px 20px 0; width: calc(100% - 40px); min-height: 52px; border: 0; border-radius: 14px; font-size: 17px; font-weight: 600; }
+
+/* Los discos que no se ven no piden su portada (el margen deja lugar a la sombra) */
+#discos .tarjeta { content-visibility: auto; contain-intrinsic-size: auto 230px; margin: -8px; padding: 8px; }
 
 /* Marca de guardado: el círculo verde con la flecha */
 .tarjeta { position: relative; }

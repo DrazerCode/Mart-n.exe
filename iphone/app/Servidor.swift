@@ -35,6 +35,11 @@ final class Servidor: NSObject, WKURLSchemeHandler {
 
     private typealias Respuesta = (Int, String, Data)
     private static let noEsta: Respuesta = (404, "text/plain", Data())
+    // La nota musical de siempre, para los discos del aparato que no traen portada.
+    private static let sinPortada: Respuesta = (200, "image/svg+xml", Data("""
+        <svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="-24 -24 72 72" fill="none" stroke="#86816F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\
+        <rect x="-24" y="-24" width="72" height="72" fill="#39372E" stroke="none"/><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        """.utf8))
 
     private func responder(_ ruta: String) async -> Respuesta {
         if let r = await Self.archivoPropio(ruta) { return r }
@@ -63,7 +68,7 @@ final class Servidor: NSObject, WKURLSchemeHandler {
     private func portada(_ ruta: String) async -> Respuesta {
         let partes = ruta.split(separator: "/").map(String.init)
         guard partes.count == 3, let lado = Int(partes[2]), lado == 300 || lado == 600 else { return Self.noEsta }
-        if partes[1].hasPrefix("ipad") { return await biblioteca.portada(partes[1], lado).map { (200, "image/jpeg", $0) } ?? Self.noEsta }
+        if partes[1].hasPrefix("ipad") { return await biblioteca.portada(partes[1], lado).map { (200, "image/jpeg", $0) } ?? Self.sinPortada }
         // Primero las guardadas; después las vistas hace poco (Caches: iOS las borra si falta espacio).
         let guardada = Guardadas.portada(partes[1], lado)
         let vista = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("portada-\(guardada.lastPathComponent)")

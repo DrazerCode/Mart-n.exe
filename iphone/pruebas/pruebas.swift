@@ -56,9 +56,9 @@ struct Pruebas {
         let x = Cruce([pista(-1, "que día", "LOS TAL", "En Vivo", 201), pista(-2, "Qué día", "Los Tal", "Uno", 300), pista(-3, "Otra", "Los Tal", "Uno", 200)], conPC: delPC)
         es(x.iguales.keys.sorted() == [2], "reconoce la misma canción, la del mismo disco")
         es(x.propias.map(\.id) == [-2, -3], "otra duración u otro título es otra canción")
-        let d = x.discos(portadas: [-9])
+        let d = x.discos()
         es(d.count == 1 && d[0]["canciones"] as? Int == 2 && d[0]["portada"] as? String == "ipad9", "arma el disco del aparato")
-        es(x.canciones(portadas: []).map { $0["id"] as? Int } == [-2, -3], "canciones en orden de pista")
+        es(x.canciones().map { $0["id"] as? Int } == [-2, -3], "canciones en orden de pista")
         print("Cruce: todo bien")
     }
 }

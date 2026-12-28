@@ -12,10 +12,10 @@ final class Biblioteca {
     var alCambiar: (() -> Void)?
 
     private(set) var cruce = Cruce()
-    private(set) var total = 0
+    var total: Int { pistas.count }
+    private let caratulas = Caratulas()
+    private var listas = Listas()
     private var pistas: [Pista] = []
-    private var representantes: [Int: MPMediaEntityPersistentID] = [:] // disco → una canción suya que tiene portada
-    private var portadas: Set<Int> { Set(representantes.keys) }
     private var leidaEn: Date?
 
     func estado() -> [String: Any] {
@@ -61,73 +61,90 @@ final class Biblioteca {
         let fecha = MPMediaLibrary.default().lastModifiedDate
         guard fecha != leidaEn else { return }
         leidaEn = fecha
-        (pistas, representantes) = await Self.leerTodo()
-        total = pistas.count
+        (pistas, caratulas.fuentes) = await Self.leerTodo()
         await cruzar(avisar: false)
         alCambiar?()
     }
 
-    private nonisolated static func leerTodo() async -> ([Pista], [Int: MPMediaEntityPersistentID]) {
+    // En un hilo aparte: leer miles de canciones demora, y en los de Swift frenaría lo demás.
+    private nonisolated static func leerTodo() async -> ([Pista], [Int: Caratulas.Fuente]) {
+        await withCheckedContinuation { r in
+            DispatchQueue.global(qos: .userInitiated).async { r.resume(returning: leerSeguido()) }
+        }
+    }
+
+    private nonisolated static func leerSeguido() -> ([Pista], [Int: Caratulas.Fuente]) {
         var pistas: [Pista] = []
-        var conPortada: [Int: MPMediaEntityPersistentID] = [:]
-        var revisados = Set<Int>()
+        var fuentes: [Int: Caratulas.Fuente] = [:]
         for c in MPMediaQuery.songs().items ?? [] {
             guard let archivo = c.assetURL else { continue } // en la nube o con protección
-            let disco = corto(c.albumPersistentID)
-            let artista = c.artist ?? "", titulo = c.title ?? ""
+            // iOS inventa un disco para cada canción que no lo dice: aquí van todas juntas.
+            let nombre = c.albumTitle ?? "", suelta = nombre.isEmpty
+            let disco = suelta ? Cruce.sueltas : corto(c.albumPersistentID)
+            let artista = c.artist ?? ""
             pistas.append(Pista(
-                id: corto(c.persistentID), disco: disco, titulo: titulo, artista: artista, nombreDisco: c.albumTitle ?? "",
-                artistaDisco: c.albumArtist ?? artista, genero: c.genre ?? "", pista: c.albumTrackNumber, numDisco: max(1, c.discNumber),
-                anio: c.releaseDate.map { Calendar.current.component(.year, from: $0) } ?? 0, escuchas: c.playCount,
-                agregado: Int(c.dateAdded.timeIntervalSince1970), segundos: c.playbackDuration, archivo: archivo))
-            if revisados.insert(disco).inserted, c.artwork != nil { conPortada[disco] = c.persistentID }
+                id: corto(c.persistentID), disco: disco, titulo: c.title ?? "", artista: artista, nombreDisco: suelta ? "Sin disco" : nombre,
+                artistaDisco: suelta ? "" : c.albumArtist ?? artista, genero: suelta ? "" : c.genre ?? "", pista: suelta ? 0 : c.albumTrackNumber,
+                numDisco: max(1, c.discNumber), anio: suelta ? 0 : c.releaseDate.map { Calendar.current.component(.year, from: $0) } ?? 0,
+                escuchas: c.playCount, agregado: suelta ? 0 : Int(c.dateAdded.timeIntervalSince1970), segundos: c.playbackDuration, archivo: archivo))
+            if fuentes[disco] == nil, !suelta { fuentes[disco] = Caratulas.Fuente(cancion: c, archivo: archivo) }
         }
-        return (pistas, conPortada)
+        return (pistas, fuentes)
     }
 
     /// El número de iOS no cabe exacto en JavaScript: se usan 52 bits, en negativo.
-    private nonisolated static func corto(_ id: MPMediaEntityPersistentID) -> Int { -Int(id & 0xF_FFFF_FFFF_FFFF) - 1 }
+    private nonisolated static func corto(_ id: MPMediaEntityPersistentID) -> Int { -Int(id & 0xF_FFFF_FFFF_FFFF) - 2 }
 
     /// Compara con la última lista que se leyó del PC.
     func cruzar(avisar: Bool = true) async {
         guard !pistas.isEmpty else { return }
-        let nuevo = await Self.calcular(pistas)
+        let (nuevo, listo) = await Self.calcular(pistas)
         let cambio = nuevo.iguales != cruce.iguales || nuevo.propias.count != cruce.propias.count
-        cruce = nuevo
+        (cruce, listas) = (nuevo, listo)
         if avisar, cambio { alCambiar?() }
     }
-    private nonisolated static func calcular(_ pistas: [Pista]) async -> Cruce {
+
+    /// Lo que piden las pantallas, ya armado: así responder es inmediato.
+    private struct Listas {
+        var discos: [[String: Any]] = [], canciones: [[String: Any]] = []
+        var porDisco: [Int: [[String: Any]]] = [:]
+        var archivos: [Int: URL] = [:]
+    }
+    private nonisolated static func calcular(_ pistas: [Pista]) async -> (Cruce, Listas) {
         let copia = try? Data(contentsOf: Servidor.lectura("leer/canciones"))
         let delPC = copia.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [[String: Any]] } ?? []
-        return Cruce(pistas, conPC: delPC)
+        let cruce = Cruce(pistas, conPC: delPC)
+        var listas = Listas()
+        listas.discos = cruce.discos()
+        listas.canciones = cruce.canciones()
+        listas.porDisco = Dictionary(grouping: listas.canciones) { $0["discoId"] as? Int ?? 0 }
+        listas.archivos = cruce.iguales
+        for p in cruce.propias { listas.archivos[p.id] = p.archivo }
+        return (cruce, listas)
     }
 
     // ---------- Lo que piden las pantallas y el reproductor ----------
 
-    func archivo(_ id: Int) -> URL? { cruce.iguales[id] ?? cruce.propias.first { $0.id == id }?.archivo }
+    func archivo(_ id: Int) -> URL? { listas.archivos[id] }
 
     /// Las canciones o discos que solo están aquí, para sumarlos a los del PC. nil si la ruta no es de esas.
     func propio(_ ruta: String) -> [[String: Any]]? {
         switch ruta {
-        case "discos": return cruce.discos(portadas: portadas)
-        case "leer/canciones": return cruce.canciones(portadas: portadas)
+        case "discos": return listas.discos
+        case "leer/canciones": return listas.canciones
         default:
             guard ruta.hasPrefix("disco/-"), let id = Int(ruta.dropFirst("disco/".count)) else { return nil }
-            return cruce.canciones(portadas: portadas).filter { $0["discoId"] as? Int == id }
+            return listas.porDisco[id] ?? []
         }
     }
 
-    func letra(_ id: Int) async -> String { // el número corto no sirve para buscarla: se busca por su archivo
+    func letra(_ id: Int) async -> String {
         guard let archivo = archivo(id) else { return "" }
         return (try? await AVURLAsset(url: archivo).load(.lyrics)) ?? ""
     }
 
     func portada(_ huella: String, _ lado: Int) async -> Data? {
-        guard huella.hasPrefix("ipad"), let n = Int(huella.dropFirst(4)), let id = representantes[-n] else { return nil }
-        return await Self.dibujar(id, lado)
-    }
-    private nonisolated static func dibujar(_ id: MPMediaEntityPersistentID, _ lado: Int) async -> Data? {
-        let busqueda = MPMediaQuery(filterPredicates: [MPMediaPropertyPredicate(value: id, forProperty: MPMediaItemPropertyPersistentID)])
-        return busqueda.items?.first?.artwork?.image(at: CGSize(width: lado, height: lado))?.jpegData(compressionQuality: 0.85)
+        guard huella.hasPrefix("ipad"), let n = Int(huella.dropFirst(4)) else { return nil }
+        return await caratulas.portada(-n, lado)
     }
 }
