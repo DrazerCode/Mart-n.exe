@@ -8,10 +8,10 @@ solos, siguiendo los «import» desde pagina.js: si uno falta, aquí se detiene 
 de publicar una página en negro (pasó en la 0.10.3).
 """
 import pathlib
-import posixpath
-import re
 import shutil
 import sys
+
+from importados import importados
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 # Lo que pide index.html; los .js no van aquí (ver importados).
@@ -19,13 +19,6 @@ ARCHIVOS = [
     "remoto/remoto.css", "remoto/icono.png",
     "css/fuentes.css", "css/paleta.css", "css/medidor.css", "img/logo-blanco.svg",
 ]
-
-IMPORTA = re.compile(r"""(?:^|;)\s*(?:import|export)\b[^;'"]*?["'](\.{1,2}/[^"']+)["']|\bimport\(\s*["'](\.{1,2}/[^"']+)["']""", re.M)
-
-
-def importados(archivo, texto):
-    """Los .js que importa un archivo, como rutas desde la carpeta de la página."""
-    return [posixpath.normpath(posixpath.join(posixpath.dirname(archivo), a or b)) for a, b in IMPORTA.findall(texto)]
 
 
 def todos_los_js():

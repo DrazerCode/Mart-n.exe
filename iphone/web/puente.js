@@ -14,3 +14,11 @@ export function leerMuestras(texto) {
   const bytes = Uint8Array.from(atob(texto), (c) => c.charCodeAt(0));
   return new Float32Array(bytes.buffer);
 }
+
+// Las pantallas del Remoto usan fetch. Las lecturas las responde Servidor.swift; los POST pasan
+// por el puente, porque iOS no le entrega su contenido a Servidor.swift.
+const fetchNormal = window.fetch.bind(window);
+window.fetch = async (ruta, opciones) => {
+  if (opciones?.method !== "POST") return fetchNormal(ruta, opciones);
+  return new Response(await pedir("mandar", { ruta, cuerpo: opciones.body }));
+};

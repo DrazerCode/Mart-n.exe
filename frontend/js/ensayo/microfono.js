@@ -5,6 +5,9 @@
 // de volumen: esos filtros de Windows están pensados para la voz y deforman la nota.
 import { centrar, detectarTono, muestrasNecesarias, volumen } from "./deteccion.js";
 
+// Los navegadores solo lo entregan en páginas https o locales.
+export const hayMicrofono = () => !!navigator.mediaDevices?.getUserMedia;
+
 export async function listarMicrofonos() {
   if (!navigator.mediaDevices?.enumerateDevices) return [];
   return (await navigator.mediaDevices.enumerateDevices())

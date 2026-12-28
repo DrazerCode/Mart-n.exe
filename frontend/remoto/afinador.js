@@ -9,14 +9,13 @@ import {
   INSTRUMENTOS, afinacionesDe, leerPlantillas, resumen, nombreNota, nombreCompleto, octava,
   rango, cuerdaMasCercana, centsHasta, indicacion, TOLERANCIA, frecuencia,
 } from "../js/ensayo/afinaciones.js";
-import { Escucha } from "../js/ensayo/microfono.js";
+import { Escucha, hayMicrofono } from "../js/ensayo/microfono.js";
 import { Afinadas } from "../js/ensayo/afinadas.js";
 import { Suavizador } from "../js/ensayo/deteccion.js";
 import { tocarNota } from "../js/ensayo/cuerda.js";
 import { svgMedidor, giro } from "../js/ensayo/medidor.js";
 import { texto, avisar, abrirHoja } from "./comun.js";
 
-const hayMicrofono = () => !!navigator.mediaDevices?.getUserMedia;
 const PAGINA = "https://drazercode.github.io/Mart-n.exe/afinador/";
 const conComa = (hz) => `${hz.toFixed(1).replace(".", ",")} Hz`;
 
