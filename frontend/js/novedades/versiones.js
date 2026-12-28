@@ -1,0 +1,246 @@
+// versiones.js: qué cambió en cada versión de Martín.exe, de la más nueva a la más antigua.
+//
+// Es la única fuente: de aquí salen la ventana que aparece al actualizar (ventana.js) y el
+// registro de Ajustes (registro.js). CADA VERSIÓN NUEVA SE AGREGA ARRIBA: si la de
+// internal/app/version.go no está aquí, falla novedades.test.js y no se puede publicar.
+//
+// Un cambio es { icono, titulo, texto }, con un ícono de iconos.js. Los de antes de la 0.10.12
+// son frases sueltas, porque solo se ven en el registro.
+// Solo están las versiones publicadas; lo de una que no salió va en la siguiente que sí.
+
+// Etapas del registro: cada una parte en la versión que dice.
+export const ETAPAS = [
+  { desde: "0.10.10", nombre: "Tablaturas" },
+  { desde: "0.9.1", nombre: "Cancionero" },
+  { desde: "0.8.1", nombre: "Ensayo" },
+  { desde: "0.7.2", nombre: "Descubridor" },
+  { desde: "0.6.2", nombre: "Letras y karaoke" },
+  { desde: "0.5.1", nombre: "Metadatos" },
+  { desde: "0.4.1", nombre: "Control desde el teléfono" },
+  { desde: "0.3.2", nombre: "Parlantes de la red" },
+  { desde: "0.2.1", nombre: "Sonido" },
+  { desde: "0.1.1", nombre: "Listas" },
+  { desde: "0.0.5", nombre: "Primeros pasos" },
+];
+
+export const VERSIONES = [
+  { version: "0.10.12", nombre: "Novedades", fecha: "2026-12-28", cambios: [
+    { icono: "borrar", titulo: "Elimina canciones de tu Colección", texto: "Con el basurero de la fila o con clic derecho. El archivo va a la Papelera de reciclaje." },
+    { icono: "nuevo", titulo: "Novedades al actualizar", texto: "Una ventana cuenta qué cambió la primera vez que abres cada versión." },
+    { icono: "lista", titulo: "Registro de cambios", texto: "Todo lo que ha cambiado desde la primera versión, en Ajustes." },
+  ] },
+  { version: "0.10.11", nombre: "Mover secciones", fecha: "2026-12-28", cambios: [
+    "Las secciones de la barra lateral se cambian de orden arrastrándolas, con el teclado o con clic derecho.",
+    "En Agregar, pulsar el nombre de una recomendación la busca en YouTube.",
+  ] },
+  { version: "0.10.10", nombre: "Tablaturas", fecha: "2026-12-26", cambios: [
+    "Tablaturas para guitarra, ukelele y bajo, que se escriben con el teclado y se escuchan con un cursor.",
+    "Para practicar: velocidad, repetir un tramo, metrónomo y cuenta de entrada.",
+    "«Conseguir» en las recomendaciones del Descubridor: descarga gratis del artista, dónde comprarla o «Ya la tengo».",
+    "Agregar también recibe archivos MP3 y FLAC.",
+  ] },
+  { version: "0.10.8", nombre: "Elegir disco", fecha: "2026-12-26", cambios: [
+    "Al escribir el nombre de un disco se despliegan los de tu Colección; elegir uno rellena sus datos.",
+    "Desde el historial de Agregar se editan los metadatos, y se ve cuánto dura y cuánto pesa cada canción.",
+  ] },
+  { version: "0.10.7", nombre: "Sección Agregar", fecha: "2026-12-26", cambios: [
+    "Agregar pasa a ser una sección, con cola e historial, y sigue trabajando aunque cambies de sección.",
+    "Avisa si la canción ya está en tu Colección.",
+  ] },
+  { version: "0.10.6", nombre: "Agregar audio", fecha: "2026-12-26", cambios: [
+    "Agrega audio desde un enlace de YouTube o un video del PC.",
+    "Edita los datos de una sola canción, o solo de las elegidas, sin tocar el resto del disco.",
+  ] },
+  { version: "0.10.5", nombre: "Letra y acordes", fecha: "2026-12-26", cambios: [
+    "La letra y los acordes se editan en el mismo lugar.",
+    "La letra se puede ver traducida entre paréntesis.",
+    "Los acordes se abren desde la barra de reproducción con un ícono fijo.",
+  ] },
+  { version: "0.10.4", nombre: "Buscar acordes", fecha: "2026-12-25", cambios: [
+    "Busca acordes en internet desde el Cancionero: se pegan, y la app ajusta el tono y los ubica en la canción.",
+  ] },
+  { version: "0.10.3", nombre: "Afinador más atento", fecha: "2026-12-25", cambios: [
+    "El afinador también oye una guitarra que llega bajita.",
+    "Las cuerdas afinadas quedan marcadas con más facilidad.",
+  ] },
+  { version: "0.10.2", nombre: "Acordes más completos", fecha: "2026-12-25", cambios: [
+    "La detección de acordes acierta más y reconoce los complejos: séptimas, suspendidos, disminuidos y otros.",
+  ] },
+  { version: "0.10.1", nombre: "Tiempo de ensayo", fecha: "2026-12-24", cambios: [
+    "El inicio muestra tu tiempo de ensayo de la semana, la racha y las canciones más ensayadas.",
+    "Las canciones propias del Cancionero pueden llevar portada.",
+  ] },
+  { version: "0.10.0", nombre: "Cancionero", fecha: "2026-12-22", cambios: [
+    "Canciones con acordes sobre la letra, de tu Colección o propias, con tono, cejilla y diagramas.",
+    "Filtros por artista, género, tono y acordes, y cancioneros propios.",
+    "Detecta los acordes desde el audio.",
+    "Modo escenario: pantalla completa, letra grande y avance automático.",
+  ] },
+  { version: "0.9.1", nombre: "FLAC sin bloqueos", fecha: "2026-12-22", cambios: [
+    "Arreglo: a veces no se podían guardar los metadatos de un FLAC.",
+  ] },
+  { version: "0.9.0", nombre: "v0.9", fecha: "2026-12-22", cambios: ["Cierre de la etapa de Ensayo."] },
+  { version: "0.8.10", nombre: "Acordes", fecha: "2026-12-22", cambios: [
+    "Diccionario de acordes para guitarra, ukelele y bajo, en cualquier afinación, con sonido, favoritos y acordes propios.",
+  ] },
+  { version: "0.8.9", nombre: "Remoto al día", fecha: "2026-12-22", cambios: [
+    "En el teléfono: listas, favoritas, estrellas, letra, Descubridor, Metrónomo y Afinador de oído.",
+    "Arreglo: el control desde el teléfono recuerda si estaba encendido.",
+  ] },
+  { version: "0.8.8", nombre: "Metrónomo", fecha: "2026-12-22", cambios: [
+    "Metrónomo de 30 a 300, con compases, acentos, subdivisiones, tres sonidos y marcar el tempo a mano.",
+  ] },
+  { version: "0.8.7", nombre: "Favoritas y teclado", fecha: "2026-12-22", cambios: [
+    "Corazón para guardar canciones en Favoritas.",
+    "Toda la app se puede usar con el teclado; F1 muestra los atajos.",
+    "Botones para retroceder y adelantar 5 segundos.",
+    "El artista y el disco de la barra de reproducción se pueden pulsar.",
+  ] },
+  { version: "0.8.6", nombre: "Modo manual", fecha: "2026-12-22", cambios: [
+    "Modo manual en el afinador, para afinar de oído con la nota de referencia.",
+  ] },
+  { version: "0.8.5", nombre: "Nota como audio", fecha: "2026-12-22", cambios: [
+    "Arreglo: otra forma de tocar la nota de referencia, que seguía sin oírse.",
+  ] },
+  { version: "0.8.4", nombre: "Micrófono y sonido", fecha: "2026-12-22", cambios: [
+    "Arreglo: el micrófono del afinador y el sonido se turnan.",
+  ] },
+  { version: "0.8.3", nombre: "Afinador sin cortes", fecha: "2026-12-22", cambios: [
+    "Primer arreglo de la música que sonaba mal con el micrófono del afinador abierto.",
+  ] },
+  { version: "0.8.2", nombre: "Nota de referencia", fecha: "2026-12-22", cambios: [
+    "La nota de referencia usa el volumen y la salida de la música.",
+  ] },
+  { version: "0.8.1", nombre: "Afinador", fecha: "2026-12-22", cambios: [
+    "Afinador con micrófono para guitarra, ukelele y bajo, con muchas afinaciones y las tuyas propias.",
+  ] },
+  { version: "0.8.0", nombre: "v0.8", fecha: "2026-12-20", cambios: ["Cierre de la etapa del Descubridor."] },
+  { version: "0.7.4", nombre: "Mezclas", fecha: "2026-12-20", cambios: [
+    "Mezclas que se arman solas cada día con canciones de tu Colección, y se pueden guardar como lista.",
+  ] },
+  { version: "0.7.3", nombre: "Muestras", fecha: "2026-12-20", cambios: [
+    "Las muestras del Descubridor suenan en el parlante elegido.",
+  ] },
+  { version: "0.7.2", nombre: "Música nueva", fecha: "2026-12-20", cambios: [
+    "Descubridor según tus gustos: qué volver a escuchar, para arriesgarse y favoritas olvidadas.",
+    "Recomienda artistas que no tienes, con una muestra de 30 segundos.",
+  ] },
+  { version: "0.7.0", nombre: "v0.7", fecha: "2026-12-20", cambios: ["Cierre de la etapa de letras y karaoke."] },
+  { version: "0.6.7", nombre: "Fluidez", fecha: "2026-12-20", cambios: [
+    "La app ocupa menos memoria y el desplazamiento ya no se traba.",
+  ] },
+  { version: "0.6.6", nombre: "Modo fiesta", fecha: "2026-12-20", cambios: [
+    "Modo fiesta: la cola se prepara sin voz para el karaoke.",
+    "«Preparar para karaoke» en el clic derecho.",
+  ] },
+  { version: "0.6.5", nombre: "Voz con IA", fecha: "2026-12-20", cambios: ["El karaoke quita la voz con IA."] },
+  { version: "0.6.4", nombre: "Edición", fecha: "2026-12-20", cambios: [
+    "La letra se puede escribir o pegar a mano.",
+    "Los datos del disco se completan en todas sus canciones.",
+    "Sugerencias al escribir los metadatos.",
+  ] },
+  { version: "0.6.3", nombre: "Karaoke", fecha: "2026-12-19", cambios: [
+    "Karaoke a pantalla completa: la letra se pinta al ritmo de la canción y se puede quitar la voz.",
+  ] },
+  { version: "0.6.2", nombre: "Portadas", fecha: "2026-12-18", cambios: [
+    "Busca sola la letra de tus canciones y la muestra mientras suenan.",
+    "Mejora las portadas chicas.",
+  ] },
+  { version: "0.5.5", nombre: "Automático", fecha: "2026-12-18", cambios: [
+    "Los metadatos seguros se arreglan solos y se pueden deshacer; lo dudoso queda para revisar.",
+  ] },
+  { version: "0.5.4", nombre: "Revisar", fecha: "2026-12-17", cambios: [
+    "Al abrir un disco, la propuesta ya viene puesta: solo queda revisarla y guardar.",
+    "Asistente para arreglar los discos uno por uno.",
+  ] },
+  { version: "0.5.3", nombre: "Renombrar", fecha: "2026-12-17", cambios: [
+    "Autocompletar: reconoce el disco y sugiere sus datos y su portada.",
+    "Ordena y renombra los archivos de un disco.",
+  ] },
+  { version: "0.5.1", nombre: "Metadatos", fecha: "2026-12-17", cambios: [
+    "Editor de los datos y la portada de discos y canciones.",
+    "«Por arreglar» en el inicio: los discos a los que les falta algo.",
+  ] },
+  { version: "0.5.0", nombre: "v0.5", fecha: "2026-12-17", cambios: [
+    "El banner de Música lleva un vinilo, barras de ecualizador y notas.",
+    "Cierre de la etapa del control desde el teléfono.",
+  ] },
+  { version: "0.4.7", nombre: "Remoto", fecha: "2026-12-17", cambios: [
+    "Arreglo: el iPhone se detiene cuando el PC vuelve a sonar, aunque esté bloqueado.",
+  ] },
+  { version: "0.4.6", nombre: "Remoto", fecha: "2026-12-17", cambios: [
+    "La música suena en un solo lugar: el PC o el teléfono.",
+  ] },
+  { version: "0.4.5", nombre: "Remoto", fecha: "2026-12-17", cambios: ["Escucha tu música en el mismo iPhone o iPad."] },
+  { version: "0.4.4", nombre: "Remoto", fecha: "2026-12-17", cambios: [
+    "Tus discos y la salida de audio, desde el teléfono.",
+    "El teléfono se tiñe con el color de la portada.",
+  ] },
+  { version: "0.4.2", nombre: "Remoto", fecha: "2026-12-17", cambios: [
+    "Arreglo: el ícono en la pantalla de inicio del iPhone daba error.",
+  ] },
+  { version: "0.4.1", nombre: "Remoto", fecha: "2026-12-17", cambios: [
+    "Controla la app desde el iPhone o el iPad con un código QR.",
+    "Al terminar la cola, sigue sonando otro disco.",
+  ] },
+  { version: "0.4.0", nombre: "v0.4", fecha: "2026-12-17", cambios: ["Cierre de la etapa de parlantes de la red."] },
+  { version: "0.3.7", nombre: "Cast y DLNA", fecha: "2026-12-17", cambios: [
+    "La música suena también en Chromecast, televisores y radios WiFi.",
+  ] },
+  { version: "0.3.6", nombre: "Retraso", fecha: "2026-12-17", cambios: ["El retraso del HomePod se puede ajustar."] },
+  { version: "0.3.5", nombre: "HomePod", fecha: "2026-12-17", cambios: [
+    "Arreglo: el HomePod quedaba en silencio al abrir Sonido.",
+  ] },
+  { version: "0.3.4", nombre: "HomePod", fecha: "2026-12-17", cambios: ["La música suena en el HomePod."] },
+  { version: "0.3.3", nombre: "AirPlay", fecha: "2026-12-17", cambios: [
+    "Busca los parlantes AirPlay de la casa y los prueba con un sonido.",
+  ] },
+  { version: "0.3.2", nombre: "Banner", fecha: "2026-12-17", cambios: [
+    "El inicio de Música muestra un abanico con tus portadas.",
+  ] },
+  { version: "0.3.1", nombre: "FLAC por canción", fecha: "2026-12-17", cambios: [
+    "El modo FLAC se elige canción por canción y se recuerda.",
+  ] },
+  { version: "0.3.0", nombre: "v0.3", fecha: "2026-12-17", cambios: [
+    "Transiciones suaves entre canciones, y sin pausas dentro del mismo disco.",
+    "Volumen parejo entre canciones.",
+    "Modo FLAC para las canciones que también están en ese formato.",
+  ] },
+  { version: "0.2.1", nombre: "Sonido", fecha: "2026-12-17", cambios: [
+    "Ecualizador de 10 bandas, con ajustes propios y uno automático según el género.",
+    "La salida de audio se elige dentro de la app.",
+  ] },
+  { version: "0.2.0", nombre: "v0.2", fecha: "2026-12-16", cambios: [
+    "Carpeta de entrada: la música que dejas ahí se ordena sola en tu Colección.",
+  ] },
+  { version: "0.1.2", nombre: "Listas inteligentes", fecha: "2026-12-16", cambios: [
+    "Estrellas para calificar tus canciones.",
+    "Listas inteligentes, que se arman solas con reglas.",
+  ] },
+  { version: "0.1.1", nombre: "Listas", fecha: "2026-12-16", cambios: [
+    "Listas de canciones que se ordenan arrastrando, y Pendientes por escuchar.",
+    "Mover o renombrar archivos no hace perder escuchas ni estrellas.",
+  ] },
+  { version: "0.1.0", nombre: "v0.1", fecha: "2026-12-16", cambios: [
+    "Historial de lo que escuchaste, junto a la cola.",
+    "El inicio de cada área se abre con un solo clic.",
+  ] },
+  { version: "0.0.9", nombre: "Etapa 6.3", fecha: "2026-12-16", cambios: [
+    "Colores de la portada más vivos; se elige si tiñen la barra, toda la app o nada.",
+  ] },
+  { version: "0.0.8", nombre: "Etapa 6.2", fecha: "2026-12-16", cambios: [
+    "Arreglo: el aviso de actualización quedaba pegado en «Comprobando…».",
+  ] },
+  { version: "0.0.7", nombre: "Etapa 6.1", fecha: "2026-12-16", cambios: ["Las versiones nuevas se avisan al instante."] },
+  { version: "0.0.6", nombre: "Etapa 6", fecha: "2026-12-16", cambios: [
+    "Inicio de Música: seguir escuchando, lo último, lo recién agregado y lo más escuchado.",
+    "La Colección filtrada se puede ver por canción.",
+    "Registro de errores en Ajustes.",
+  ] },
+  { version: "0.0.5", nombre: "Etapa 5", fecha: "2026-12-16", cambios: [
+    "Primera versión publicada: la app se actualiza sola.",
+    "Colección con Cover Flow, filtros y orden.",
+    "Reproductor con cola, aleatorio, repetir y teclas multimedia.",
+    "Lee tus carpetas de música y reconoce un disco externo aunque cambie de letra.",
+  ] },
+];

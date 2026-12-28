@@ -140,3 +140,27 @@ test("quitar y saltar", () => {
   assert.equal(cola.irA(3).id, 5);
   assert.equal(cola.irA(9), null);
 });
+
+test("quitar una canción eliminada", () => {
+  const cola = new Cola();
+  cola.reemplazar([...canciones(4), { id: 2 }], 1); // 1 2 3 4 2, suena la 2
+  assert.deepEqual(cola.quitarCancion(9), { quitada: false, sonaba: false, acabo: false });
+  assert.deepEqual(cola.quitarCancion(2), { quitada: true, sonaba: true, acabo: false });
+  assert.deepEqual(ids(cola), [1, 3, 4]);
+  assert.equal(cola.actual().id, 3, "sigue la que venía");
+  assert.deepEqual(cola.quitarCancion(1), { quitada: true, sonaba: false, acabo: false });
+  assert.equal(cola.actual().id, 3, "la que suena no cambia");
+  cola.irA(1);
+  assert.deepEqual(cola.quitarCancion(4), { quitada: true, sonaba: true, acabo: true });
+  assert.equal(cola.actual().id, 3);
+  cola.quitarCancion(3);
+  assert.equal(cola.vacia, true);
+  assert.equal(cola.actual(), null);
+  cola.ponerRepetir("todas");
+  cola.reemplazar(canciones(3), 2);
+  assert.deepEqual(cola.quitarCancion(3), { quitada: true, sonaba: true, acabo: false });
+  assert.equal(cola.actual().id, 1, "con repetir todas, da la vuelta");
+  cola.reemplazar(canciones(1));
+  cola.quitarCancion(1);
+  assert.equal(cola.actual(), null);
+});

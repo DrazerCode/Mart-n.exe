@@ -17,6 +17,7 @@ import { confirmar, menuContextual, menuEn, pedirTexto, preguntar, avisar } from
 import { ir } from "../rutas.js";
 import { enfocar } from "../teclado/foco.js";
 import { reloj } from "./canciones.js";
+import { opcionEliminar } from "./eliminar.js";
 import { opcionesDeListas, crearListaCon } from "./agregar-a-lista.js";
 import { htmlCorazon } from "../favoritos.js";
 import { htmlEstrellas, conectarEstrellas } from "../estrellas.js";
@@ -275,6 +276,8 @@ export function activarListas(raiz) {
         opcionEditarCancion(c),
         ...(aMano && l.tipo !== "favoritas" ? [{ texto: "Quitar de esta lista", icono: iconos.quitar, accion: () => quitar(l, c) }] : []),
         ...opcionesDeListas(() => [c], `«${c.titulo}»`, c),
+        "-",
+        opcionEliminar(c), // sin basurero en la fila: ahí la × ya quita de la lista
       ]);
       // Con el teclado: Alt + ↑ / ↓ mueve la canción un lugar.
       f.onkeydown = (e) => {

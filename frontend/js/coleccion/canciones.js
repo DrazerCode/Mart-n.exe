@@ -11,6 +11,7 @@ import { iconos } from "../iconos.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 import { crearOrden } from "../orden-columnas.js";
 import { confirmar, menuContextual } from "../aviso.js";
+import { eliminarCancion, opcionEliminar } from "./eliminar.js";
 import { opcionesDeListas } from "./agregar-a-lista.js";
 import { abrirEnCancionero } from "../ensayo/abrir-cancionero.js";
 import { htmlCorazon } from "../favoritos.js";
@@ -58,6 +59,7 @@ export function tablaCanciones(caja, disco, canciones) {
           <span class="acciones">
             <button class="br-boton chico" data-accion="siguiente" title="Reproducir a continuación">${iconos.aContinuacion}</button>
             <button class="br-boton chico" data-accion="final" title="Agregar al final de la cola">${iconos.alFinal}</button>
+            <button class="br-boton chico borra" data-accion="eliminar" title="Eliminar de la Colección">${iconos.borrar}</button>
           </span>
         </div>`).join("")}`;
     orden.activar(caja, pintar);
@@ -103,6 +105,7 @@ export function tablaPorCancion(caja, canciones) {
           <span class="acciones">
             <button class="br-boton chico" data-accion="siguiente" title="Reproducir a continuación">${iconos.aContinuacion}</button>
             <button class="br-boton chico" data-accion="final" title="Agregar al final de la cola">${iconos.alFinal}</button>
+            <button class="br-boton chico borra" data-accion="eliminar" title="Eliminar de la Colección">${iconos.borrar}</button>
           </span>
         </div>`).join("") : `<p class="apagado vacio">Ninguna canción coincide.</p>`}`;
     orden.activar(caja, pintar);
@@ -125,6 +128,7 @@ function conectarFilas(caja, filas) {
       const boton = e.target.closest("[data-accion]");
       if (boton?.dataset.accion === "siguiente") aContinuacion(boton);
       else if (boton?.dataset.accion === "final") alFinal(boton);
+      else if (boton?.dataset.accion === "eliminar") eliminarCancion(c);
       else reproductor.reproducir(filas, Number(f.dataset.i));
     };
     f.oncontextmenu = (e) => menuContextual(e, [
@@ -135,6 +139,8 @@ function conectarFilas(caja, filas) {
       { texto: "Abrir en el Cancionero", icono: iconos.ensayo || iconos.lista, accion: () => abrirEnCancionero(c) },
       opcionEditarCancion(c),
       ...opcionesDeListas(() => [c], `«${c.titulo}»`, c),
+      "-",
+      opcionEliminar(c),
     ]);
   });
 }

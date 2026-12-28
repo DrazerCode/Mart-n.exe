@@ -21,6 +21,7 @@ import { montarBarraReproduccion } from "./barra-reproduccion.js";
 import { reproductor } from "./motor-audio/reproductor.js";
 import { avisar } from "./aviso.js";
 import { activarTeclado } from "./teclado/atajos.js";
+import { mostrarNovedades } from "./novedades/ventana.js";
 import "./remoto-puente.js";
 
 aplicarModo();
@@ -99,3 +100,4 @@ function mostrar() {
 
 window.addEventListener("hashchange", mostrar);
 mostrar();
+mostrarNovedades().catch(() => {}); // solo la primera vez que se abre una versión nueva
