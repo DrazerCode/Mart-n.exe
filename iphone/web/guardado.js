@@ -6,8 +6,8 @@
 import { iconos } from "./js/iconos.js";
 import { numero, peso } from "./js/formato.js";
 import { pedir } from "./puente.js";
-import { aparato, estado, guardada } from "./estado.js";
-import { $, abrirHoja, avisar, cuenta, fondo, leer, portadaURL, texto } from "./remoto/comun.js";
+import { aparato, bajada, estado, guardada, yaEstaba } from "./estado.js";
+import { $, abrirHoja, avisar, cuenta, esDelPC, fondo, leer, portadaURL, texto } from "./remoto/comun.js";
 import { abrirDisco } from "./remoto/coleccion.js";
 
 const MAS_ESCUCHADAS = 50;
@@ -32,9 +32,10 @@ export function sincronizar({ ya = false } = {}) {
   return enCurso;
 }
 async function ponerAlDia() {
-  const canciones = (await leer("canciones")) || [];
+  const todas = (await leer("canciones")) || [];
+  const canciones = todas.filter(esDelPC); // las que solo están en el aparato no se bajan
   if (!estado.conectado || !canciones.length) return;
-  catalogo = new Map(canciones.map((c) => [c.id, c]));
+  catalogo = new Map(todas.map((c) => [c.id, c]));
   listas = (await leer("listas")) || [];
   // Leer cada lista la deja copiada en el teléfono (Servidor.swift), para verla sin PC.
   const deLista = new Map();
@@ -71,6 +72,13 @@ export function cambioGuardadas({ pesos, ...descarga }) {
   if (!$("vista-guardado").hidden) pintarGuardado();
 }
 
+export function cambioBiblioteca(b) {
+  estado.biblioteca = { ...b, iguales: new Set(b.iguales) };
+  catalogo = new Map(); // se vuelve a leer con las canciones nuevas
+  pintarMarcas();
+  if (!$("vista-guardado").hidden) mostrarGuardado();
+}
+
 // ---------- Marcas verdes ----------
 // Las filas y tarjetas las dibujan las pantallas del Remoto; aquí se les agrega la marca.
 let porDisco = new Map(); // disco → cuántas de sus canciones están guardadas
@@ -84,8 +92,8 @@ export function pintarMarcas() {
   pedidoMarcas = requestAnimationFrame(async () => {
     try { await conCatalogo(); } catch { /* sin catálogo todavía */ }
     porDisco = new Map();
-    for (const id of Object.keys(estado.pesos)) {
-      const d = catalogo.get(Number(id))?.discoId;
+    for (const c of catalogo.values()) {
+      const d = guardada(c.id) && c.discoId;
       if (d) porDisco.set(d, (porDisco.get(d) || 0) + 1);
     }
     marcar();
@@ -116,12 +124,13 @@ function pintarDetalle() {
   const ids = idsDelDetalle();
   const listas = ids.filter(guardada).length;
   const faltan = ids.filter((id) => estado.descarga.fila.includes(id)).length;
-  const clave = [ids.length, listas, faltan, ids[0], estado.conectado].join();
+  const clave = [ids.length, ids.every(yaEstaba), listas, faltan, ids[0], estado.conectado].join();
   if (clave === visto) return; // el observador de arriba vuelve a llamar por lo que se cambia aquí
   visto = clave;
   const todas = ids.length > 0 && listas === ids.length;
   const b = $("detalle-guardar");
-  b.hidden = !ids.length || (!estado.conectado && !listas);
+  b.hidden = !ids.length || ids.every(yaEstaba) || (!estado.conectado && !ids.some(bajada));
+  $("detalle-mas").hidden = ids[0] < 0; // todo lo de ese menú es del PC
   b.innerHTML = iconos.descargar;
   b.classList.toggle("lleno", todas);
   b.setAttribute("aria-label", todas ? `Quitar del ${aparato}` : `Guardar en el ${aparato}`);
@@ -131,12 +140,12 @@ function pintarDetalle() {
 $("detalle-guardar").onclick = async () => {
   const ids = idsDelDetalle();
   const nombre = `«${$("detalle-titulo").textContent}»`;
-  const enTelefono = ids.filter((id) => guardada(id) || estado.descarga.fila.includes(id));
-  if (enTelefono.length < ids.length && estado.conectado) {
+  const enTelefono = ids.filter((id) => bajada(id) || estado.descarga.fila.includes(id));
+  if (ids.some((id) => !enTelefono.includes(id) && !yaEstaba(id)) && estado.conectado) {
     const c = await conCatalogo();
     ids.forEach((id) => manuales.add(id));
     guardarAjustes();
-    pedir("guardar", { canciones: ids.map((id) => c.get(id)).filter(Boolean) });
+    pedir("guardar", { canciones: ids.filter((id) => !yaEstaba(id)).map((id) => c.get(id)).filter(Boolean) });
     return avisar(`Guardando ${nombre}`);
   }
   abrirHoja(nombre, [{ icono: iconos.borrar, texto: `Quitar del ${aparato}`, hacer: () => {
@@ -190,6 +199,7 @@ function pintarGuardado() {
       <p class="leyenda"><span>Automático</span><span>Elegido por ti</span></p>
       ${fila.length ? `<div class="bajando">${iconos.descargar}<div><p><span>${estado.conectado ? "Guardando" : "En pausa, sin PC"}</span><span class="mono">${pedidas - fila.length} / ${pedidas}</span></p><div class="avance"><i style="width:${((pedidas - fila.length) / pedidas) * 100}%"></i></div></div></div>` : ""}
     </section>
+    <section class="caja reglas musica-propia"><button id="permiso">${iconos.nota}<span>Música del ${aparato}</span><small>${{ si: cuenta(estado.biblioteca.total), falta: "Permitir", no: "Sin permiso" }[estado.biblioteca.permiso] || ""}</small></button></section>
     <h2>Guardar automáticamente</h2>
     <section class="caja reglas">${REGLAS.map(([id, icono, nombre, si]) => `<button role="switch" aria-checked="${si}" data-regla="${id}">${icono}<span>${texto(nombre)}</span><i></i></button>`).join("")}</section>
     ${discos.size ? `<h2>Discos</h2><div class="guardado-discos">${[...discos.values()].sort((a, b) => a.artista.localeCompare(b.artista, "es")).map((d) => `
@@ -198,6 +208,7 @@ function pintarGuardado() {
 $("guardado").addEventListener("click", (e) => {
   const d = Number(e.target.closest("[data-disco]")?.dataset.disco);
   if (d) return abrirDisco(d);
+  if (e.target.closest("#permiso")) return estado.biblioteca.permiso === "si" ? undefined : pedir("permisoBiblioteca");
   const id = e.target.closest("[data-regla]")?.dataset.regla;
   if (!id) return;
   if (!estado.conectado) return avisar("Para cambiarlo hace falta el PC");

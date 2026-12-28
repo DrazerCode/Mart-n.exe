@@ -8,8 +8,8 @@
 	<key>CFBundleExecutable</key><string>Martin</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-	<key>CFBundleShortVersionString</key><string>0.1.1</string>
-	<key>CFBundleVersion</key><string>3</string>
+	<key>CFBundleShortVersionString</key><string>0.1.2</string>
+	<key>CFBundleVersion</key><string>4</string>
 	<key>CFBundleDevelopmentRegion</key><string>es</string>
 	<key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
 	<key>LSRequiresIPhoneOS</key><true/>
@@ -55,6 +55,7 @@
 	<key>NSAppTransportSecurity</key>
 	<dict><key>NSAllowsLocalNetworking</key><true/><key>NSAllowsArbitraryLoads</key><true/></dict>
 	<key>NSLocalNetworkUsageDescription</key><string>Para conectarse con Martín.exe en tu PC.</string>
+	<key>NSAppleMusicUsageDescription</key><string>Para mostrar y tocar la música que ya tienes en este aparato.</string>
 	<key>NSMicrophoneUsageDescription</key><string>Para escuchar el instrumento en el Afinador.</string>
 	<key>NSCameraUsageDescription</key><string>Para leer el código QR del PC.</string>
 </dict>

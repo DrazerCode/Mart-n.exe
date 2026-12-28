@@ -17,7 +17,7 @@ import { activarAfinador } from "./remoto/afinador.js";
 import { activarMetronomo } from "./remoto/metronomo.js";
 import { abrirSonando, cerrarSonando, pintarSonando } from "./sonando.js";
 import { mostrarInicio } from "./inicio.js";
-import { cambioConexion, cambioGuardadas, mostrarGuardado, pintarMarcas, sincronizar } from "./guardado.js";
+import { cambioConexion, cambioBiblioteca, cambioGuardadas, mostrarGuardado, pintarMarcas, sincronizar } from "./guardado.js";
 import { iniciarFlujo } from "./flujo.js";
 
 // Modo claro u oscuro: el del teléfono.
@@ -39,7 +39,7 @@ const avisarDespues = (t) => setTimeout(() => avisar(t));
 function conLasQueSuenan(canciones, hacer) {
   const cs = canciones.filter(sePuedeTocar);
   if (cs.length) hacer(cs);
-  else avisarDespues("Sin el PC solo suena lo guardado");
+  else avisarDespues(`Sin el PC solo suena lo que está en el ${aparato}`);
 }
 const AQUI = {
   reproducir: (v, canciones) => conLasQueSuenan(canciones, (cs) => {
@@ -53,8 +53,12 @@ const AQUI = {
 for (const a of ["alternar", "siguiente", "anterior", "irA", "buscar", "adelantar", "aleatorio", "repetir"]) {
   AQUI[a] = (valor) => { pararMuestraAqui(); pedir(a, { valor }); };
 }
-app.mandar = (accion, valor, canciones) => (estado.donde === "aqui" && AQUI[accion]
-  ? AQUI[accion](valor, canciones) : enviarPC(accion, valor));
+app.mandar = (accion, valor, canciones) => {
+  // El PC no puede tocar lo que solo está en el aparato.
+  if (accion === "reproducir" && canciones.every((c) => c.id < 0)) traerAqui();
+  return estado.donde === "aqui" && AQUI[accion]
+    ? AQUI[accion](valor, canciones) : enviarPC(accion, valor);
+};
 
 function pararMuestraAqui() {
   if (!muestra) return;
@@ -153,7 +157,7 @@ function traerAqui() {
 }
 async function llevarAlPC() {
   if (estado.donde === "pc") return;
-  const llevar = aqui?.sonando ? { canciones: [aqui.cancion, ...aqui.cola].map((c) => c.id), t: segundoDe(aqui) } : null;
+  const llevar = aqui?.sonando && aqui.cancion.id > 0 ? { canciones: [aqui.cancion, ...aqui.cola].map((c) => c.id).filter((id) => id > 0), t: segundoDe(aqui) } : null;
   estado.donde = "pc";
   await pedir("pausar");
   if (llevar) {
@@ -174,6 +178,7 @@ alAvisar("conexion", (si) => {
   if (si) sincronizar();
 });
 alAvisar("guardadas", cambioGuardadas);
+alAvisar("biblioteca", (b) => { cambioBiblioteca(b); mostrar(vista); });
 
 function pintarConexion() {
   document.documentElement.dataset.pc = estado.conectado ? "si" : "no";
@@ -287,6 +292,7 @@ pedir("inicio").then((i) => {
   estado.conectado = i.conectado;
   aqui = { ...i.musica, hora: Date.now() };
   sonaba = aqui.sonando;
+  cambioBiblioteca(i.biblioteca);
   cambioGuardadas(i.guardadas);
   cambioConexion();
   pintarConexion();

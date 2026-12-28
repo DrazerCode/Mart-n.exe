@@ -114,7 +114,11 @@ const ESPERA = 3000; // lo que puede tardar el PC en hacer caso
 const valor = (c, campo) => marcas.get(c.id)?.[campo] ?? c[campo];
 export const esFavorita = (c) => !!valor(c, "favorita");
 
-export const corazon = (c, clase = "") => `<button class="corazon ${clase} ${esFavorita(c) ? "lleno" : ""}" data-fav="${c.id}" data-titulo="${texto(c.titulo)}" aria-pressed="${esFavorita(c)}" aria-label="Favorita">${iconos.corazon}</button>`;
+// Un id negativo es de una canción que solo está en el iPhone o iPad (app propia): el PC no la conoce,
+// así que no lleva corazón, estrellas ni listas.
+export const esDelPC = (c) => c.id > 0;
+
+export const corazon = (c, clase = "") => !esDelPC(c) ? "" : `<button class="corazon ${clase} ${esFavorita(c) ? "lleno" : ""}" data-fav="${c.id}" data-titulo="${texto(c.titulo)}" aria-pressed="${esFavorita(c)}" aria-label="Favorita">${iconos.corazon}</button>`;
 
 function pintarCorazones(id, si) {
   document.querySelectorAll(`[data-fav="${id}"]`).forEach((b) => {
@@ -224,11 +228,13 @@ export function opcionesDeGrupo(obtener, que) {
 export function menuCancion(c, { extra = [], enDisco = false, sonando = false } = {}) {
   const que = `«${c.titulo || "Sin título"}»`;
   const si = esFavorita(c);
+  const verDisco = c.discoId && !enDisco ? [{ icono: iconos.coleccion, texto: "Ver el disco", detalle: c.disco, hacer: () => app.verDisco(c.discoId) }] : [];
+  if (!esDelPC(c)) return abrirHoja(c.titulo || "Canción", [...extra, ...(sonando ? [] : opcionesDeGrupo(async () => [c], que).slice(0, 2)), ...verDisco]);
   abrirHoja(c.titulo || "Canción", [
     ...extra,
     ...opcionesDeGrupo(async () => [c], que).filter((_, i) => i > 2 || (!sonando && i < 2)),
     { icono: iconos.corazon, texto: si ? "Quitar de Favoritas" : "Agregar a Favoritas", hacer: () => marcarFavoritas([c], !si, que) },
-    ...(c.discoId && !enDisco ? [{ icono: iconos.coleccion, texto: "Ver el disco", detalle: c.disco, hacer: () => app.verDisco(c.discoId) }] : []),
+    ...verDisco,
   ], { cabecera: filaEstrellas(c) });
   conectarEstrellas(c);
 }

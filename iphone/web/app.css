@@ -142,3 +142,7 @@ body.con-sonando, body.con-flujo { overflow: hidden; }
 
 /* Ensayo: «Escuchar» queda a la vista, bajo las cuerdas */
 .afinador .af-la, .afinador #af-modo { order: 1; }
+
+/* La música que ya estaba en el aparato */
+.musica-propia { margin-top: 12px; }
+.musica-propia small { color: var(--mut); font-size: 14px; }

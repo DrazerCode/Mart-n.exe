@@ -1,4 +1,4 @@
-// Pruebas de la cola. compilar.sh las corre en el Mac antes de armar la app.
+// Pruebas de la cola y del cruce con la música del aparato. compilar.sh las corre en el Mac antes de armar la app.
 import Foundation
 
 @main
@@ -43,5 +43,22 @@ struct Pruebas {
         c.agregarAlFinal(canciones(5...6))
         es(c.actual?.id == 5, "agregar a una cola vacía")
         print("Cola: todo bien")
+
+        // ---------- Cruce ----------
+        func pista(_ id: Int, _ titulo: String, _ artista: String, _ disco: String, _ segundos: Double) -> Pista {
+            Pista(id: id, disco: -9, titulo: titulo, artista: artista, nombreDisco: disco, artistaDisco: artista, genero: "", pista: -id, numDisco: 1,
+                  anio: 0, escuchas: 1, agregado: 5, segundos: segundos, archivo: URL(string: "ipod-library://\(-id)")!)
+        }
+        let delPC: [[String: Any]] = [
+            ["id": 1, "titulo": "¡Qué Día!", "artista": "Los Tal", "disco": "Uno", "duracionMs": 200000.0],
+            ["id": 2, "titulo": "Que dia", "artista": "Los Tal", "disco": "En vivo", "duracionMs": 201000.0],
+        ]
+        let x = Cruce([pista(-1, "que día", "LOS TAL", "En Vivo", 201), pista(-2, "Qué día", "Los Tal", "Uno", 300), pista(-3, "Otra", "Los Tal", "Uno", 200)], conPC: delPC)
+        es(x.iguales.keys.sorted() == [2], "reconoce la misma canción, la del mismo disco")
+        es(x.propias.map(\.id) == [-2, -3], "otra duración u otro título es otra canción")
+        let d = x.discos(portadas: [-9])
+        es(d.count == 1 && d[0]["canciones"] as? Int == 2 && d[0]["portada"] as? String == "ipad9", "arma el disco del aparato")
+        es(x.canciones(portadas: []).map { $0["id"] as? Int } == [-2, -3], "canciones en orden de pista")
+        print("Cruce: todo bien")
     }
 }

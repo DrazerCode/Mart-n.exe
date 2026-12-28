@@ -22,6 +22,9 @@ DISCOS = [{"id": d, "titulo": f"Disco {d}" if d % 4 else f"Un disco con un nombr
 CANCIONES = [{"id": d["id"] * 100 + p, "titulo": f"Canción {p} del disco {d['id']}", "artista": d["artista"], "pista": p, "numDisco": 1, "duracionMs": 150000 + p * 9000,
               "escuchas": (d["id"] * p) % 23, "calificacion": 0, "tieneLetra": True, "tieneAcordes": p == 1, "discoId": d["id"], "disco": d["titulo"], "portada": d["portada"],
               "color": d["color"], "genero": d["genero"], "favorita": p == 2, "flac": False} for d in DISCOS for p in range(1, 10)]
+# Lo que solo está en el iPad: ids negativos, como los de Biblioteca.swift.
+DISCOS.append({**DISCOS[5], "id": -1, "titulo": "Pasado con iTunes", "artista": "Banda del iPad", "artistaOrden": "Banda del iPad", "agregado": 1800000000})
+CANCIONES += [{**CANCIONES[45], "id": -p, "titulo": f"Solo en el iPad {p}", "artista": "Banda del iPad", "pista": p, "discoId": -1, "disco": "Pasado con iTunes", "favorita": False} for p in range(1, 10)]
 FAVORITAS = [c for c in CANCIONES if c["favorita"]]
 
 

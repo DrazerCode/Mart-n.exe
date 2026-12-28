@@ -34,7 +34,7 @@ final class Pantalla: UIViewController {
 
         puente = Puente(pantalla: self)
         let ajustes = WKWebViewConfiguration()
-        ajustes.setURLSchemeHandler(Servidor(pc: puente.pc), forURLScheme: "martin")
+        ajustes.setURLSchemeHandler(Servidor(pc: puente.pc, biblioteca: puente.biblioteca), forURLScheme: "martin")
         // El metrónomo y las notas del Afinador suenan desde la página, sin pedir un toque cada vez.
         ajustes.allowsInlineMediaPlayback = true
         ajustes.mediaTypesRequiringUserActionForPlayback = []

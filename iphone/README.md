@@ -18,6 +18,8 @@ iphone/
     Reproductor.swift     toca la música, también con la pantalla bloqueada
     Cola.swift            qué viene después, aleatorio y repetir (js/motor-audio/cola.js, en Swift)
     Guardadas.swift       las canciones guardadas y la fila de descargas
+    Biblioteca.swift      la música que ya está en el aparato (la de la app Música, pasada con iTunes)
+    Cruce.swift           la compara con la del PC, para no repetir canciones
     Microfono.swift       abre el micrófono y manda el sonido a la página
     LectorQR.swift        lee el código QR con la cámara
   web/                    lo que se ve
@@ -28,7 +30,7 @@ iphone/
     flujo.js              Cover Flow al girar el teléfono
     puente.js, estado.js  el otro lado de Puente.swift, y lo que saben todas las pantallas
     js/ensayo/microfono.js  reemplaza al del escritorio: aquí el sonido lo entrega Swift
-  pruebas/                pruebas de la cola y simulador para ver la app en el PC
+  pruebas/                pruebas de la cola y del cruce, y simulador para ver la app en el PC
   Info.plist              nombre, versión, permisos y «puede sonar en segundo plano»
   armar_web.py            junta web/ con lo que reutiliza de frontend/
   compilar.sh             compila y arma el .ipa (solo en un Mac)
@@ -46,6 +48,13 @@ no está guardado. Las escuchas, los corazones y las estrellas sin PC se anotan 
 Se guarda lo elegido a mano (botón de descargar de un disco o una lista) y lo automático (Favoritas, Lo más escuchado, las que
 tienen acordes y las listas que se marquen). Cuando una canción sale de esas reglas se borra del teléfono, salvo que
 también se haya elegido a mano. Todo está en `sincronizar()`, en `guardado.js`.
+
+## La música que ya estaba en el iPhone o iPad
+
+Con permiso, `Biblioteca.swift` lee la biblioteca de la app Música y la toca desde donde está, sin copiarla y sin PC. Las que
+también están en el PC (mismo título, mismo artista o disco y casi la misma duración) se muestran una vez, como guardadas. Las
+demás se suman a la Colección con **id negativo**: el PC no las conoce, así que no llevan corazón, estrellas ni listas.
+Las de Apple Music por suscripción no entregan su archivo y no aparecen.
 
 ## Por qué así
 
@@ -73,5 +82,5 @@ hace de Swift: se ven y se tocan todas las pantallas, pero no suena.
 1. **Prueba** (0.0.1): conexión, música guardada, pantalla bloqueada y micrófono dentro de BloomBox. Funcionó en el iPhone y en
    el iPad (26-12-2026).
 2. **Pantallas** (0.1.0): Inicio, Colección con música guardada, Sonando, Cover Flow al girar el teléfono, y Descubridor, Afinador y
-   Metrónomo del Remoto. Falta que Martin la pruebe.
+   Metrónomo del Remoto. Falta que Martin la pruebe. En la 0.1.2, también la música que ya está en el aparato.
 3. **Ensayo**: Acordes y Cancionero.

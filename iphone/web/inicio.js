@@ -4,7 +4,7 @@ import { iconos } from "./js/iconos.js";
 import { duracionLarga } from "./js/formato.js";
 import { abrirConexion, irA } from "./app.js";
 import { aparato, estado } from "./estado.js";
-import { $, avisar, cuenta, fondo, leer, portadaURL, texto } from "./remoto/comun.js";
+import { $, avisar, cuenta, fondo, leer, leerDiscos, portadaURL, texto } from "./remoto/comun.js";
 import { abrirDetalle, abrirDisco, clicEnFila, discosDeLaColeccion, filaCancion } from "./remoto/coleccion.js";
 
 $("banner-icono").innerHTML = iconos.nota;
@@ -31,9 +31,10 @@ async function abrirFavoritas() {
 
 let masEscuchadas = [];
 export async function mostrarInicio() {
+  discosDeLaColeccion().catch(() => {}); // para que abrir un disco conozca los nuevos
   let discos = [];
   let canciones = [];
-  try { [discos, canciones] = await Promise.all([discosDeLaColeccion(), leer("canciones")]); } catch { /* todavía no hay nada que mostrar */ }
+  try { [discos, canciones] = await Promise.all([leerDiscos(), leer("canciones")]); } catch { /* todavía no hay nada que mostrar */ }
   if (!discos?.length) {
     $("inicio-discos").innerHTML = estado.direccion ? "" : `<button class="conectar primario" id="conectar-ahora">Conectar con el PC</button>`;
     $("conectar-ahora")?.addEventListener("click", abrirConexion);

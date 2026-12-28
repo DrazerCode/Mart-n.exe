@@ -9,8 +9,8 @@ APP="$SALIDA/Payload/Martin.app"
 rm -rf "$SALIDA"
 mkdir -p "$APP"
 
-# Primero las pruebas de la cola, que corren en el mismo Mac.
-xcrun -sdk macosx swiftc -swift-version 5 -parse-as-library iphone/app/Cola.swift iphone/pruebas/pruebas-cola.swift -o "$SALIDA/pruebas"
+# Primero las pruebas, que corren en el mismo Mac.
+xcrun -sdk macosx swiftc -swift-version 5 -parse-as-library iphone/app/Cola.swift iphone/app/Cruce.swift iphone/pruebas/pruebas.swift -o "$SALIDA/pruebas"
 "$SALIDA/pruebas"
 
 xcrun -sdk iphoneos swiftc -target arm64-apple-ios16.0 -swift-version 5 -O -parse-as-library \

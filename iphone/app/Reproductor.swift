@@ -2,7 +2,7 @@
 //
 // Usa AVQueuePlayer, el reproductor de iOS que recibe la canción que suena y la que viene: así
 // pasa de una a otra sin corte y sin depender de la página, que en segundo plano está dormida.
-// Una canción guardada suena desde el teléfono; si no, directo desde el PC.
+// Una canción guardada, o que ya estaba en el aparato (Biblioteca.swift), suena desde ahí; si no, directo desde el PC.
 import AVFoundation
 import AVKit
 import MediaPlayer
@@ -15,6 +15,7 @@ final class Reproductor: NSObject {
 
     private let pc: PC
     private let guardadas: Guardadas
+    private let biblioteca: Biblioteca
     private let player = AVQueuePlayer()
     private var cola = Cola()
     private var reserva: [[Cancion]] = [] // discos para seguir cuando se acabe la cola (los elige la página)
@@ -29,8 +30,9 @@ final class Reproductor: NSObject {
     private var caratula: (huella: String, imagen: MPMediaItemArtwork)?
     private let archivoCola = Guardadas.base.appendingPathComponent("cola.json")
 
-    init(pc: PC, guardadas: Guardadas) {
+    init(pc: PC, guardadas: Guardadas, biblioteca: Biblioteca) {
         self.pc = pc
+        self.biblioteca = biblioteca
         self.guardadas = guardadas
         super.init()
         ojos = [
@@ -139,8 +141,8 @@ final class Reproductor: NSObject {
 
     /// La canción lista para tocar, o nil si no está guardada y tampoco está el PC.
     private func item(_ c: Cancion) -> AVPlayerItem? {
-        if let archivo = guardadas.archivo(c.id) { return AVPlayerItem(url: archivo) }
-        guard pc.conectado, let url = try? pc.url("audio/\(c.id)") else { return nil }
+        if let archivo = guardadas.archivo(c.id) ?? biblioteca.archivo(c.id) { return AVPlayerItem(url: archivo) }
+        guard c.id > 0, pc.conectado, let url = try? pc.url("audio/\(c.id)") else { return nil }
         var opciones: [String: Any] = [:]
         // Windows no siempre dice que un .flac es audio.
         if c.datos["flac"] as? Bool == true, #available(iOS 17, *) { opciones[AVURLAssetOverrideMIMETypeKey] = "audio/flac" }
@@ -248,6 +250,7 @@ final class Reproductor: NSObject {
         ultimo = segundo
         guard !contada, duracion > 0, oido > duracion / 2 else { return }
         contada = true
+        guard c.id > 0 else { return } // el PC no conoce las que solo están aquí
         Task { try? await pc.orden("{\"accion\":\"escucha\",\"valor\":\(c.id)}") }
     }
 
@@ -308,6 +311,7 @@ final class Reproductor: NSObject {
         buscandoCaratula = huella
         Task {
             var datos = try? Data(contentsOf: Guardadas.portada(huella, 600))
+            if datos == nil { datos = await biblioteca.portada(huella, 600) }
             if datos == nil { datos = try? await pc.traer("portada/\(huella)/600") }
             guard let datos, let imagen = UIImage(data: datos), buscandoCaratula == huella else { return }
             caratula = (huella, Self.arte(imagen))
@@ -339,8 +343,8 @@ final class Reproductor: NSObject {
         retomar = desde
         cargar(desde: desde, sonar: false)
     }
-    /// Si la canción que quedó en la cola necesita al PC, se carga al conectarse.
-    func alConectar() {
+    /// Si la canción que quedó en la cola necesita al PC o a la biblioteca, se carga cuando aparecen.
+    func hayMasMusica() {
         if ahora == nil, cola.actual != nil { cargar(desde: retomar, sonar: false) } else if despues == nil { preparar() }
     }
 }

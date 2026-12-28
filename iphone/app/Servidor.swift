@@ -3,15 +3,17 @@
 // Las pantallas son las del Remoto (frontend/remoto), que piden todo con rutas cortas: «discos»,
 // «leer/listas», «portada/…». En el PC las responde internal/remoto; aquí, este archivo:
 //   1. los archivos de la propia página (carpeta web/ de la app)
-//   2. las lecturas y portadas: se piden al PC y se guarda una copia; sin PC, se responde con la copia
+//   2. los discos y canciones que solo están en el aparato (Biblioteca.swift), sumados a los del PC
+//   3. las lecturas y portadas: se piden al PC y se guarda una copia; sin PC, se responde con la copia
 import WebKit
 
 @MainActor
 final class Servidor: NSObject, WKURLSchemeHandler {
     private let pc: PC
+    private let biblioteca: Biblioteca
     private var enCurso = Set<ObjectIdentifier>()
 
-    init(pc: PC) { self.pc = pc }
+    init(pc: PC, biblioteca: Biblioteca) { (self.pc, self.biblioteca) = (pc, biblioteca) }
 
     func webView(_ webView: WKWebView, start tarea: WKURLSchemeTask) {
         let clave = ObjectIdentifier(tarea)
@@ -38,7 +40,7 @@ final class Servidor: NSObject, WKURLSchemeHandler {
         if let r = await Self.archivoPropio(ruta) { return r }
         if ruta.hasPrefix("medios/portada/") { return await portada(String(ruta.dropFirst("medios/".count))) } // Cover Flow
         if ruta.hasPrefix("portada/") { return await portada(ruta) }
-        if ruta == "ahora" || ruta == "discos" || ruta.hasPrefix("disco/") || ruta.hasPrefix("leer/") { return await leer(ruta) }
+        if ruta == "ahora" || ruta == "discos" || ruta.hasPrefix("disco/") || ruta.hasPrefix("leer/") { return await leerJunto(ruta) }
         return Self.noEsta
     }
 
@@ -61,6 +63,7 @@ final class Servidor: NSObject, WKURLSchemeHandler {
     private func portada(_ ruta: String) async -> Respuesta {
         let partes = ruta.split(separator: "/").map(String.init)
         guard partes.count == 3, let lado = Int(partes[2]), lado == 300 || lado == 600 else { return Self.noEsta }
+        if partes[1].hasPrefix("ipad") { return await biblioteca.portada(partes[1], lado).map { (200, "image/jpeg", $0) } ?? Self.noEsta }
         // Primero las guardadas; después las vistas hace poco (Caches: iOS las borra si falta espacio).
         let guardada = Guardadas.portada(partes[1], lado)
         let vista = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("portada-\(guardada.lastPathComponent)")
@@ -76,6 +79,31 @@ final class Servidor: NSObject, WKURLSchemeHandler {
 
     nonisolated static func lectura(_ ruta: String) -> URL {
         Guardadas.carpeta("lecturas").appendingPathComponent(ruta.map { $0.isLetter || $0.isNumber ? String($0) : "_" }.joined() + ".json")
+    }
+
+    /// Lo del PC más lo que solo está en el aparato.
+    private func leerJunto(_ ruta: String) async -> Respuesta {
+        if ruta.hasPrefix("leer/letra/-"), let id = Int(ruta.dropFirst("leer/letra/".count)) {
+            return Self.json(await biblioteca.letra(id))
+        }
+        if ruta.hasPrefix("disco/-") { return Self.json(biblioteca.propio(ruta) ?? []) }
+        guard ruta == "discos" || ruta == "leer/canciones" else { return await leer(ruta) }
+        // Con música en el aparato y sin PC no se espera a nadie.
+        let soloAqui = !pc.conectado && biblioteca.total > 0 && !FileManager.default.fileExists(atPath: Self.lectura(ruta).path)
+        let respuesta = soloAqui ? Self.noEsta : await leer(ruta)
+        if ruta == "leer/canciones", respuesta.0 == 200 { await biblioteca.cruzar() }
+        guard let propias = biblioteca.propio(ruta), !propias.isEmpty else {
+            return soloAqui ? Self.json([[String: Any]]()) : respuesta
+        }
+        return await Self.sumar(respuesta.2, propias)
+    }
+
+    private nonisolated static func sumar(_ delPC: Data, _ propias: [[String: Any]]) async -> Respuesta {
+        let suyas = try? JSONSerialization.jsonObject(with: delPC) as? [[String: Any]]
+        return json((suyas ?? []) + propias)
+    }
+    private nonisolated static func json(_ valor: Any) -> Respuesta {
+        (200, "application/json", (try? JSONSerialization.data(withJSONObject: valor, options: .fragmentsAllowed)) ?? Data("null".utf8))
     }
 
     private func leer(_ ruta: String) async -> Respuesta {

@@ -19,6 +19,7 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply {
     weak var web: WKWebView?
     private weak var pantalla: UIViewController?
     let pc = PC()
+    let biblioteca = Biblioteca()
     private let guardadas: Guardadas
     private let musica: Reproductor
     private let microfono = Microfono()
@@ -26,25 +27,35 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply {
     init(pantalla: UIViewController) {
         self.pantalla = pantalla
         guardadas = Guardadas(pc: pc)
-        musica = Reproductor(pc: pc, guardadas: guardadas)
+        musica = Reproductor(pc: pc, guardadas: guardadas, biblioteca: biblioteca)
         super.init()
         musica.alCambiar = { [weak self] in self?.avisar("musica", $0) }
         musica.alFallar = { [weak self] in self?.avisar("aviso", $0) }
         guardadas.alCambiar = { [weak self] in self?.avisar("guardadas", $0) }
+        biblioteca.alCambiar = { [weak self] in
+            guard let self else { return }
+            self.avisar("biblioteca", self.biblioteca.estado())
+            self.musica.hayMasMusica()
+        }
         microfono.alEscuchar = { [weak self] in self?.avisar("sonido", $0) }
         pc.alLlegar = { [weak self] in self?.avisar("estado", $0) }
         pc.alCambiar = { [weak self] si in
             self?.avisar("conexion", si)
-            if si { self?.guardadas.seguir(); self?.musica.alConectar() }
+            if si { self?.guardadas.seguir(); self?.musica.hayMasMusica() }
         }
         let avisos = NotificationCenter.default
         avisos.addObserver(self, selector: #selector(aparecio), name: UIApplication.willEnterForegroundNotification, object: nil)
         avisos.addObserver(self, selector: #selector(seFue), name: UIApplication.didEnterBackgroundNotification, object: nil)
         pc.vigilar()
+        Task { await biblioteca.abrir() }
     }
 
     // Solo se pregunta al PC con la app a la vista.
-    @objc private func aparecio() { pc.vigilar(); avisar("musica", musica.estado()) }
+    @objc private func aparecio() {
+        pc.vigilar()
+        avisar("musica", musica.estado())
+        Task { await biblioteca.leer() }
+    }
     @objc private func seFue() { pc.dejarDeVigilar(); microfono.cerrar() }
 
     func userContentController(_ controlador: WKUserContentController, didReceive mensaje: WKScriptMessage,
@@ -64,7 +75,8 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply {
         switch accion {
         // El PC
         case "inicio":
-            return ["direccion": pc.direccion ?? "", "conectado": pc.conectado, "guardadas": guardadas.estado(), "musica": musica.estado()]
+            return ["direccion": pc.direccion ?? "", "conectado": pc.conectado, "guardadas": guardadas.estado(),
+                    "biblioteca": biblioteca.estado(), "musica": musica.estado()]
         case "conectar":
             try await pc.conectar(p["direccion"] as? String ?? "")
             return pc.direccion
@@ -98,6 +110,7 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply {
 
         // Guardar en el teléfono
         case "guardar": guardadas.guardar(canciones)
+        case "permisoBiblioteca": await biblioteca.pedirPermiso()
         case "quitar": guardadas.quitar(p["ids"] as? [Int] ?? [])
 
         // El micrófono

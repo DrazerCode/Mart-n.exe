@@ -21,7 +21,7 @@
   }, 400);
 
   const ACCIONES = {
-    inicio: () => ({ direccion: opciones.has("vacia") ? "" : "http://192.0.2.1:47810/prueba/", conectado, guardadas: guardadas(), musica: musica() }),
+    inicio: () => ({ direccion: opciones.has("vacia") ? "" : "http://192.0.2.1:47810/prueba/", conectado, guardadas: guardadas(), biblioteca: { permiso: "si", total: 12, iguales: [301, 302, 303] }, musica: musica() }),
     mandar: () => "null",
     problema: () => "Se agotó el tiempo de espera.",
     abrirMicrofono: () => { throw new Error("Sin micrófono en el simulador"); },
@@ -46,7 +46,7 @@
     pedidos.push(p);
     const r = ACCIONES[p.accion]?.(p);
     if (["guardar", "quitar"].includes(p.accion)) avisar("guardadas", guardadas());
-    else if (!["inicio", "mandar", "problema", "abrirMicrofono", "conectar"].includes(p.accion)) avisar("musica", musica());
+    else if (!["inicio", "mandar", "problema", "permisoBiblioteca", "abrirMicrofono", "conectar"].includes(p.accion)) avisar("musica", musica());
     return structuredClone(r ?? null);
   } } } };
 }
