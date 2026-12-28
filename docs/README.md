@@ -1030,12 +1030,15 @@ Artistas que **no** tienes, parecidos a tus favoritos. Paquete `internal/descubr
   tabla `descubrimientos` (migración 9). Un artista recomendado no se repite en 60 días; «No me
   interesa» lo quita para siempre. «Guardar» lo deja en «Guardados para conseguir».
 - `musica/descubrir.go`: `MusicaNueva()` lee la base y, si falta lo de hoy o de la semana, busca en
-  segundo plano y avisa con `musica:descubridor`. `AbrirEnlace` solo abre YouTube Music, Apple Music,
+  segundo plano y avisa con `musica:descubridor`. `AbrirEnlace` solo abre YouTube, YouTube Music, Apple Music,
   Bandcamp, MusicBrainz y ListenBrainz en el navegador.
 - La muestra suena en un `<audio>` aparte y pausa el reproductor; si este vuelve a sonar, la muestra se calla.
 - Prueba en vivo (opcional): `DESCUBRIR_VIVO=1 go test ./internal/descubrir -run TestVivo -v`.
 
 ### Conseguir
+
+En Agregar, pulsar el nombre de la recomendación abre en el navegador la **búsqueda** de YouTube con el artista y el título. Si se
+pega ese enlace en vez del de un video, la app avisa que falta elegirlo.
 
 Cada recomendación, y cada una de «Guardados para conseguir», tiene **Conseguir**: un menú con la descarga gratis que el
 artista ofrece (si MusicBrainz la conoce), Bandcamp, Apple Music y **Ya la tengo**. La app no busca ni baja sola las
@@ -1192,6 +1195,12 @@ La app no puede saltárselos: WebView2 ya abre el micrófono en el modo «sin pr
 el fabricante marca como permanentes. Quedaría probar el modo exclusivo de WASAPI desde Go, que ocupa el micrófono
 para la app sola.
 
+## Mover las secciones (0.10.11)
+
+Las secciones de la barra lateral se cambian de orden arrastrándolas, con **Alt + ↑ ↓** sobre la enfocada o con clic derecho
+(Subir, Bajar, Orden original). `orden-secciones.js` guarda el orden en `localStorage secciones.orden`; una sección nueva de la app
+aparece al final. **Ctrl + 1, 2, 3…** sigue el orden que se ve. Esc cancela mientras se arrastra.
+
 ## Barra de reproducción: ±5 segundos, artista y disco (0.8.7)
 
 - Los botones a los lados de ▶ retroceden o adelantan 5 segundos (`reproductor.adelantar`), sin salirse de la canción.
@@ -1220,7 +1229,7 @@ funcionan en cualquier página mientras no estés escribiendo.
 | Ctrl + Tab | Pestaña siguiente (Discos y Listas, por ejemplo); con Mayús, la anterior |
 | Ctrl + F o / | Buscar; Intro baja a los resultados |
 | Ctrl + , | Ajustes |
-| Alt + ↑, Alt + ↓ | En una lista: mover la canción de lugar |
+| Alt + ↑, Alt + ↓ | En una lista: mover la canción de lugar. En la barra lateral: mover la sección |
 | F11 | Pantalla completa |
 | F1 | Ver esta lista en la app (`js/teclado/ayuda.js`); F1 o Esc la cierra |
 

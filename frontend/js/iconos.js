@@ -56,6 +56,7 @@ export const iconos = {
   descargar: svg('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'),
   enlace: svg('<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7L12 7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7L12 17"/>'),
   carpeta: svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+  arriba: svg('<path d="M6 15l6-6 6 6"/>'),
   mas: svg('<path d="M12 5v14M5 12h14"/>'),
   editar: svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>'),
   borrar: svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),

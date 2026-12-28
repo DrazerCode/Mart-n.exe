@@ -30,7 +30,7 @@ const GRUPOS = [
     ["O", "Menú de lo enfocado"],
     ["Inicio, Fin", "Primera o última de la lista"],
     ["Re Pág, Av Pág", "Saltar varias"],
-    ["Alt + ↑ ↓", "Mover la canción en su lista"],
+    ["Alt + ↑ ↓", "Mover la canción en su lista, o la sección en la barra lateral"],
     ["Esc", "Cerrar"],
   ]],
   ["Ir a", [
