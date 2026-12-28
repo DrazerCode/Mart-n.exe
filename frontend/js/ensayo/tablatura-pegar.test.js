@@ -66,6 +66,12 @@ test("bends: el destino y la vuelta no se pulsan; un slide sí", () => {
   assert.deepEqual(una("--x--3--<12>"), ["5:3", "5:12"]);
 });
 
+test("las apagadas dejan un silencio en su lugar, y no corren el ritmo", () => {
+  const r = leerPegada(["-x-x-3-3-", ...Array(5).fill("-x-x-----")].map((c, i) => `${"eBGDAE"[i]}|${c}|`).join("\n"));
+  assert.equal(ritmo(r.compases[0]), "s4 s4 4 4");
+  assert.deepEqual(r.tecnicas, ["apagadas"]);
+});
+
 test("Drop D, bajo y ukelele por sus letras", () => {
   const de = (letras) => {
     const r = leerPegada(letras.split(" ").map((l) => `${l}|--0--2--3--|`).join("\n"));

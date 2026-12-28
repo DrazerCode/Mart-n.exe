@@ -66,7 +66,7 @@ function tramos(cuerpos) {
 }
 
 // Las notas de una cuerda en un tramo: [{ x, traste, ancho }]. El destino de un bend (7b9) o su
-// vuelta (7b9r7) no son notas que se pulsen.
+// vuelta (7b9r7) no son notas que se pulsen. Una apagada (x) guarda su lugar, sin traste (null).
 function notasDe(cuerpo, [desde, hasta], tecnicas) {
   const notas = [];
   let antes = "";
@@ -80,6 +80,7 @@ function notasDe(cuerpo, [desde, hasta], tecnicas) {
       antes = "";
     } else {
       if (TECNICAS[c]) tecnicas.add(TECNICAS[c]);
+      if (c === "x") notas.push({ x: x - desde, traste: null, ancho: 1 });
       if (!"(<[".includes(c)) antes = c; // «7b(9)»: lo que manda es la b
     }
   }
@@ -98,7 +99,8 @@ function pulsosDe(porCuerda) {
       u.ancho = Math.max(u.ancho, y.ancho);
     } else pulsos.push({ x: y.x, ancho: y.ancho, n: [[y.c, y.traste]] });
   }
-  pulsos.forEach((p) => p.n.sort((a, b) => a[0] - b[0]));
+  // Si todo el pulso va apagado queda un silencio, y así no se corre el ritmo.
+  pulsos.forEach((p) => { p.n = p.n.filter(([, traste]) => traste !== null).sort((a, b) => a[0] - b[0]); });
   return pulsos;
 }
 
@@ -188,7 +190,7 @@ export function leerPegada(texto, { compas = "4/4" } = {}) {
     return tramos(cuerpos).map((t) => ({ ancho: t[1] - t[0], pulsos: pulsosDe(cuerpos.map((c) => notasDe(c, t, tecnicas))) }));
   });
   const conNotas = crudos.filter((c) => c.pulsos.length);
-  if (!conNotas.length) return null;
+  if (!conNotas.some((c) => c.pulsos.some((p) => p.n.length))) return null;
   // Los guiones que siempre van antes de la primera nota son margen, no silencio.
   const margen = Math.min(...conNotas.map((c) => c.pulsos[0].x));
   const compases = crudos.map((c) => compasDe(c.pulsos, c.ancho, margen, capacidad(compas)));

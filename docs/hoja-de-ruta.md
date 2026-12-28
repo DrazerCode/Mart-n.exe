@@ -17,7 +17,7 @@ Se actualiza al cerrar cada etapa. Última revisión: 26-12-2026, versión 0.10.
 | v0.8 | Descubridor: tus gustos, música nueva, mezclas | Cerrada |
 | v0.9 | Ensayo: afinador, metrónomo y acordes | Cerrada |
 | v0.10 | Cancionero | Cerrada |
-| **v0.11** | **Tablaturas** | **En curso** (falta cerrarla) |
+| **v0.11** | **Tablaturas** | **En curso** (etapas 1 a 3 de 7 hechas) |
 | v1.0 | Música completa | Pendiente |
 
 Orden de prioridad de instrumentos: guitarra, ukelele, bajo.
@@ -54,7 +54,6 @@ Decisiones de Martin (26-12-2026):
 - Reutiliza las afinaciones, el sonido de cuerda, el metrónomo y el diccionario de acordes.
 - Una tablatura se enlaza con una canción del Cancionero y se ve a la par de su letra (28-12-2026; antes iba a ser con la Colección).
 - Se puede pegar una tablatura escrita con números, como las de internet (28-12-2026).
-- Se cierra por ahora con esas dos cosas; lo que faltaba queda postergado (28-12-2026).
 - El editor se hace propio, y alphaTab se usa solo para abrir archivos de Guitar Pro: alphaTab muestra y toca, pero no trae editor.
 - Pantalla: la lista a la izquierda, que se puede ocultar, y la hoja a la derecha, como el Cancionero.
 
@@ -63,13 +62,10 @@ Etapas:
 1. **Escribir y escuchar** (0.10.9, hecho): crear y guardar tablaturas, notas, duraciones, silencios, compases, deshacer, reproducción con cursor y tiempo de ensayo.
 2. **Practicar** (0.10.10, hecho): velocidad, repetir un tramo, metrónomo y cuenta de entrada.
 3. **Pegar y enlazar** (0.10.12, hecho): pegar una tablatura escrita como texto, y verla al lado de la letra en el Cancionero.
-4. **Cierre** (0.11.0).
-
-Postergado:
-
-- **Técnicas**: ligados, slides, bends y palm mute, con sonido. Al pegar una tablatura, por ahora se saltan.
-- **Acordes**: insertarlos desde el diccionario.
-- **Abrir Guitar Pro**: `.gp3` a `.gp5`, `.gpx` y `.gp`.
+4. **Técnicas**: ligados, slides, bends y palm mute, con sonido. Al pegar una tablatura, hasta entonces se saltan.
+5. **Acordes**: insertarlos desde el diccionario.
+6. **Abrir Guitar Pro**: `.gp3` a `.gp5`, `.gpx` y `.gp`.
+7. **Cierre** (0.11.0).
 
 ### Tiempo de ensayo en el inicio de Música (0.10.1, hecho)
 
