@@ -14,11 +14,16 @@ permissions:
 
 jobs:
   ipa:
-    runs-on: macos-15-intel # los Mac con chip Apple a veces no tienen cupo; el .ipa sale igual
+    # Dos Mac a la vez: cuando GitHub no tiene cupo en uno, suele haber en el otro. Los dos .ipa son iguales.
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.mac }}
     steps:
       - uses: actions/checkout@v4
       - run: iphone/compilar.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: Martin-iphone
+          name: Martin-iphone-${{ matrix.mac }}
           path: salida/iphone/Martin.ipa
