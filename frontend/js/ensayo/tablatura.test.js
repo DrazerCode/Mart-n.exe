@@ -478,3 +478,68 @@ test("sonido: palm mute más corta y opaca, apagada casi nada, y dejar sonar no 
   assert.ok(fuerza(suena, 1) > 0.005);
   assert.ok(normal.length < 0.9 * tasa);
 });
+
+// ---------- Acordes y rasgueo (0.10.19) ----------
+test("acorde: nombre y notas; se guarda, y cambiar la duración no lo pierde", () => {
+  const ed = nuevo();
+  assert.equal(ed.ponerAcorde("Am"), false); // solo el nombre, y no hay pulso
+  ed.ponerAcorde("Am", [-1, 0, 2, 2, 1, 0]);
+  assert.deepEqual(ed.pulso, { d: 4, a: "Am", n: [[1, 0], [2, 2], [3, 2], [4, 1], [5, 0]] });
+  assert.deepEqual(ed.trastes, [-1, 0, 2, 2, 1, 0]);
+  ed.rasguear("b");
+  ed.ponerDuracion({ d: 8, p: true });
+  assert.deepEqual([ed.pulso.d, ed.pulso.p, ed.pulso.a, ed.pulso.r], [8, true, "Am", "b"]);
+  assert.deepEqual(leerContenido(ed.contenido, 6), ed.compases);
+  ed.ponerAcorde("Am7");
+  assert.equal(ed.pulso.n.length, 5);
+  ed.ponerAcorde("");
+  assert.equal(ed.pulso.a, undefined);
+  assert.deepEqual(leerContenido('[{"pulsos":[{"d":4,"a":5,"r":"x","n":[]}]}]', 6)[0].pulsos[0], { d: 4, n: [] });
+});
+
+test("repetir el pulso: copia notas y rasgueo sin el nombre, y avanza hasta abrir otro compás", () => {
+  const ed = nuevo();
+  assert.equal(ed.repetirPulso(), false);
+  ed.ponerAcorde("C", [-1, 3, 2, 0, 1, 0]);
+  ed.rasguear("b");
+  ed.mover("derecha");
+  for (let i = 0; i < 4; i++) ed.repetirPulso();
+  assert.deepEqual(ed.compases.map((c) => c.pulsos.length), [4, 1]);
+  assert.ok(ed.compases.flatMap((c) => c.pulsos).every((p) => p.n.length === 5 && p.r === "b"));
+  assert.equal(ed.compases[0].pulsos[1].a, undefined);
+});
+
+test("rasgueo: en el pulso, en un tramo, y no en una nota sola", () => {
+  const ed = nuevo('[{"pulsos":[{"d":4,"n":[[0,1],[1,3]]},{"d":4,"n":[[2,2]]},{"d":4,"n":[[0,1],[1,3]]}]}]');
+  const van = () => ed.pulsos.map((p) => p.r || "-").join("");
+  ed.rasguear("b");
+  assert.equal(van(), "b--");
+  ed.rasguear("s", { de: 0, a: 0 });
+  assert.equal(van(), "s-s");
+  ed.rasguear("s", { de: 0, a: 0 });
+  assert.equal(van(), "---");
+  ed.ir(0, 1);
+  assert.equal(ed.rasguear("b"), false);
+});
+
+test("rasgueo de corrido: en un lugar libre repite el acorde y avanza", () => {
+  const ed = nuevo();
+  ed.ponerAcorde("Am", [-1, 0, 2, 2, 1, 0]);
+  ed.rasguear("b");
+  ed.mover("derecha");
+  for (const r of "bsbs") ed.rasguear(r);
+  assert.equal(ed.compases.flatMap((c) => c.pulsos).map((p) => p.r).join(""), "bbsbs");
+  assert.deepEqual([ed.cursor.m, ed.cursor.b], [1, 1]);
+  const sola = nuevo('[{"pulsos":[{"d":4,"n":[[0,1]]}]}]');
+  sola.ir(0, 1);
+  assert.equal(sola.rasguear("b"), false);
+});
+
+test("rasgueo: hacia abajo parte por la grave, hacia arriba por la aguda, y en un pulso corto se aprieta", () => {
+  const inicios = (r, d = 4) => vocesDe(nuevo(JSON.stringify([{ pulsos: [{ d, r, n: [[0, 0], [2, 2], [5, 0]] }] }]))).map((v) => Math.round(v.s * 1000));
+  assert.deepEqual(inicios(undefined), [0, 0, 0]);
+  assert.deepEqual(inicios("b"), [0, 20, 40]);
+  assert.deepEqual(inicios("s"), [40, 20, 0]);
+  const [, , ultima] = vocesDe(nuevo('[{"pulsos":[{"d":32,"r":"b","n":[[0,0],[1,0],[2,0],[3,0],[4,0],[5,0]]}]}]')).slice(-3);
+  assert.ok(ultima.s <= 0.125 * 0.41 && ultima.tramos[0].dura > 0.07);
+});

@@ -7,14 +7,15 @@
 // Lo que ese formato no dice es el ritmo. Se calcula del espacio entre los números: se busca la
 // cuadrícula (negras, corcheas, tresillos…) que mejor calza con las columnas de cada compás.
 //
-// Si vienen, también lee las repeticiones (|: :| y x2), las partes ([Coro]), el tempo y el compás.
+// Si vienen, también lee los acordes escritos arriba, las repeticiones (|: :| y x2), las partes
+// ([Coro]), el tempo y el compás.
 //
 // leerPegada(texto) → { compases, cuerdas, etiquetas, notas, tecnicas, bpm } o null si no hay
 // tablatura. bpm = null si no lo dice.
 import { DURACIONES, TRASTE_MAXIMO, capacidad, destinoDe, escribirTecnica, leerTecnica, partes } from "./tablatura.js";
 import { MAX_VECES } from "./tablatura-estructura.js";
 import { COMPASES, MAX_BPM, MIN_BPM } from "./metronomo.js";
-import { parteDe } from "./pegar.js";
+import { acordesDeRenglon, parteDe } from "./pegar.js";
 import { INSTRUMENTOS, afinacionesDe, midiDe } from "./afinaciones.js";
 
 const RENGLON = /^\s*(?:([A-Ga-g][#b♯♭]?)\s*\d?\s*(?=[-|:‖[]))?([|:‖[]*)(.*)$/;
@@ -54,9 +55,11 @@ function sistemas(texto) {
     const grupos = [[]];
     let marcas = [];
     let parte = null; // el título que venía antes del sistema
+    let acordes = null; // y los acordes del renglón de arriba
     for (const linea of texto.replace(/\r\n?/g, "\n").split("\n")) {
       const r = leerRenglon(linea);
-      if (r) { grupos.at(-1).push({ ...r, ...(marcas.length ? { marcas } : {}), ...(parte ? { parte } : {}) }); marcas = []; parte = null; continue; }
+      if (r) { grupos.at(-1).push({ ...r, ...(marcas.length ? { marcas } : {}), ...(parte ? { parte } : {}), ...(acordes ? { acordes } : {}) }); marcas = []; parte = acordes = null; continue; }
+      if (linea.trim()) acordes = acordesDeRenglon(linea) || (leerMarcas(linea).length ? acordes : null);
       parte = parteDe(linea) || parte;
       if (linea.trim()) marcas = [...(grupos.at(-1).length ? [] : marcas), ...leerMarcas(linea)];
       if (!(saltarVacias && !linea.trim()) && grupos.at(-1).length) grupos.push([]);
@@ -164,6 +167,21 @@ function repeticionDe(cuerpos, [desde, hasta]) {
   return { ...(hay(desde) ? { abre: true } : {}), ...(hay(hasta - 1) ? { cierra: 2 } : {}) };
 }
 
+// Los acordes escritos arriba quedan en el pulso más cercano a su primera letra, con preferencia por
+// el que abre un compás. Si el renglón parte antes que las notas, es que no contó el «e|»: se corre.
+const LEJOS = 5; // columnas
+function nombrar(compases, acordes, corre) {
+  if (!acordes || !compases.some((c) => c.pulsos.length)) return;
+  const pulsos = compases.flatMap((c) => c.pulsos.map((p, i) => ({ p, x: c.desde + p.x + corre, abre: i === 0 })));
+  const corrido = acordes[0].pos < corre ? Math.min(3, pulsos[0].x - acordes[0].pos) : 0;
+  for (const { pos, nombre } of acordes) {
+    const lejos = ({ x }) => Math.abs(x - pos - corrido);
+    const costo = (y) => lejos(y) - (y.abre ? 2 : 0);
+    const cerca = pulsos.filter(({ p }) => !p.a).sort((a, b) => costo(a) - costo(b))[0];
+    if (cerca && lejos(cerca) <= LEJOS) cerca.p.a = nombre;
+  }
+}
+
 // Pone el palm mute y el dejar sonar que venían escritos arriba.
 function marcar(pulsos, desde, marcas) {
   for (const { que, de, a } of marcas) {
@@ -248,7 +266,7 @@ function compasDe(pulsos, ancho, margen, cabe) {
   pulsos.forEach((p, i) => {
     const hasta = i + 1 < pulsos.length ? casillas[i + 1] * paso : Math.max(cabe, (casillas[i] + 1) * paso);
     const [figura, ...resto] = figuras(hasta - casillas[i] * paso, conTresillo);
-    salida.push({ ...figura, n: p.n }, ...resto.map((f) => ({ ...f, n: [] })));
+    salida.push({ ...figura, ...(p.a ? { a: p.a } : {}), n: p.n }, ...resto.map((f) => ({ ...f, n: [] })));
   });
   return { pulsos: salida };
 }
@@ -277,8 +295,9 @@ export function leerPegada(texto, { compas = "4/4" } = {}) {
   const crudos = grupos.flatMap((s) => {
     const cuerpos = s.map((r) => r.cuerpo);
     const marcas = s.flatMap((r) => r.marcas || []).map((x) => ({ ...x, de: x.de - s[0].corre - 1, a: x.a - s[0].corre }));
-    const lista = tramos(cuerpos).map((t) => ({ ...repeticionDe(cuerpos, t), ancho: t[1] - t[0], pulsos: marcar(pulsosDe(cuerpos.map((c) => notasDe(c, t, tecnicas))), t[0], marcas) }));
+    const lista = tramos(cuerpos).map((t) => ({ ...repeticionDe(cuerpos, t), desde: t[0], ancho: t[1] - t[0], pulsos: marcar(pulsosDe(cuerpos.map((c) => notasDe(c, t, tecnicas))), t[0], marcas) }));
     if (!lista.length) return lista;
+    nombrar(lista, s.find((r) => r.acordes)?.acordes, s[0].corre);
     if (s.filter((r) => r.abre).length >= 2) lista[0].abre = true;
     const parte = s.find((r) => r.parte)?.parte;
     if (parte) lista[0].parte = parte;
@@ -295,7 +314,7 @@ export function leerPegada(texto, { compas = "4/4" } = {}) {
   if (!conNotas.length) return null;
   // Los guiones que siempre van antes de la primera nota son margen, no silencio.
   const margen = Math.min(...conNotas.map((c) => c.pulsos[0].x));
-  const compases = crudos.map(({ ancho, pulsos, ...estructura }) => ({ ...estructura, ...compasDe(pulsos, ancho, margen, capacidad(compas)) }));
+  const compases = crudos.map(({ ancho, pulsos, desde, ...estructura }) => ({ ...estructura, ...compasDe(pulsos, ancho, margen, capacidad(compas)) }));
   while (!compases.at(-1).pulsos.length && !compases.at(-1).cierra) compases.pop();
   ordenarTecnicas(compases);
   return { compases, cuerdas, etiquetas, notas: conNotas.reduce((s, c) => s + c.pulsos.reduce((x, p) => x + p.n.length, 0), 0), tecnicas: [...tecnicas], bpm: tempoDe(texto) };

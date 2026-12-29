@@ -186,3 +186,13 @@ test("repeticiones, partes, tempo y compás", () => {
   assert.equal(compasPegado("Compás 9/7"), null);
   assert.deepEqual(ordenDe(leerPegada(seis("|:-0-2-3-|-5---5-:|-0---0-|", "|:-------|-------:|-------|")).compases), [0, 1, 0, 1, 2]);
 });
+
+test("los acordes de arriba quedan en su pulso", () => {
+  const nombres = (t) => leerPegada(t).compases.map((c) => c.pulsos.map((p) => p.a || "-").join(" ")).join(" | ");
+  assert.equal(nombres(ARPEGIO), "Am - - - - - - - | C - - - - - - -");
+  const seis = (p) => `${p}\n${"eBGDAE".split("").map((l) => `${l}|-3---3---|-1---1---|`).join("\n")}`;
+  assert.equal(nombres(seis("   G   G7   F/C")), "G G7 | F/C -");
+  assert.equal(nombres(seis("La la la que no son acordes")), "- - | - -");
+  assert.equal(nombres(seis("   G\nuna letra entre medio")), "- - | - -");
+  assert.equal(nombres(seis("   G\n   PM---|")), "G - | - -");
+});

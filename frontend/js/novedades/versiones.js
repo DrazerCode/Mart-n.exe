@@ -24,6 +24,10 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.10.19", nombre: "Acordes", fecha: "2026-12-28", cambios: [
+    { icono: "acordes", titulo: "Acordes en Tablaturas", texto: "Con la tecla A eliges uno del diccionario viendo cómo se pisa. Ofrece también los de la canción enlazada." },
+    { icono: "tablatura", titulo: "Rasgueo", texto: "Mayús con ↓ y ↑: marca el ritmo de corrido y el acorde se repite solo. Las cuerdas suenan una tras otra." },
+  ] },
   { version: "0.10.18", nombre: "Estructura", fecha: "2026-12-28", cambios: [
     { icono: "estructura", titulo: "Partes y repeticiones en Tablaturas", texto: "Marca la Intro o el Coro, y repite compases las veces que quieras, con finales distintos en cada vuelta. Con la tecla C." },
     { icono: "metronomo", titulo: "Cambios de compás y tempo", texto: "A mitad de la canción, desde el compás donde está el cursor." },
