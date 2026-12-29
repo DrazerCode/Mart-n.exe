@@ -104,6 +104,7 @@ const seEstira = (n) => Boolean(n.bend || n.vibra);
 
 // ---------- Mano derecha ----------
 // Palm mute: el canto de la mano apoyado en las cuerdas. Suena opaca y se apaga rápido.
+// Valores elegidos de oído por Martin (28-12-2026).
 export const PALMA = {
   brillo: 0.16,
   dura: 0.16,      // segundos en apagarse a un tercio
