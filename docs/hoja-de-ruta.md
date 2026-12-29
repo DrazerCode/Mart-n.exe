@@ -52,7 +52,8 @@ Decisiones de Martin (26-12-2026):
 - Se escribe con el teclado: números para los trastes, flechas para moverse, y duraciones, silencios y técnicas (ligados, slides, bends, palm mute).
 - Se escucha con cursor, se cambia la velocidad y se repite un tramo.
 - Reutiliza las afinaciones, el sonido de cuerda, el metrónomo y el diccionario de acordes.
-- Una tablatura se enlaza con una canción del Cancionero y se ve a la par de su letra (28-12-2026; antes iba a ser con la Colección).
+- Una tablatura se enlaza con una canción del Cancionero y se ve a la par de su letra (28-12-2026; antes iba a ser con la Colección). Ahí se practica igual que en el editor, y suena con la cejilla de la canción.
+- Las técnicas son lo que más le interesa de lo que falta (28-12-2026).
 - Se puede pegar una tablatura escrita con números, como las de internet (28-12-2026).
 - El editor se hace propio, y alphaTab se usa solo para abrir archivos de Guitar Pro: alphaTab muestra y toca, pero no trae editor.
 - Pantalla: la lista a la izquierda, que se puede ocultar, y la hoja a la derecha, como el Cancionero.

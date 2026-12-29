@@ -1571,8 +1571,13 @@ Ctrl + V en la hoja, que agrega los compases después del actual. Lo entiende `j
 - **El enlace** es la columna `hoja_id` de `tablaturas` (migración 20). Una canción del Cancionero puede tener varias; si se
   borra la canción, sus tablaturas quedan. Se enlaza desde cualquiera de los dos lados.
 - **En el Cancionero**, el botón «Tablatura» (T) la muestra al lado de la letra, o abajo si no hay ancho. Es
-  `js/paginas/visor-tablatura.js`: se escucha (P, o un clic en un compás) y se cambia la velocidad. Para editarla se abre en Tablaturas.
-- El tono y la cejilla de la canción no cambian la tablatura.
+  `js/paginas/visor-tablatura.js`: se escucha (P, o un clic en un compás) y se practica igual que en el editor: velocidad,
+  tramo, metrónomo y entrada. Con el foco en ella valen Espacio, ← →, Mayús + ← →, L, M y E. Para editarla se abre en Tablaturas.
+- **La práctica es una sola** (`js/paginas/practica-tablatura.js`): la clase `Practica` lleva el sonido, el tramo, los
+  controles y el mouse, y la usan el editor y el visor. Se crea una por cada tablatura que se abre.
+- **Cejilla**: los números se cuentan desde la cejilla de la canción, como las posturas. Por eso no cambian, pero suena más
+  agudo (`subeLaCejilla()`); el bajo no la usa. El tono de la canción no cambia la tablatura.
+- Si se elige una tablatura que ya es de otra canción, se pregunta antes de pasarla.
 - **Tiempo de ensayo**: practicar una tablatura enlazada cuenta para esa canción en «Las más ensayadas».
 - `js/ensayo/tablatura-hoja.js` (la tablatura puesta en la página) y `js/ensayo/salida-musica.js` (por dónde suena) los
   comparten el editor, el visor y la ventana de pegar.

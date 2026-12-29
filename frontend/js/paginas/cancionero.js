@@ -36,6 +36,7 @@ import { editarTexto, elegirAcorde, elegirCancion, elegirDeLista, pegarAcordes }
 import { pegarTablatura } from "./tablaturas-ventanas.js";
 import { montarVisor } from "./visor-tablatura.js";
 import { abrirTablatura } from "../ensayo/abrir-tablatura.js";
+import { subeLaCejilla } from "../ensayo/tablatura-ajustes.js";
 import { abrirEscenario, escenarioAvanza } from "../ensayo/escenario.js";
 import { acordeActual, acordesDetectados } from "../ensayo/acorde-actual.js";
 import { tiempoEnsayo } from "../ensayo/tiempo-ensayo.js";
@@ -535,7 +536,7 @@ export function activarCancionero(caja) {
     $("cn-texto").onclick = () => comoTexto();
     $("cn-parte").onclick = () => editor?.agregarParte();
     $("cn-buscar-acordes").onclick = () => buscarAcordes();
-    const mover = (que, valor) => { h[que] = valor; guardar(); dibujarHoja(); };
+    const mover = (que, valor) => { h[que] = valor; guardar(); dibujarHoja(); if (que === "cejilla") visor.retocar(); };
     const vuelta = (n) => (n > 11 || n < -11 ? 0 : n);
     // Ctrl + Z al editar: el Deshacer de la canción, que incluye los acordes.
     $("cn-hoja").addEventListener("keydown", (e) => {
@@ -568,6 +569,7 @@ export function activarCancionero(caja) {
     visor?.soltar();
     visor = montarVisor($("cn-visor"), {
       opciones: opcionesTablatura,
+      cejilla: (x) => subeLaCejilla(x, h),
       alElegir: (x) => { ajustes.cual = { ...ajustes.cual, [h.id]: x.id }; recordar(); },
     });
 
@@ -742,7 +744,10 @@ export function activarCancionero(caja) {
       titulo: "De Tablaturas", busca: "Tablatura",
       filas: libres.map((y) => ({ valor: y, nombre: y.titulo, detalle: [INSTRUMENTOS.find((i) => i.id === y.instrumento)?.nombre, datos.hojas.find((z) => z.id === y.hoja)?.titulo].filter(Boolean).join(" · ") })),
     });
-    if (x) await enlazarTablatura(x, esta);
+    if (!x) return;
+    const otra = x.hoja && datos.hojas.find((z) => z.id === x.hoja);
+    if (otra && !(await preguntar({ titulo: `«${x.titulo}» ya es de «${otra.titulo}»`, texto: `Se quitará de ahí y quedará en «${esta.titulo}».`, boton: "Pasarla" }))) return;
+    await enlazarTablatura(x, esta);
   }
   // Guarda una tablatura con su canción (0 = ninguna). Una canción recién agregada espera su id.
   async function enlazarTablatura(x, hoja) {
