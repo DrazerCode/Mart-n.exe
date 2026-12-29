@@ -1331,6 +1331,7 @@ funcionan en cualquier página mientras no estés escribiendo.
 | X, U | Nota apagada, seguir sonando desde el pulso anterior |
 | Supr, Retroceso, Insert | Borrar la nota, borrar el pulso, insertar un pulso |
 | Intro | Agregar un compás |
+| C | Partes, repeticiones y tempo del compás |
 | Ctrl + Z, Ctrl + Y | Deshacer, rehacer |
 | Espacio | Escuchar o detener (fuera de la hoja, P) |
 | Ctrl + V | Pegar una tablatura escrita como texto, después del compás del cursor |
@@ -1634,8 +1635,9 @@ Ctrl + V en la hoja, que agrega los compases después del actual. Lo entiende `j
    pulsa: dice cuánto se estira. 7b9r7 vuelve, 7~ es vibrato, x es
    una apagada y (7) es la misma nota que sigue sonando. «P.M.---» y «let ring---» se leen del renglón de arriba. Las técnicas que el editor aún no tiene se saltan, y la ventana dice cuáles.
 4. **Ritmo**: el texto no lo trae. `cuadricula()` busca, en cada compás, qué figura calza con el espacio entre los números.
-   Con tablaturas parejas acierta; con las escritas a ojo es una aproximación, y se corrige con + y −. El compás (4/4) se
-   elige en la ventana.
+   Con tablaturas parejas acierta; con las escritas a ojo es una aproximación, y se corrige con + y −. El compás se
+   elige en la ventana, o se toma del texto si dice «Time: 3/4».
+5. **Estructura**: |: :|, x4 al final del renglón, [Coro] antes del sistema y «Tempo: 120».
 
 ### A la par de la letra (0.10.14)
 
@@ -1686,3 +1688,19 @@ Ctrl + V en la hoja, que agrega los compases después del actual. Lo entiende `j
 - **Sonido**: palm mute y apagadas usan una cuerda más opaca que se apaga rápido. Se ajustan en `PALMA` y `APAGADA`.
 - **Dibujo**: el palm mute y el dejar sonar van en un renglón bajo el ritmo, que solo aparece si la tablatura los usa.
 - **P en la hoja** es palm mute; para escuchar está Espacio.
+
+### Estructura (0.10.18)
+
+Todo está en `js/ensayo/tablatura-estructura.js`, sin pantalla y con pruebas.
+
+- **Cómo se guarda**: en el mismo compás, junto a sus pulsos: `parte`, `compas` y `bpm` (rigen desde ahí hasta el próximo
+  cambio), `abre` y `cierra: 3` (se toca 3 veces en total), y `casilla: [1]` (solo en esa vuelta). El compás y el tempo de la
+  tablatura son los del principio.
+- **En qué orden se toca**: `ordenDe()` despliega las repeticiones, y `guionDe()` arma los tiempos con ese orden. Un ligado
+  suena solo si la nota de llegada es la que sigue al tocar. Dentro de un tramo elegido no se despliegan: van uno tras otro.
+- **Compás**: el botón de arriba muestra el que rige donde está el cursor, y lo cambia desde ahí. En el primero, es el de toda
+  la tablatura.
+- **Tempo**: el de abajo es el del principio; los cambios se ponen en el menú de la C. La velocidad vale para todos.
+- **Al borrar un compás**, lo que regía desde él pasa al siguiente (`heredar()`).
+- **Al cambiar algo mientras suena**, `mismoLugar()` busca la misma nota en la misma vuelta.
+- **Dibujo**: las partes, casillas y tempos van en un renglón arriba que solo aparece si se usan (`extrasDe()`).

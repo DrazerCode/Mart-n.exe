@@ -82,6 +82,7 @@ const GRUPOS = [
     ["Retroceso", "Borrar el pulso"],
     ["Insert", "Insertar un pulso"],
     ["Intro", "Agregar un compás"],
+    ["C", "Partes, repeticiones y tempo"],
     ["Ctrl + Z, Ctrl + Y", "Deshacer, rehacer"],
     ["Ctrl + V", "Pegar una tablatura escrita como texto"],
     ["Mayús + ← →", "Elegir los compases que se repiten"],
