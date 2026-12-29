@@ -65,6 +65,97 @@ type pendiente struct {
 	ficha      ficha
 }
 
+// repasarMalLeidas marca, una sola vez, las canciones que hay que volver a leer porque cambió
+// la forma de leerlas (0.10.13): las que entraron sin sus etiquetas (ver leerDeRespaldo; se
+// reconocen porque quedaron sin artista) y las que llevan de disco el nombre de su carpeta.
+// Las de una unidad desconectada se leen cuando vuelva.
+//
+// Una carpeta que hacía de disco para varios artistas y cuyo nombre dice algo («Anime», no
+// «#-G») pasa a ser una lista, para no perder ese grupo (Martin, 28-12-2026).
+func (b *Biblioteca) repasarMalLeidas() error {
+	const clave, hecho = "lectura.repaso", "2"
+	if b.ajuste(clave) == hecho {
+		return nil
+	}
+	filas, err := b.bd.Query(`SELECT c.id, c.ruta, c.artista, c.oculta, d.titulo, d.artista_id, k.ultima_ruta FROM canciones c
+		JOIN discos d ON d.id = c.disco_id JOIN carpetas k ON k.id = c.carpeta_id ORDER BY c.ruta`)
+	if err != nil {
+		return err
+	}
+	type grupo struct {
+		canciones []int64
+		artistas  map[int64]bool
+		eraDisco  bool
+	}
+	grupos := map[string]*grupo{}
+	var ids []int64
+	for filas.Next() {
+		var id, idArtista int64
+		var oculta bool
+		var ruta, artista, disco, raiz string
+		if err := filas.Scan(&id, &ruta, &artista, &oculta, &disco, &idArtista, &raiz); err != nil {
+			filas.Close()
+			return err
+		}
+		carpeta := nombreCarpeta(filepath.Join(raiz, filepath.FromSlash(ruta)))
+		comoDisco := strings.EqualFold(disco, carpeta)
+		if artista == "" || comoDisco {
+			ids = append(ids, id)
+		}
+		g := grupos[carpeta]
+		if g == nil {
+			g = &grupo{artistas: map[int64]bool{}}
+			grupos[carpeta] = g
+		}
+		if !oculta {
+			g.canciones = append(g.canciones, id)
+		}
+		g.artistas[idArtista] = true
+		g.eraDisco = g.eraDisco || comoDisco
+	}
+	filas.Close()
+	if err := filas.Err(); err != nil {
+		return err
+	}
+	tx, err := b.bd.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, id := range ids {
+		if _, err := tx.Exec(`UPDATE canciones SET modificada = 0 WHERE id = ?`, id); err != nil {
+			return err
+		}
+	}
+	ahora := time.Now().Unix()
+	for nombre, g := range grupos {
+		if !g.eraDisco || len(g.artistas) < 2 || len([]rune(nombre)) <= 3 {
+			continue
+		}
+		r, err := tx.Exec(`INSERT INTO listas (nombre, tipo, creada, modificada)
+			SELECT ?1, ?2, ?3, ?3 WHERE NOT EXISTS (SELECT 1 FROM listas WHERE nombre = ?1 COLLATE NOCASE)`, nombre, TipoManual, ahora)
+		if err != nil {
+			return err
+		}
+		if n, _ := r.RowsAffected(); n == 0 {
+			continue // ya hay una lista con ese nombre: no se toca
+		}
+		lista, _ := r.LastInsertId()
+		for i, id := range g.canciones {
+			if _, err := tx.Exec(`INSERT INTO lista_canciones (lista_id, cancion_id, posicion, agregada) VALUES (?, ?, ?, ?)`, lista, id, i+1, ahora); err != nil {
+				return err
+			}
+		}
+	}
+	if _, err := tx.Exec(`INSERT INTO ajustes (clave, valor) VALUES (?, ?)
+		ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor`, clave, hecho); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func nombreCarpeta(ruta string) string { return filepath.Base(filepath.Dir(ruta)) }
+
 func (b *Biblioteca) leerCarpetas(carpetas []Carpeta, avisar func(Progreso)) (Resultado, error) {
 	b.escritor.Lock()
 	defer b.escritor.Unlock()
@@ -72,6 +163,10 @@ func (b *Biblioteca) leerCarpetas(carpetas []Carpeta, avisar func(Progreso)) (Re
 	var res Resultado
 	if avisar == nil {
 		avisar = func(Progreso) {}
+	}
+
+	if err := b.repasarMalLeidas(); err != nil {
+		return res, err
 	}
 
 	var pendientes []*pendiente
@@ -164,6 +259,11 @@ func (b *Biblioteca) leerCarpetas(carpetas []Carpeta, avisar func(Progreso)) (Re
 		} else {
 			res.Nuevas++
 		}
+	}
+	// Un disco recién armado con canciones que ya estaban no es nuevo: toma la fecha de ellas.
+	if _, err := tx.Exec(`UPDATE discos SET agregado = coalesce((SELECT min(agregada) FROM canciones WHERE disco_id = discos.id), agregado)
+		WHERE agregado = ?`, ahora); err != nil {
+		return res, err
 	}
 	// 4. Borrar de la base lo que ya no está en la carpeta.
 	for carpeta, previas := range conocidas {
@@ -282,6 +382,16 @@ func (g *guardador) disco(p *pendiente, ahora int64) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
+	// Un disco que se llamaba como la carpeta se renombra en su lugar, para conservar su fecha y
+	// lo que ya se le revisó. Si el artista ya tiene un «Sin disco», las canciones se le unen.
+	if p.existente != 0 && f.album == sinDisco {
+		if _, err := g.tx.Exec(`UPDATE discos SET titulo = ?1 WHERE id = (SELECT disco_id FROM canciones WHERE id = ?2)
+			AND titulo = ?3 AND artista_id = ?4
+			AND NOT EXISTS (SELECT 1 FROM discos WHERE titulo = ?1 AND artista_id = ?4)`,
+			sinDisco, p.existente, nombreCarpeta(p.abs), artista); err != nil {
+			return 0, err
+		}
+	}
 	clave := strings.ToLower(f.artistaDisco + "|" + f.album)
 	id, ok := g.discos[clave]
 	if !ok {
@@ -302,6 +412,13 @@ func (g *guardador) disco(p *pendiente, ahora int64) (int64, error) {
 		g.tx.Exec(`UPDATE discos SET portada = ?, color = ? WHERE id = ? AND portada = ''`, f.portada, color, id)
 	}
 	return id, nil
+}
+
+// medicion: al repasar un archivo que no cambió (modificada = 0, mismo tamaño) sigue valiendo
+// el volumen ya medido.
+func medicion(columna string) string {
+	return columna + ` = CASE WHEN canciones.modificada = 0 AND canciones.tamano = excluded.tamano AND excluded.analisis = 0
+		THEN canciones.` + columna + ` ELSE excluded.` + columna + ` END`
 }
 
 func (g *guardador) guardar(p *pendiente, ahora int64) error {
@@ -326,8 +443,8 @@ func (g *guardador) guardar(p *pendiente, ahora int64) error {
 			disco_id = excluded.disco_id, titulo = excluded.titulo, artista = excluded.artista,
 			pista = excluded.pista, num_disco = excluded.num_disco, duracion_ms = excluded.duracion_ms,
 			tamano = excluded.tamano, modificada = excluded.modificada, tiene_letra = excluded.tiene_letra,
-			ganancia_pista = excluded.ganancia_pista, ganancia_disco = excluded.ganancia_disco, pico = excluded.pico,
-			sonoridad = excluded.sonoridad, disco_de_etiqueta = excluded.disco_de_etiqueta, analisis = excluded.analisis`,
+			`+medicion("ganancia_pista")+`, `+medicion("ganancia_disco")+`, `+medicion("pico")+`,
+			`+medicion("sonoridad")+`, `+medicion("disco_de_etiqueta")+`, `+medicion("analisis"),
 		p.carpeta, p.rel, disco, f.titulo, f.artista, f.pista, f.numDisco, f.duracionMs,
 		p.tamano, p.modificada, ahora, f.tieneLetra,
 		f.rg.pista, f.rg.disco, f.rg.pico, sonoridad, f.rg.disco != nil, analisis)
