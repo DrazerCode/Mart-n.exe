@@ -25,14 +25,15 @@ export const tasaPara = (total) => (total > LARGA ? 22050 : 44100);
 // la nota nueva parte con el ataque ya pasado, sin púa, y releva a la anterior en un instante. Se le
 // suma un golpecito, el del dedo que cae en el traste o que suelta la cuerda. En un slide es la
 // misma vibración que cambia de altura: se lee la cuerda más rápido o más lento, como una cinta.
+// Valores elegidos de oído por Martin (28-12-2026).
 export const LIGADO = {
-  salta: 0.04,    // segundos de ataque que se saltan
+  salta: 0.025,   // segundos de ataque que se saltan
   releva: 0.008,  // lo que toma pasar de una nota a la otra
   separa: 0.012,  // la anterior se corta un poco antes, para que cada nota se despegue
-  volumen: 1.1,
-  sostiene: 1.3,  // cuánto se frena el apagado, por segundo (0 = nada); hasta el doble de volumen
-  golpe: 1.1,     // volumen del dedo (0 = ninguno)
-  dedo: 0.05,     // cuánto dura ese golpe
+  volumen: 1.25,
+  sostiene: 1.6,  // cuánto se frena el apagado, por segundo (0 = nada); hasta el doble de volumen
+  golpe: 1.5,     // volumen del dedo (0 = ninguno)
+  dedo: 0.08,     // cuánto dura ese golpe
 };
 const POR_TRASTE = 0.045;  // segundos que toma pasar cada traste
 const CAIDA = 0.22;        // lo que dura un slide que cae y se apaga
