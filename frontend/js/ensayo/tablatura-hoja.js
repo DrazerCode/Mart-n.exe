@@ -1,7 +1,7 @@
 // tablatura-hoja.js: una tablatura puesta en la página, con la línea que marca lo que suena
 // (0.10.14). La usan el editor (paginas/tablaturas.js), el Cancionero (paginas/visor-tablatura.js)
 // y la vista previa al pegar. El dibujo sale de tablatura-dibujo.js.
-import { ENTRE, altoFila, disponer, lugarDe, pulsoEn, svgFila, yCuerda } from "./tablatura-dibujo.js";
+import { ENTRE, altoFila, disponer, lugarDe, pulsoEn, svgFila, tieneMarcas, yCuerda } from "./tablatura-dibujo.js";
 
 export class HojaTablatura {
   #papel;
@@ -9,6 +9,7 @@ export class HojaTablatura {
   #suena = document.createElement("div");
   #dibujadas = []; // el SVG de cada fila, para no repetir las que no cambian
   #ed = null;
+  #conMarcas = false; // palm mute o dejar sonar: las filas llevan un renglón más
   filas = [];
   ancho = 0;
 
@@ -21,15 +22,16 @@ export class HojaTablatura {
     papel.prepend(this.#zona, this.#suena);
   }
 
-  get alto() { return altoFila(this.#ed.cuerdas.length); }
+  get alto() { return altoFila(this.#ed.cuerdas.length, this.#conMarcas); }
   get cambioElAncho() { return this.#papel.clientWidth !== this.ancho; }
 
   dibujar(ed) {
     this.#ed = ed;
+    this.#conMarcas = tieneMarcas(ed);
     this.ancho = this.#papel.clientWidth;
     this.filas = disponer(ed, this.ancho);
     this.filas.forEach((fila, i) => {
-      const svg = svgFila(ed, fila, this.ancho);
+      const svg = svgFila(ed, fila, this.ancho, this.#conMarcas);
       if (svg === this.#dibujadas[i]) return;
       this.#dibujadas[i] = svg;
       if (!this.#zona.children[i]) this.#zona.append(document.createElement("div"));

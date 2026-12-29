@@ -8,13 +8,13 @@
 // cuadrícula (negras, corcheas, tresillos…) que mejor calza con las columnas de cada compás.
 //
 // leerPegada(texto) → { compases, cuerdas, etiquetas, notas, tecnicas } o null si no hay tablatura.
-import { DURACIONES, TRASTE_MAXIMO, capacidad, destinoDe, escribirTecnica, partes } from "./tablatura.js";
+import { DURACIONES, TRASTE_MAXIMO, capacidad, destinoDe, escribirTecnica, leerTecnica, partes } from "./tablatura.js";
 import { INSTRUMENTOS, afinacionesDe, midiDe } from "./afinaciones.js";
 
 const RENGLON = /^\s*(?:([A-Ga-g][#b♯♭]?)\s*\d?\s*(?=[-|:‖[]))?([|:‖[]*)(.*)$/;
 const PERMITIDO = /^[-\d|hpbrtsxogvw~/\\()<>[\]{}=*^.:+'"\s]*$/i;
 // Las que el editor todavía no tiene: se saltan y se avisa.
-const TECNICAS = { x: "apagadas", t: "tapping" };
+const TECNICAS = { t: "tapping" };
 const MINIMO = 120; // una fusa
 
 // Un renglón de tablatura: { etiqueta, cuerpo }, o null si es otra cosa (letra, acordes, «PM----»).
@@ -25,17 +25,26 @@ function leerRenglon(linea) {
   const fin = cuerpo.lastIndexOf("|");
   if (fin >= 0 && !/[-\d]/.test(cuerpo.slice(fin + 1).replace(/x\s*\d+|\d+\s*x/gi, ""))) cuerpo = cuerpo.slice(0, fin + 1); // «…--| x2»
   if (!PERMITIDO.test(cuerpo) || (cuerpo.match(/-/g) || []).length < 3) return null;
-  return (cuerpo.match(/[-\d|]/g) || []).length >= cuerpo.length * 0.6 ? { etiqueta: m[1] || "", cuerpo } : null;
+  return (cuerpo.match(/[-\d|]/g) || []).length >= cuerpo.length * 0.6 ? { etiqueta: m[1] || "", cuerpo, corre: linea.length - m[3].length } : null;
+}
+
+// «P.M.- - -|» o «let ring---|» sobre un sistema: [{ que: "muda" | "suena", de, a }], en columnas del texto.
+function leerMarcas(linea) {
+  return [...linea.matchAll(/(p\.?\s?m\.?|let\s?ring|dejar sonar)[-\s.–—_]*[|⌋\]]?/gi)]
+    .filter((m) => !/[a-z]/i.test(linea.slice(0, m.index).replace(/p\.?\s?m\.?|let\s?ring|dejar sonar/gi, "")))
+    .map((m) => ({ que: /^p/i.test(m[1]) ? "muda" : "suena", de: m.index, a: m.index + m[0].trimEnd().length - 1 }));
 }
 
 // Junta los renglones en sistemas de tantas cuerdas (el tamaño que más se repite).
 function sistemas(texto) {
   const armar = (saltarVacias) => {
     const grupos = [[]];
+    let marcas = [];
     for (const linea of texto.replace(/\r\n?/g, "\n").split("\n")) {
       const r = leerRenglon(linea);
-      if (r) grupos.at(-1).push(r);
-      else if (!(saltarVacias && !linea.trim()) && grupos.at(-1).length) grupos.push([]);
+      if (r) { grupos.at(-1).push(marcas.length ? { ...r, marcas } : r); marcas = []; continue; }
+      if (linea.trim()) marcas = [...(grupos.at(-1).length ? [] : marcas), ...leerMarcas(linea)];
+      if (!(saltarVacias && !linea.trim()) && grupos.at(-1).length) grupos.push([]);
     }
     return grupos.filter((g) => g.length);
   };
@@ -67,8 +76,8 @@ function tramos(cuerpos) {
 }
 
 // Las notas de una cuerda en un tramo: [{ x, traste, ancho, tecnica }]. El destino de un bend (7b9) o
-// su vuelta (7b9r7) no son notas que se pulsen: dicen cuánto se estira. Una apagada (x) guarda su
-// lugar, sin traste (null). tecnica: la de leerTecnica() en tablatura.js, más cae: un slide que cae (7\\).
+// su vuelta (7b9r7) no son notas que se pulsen: dicen cuánto se estira. Una apagada (x) no tiene
+// traste (null). tecnica: la de leerTecnica() en tablatura.js, más cae: un slide que cae (7\\).
 //   7b9 es un bend de 1 tono, 7b solo también, 7b9r7 vuelve, y 7~ es vibrato.
 //   5h7 y 5p3 son ligados; 5/7, 7\\5 y 5s7, slides; /7 suelto entra deslizando.
 const CERCA = 4; // columnas: en «5--/7» la raya une; más lejos, es una entrada
@@ -84,6 +93,7 @@ function notasDe(cuerpo, [desde, hasta], tecnicas) {
       if (!["b", "r", "^"].includes(antes)) {
         const nueva = { x: x - desde, traste: Number(cuerpo.slice(x, x + ancho)), ancho, tecnica: {} };
         const u = notas.at(-1);
+        if (cuerpo[x - 1] === "(") nueva.tecnica.viene = true; // «7---(7)»: la misma, que sigue sonando
         if (une) {
           const junta = u && u.traste !== null && u.traste !== nueva.traste && (une.pegada || nueva.x - u.x <= CERCA);
           if (junta) u.tecnica.une = une.que;
@@ -110,7 +120,7 @@ function notasDe(cuerpo, [desde, hasta], tecnicas) {
         if (c === "r" && u.tecnica.bend) u.tecnica.vuelta = true;
         if (c === "~" || c === "v") u.tecnica.vibra = true;
       }
-      if (c === "x") notas.push({ x: x - desde, traste: null, ancho: 1 });
+      if (c === "x") notas.push({ x: x - desde, traste: null, ancho: 1, tecnica: { apagada: true } });
       if (!"(<[".includes(c)) antes = c; // «7b(9)»: lo que manda es la b
     }
   }
@@ -129,8 +139,15 @@ function pulsosDe(porCuerda) {
       u.ancho = Math.max(u.ancho, y.ancho);
     } else pulsos.push({ x: y.x, ancho: y.ancho, n: [[y.c, y.traste, y.tecnica]] });
   }
-  // Si todo el pulso va apagado queda un silencio, y así no se corre el ritmo.
-  pulsos.forEach((p) => { p.n = p.n.filter(([, traste]) => traste !== null).sort((a, b) => a[0] - b[0]); });
+  pulsos.forEach((p) => { p.n = p.n.map(([c, traste, tecnica]) => [c, traste ?? 0, tecnica]).sort((a, b) => a[0] - b[0]); });
+  return pulsos;
+}
+
+// Pone el palm mute y el dejar sonar que venían escritos arriba.
+function marcar(pulsos, desde, marcas) {
+  for (const { que, de, a } of marcas) {
+    for (const p of pulsos) if (p.x + desde >= de && p.x + desde <= a) p.n.forEach((n) => { if (!n[2].muda && !n[2].suena) n[2][que] = true; });
+  }
   return pulsos;
 }
 
@@ -138,6 +155,13 @@ function pulsosDe(porCuerda) {
 function ordenarTecnicas(compases) {
   const notas = compases.flatMap((c, m) => c.pulsos.flatMap((p, b) => p.n.map((nota) => ({ m, b, nota, tecnica: nota[2] }))));
   const poner = ({ nota, tecnica }) => { nota[2] = escribirTecnica(tecnica); };
+  // Una nota entre paréntesis sigue sonando desde la anterior, si es la misma y viene justo antes.
+  const lineal = compases.flatMap((c) => c.pulsos);
+  const enOrden = new Map(notas.map((x) => [x.nota, x]));
+  lineal.forEach((p, i) => p.n.forEach((nota) => {
+    const antes = nota[2].viene && lineal[i - 1]?.n.find((y) => y[0] === nota[0]);
+    if (antes && antes[1] === nota[1] && !antes[2].une && !antes[2].apagada) enOrden.get(antes).tecnica.une = "l";
+  }));
   notas.forEach(poner);
   for (const x of notas) if (x.tecnica.une && !destinoDe(compases, x.m, x.b, x.nota[0])) x.tecnica.une = "";
   for (const x of notas) {
@@ -231,10 +255,11 @@ export function leerPegada(texto, { compas = "4/4" } = {}) {
   const tecnicas = new Set();
   const crudos = grupos.flatMap((s) => {
     const cuerpos = s.map((r) => r.cuerpo);
-    return tramos(cuerpos).map((t) => ({ ancho: t[1] - t[0], pulsos: pulsosDe(cuerpos.map((c) => notasDe(c, t, tecnicas))) }));
+    const marcas = s.flatMap((r) => r.marcas || []).map((x) => ({ ...x, de: x.de - s[0].corre - 1, a: x.a - s[0].corre }));
+    return tramos(cuerpos).map((t) => ({ ancho: t[1] - t[0], pulsos: marcar(pulsosDe(cuerpos.map((c) => notasDe(c, t, tecnicas))), t[0], marcas) }));
   });
   const conNotas = crudos.filter((c) => c.pulsos.length);
-  if (!conNotas.some((c) => c.pulsos.some((p) => p.n.length))) return null;
+  if (!conNotas.length) return null;
   // Los guiones que siempre van antes de la primera nota son margen, no silencio.
   const margen = Math.min(...conNotas.map((c) => c.pulsos[0].x));
   const compases = crudos.map((c) => compasDe(c.pulsos, c.ancho, margen, capacidad(compas)));
