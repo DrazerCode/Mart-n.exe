@@ -112,7 +112,7 @@ function dejarSonar(pulsadas, total, repetir) {
 }
 
 // Rasgueo: cada cuerda entra un poco después de la otra. Segundos entre cuerda y cuerda; en un pulso
-// muy corto se aprieta, para que alcance a sonar.
+// muy corto se aprieta, para que alcance a sonar. Valor elegido de oído por Martin (28-12-2026).
 export const RASGUEO = { separa: 0.02 };
 function entradas({ n, r }, dura) {
   if (!r || n.length < 2) return () => 0;
