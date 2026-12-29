@@ -21,10 +21,17 @@ const HORA = 3600;       // cuánto se repite una vuelta, como el Metrónomo
 export const tasaPara = (total) => (total > LARGA ? 22050 : 44100);
 
 // ---------- Ligados y slides ----------
-// Una voz se pulsa una sola vez. En un ligado la nota nueva entra con un ataque suave, porque la
-// golpea o la suelta un dedo de la mano izquierda. En un slide es la misma vibración que cambia de
-// altura: se lee la cuerda más rápido o más lento, como una cinta.
-const SUAVE = { brillo: 0.22, volumen: 0.62 }; // el ataque de un ligado
+// Una voz se pulsa una sola vez. En un ligado la cuerda ya viene vibrando y solo cambia de altura:
+// la nota nueva parte con el ataque ya pasado, sin púa, y releva a la anterior en un instante. Se le
+// suma un golpecito, el del dedo que cae en el traste o que suelta la cuerda. En un slide es la
+// misma vibración que cambia de altura: se lee la cuerda más rápido o más lento, como una cinta.
+export const LIGADO = {
+  salta: 0.07,    // segundos de ataque que se saltan
+  releva: 0.008,  // lo que toma pasar de una nota a la otra
+  volumen: 1,
+  golpe: 0.35,    // volumen del dedo (0 = ninguno)
+  dedo: 0.03,     // cuánto dura ese golpe
+};
 const POR_TRASTE = 0.045;  // segundos que toma pasar cada traste
 const CAIDA = 0.22;        // lo que dura un slide que cae y se apaga
 
@@ -33,13 +40,14 @@ const deslizar = (trastes, dura) => Math.min(dura * 0.5, 0.05 + POR_TRASTE * Mat
 // La mano pasa por los trastes: la altura sube casi por escalones, no pareja como una sirena.
 const escalon = (x) => { const k = Math.floor(x); return k + Math.max(0, Math.min(1, (x - k - 0.3) / 0.4)); };
 
-// Separa una voz donde hay ligados: [{ s, suave, dura, notas: [{ en, nota }], entra, cae }].
-// Lo que queda en cada parte son solo slides.
+// Separa una voz donde hay ligados: [{ s, suave, releva, dura, notas: [{ en, nota }], entra, cae }].
+// Lo que queda en cada parte son solo slides. suave = llega por ligado; releva = de ella sale uno.
 export function partesDeVoz({ s, tramos, entra = 0, cae = 0 }) {
   const partes = [];
   let en = s;
   tramos.forEach(({ nota, dura, union }, i) => {
-    if (union !== "s") partes.push({ s: en, suave: union === "h", dura: 0, notas: [], entra: i ? 0 : entra, cae: 0 });
+    if (union === "h") partes.at(-1).releva = true;
+    if (union !== "s") partes.push({ s: en, releva: false, suave: union === "h", dura: 0, notas: [], entra: i ? 0 : entra, cae: 0 });
     const u = partes.at(-1);
     u.notas.push({ en: u.dura, nota });
     u.dura += dura;
@@ -75,9 +83,9 @@ export function alturaEn(t, { notas, dura, entra, cae }) {
 }
 
 // Lee la cuerda (muestras de la primera nota) siguiendo la altura.
-function doblar(cuerda, parte, muestras, tasa) {
+function doblar(cuerda, parte, muestras, tasa, desde = 0) {
   const datos = new Float32Array(muestras);
-  let pos = 0, razon = 1;
+  let pos = desde, razon = 1;
   for (let i = 0; i < muestras; i++) {
     if (i % 32 === 0) razon = 2 ** (alturaEn(i / tasa, parte) / 12); // cada 0,7 ms basta
     const k = Math.floor(pos);
@@ -126,7 +134,7 @@ export async function mezclar({ eventos, voces = vocesDe(eventos), golpes = [], 
   const partes = voces.flatMap(partesDeVoz).sort((x, y) => x.s - y.s);
   // Cada cuerda pulsada se calcula una vez, tan larga como el uso más largo. Al subir deslizando se
   // gasta más rápido: por eso cuenta lo más agudo a lo que llega.
-  const clave = (p) => `${p.notas[0].nota}${p.suave ? "s" : ""}`;
+  const clave = (p) => p.notas[0].nota;
   const pide = (p) => Math.min(MAS_LARGA, p.dura) * 2 ** (Math.max(0, ...p.notas.map((x) => x.nota - p.notas[0].nota)) / 12);
   const largos = new Map();
   for (const p of partes) largos.set(clave(p), Math.max(largos.get(clave(p)) || 0, pide(p)));
@@ -134,15 +142,20 @@ export async function mezclar({ eventos, voces = vocesDe(eventos), golpes = [], 
   const apagar = Math.round(APAGAR * tasa);
   for (const p of partes) {
     // 0,3 s más, porque muestrasCuerda apaga el final de lo que entrega.
-    if (!cuerdas.has(clave(p))) cuerdas.set(clave(p), muestrasCuerda(frecuencia(p.notas[0].nota, la), tasa, largos.get(clave(p)) + APAGAR * 2 + 0.3, p.suave ? SUAVE.brillo : undefined));
-    let cuerda = cuerdas.get(clave(p));
+    if (!cuerdas.has(clave(p))) cuerdas.set(clave(p), muestrasCuerda(frecuencia(p.notas[0].nota, la), tasa, largos.get(clave(p)) + APAGAR * 2 + LIGADO.salta + 0.3));
+    const pulsada = cuerdas.get(clave(p));
+    const salta = p.suave ? Math.round(LIGADO.salta * tasa) : 0;
+    const entra = p.suave ? Math.round(LIGADO.releva * tasa) : 0;
+    const sale = p.releva ? Math.round(LIGADO.releva * tasa) : apagar;
     const inicio = Math.round(p.s * tasa);
     const suena = Math.min(Math.round(p.dura * tasa), Math.round(MAS_LARGA * tasa));
-    if (p.notas.length > 1 || p.entra || p.cae) cuerda = doblar(cuerda, p, suena + apagar, tasa);
-    const volumen = VOLUMEN * (p.suave ? SUAVE.volumen : 1);
-    for (let i = 0, k = inicio; i < suena + apagar; i++, k++) {
+    const cuerda = p.notas.length > 1 || p.entra || p.cae ? doblar(pulsada, p, suena + sale, tasa, salta) : pulsada.subarray(salta);
+    const volumen = VOLUMEN * (p.suave ? LIGADO.volumen : 1);
+    const dedo = p.suave ? LIGADO.golpe * VOLUMEN : 0;
+    for (let i = 0, k = inicio; i < suena + sale; i++, k++) {
       if (k === datos.length) { if (!repetir) break; k = 0; }
-      datos[k] += volumen * cuerda[i] * (i < suena ? 1 : 1 - (i - suena) / apagar);
+      datos[k] += volumen * cuerda[i] * (i < entra ? i / entra : 1) * (i < suena ? 1 : 1 - (i - suena) / sale);
+      if (dedo && i < LIGADO.dedo * 5 * tasa) datos[k] += dedo * pulsada[i] * Math.exp(-i / (LIGADO.dedo * tasa));
     }
     if (!(await respirar())) return null;
   }

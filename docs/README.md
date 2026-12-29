@@ -1620,7 +1620,8 @@ Ctrl + V en la hoja, que agrega los compases después del actual. Lo entiende `j
   cuerda (hammer-on si sube, pull-off si baja), `s` = slide a la que sigue o, si no hay, que cae, y `e` = entra deslizando.
   Se puede poner antes de escribir la nota de llegada. `destinoDe()` dice cuál es: la del pulso siguiente, aunque sea otro compás.
 - **Voces**: `guionDe()` entrega además `voces`, lo que hace cada cuerda: las notas unidas se pulsan una sola vez.
-- **Sonido** (`tablatura-sonido.js`): en un ligado, la nota nueva entra con un ataque suave y más bajo. En un slide, la misma
+- **Sonido** (`tablatura-sonido.js`): en un ligado la cuerda sigue vibrando y solo cambia de altura: la nota nueva
+  parte con el ataque ya pasado, más un golpecito del dedo. En un slide, la misma
   cuerda se lee más rápido o más lento, como una cinta, y sube casi por escalones porque pasa por los trastes (`alturaEn()`).
-  Los valores para ajustarlo a oído están arriba: `SUAVE`, `POR_TRASTE` y `CAIDA`. Una prueba mide que la nota de llegada quede afinada.
+  Los valores para ajustarlo a oído están arriba: `LIGADO`, `POR_TRASTE` y `CAIDA`. Una prueba mide que la nota de llegada quede afinada.
 - **Dibujo**: arco con H o P, y una raya entre los números. Si la nota de llegada está en otra fila, llegan hasta el borde.
