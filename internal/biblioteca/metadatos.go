@@ -30,6 +30,7 @@ type CancionEditable struct {
 	Etiquetas    metadatos.Etiquetas `json:"etiquetas"`
 	Estado       string              `json:"estado"` // completa | incompleta | sinPortada
 	Faltan       []string            `json:"faltan"`
+	DelNombre    *DelNombre          `json:"delNombre,omitempty"` // el nombre del archivo dice otro artista
 }
 
 // FichaDisco: el disco y sus canciones, leídas de los archivos en este momento.
@@ -73,11 +74,17 @@ func faltantes(e metadatos.Etiquetas) (estado string, faltan []string) {
 	return "completa", faltan
 }
 
+// ErrDiscoNoExiste: se eliminó su última canción o al guardar pasó a llamarse como otro.
+var ErrDiscoNoExiste = errors.New("ya no está en la Colección")
+
 // FichaDisco lee las etiquetas de todas las canciones (visibles) de un disco.
 func (b *Biblioteca) FichaDisco(disco int64) (FichaDisco, error) {
 	var f FichaDisco
 	err := b.bd.QueryRow(`SELECT d.id, d.titulo, a.nombre, d.portada, d.color FROM discos d
 		JOIN artistas a ON a.id = d.artista_id WHERE d.id = ?`, disco).Scan(&f.ID, &f.Titulo, &f.Artista, &f.Portada, &f.Color)
+	if err == sql.ErrNoRows {
+		return f, ErrDiscoNoExiste
+	}
 	if err != nil {
 		return f, err
 	}
@@ -99,6 +106,10 @@ func (b *Biblioteca) FichaDisco(disco int64) (FichaDisco, error) {
 		lista = append(lista, c)
 	}
 	filas.Close()
+	escritos, err := b.artistasEscritos()
+	if err != nil {
+		return f, err
+	}
 	for i := range lista {
 		c := &lista[i]
 		ruta, err := b.RutaCancion(c.ID)
@@ -114,6 +125,7 @@ func (b *Biblioteca) FichaDisco(disco int64) (FichaDisco, error) {
 				c.Error = "No se pudieron leer sus etiquetas: " + err.Error()
 			} else {
 				c.Editable = true
+				c.DelNombre = delNombre(c.Archivo, c.Etiquetas.Titulo, c.Etiquetas.Artista, escritos)
 			}
 		}
 		c.Estado, c.Faltan = faltantes(c.Etiquetas)

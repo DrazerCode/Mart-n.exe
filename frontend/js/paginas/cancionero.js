@@ -791,6 +791,13 @@ export function activarCancionero(caja) {
     const caja = zona.getBoundingClientRect(), r = p.getBoundingClientRect();
     if (r.top < caja.top || r.bottom > caja.bottom - r.height) zona.scrollTo({ top: p.offsetTop - zona.clientHeight * 0.25, behavior: "smooth" });
   }
+  // Corre solo la fila de diagramas: scrollIntoView movía la página entera en una ventana baja.
+  function diagramaALaVista(b) {
+    const fila = $("cn-diagramas");
+    const c = fila.getBoundingClientRect(), r = b.getBoundingClientRect();
+    if (r.left < c.left) fila.scrollLeft -= c.left - r.left;
+    else if (r.right > c.right) fila.scrollLeft += r.right - c.right;
+  }
   // El diagrama del acorde que suena se marca (la postura, con el tono y la cejilla de la hoja).
   function seguirAcorde() {
     const suena = suenaEsta() && acordeActual.nombre ? leerAcorde(transponer(acordeActual.nombre, corrido())) : null;
@@ -802,7 +809,7 @@ export function activarCancionero(caja) {
     const marcados = iguales.length ? iguales : deLaRaiz.filter(({ a }) => menor(a.tipo) === menor(suena.tipo));
     diagramas.forEach(({ b }) => {
       const si = marcados.some((x) => x.b === b);
-      if (si && !b.classList.contains("suena")) b.scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (si && !b.classList.contains("suena")) diagramaALaVista(b);
       b.classList.toggle("suena", si);
     });
   }

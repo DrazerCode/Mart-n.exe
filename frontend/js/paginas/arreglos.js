@@ -39,6 +39,7 @@ export function paginaArreglos() {
 
 export function activarArreglos(raiz) {
   const $ = (id) => raiz.querySelector("#" + id);
+  let salio = false; // ya se pasó a otra página: lo que llegue tarde de Go no se dibuja
   let estado = null;
   $("ar-volver").onclick = () => ir("#/musica");
   $("ar-uno-por-uno").onclick = (e) => { confirmar(e.currentTarget); ir("#/musica/metadatos/arreglar"); };
@@ -46,7 +47,7 @@ export function activarArreglos(raiz) {
   async function pintar(pedirLista = true) {
     if (!estado) estado = await llamar("musica.Servicio.EstadoArregloAutomatico").catch(() => null);
     const r = pedirLista ? await llamar("musica.Servicio.Arreglos").catch(() => null) : null;
-    if (!raiz.isConnected) return;
+    if (salio) return;
     $("ar-avance").innerHTML = htmlAvance(estado, r);
     if (!r) return;
     $("ar-sub").textContent = `${numero(r.revisados)} de ${numero(r.total)} discos revisados`;
@@ -64,7 +65,7 @@ export function activarArreglos(raiz) {
   async function pintarPortadas(pedirLista = true) {
     if (!estadoPortadas) estadoPortadas = await llamar("musica.Servicio.EstadoPortadas").catch(() => null);
     const lista = pedirLista ? await llamar("musica.Servicio.Mejoras").catch(() => null) : null;
-    if (!raiz.isConnected) return;
+    if (salio) return;
     $("ar-avance-portadas").innerHTML = htmlAvancePortadas(estadoPortadas);
     if (!lista) {
       $("ar-bloque-portadas").hidden = !estadoPortadas?.andando && $("ar-portadas").children.length === 0;
@@ -91,5 +92,5 @@ export function activarArreglos(raiz) {
       reloj = setTimeout(() => pintarPortadas(true), terminó ? 0 : 1500);
     }
   });
-  return () => { fuera?.(); fueraPortadas?.(); clearTimeout(reloj); };
+  return () => { salio = true; fuera?.(); fueraPortadas?.(); clearTimeout(reloj); };
 }

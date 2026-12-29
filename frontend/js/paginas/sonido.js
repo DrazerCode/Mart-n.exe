@@ -161,6 +161,7 @@ export function activarSonido(raiz) {
     raiz.querySelectorAll("[data-banda]").forEach((r) => {
       const i = Number(r.dataset.banda);
       if (!moviendo) r.value = bandas[i];
+      r.style.setProperty("--relleno", `${((bandas[i] + MAX_DB) / (2 * MAX_DB)) * 100}%`);
       raiz.querySelector(`[data-valor="${i}"]`).textContent = db(bandas[i]);
     });
     if (!moviendo) $("eq-preamp").value = e.preamp;

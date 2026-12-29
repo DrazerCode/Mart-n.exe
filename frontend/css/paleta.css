@@ -3,7 +3,8 @@
    tokens/tokens.json). Al lado de cada variable va el token de la identidad del que sale.
    Uso: <html data-modo="oscuro"> cambia a modo oscuro. */
 
-:root, [data-modo="claro"] {
+:root {
+  color-scheme: light; /* lo que dibuja el navegador: menús de los select, flechas de los números… */
   --bg: #F2ECE0;      /* Fondo                       · fondo */
   --panel: #FAF7EF;   /* Paneles                     · superficie */
   --soft: #E9E2D4;    /* Fondo suave (chips, filas)  · suave */
@@ -22,7 +23,8 @@
   --accTx: #745415;   /* Texto en color acento       · acento-texto */
 }
 
-[data-modo="oscuro"] {
+:root[data-modo="oscuro"] {
+  color-scheme: dark;
   --bg: #181712;
   --panel: #22211A;
   --soft: #2C2A22;

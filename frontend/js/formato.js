@@ -1,6 +1,12 @@
 // formato.js: números y fechas en español de Chile.
 export const numero = (n) => (n ?? 0).toLocaleString("es-CL");
 
+// Con su nombre en singular o plural: cuantos(1, "canción", "canciones") → «1 canción».
+export const cuantos = (n, uno, varios) => `${numero(n)} ${n === 1 ? uno : varios}`;
+
+// Para buscar sin importar mayúsculas ni tildes: «Último» → «ultimo».
+export const plano = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
 export function segundos(s) {
   return s < 1 ? `${Math.round(s * 1000)} ms` : `${s.toLocaleString("es-CL", { maximumFractionDigits: 1 })} s`;
 }

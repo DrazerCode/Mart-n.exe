@@ -1,6 +1,7 @@
 // Panel "Carpetas de música" (dentro de Ajustes): agregar, quitar y volver a leer.
 import { llamar, escuchar } from "../go.js";
-import { numero, segundos, hace, texto } from "../formato.js";
+import { preguntar } from "../aviso.js";
+import { numero, cuantos, segundos, hace, texto } from "../formato.js";
 
 export function panelCarpetas() {
   return `
@@ -19,10 +20,12 @@ export function panelCarpetas() {
 
 export function activarCarpetas(raiz) {
   const estado = raiz.querySelector("#estado-lectura");
+  let salio = false; // ya se pasó a otra página: lo que llegue tarde de Go no se dibuja
   const ocupado = (si) => raiz.querySelectorAll("#carpetas button").forEach((b) => (b.disabled = si));
 
   async function dibujar() {
     const carpetas = (await llamar("musica.Servicio.Carpetas")) || [];
+    if (salio) return;
     raiz.querySelector("#lista-carpetas").innerHTML = carpetas
       .map(
         (c) => `
@@ -30,7 +33,7 @@ export function activarCarpetas(raiz) {
           <span class="punto-estado ${c.conectada ? "conectada" : ""}"></span>
           <div class="carpeta-datos">
             <div class="carpeta-ruta">${texto(c.ruta)}</div>
-            <div class="carpeta-detalle">${c.conectada ? "" : "Sin conexión · "}${numero(c.canciones)} canciones · leída ${hace(c.ultimaLectura)}</div>
+            <div class="carpeta-detalle">${c.conectada ? "" : "Sin conexión · "}${cuantos(c.canciones, "canción", "canciones")} · leída ${hace(c.ultimaLectura)}</div>
           </div>
           <button class="boton" data-quitar="${c.id}">Quitar</button>
         </li>`
@@ -38,6 +41,12 @@ export function activarCarpetas(raiz) {
       .join("");
     raiz.querySelectorAll("[data-quitar]").forEach((b) => {
       b.onclick = async () => {
+        const c = carpetas.find((x) => x.id === Number(b.dataset.quitar));
+        if (c.canciones && !(await preguntar({
+          titulo: "¿Quitar esta carpeta?",
+          texto: `${c.canciones === 1 ? "Su canción sale" : `Sus ${numero(c.canciones)} canciones salen`} de la Colección y de tus listas, y se pierden sus escuchas, estrellas y marcas. Los archivos no se tocan.`,
+          boton: "Quitar", peligro: true,
+        }))) return;
         await llamar("musica.Servicio.QuitarCarpeta", Number(b.dataset.quitar));
         dibujar();
       };
@@ -71,5 +80,5 @@ export function activarCarpetas(raiz) {
   });
   const fuera2 = escuchar("musica:cambio", () => dibujar());
   dibujar();
-  return () => { fuera(); fuera2(); }; // al salir de la página, dejar de escuchar
+  return () => { salio = true; fuera(); fuera2(); }; // al salir de la página, dejar de escuchar
 }

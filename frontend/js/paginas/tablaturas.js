@@ -10,7 +10,7 @@
 // Todo se guarda solo, un momento después de cada cambio. Lo que se recuerda está en
 // ensayo/tablatura-ajustes.js.
 import { iconos } from "../iconos.js";
-import { texto } from "../formato.js";
+import { texto, plano } from "../formato.js";
 import { llamar } from "../go.js";
 import { avisar, menuContextual, menuEn, pedirTexto, preguntar } from "../aviso.js";
 import { INSTRUMENTOS, afinacionesDe, leerPlantillas, resumen } from "../ensayo/afinaciones.js";
@@ -81,8 +81,8 @@ export function activarTablaturas(caja) {
 
   // ---------- Lista ----------
   function dibujarLista() {
-    const busca = $("tb-buscar").value.trim().toLowerCase();
-    const lista = todas.filter((x) => x.titulo.toLowerCase().includes(busca));
+    const busca = plano($("tb-buscar").value.trim());
+    const lista = todas.filter((x) => plano(x.titulo).includes(busca));
     $("tb-lista").innerHTML = lista.map((x) => `
       <div class="cn-fila${x === t ? " elegida" : ""}" data-tablatura="${x.id}">
         <div class="cn-textos"><div>${texto(x.titulo)}</div><div class="apagado">${nombreInstrumento(x.instrumento)}</div></div>

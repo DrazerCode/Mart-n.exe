@@ -24,6 +24,15 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.2", nombre: "Revisión general", fecha: "2026-12-29", cambios: [
+    { icono: "buscar", titulo: "Buscar sin tildes", texto: "En la Colección, «ultimo» encuentra «Último», y «nandu», «Ñandú»." },
+    { icono: "lista", titulo: "Títulos que se leen", texto: "En una ventana baja o angosta, las tablas de canciones ya no cortan el título: los botones de la fila aparecen encima al pasar el mouse." },
+    { icono: "editar", titulo: "Metadatos no cambia nada solo", texto: "Lo que encuentra MusicBrainz queda en una nota destacada, con lo que cambiaría. Tus datos no se tocan hasta que pulses «Usar estos datos»." },
+    { icono: "reproducir", titulo: "Botones en la barra de tareas", texto: "Pasa el mouse por el ícono de la app, aunque esté minimizada: anterior, pausa y siguiente." },
+    { icono: "nota", titulo: "El artista, desde el nombre del archivo", texto: "Las canciones sin artista que se llaman «Artista - Título» se completan solas, y se puede deshacer. Si el archivo dice otro artista, queda en «Para revisar»." },
+    { icono: "pausa", titulo: "Pregunta antes de perder algo", texto: "Al salir de Metadatos con cambios sin guardar, por donde sea que salgas, y al quitar una carpeta en Ajustes." },
+    { icono: "varita", titulo: "Más prolijo", texto: "Barras de desplazamiento oscuras en modo oscuro, nada salta ni queda cortado, y sin errores al cambiar rápido de sección." },
+  ] },
   { version: "0.11.1", nombre: "Listas de YouTube", fecha: "2026-12-28", cambios: [
     { icono: "lista", titulo: "Agrega listas de YouTube", texto: "Pega el enlace en Agregar y elige los videos. Los que ya tienes vienen desmarcados." },
     { icono: "marca", titulo: "Con su marca", texto: "Ponles una marca a todos al agregarlos, como «Anime», y quedan juntos en Colección › Listas." },

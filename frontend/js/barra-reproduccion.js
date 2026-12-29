@@ -288,6 +288,12 @@ export function montarBarraReproduccion() {
     pintarRelleno(avance);
   });
 
+  // Botones de la barra de tareas de Windows (internal/barratareas): al pasar el mouse por el ícono.
+  const contarABarra = () => llamar("app.Servicio.EstadoBarra", reproductor.sonando, Boolean(reproductor.actual)).catch(() => {});
+  reproductor.addEventListener("cambio", contarABarra);
+  reproductor.addEventListener("estado", contarABarra);
+  escuchar("app:barra", (accion) => reproductor[accion]?.()); // anterior, alternar o siguiente
+
   // La cola se cierra al hacer clic fuera de ella.
   document.addEventListener("click", (e) => {
     if (!e.target.isConnected) return; // clic dentro de la cola que la redibujó (p. ej. quitar)

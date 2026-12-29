@@ -372,7 +372,12 @@ export function activarDescubridor(raiz) {
     activarTarjetas($("desc-arriesgar"), arriesgar);
     pintarPendientes();
     pintarOlvidadas();
-    $("desc-vacio").hidden = !!(mezclas.hay() || seguras.length || arriesgar.length || r.olvidadas?.length || nueva?.hoy?.length);
+    // «Agrega tu carpeta» solo si de verdad no hay música: que no haya nada que redescubrir, o que
+    // las mezclas todavía no lleguen, no es lo mismo.
+    $("desc-vacio").hidden = true;
+    if (!seguras.length && !arriesgar.length) llamar("musica.Servicio.Resumen").then((x) => {
+      if (datos === r && $("desc-vacio")) $("desc-vacio").hidden = x.canciones > 0;
+    }).catch(() => {});
   }
 
   const cargar = () => llamar("musica.Servicio.Descubrir", vuelta()).then((r) => {

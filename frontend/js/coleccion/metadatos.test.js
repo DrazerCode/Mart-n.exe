@@ -87,3 +87,28 @@ test("completarDisco: las canciones sin año/género toman el del disco", async 
   assert.equal(e[2].sello, undefined, "sello no es común: no se copia");
   assert.equal(e[3].genero, "", "las que no se pueden editar no se tocan");
 });
+
+test("diferencias: cuenta lo que cambiaría, sin cambiarlo", async () => {
+  const { diferencias } = await import("./metadatos.js");
+  const ahora = [{ disco: "Uno", anio: 0, titulo: "a" }, { disco: "Uno", anio: 0, titulo: "b" }];
+  const hallado = [{ disco: "Uno", anio: 1999, titulo: "A" }, { disco: "Uno", anio: 1999, titulo: "b" }];
+  const d = diferencias(ahora, hallado, [0, 1]);
+  assert.deepEqual(d.disco.map((x) => [x.clave, x.antes, x.despues]), [["anio", 0, 1999]]);
+  assert.equal(d.canciones, 1);
+  assert.equal(ahora[0].anio, 0);
+  assert.deepEqual(diferencias(ahora, ahora, [0, 1]), { disco: [], canciones: 0 });
+});
+
+test("propuestaDelNombre: el artista del archivo, y el del disco solo si era el mismo", async () => {
+  const { propuestaDelNombre } = await import("./metadatos.js");
+  const delNombre = { artista: "Los Inventados", titulo: "Uno" };
+  const p = propuestaDelNombre([
+    { id: 1, editable: true, delNombre, etiquetas: { artista: "Canal", artistaDisco: "Canal" } },
+    { id: 2, editable: true, delNombre, etiquetas: { artista: "Canal", artistaDisco: "Varios" } },
+    { id: 3, editable: true, etiquetas: { artista: "Otra" } },
+  ]);
+  assert.deepEqual(p.canciones.map((c) => c.id), [1, 2]);
+  assert.equal(p.canciones[0].etiquetas.artistaDisco, "Los Inventados");
+  assert.equal(p.canciones[1].etiquetas.artistaDisco, undefined);
+  assert.equal(propuestaDelNombre([{ id: 3, editable: true, etiquetas: {} }]), null);
+});

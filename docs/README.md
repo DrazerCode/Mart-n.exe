@@ -41,6 +41,7 @@ Mart-n.exe/
       renombrar.go        ordenar y renombrar los archivos de un disco con un patrón
       arreglos.go         arreglo automático: qué disco se revisó, cómo terminó, respaldo para deshacer
       testdata/           MP3 y FLAC de prueba (diminutos)
+    barratareas/          botones de reproducción bajo la miniatura de la barra de tareas de Windows (no depende de Wails)
     extraer/              audio de un enlace o de un video: herramientas.go (bajarlas y renovarlas), extraer.go y lista.go
     salidas/              mandar audio a aparatos de la red (no depende de Wails)
       buscar.go           buscar todo a la vez: AirPlay y Cast (mDNS) y DLNA (SSDP)
@@ -692,16 +693,17 @@ incompletos primero) y busca cada uno en MusicBrainz como «Autocompletar».
 ### Revisar y aceptar (0.5.4)
 
 La página abre en la **vista simple**: apenas entra, busca el disco sola en MusicBrainz (ver
-Autocompletar más abajo) y deja **puesta** la propuesta. Cada dato que cambió se ve resaltado, con
-«antes: ~~valor viejo~~» debajo y un botón ↺ para dejarlo como estaba. Todo es editable ahí mismo:
-se corrige solo lo que esté mal y se pulsa **Guardar**.
+Autocompletar más abajo). Desde la 0.11.2 lo encontrado queda en una **nota** arriba, que dice qué
+cambiaría (`diferencias()`) y sigue a la vista al bajar, pero no toca los campos: se pone con **Usar estos
+datos** (`usarPropuesta()`). Cada dato que cambió se ve resaltado, con «antes: ~~valor viejo~~» debajo y un
+botón ↺ para dejarlo como estaba. Todo es editable ahí mismo: se corrige lo que esté mal y se pulsa **Guardar**.
 
 - Izquierda: portadas para elegir (la de ahora, la encontrada, o «Elegir imagen…») y los datos del
   disco. Derecha: las canciones (nº y título; la columna Artista solo aparece en recopilatorios).
   En un disco de un solo artista, cambiar el artista del disco cambia también el de cada canción.
 - Si hay varias ediciones (normal, deluxe…), se elige con los botones de arriba.
 - Lo que se ve se arma **en capas** (`armarEditado` en `coleccion/metadatos.js`): los archivos,
-  encima la propuesta y encima lo tocado a mano. Por eso cambiar de edición o «Buscar de nuevo» no
+  encima la propuesta, si se pidió usarla (`aplicada`), y encima lo tocado a mano. Por eso cambiar de edición o «Buscar de nuevo» no
   pisa lo que Martin escribió o devolvió con ↺. «Deshacer» vuelve a los datos de los archivos.
 - «Al guardar, ordenar los archivos» (se recuerda) mueve los archivos con el patrón de Ordenar y renombrar.
 - **Más campos** abre la vista detallada de abajo (compositor, BPM, tono, nº de disco, estrellas,
@@ -1774,3 +1776,43 @@ Guitar Pro, escuchar, enlazar, recargar y borrar. De ahí salieron dos arreglos:
 **Para manejar la app desde un script**: se compila una copia con `--remote-debugging-port` en
 `application.WindowsOptions{AdditionalBrowserArgs}`, usando `go build -overlay` para no tocar `main.go`, y se abre con `APPDATA`
 apuntando a otra carpeta. La variable de entorno de WebView2 no sirve: Wails pone las suyas.
+
+## Revisión general (v1.0, 0.11.2)
+
+Se recorrió toda la sección Música en la app de verdad, manejada desde un script (ver «v0.11 cerrada»), con 108 canciones
+inventadas: en claro y oscuro, a 960 × 600, 1280 × 800 y maximizada, con mouse y con teclado. Lo que conviene saber al programar:
+
+- **Las listas de Go nunca van en `nil`**: a JavaScript le llegan como `null` y la página falla. Se parte con
+  `lista := []Disco{}`. Sin carpetas de música, la Colección y Ajustes no se dibujaban (`TestColeccionVacia`).
+- **Salir rápido de una página**: `raiz` es siempre `#pagina`, así que `raiz.isConnected` no dice si se cambió de sección. Lo que
+  espera a Go mira una variable (`salio` o `vivo`) que cambia la función de salida.
+- **Buscar** compara sin mayúsculas ni tildes: `plano()` en `js/formato.js` y `paraBuscar()` en `biblioteca/consultas.go`. El
+  `LIKE` de SQLite solo iguala las letras sin tilde.
+- **Tablas angostas**: `.tabla-canciones` se ajusta a su propio ancho (`@container` en `app.css`), no al de la ventana. Con menos
+  de 860 px los botones van encima de las últimas columnas; con menos de 580 se ocultan Letra, Acordes y, en las listas, Disco.
+- **Modo claro y oscuro**: `paleta.css` pone `color-scheme`, que oscurece lo que dibuja el navegador (barras de desplazamiento,
+  menús de los `select`). Las variables cuelgan de `:root`, porque `data-modo` también lo usan botones.
+- **Volver a dibujar mientras se escribe** saca el cursor del campo: Metadatos lo devuelve a su lugar (`dondeEscribe()`).
+- **`scrollIntoView` mueve también la página**: lo que se corre solo, sin que Martin lo pida, desplaza únicamente su caja
+  (`aLaVista()`, `diagramaALaVista()`).
+- El registro de errores ya no anota el aviso de WebView2 al abrir, que no es un error.
+
+### Lo que decidió Martin en la revisión
+
+- **Salir de una página con cambios sin guardar**: `app.js` atrapa el cambio de dirección antes que nadie. Si la función de
+  salida de la página trae `antes`, devuelve la dirección anterior y pregunta. Hoy la usa Metadatos.
+- **Quitar una carpeta** pregunta y dice qué se pierde (`paginas/carpetas.js`).
+- **Ver canciones**: la página baja sola hasta la tabla si no cabe (`bajarHastaDetalle()`), también al llegar desde el Inicio;
+  al pasar de un disco a otro no se mueve.
+- **Tablaturas** en una ventana muy baja: la hoja tiene un alto mínimo y se desplaza la página.
+- **Artista desde el nombre del archivo** (`biblioteca/nombres.go` y `metadatos/nombre.go`): parte del arreglo automático, sin
+  internet. Solo si la etiqueta de artista está vacía y el título es el nombre del archivo. No adivina «03 - Título» ni
+  «Título - Artista» (si lo de la derecha ya es un artista de la Colección). Queda un arreglo por artista, con las etiquetas de
+  antes, y lo que se deshace no se vuelve a hacer. Corre aparte de MusicBrainz y reintenta si el archivo está ocupado.
+- **El archivo dice otro artista**: `MarcarOtroArtista()` deja el disco en «Para revisar», una sola vez, y `FichaDisco` trae
+  `delNombre` en cada canción. La página lo muestra en la misma nota que MusicBrainz (`propuestaDelNombre()`), y primero.
+- **Botones de la barra de tareas** (`internal/barratareas`): Windows avisa con `TaskbarButtonCreated` y ahí se agregan
+  (`ITaskbarList3`). Los mensajes llegan por `WndProcInterceptor`, en `main.go`. Al pulsar uno, Go emite `app:barra`; la interfaz
+  cuenta si suena algo con `EstadoBarra`. Los íconos se dibujan en Go, negros o blancos según el modo de Windows.
+
+No se probó lo que pide internet o aparatos: descargas de YouTube, la IA del karaoke, DeepL, los parlantes de la red y el teléfono.

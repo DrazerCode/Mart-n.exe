@@ -94,6 +94,19 @@ export function cambiosSugeridos(canciones, editado, propuesta) {
   return cambios;
 }
 
+// Si el nombre del archivo dice otro artista (delNombre, biblioteca/nombres.go), se propone igual
+// que lo de MusicBrainz. El artista del disco se cambia solo donde repetía el de la canción.
+export function propuestaDelNombre(canciones) {
+  const con = canciones.filter((c) => c.editable && c.delNombre);
+  if (!con.length) return null;
+  return {
+    delNombre: true,
+    canciones: con.map((c) => ({ id: c.id, encontrada: true, etiquetas: {
+      ...c.delNombre, ...(c.etiquetas.artistaDisco && c.etiquetas.artistaDisco === c.etiquetas.artista ? { artistaDisco: c.delNombre.artista } : {}),
+    } })),
+  };
+}
+
 // ---------- Revisar y aceptar (0.5.4) ----------
 // Lo que se ve en pantalla se arma en capas: lo que hay en los archivos, encima lo
 // que propone MusicBrainz y encima lo que Martin escribió o devolvió a mano
@@ -112,6 +125,17 @@ export function armarEditado(canciones, original, propuesta, manual) {
     if (editado[i]) editado[i][clave] = valor;
   }
   return editado;
+}
+
+// En qué se diferencia lo que hay en pantalla de lo encontrado, para contarlo en la nota sin
+// aplicarlo: los datos del disco uno por uno, y cuántas canciones cambiarían.
+export function diferencias(ahora, encontrado, idx) {
+  const igual = (a, b) => (a ?? "") === (b ?? "");
+  const disco = CAMPOS_DISCO.filter(({ clave }) => idx.some((i) => !igual(ahora[i][clave], encontrado[i][clave])))
+    .map(({ clave, nombre }) => ({ clave, nombre, antes: valorComun(ahora, idx, clave), despues: valorComun(encontrado, idx, clave) }));
+  const delDisco = new Set(CAMPOS_DISCO.map((c) => c.clave));
+  const canciones = idx.filter((i) => Object.keys(encontrado[i]).some((k) => !delDisco.has(k) && !igual(ahora[i][k], encontrado[i][k]))).length;
+  return { disco, canciones };
 }
 
 // Los datos propios del disco son de todas sus canciones: si unas los tienen y otras

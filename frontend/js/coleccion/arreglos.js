@@ -9,6 +9,7 @@ import { texto, hace } from "../formato.js";
 import { avisar, confirmar } from "../aviso.js";
 import { ir } from "../rutas.js";
 
+const OTRO_ARTISTA = "Según el archivo: "; // NotaOtroArtista, en internal/biblioteca/nombres.go
 const ETIQUETA = { dudoso: "Dudoso", sin_resultado: "No encontrado" };
 
 function miniPortada(a) {
@@ -22,7 +23,7 @@ export function filaArreglado(a) {
   const cambioNombre = a.antesTitulo && (a.antesTitulo !== a.titulo || a.antesArtista !== a.artista);
   const detalle = [
     cambioNombre ? `antes: ${a.antesTitulo} · ${a.antesArtista}` : "",
-    `${a.cambios} ${a.cambios === 1 ? "cambio" : "cambios"}${a.portadaCambiada ? " · portada nueva" : ""}`,
+    `${a.cambios} ${a.cambios === 1 ? "cambio" : "cambios"}${a.portadaCambiada ? " · portada nueva" : ""}${a.nota ? ` · ${a.nota}` : ""}`,
     hace(a.fecha),
   ].filter(Boolean).join(" · ");
   return `<div class="fila-top fila-arreglo" data-disco="${a.disco}" data-arreglo="${a.id}">
@@ -38,7 +39,7 @@ export function filaRevisar(a) {
   return `<div class="fila-top fila-arreglo" data-disco="${a.disco}" data-arreglo="${a.id}">
     <div class="mini-portada">${miniPortada(a)}</div>
     <div class="fila-textos"><div class="fila-titulo">${texto(a.titulo)} <span class="apagado">· ${texto(a.artista)}</span></div>
-      <div class="apagado">${texto(a.estado === "dudoso" && a.nota ? `¿Será «${a.nota}»? · ${a.coincidencia} %` : "MusicBrainz no lo conoce")}</div></div>
+      <div class="apagado">${texto(a.nota?.startsWith(OTRO_ARTISTA) ? `¿Es de «${a.nota.slice(OTRO_ARTISTA.length)}»? Lo dice el nombre del archivo` : a.estado === "dudoso" && a.nota ? `¿Será «${a.nota}»? · ${a.coincidencia} %` : "MusicBrainz no lo conoce")}</div></div>
     <span class="etiqueta-falta">${ETIQUETA[a.estado] || ""}</span>
     <button class="boton chico" data-revisar>${iconos.editar}Revisar</button>
     <button class="md-revertir" data-ignorar title="Quitar de la lista" aria-label="Quitar ${texto(a.titulo)} de la lista">${iconos.quitar}</button>
@@ -98,7 +99,7 @@ export function seguirArreglo(escuchar, pintar) {
   let antes = null;
   return escuchar("musica:arreglo", (e) => {
     const terminó = antes?.andando && !e.andando;
-    const cambioLista = terminó || (e.hechos !== antes?.hechos);
+    const cambioLista = terminó || e.hechos !== antes?.hechos || (e.cambio && !antes?.cambio);
     antes = e;
     pintar(e, false);
     if (cambioLista) {

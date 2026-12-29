@@ -13,8 +13,10 @@ package musica
 import (
 	"context"
 	"errors"
+	"log"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/DrazerCode/Mart-n.exe/internal/biblioteca"
@@ -41,6 +43,9 @@ type arreglador struct {
 	estado  EstadoArreglo
 	otraVez bool
 	parar   context.CancelFunc
+
+	nombres, otrosNombres atomic.Bool // artista desde el nombre: en curso, y pidieron otra pasada
+	escribir              sync.Mutex  // un disco a la vez: que uno no pise las etiquetas que puso el otro
 }
 
 // emitir es una variable para que las pruebas no necesiten Wails.
@@ -63,6 +68,7 @@ func (s *Servicio) arreglar() {
 	if s.ctx == nil || !s.bib.ArregloAutomaticoActivo() {
 		return
 	}
+	s.arreglarNombres()
 	a := &s.arreglo
 	a.mu.Lock()
 	if a.estado.Andando {
@@ -90,6 +96,50 @@ func (s *Servicio) arreglar() {
 				return
 			}
 			a.mu.Unlock()
+		}
+	}()
+}
+
+// arreglarNombres pone el artista que dice el nombre del archivo. Va aparte de la vuelta de
+// MusicBrainz, que puede tardar varios minutos, porque no necesita internet. A una canción recién
+// llegada se le está midiendo el volumen y no se deja escribir: por eso reintenta un rato.
+func (s *Servicio) arreglarNombres() {
+	a := &s.arreglo
+	if !a.nombres.CompareAndSwap(false, true) {
+		a.otrosNombres.Store(true)
+		return
+	}
+	go func() {
+		defer a.nombres.Store(false)
+		for intento := 0; intento < 20 && s.ctx.Err() == nil && s.bib.ArregloAutomaticoActivo(); intento++ {
+			a.otrosNombres.Store(false)
+			a.escribir.Lock()
+			n, ocupadas, err := s.bib.ArreglarNombres()
+			dudosos := 0
+			if err == nil {
+				dudosos, err = s.bib.MarcarOtroArtista()
+			}
+			a.escribir.Unlock()
+			if err != nil {
+				log.Printf("artista desde el nombre: %v", err)
+				return
+			}
+			if n > 0 {
+				s.avisarCambio()
+			}
+			if n > 0 || dudosos > 0 {
+				a.mu.Lock()
+				a.estado.Cambio = true
+				a.mu.Unlock()
+				s.avisarArreglo()
+			}
+			if ocupadas == 0 && !a.otrosNombres.Load() {
+				return
+			}
+			select {
+			case <-s.ctx.Done():
+			case <-time.After(3 * time.Second):
+			}
 		}
 	}()
 }
@@ -154,6 +204,8 @@ func (s *Servicio) reintentarArreglo() {
 var errRed = errors.New("sin conexión con MusicBrainz")
 
 func (s *Servicio) arreglarDisco(ctx context.Context, disco int64) (bool, error) {
+	s.arreglo.escribir.Lock()
+	defer s.arreglo.escribir.Unlock()
 	return ArreglarDisco(ctx, s.bib, s.ClaveAcoustID(), filepath.Join(s.carpetaDatos, "herramientas"), disco)
 }
 

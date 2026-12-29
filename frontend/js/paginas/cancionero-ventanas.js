@@ -5,14 +5,13 @@
 //   pegarAcordes(hoja, buscar)  los acordes copiados de una página
 //   elegirAcorde(donde, …)   el menú para poner un acorde sobre la letra
 import { iconos } from "../iconos.js";
-import { texto } from "../formato.js";
+import { texto, plano } from "../formato.js";
 import { llamar } from "../go.js";
 import { ventana } from "../aviso.js";
 import { leerAcorde } from "../ensayo/acordes.js";
 import { acordesDe, transponer } from "../ensayo/cancion.js";
 import { datosDe, desdePegado } from "../ensayo/pegar.js";
 
-const plano = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const VISIBLES = 60;
 
 // Una lista con buscador. filas: [{ valor, nombre, detalle }]. Devuelve el valor elegido, o null.

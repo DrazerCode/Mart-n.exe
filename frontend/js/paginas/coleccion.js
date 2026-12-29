@@ -8,7 +8,7 @@
 // Cuando hay un filtro o una búsqueda, el Cover Flow pasa a lista con portada.
 import { opcionKaraoke } from "../coleccion/preparar-karaoke.js";
 import { llamar, escuchar } from "../go.js";
-import { texto, numero } from "../formato.js";
+import { texto, numero, cuantos, plano } from "../formato.js";
 import { iconos } from "../iconos.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 import { crearCoverFlow } from "../coleccion/cover-flow.js";
@@ -63,6 +63,8 @@ export function paginaColeccion(seccion) {
 export function activarColeccion(raiz, ruta) {
   const $ = (id) => raiz.querySelector("#" + id);
   const limpiezas = [];
+  let salio = false; // ya se pasó a otra página: lo que llegue tarde de Go no se dibuja
+  limpiezas.push(() => { salio = true; });
   let todos = [];        // todos los discos, como llegan de Go
   let vista = [];        // los que se ven (ordenados y filtrados)
   let orden = guardado("col.orden", "artista");
@@ -70,6 +72,7 @@ export function activarColeccion(raiz, ruta) {
   let encontrados = null; // ids que encontró el buscador (o null)
   let tabla = null;       // tabla de canciones abierta (para limpiarla)
   let llegada = ruta.detalle; // disco o artista que pidió la dirección
+  let recienLlegado = false;  // se vino a ver un disco: la página baja hasta sus canciones
   let abierto = null;     // en la lista filtrada: disco desplegado
   let todasCanciones = null; // para la lista «Por canción» (se pide la primera vez)
 
@@ -97,7 +100,8 @@ export function activarColeccion(raiz, ruta) {
     alCambiar: (d) => {
       memoria.centroId = d.id;
       pintarBajoFlow();
-      if (memoria.detalle) abrirDetalle();
+      if (memoria.detalle) abrirDetalle({ mostrar: recienLlegado });
+      recienLlegado = false;
     },
     alPulsarCentro: () => alternarDetalle(),
   });
@@ -134,9 +138,17 @@ export function activarColeccion(raiz, ruta) {
   // ---------- Ver canciones ----------
   function alternarDetalle() {
     memoria.detalle = !memoria.detalle;
-    if (memoria.detalle) abrirDetalle();
+    if (memoria.detalle) abrirDetalle({ mostrar: true });
     else cerrarDetalle();
     pintarBajoFlow();
+  }
+
+  // En una ventana baja la tabla queda bajo el borde: la página baja sola hasta ella (Martin,
+  // 29-12-2026). Solo lo que haga falta, y sin pasar el comienzo de la tabla.
+  function bajarHastaDetalle() {
+    const p = document.getElementById("pagina").getBoundingClientRect(), d = $("detalle").getBoundingClientRect();
+    const falta = Math.min(d.bottom + 16 - p.bottom, d.top - 12 - p.top);
+    if (falta > 0) document.getElementById("pagina").scrollBy({ top: falta, behavior: "smooth" });
   }
 
   function cerrarDetalle() {
@@ -146,7 +158,7 @@ export function activarColeccion(raiz, ruta) {
   }
 
   let pedido = 0; // evita que una respuesta lenta pise a una más nueva
-  async function abrirDetalle() {
+  async function abrirDetalle({ mostrar = false } = {}) {
     const d = flujo.actual;
     if (!d) return;
     $("escenario").classList.add("con-detalle");
@@ -154,14 +166,14 @@ export function activarColeccion(raiz, ruta) {
     caja.hidden = false;
     const yo = ++pedido;
     const canciones = await llamar("musica.Servicio.Canciones", d.id).catch(() => []);
-    if (yo !== pedido || !memoria.detalle) return;
+    if (salio || yo !== pedido || !memoria.detalle) return;
     tabla?.quitar();
     caja.innerHTML = `
       <div class="detalle-info">
         <div class="detalle-portada">${portada(d, 600)}</div>
         <div class="detalle-titulo">${texto(d.titulo)}</div>
         <div>${texto(d.artista)}</div>
-        <div class="apagado">${[d.anio, d.genero, `${numero(d.canciones)} canciones`, reloj(d.duracionMs)].filter(Boolean).map(texto).join(" · ")}</div>
+        <div class="apagado">${[d.anio, d.genero, cuantos(d.canciones, "canción", "canciones"), reloj(d.duracionMs)].filter(Boolean).map(texto).join(" · ")}</div>
         <div class="botones">
           <button class="boton-pildora acento" data-accion="reproducir">${iconos.reproducir}Reproducir</button>
           <button class="boton-redondo" data-accion="aleatorio" title="Aleatorio">${iconos.aleatorio}</button>
@@ -177,6 +189,7 @@ export function activarColeccion(raiz, ruta) {
     tabla = tablaCanciones($("tabla-detalle"), d, canciones);
     accionesDisco(caja, d, () => tabla.filas());
     caja.querySelector('[data-accion="volver"]').onclick = () => alternarDetalle();
+    if (mostrar) bajarHastaDetalle();
     caja.querySelector('[data-accion="metadatos"]').onclick = () => ir(`#/musica/metadatos/${d.id}`);
   }
 
@@ -306,8 +319,8 @@ export function activarColeccion(raiz, ruta) {
     if (buscador) {
       buscador.onclick = (e) => e.stopPropagation();
       buscador.oninput = () => {
-        const q = buscador.value.toLocaleLowerCase("es");
-        menu.querySelectorAll("[data-valor]").forEach((b) => { b.hidden = !b.dataset.valor.toLocaleLowerCase("es").includes(q); });
+        const q = plano(buscador.value.trim());
+        menu.querySelectorAll("[data-valor]").forEach((b) => { b.hidden = !plano(b.dataset.valor).includes(q); });
       };
       setTimeout(() => buscador.focus(), 0);
     }
@@ -349,9 +362,11 @@ export function activarColeccion(raiz, ruta) {
     clearTimeout(esperaBusqueda);
     esperaBusqueda = setTimeout(buscar, 200); // esperar a que deje de escribir
   };
+  limpiezas.push(() => clearTimeout(esperaBusqueda));
   async function buscar() {
     memoria.busqueda = $("buscar").value.trim();
     encontrados = memoria.busqueda ? new Set(await llamar("musica.Servicio.BuscarDiscos", memoria.busqueda).catch(() => [])) : null;
+    if (salio) return;
     abierto = null;
     actualizar();
   }
@@ -366,7 +381,7 @@ export function activarColeccion(raiz, ruta) {
     $("barra-lista").innerHTML = `
       <button class="boton con-icono" id="volver-flow">${iconos.volver}Volver al Cover Flow</button>
       ${etiquetas.join("")}
-      <span class="apagado" id="cuenta-lista">${numero(vista.length)} ${vista.length === 1 ? "disco" : "discos"} · ${numero(canciones)} canciones</span>
+      <span class="apagado" id="cuenta-lista">${numero(vista.length)} ${vista.length === 1 ? "disco" : "discos"} · ${cuantos(canciones, "canción", "canciones")}</span>
       <span class="espacio"></span>
       <div class="opciones" role="group" aria-label="Ver la lista">
         <button data-vista="disco" aria-pressed="${!memoria.porCancion}">Por disco</button>
@@ -391,7 +406,7 @@ export function activarColeccion(raiz, ruta) {
           <div class="fila-disco" data-abrir="${d.id}">
             <div class="mini-portada">${portada(d, 300)}</div>
             <div class="fila-textos"><div class="fila-titulo">${texto(d.titulo)}</div><div class="apagado">${datosDisco(d, false)}</div></div>
-            <span class="apagado">${numero(d.canciones)} canciones</span>
+            <span class="apagado">${cuantos(d.canciones, "canción", "canciones")}</span>
             <span class="estrellas" title="${d.calificacion} de 5">${"★".repeat(d.calificacion)}${"☆".repeat(5 - d.calificacion)}</span>
             <span class="apagado">${numero(d.escuchas)} ${d.escuchas === 1 ? "escucha" : "escuchas"}</span>
             <button class="boton-redondo acento" data-tocar="${d.id}" title="Reproducir ${texto(d.titulo)}">${iconos.reproducir}</button>
@@ -414,7 +429,7 @@ export function activarColeccion(raiz, ruta) {
       const d = vista.find((x) => x.id === abierto);
       llamar("musica.Servicio.Canciones", d.id).then((c) => {
         const cajaTabla = $("tabla-lista");
-        if (cajaTabla) tabla = tablaCanciones(cajaTabla, d, c);
+        if (!salio && cajaTabla) tabla = tablaCanciones(cajaTabla, d, c);
       });
     }
   }
@@ -426,10 +441,10 @@ export function activarColeccion(raiz, ruta) {
     caja.innerHTML = `<div class="tabla-canciones lista-por-cancion" id="tabla-lista"></div>`;
     const yo = ++pedidoLista;
     todasCanciones ??= await llamar("musica.Servicio.TodasLasCanciones").catch(() => []);
-    if (yo !== pedidoLista || !memoria.porCancion || !$("tabla-lista")) return;
+    if (salio || yo !== pedidoLista || !memoria.porCancion || !$("tabla-lista")) return;
     const posicion = new Map(vista.map((d, i) => [d.id, i]));
-    const q = memoria.busqueda.toLocaleLowerCase("es");
-    const tiene = (x) => String(x || "").toLocaleLowerCase("es").includes(q);
+    const q = plano(memoria.busqueda);
+    const tiene = (x) => plano(x).includes(q);
     const lista = todasCanciones
       .filter((c) => posicion.has(c.discoId))
       .filter((c) => memoria.activo?.tipo !== "marca" || marcasDe(c).includes(memoria.activo.valor)) // del disco, solo las que la tienen
@@ -471,14 +486,15 @@ export function activarColeccion(raiz, ruta) {
       llamar("musica.Servicio.Discos").catch(() => []),
       llamar("musica.Servicio.Resumen").catch(() => null),
     ]);
+    if (salio) return;
     todos = discos;
     todasCanciones = null; // la colección pudo cambiar
-    if (resumen) $("resumen").textContent = `${numero(resumen.canciones)} canciones · ${numero(resumen.discos)} discos · ${numero(resumen.artistas)} artistas`;
+    if (resumen) $("resumen").textContent = `${cuantos(resumen.canciones, "canción", "canciones")} · ${cuantos(resumen.discos, "disco", "discos")} · ${cuantos(resumen.artistas, "artista", "artistas")}`;
     if (llegada && llegada !== "listas") {
       memoria.activo = null; memoria.busqueda = "";
       const artista = artistaDeRuta(llegada);
       if (artista === null) { // un disco (p. ej. desde el inicio): mostrarlo sin filtros
-        memoria.centroId = Number(llegada); memoria.detalle = true;
+        memoria.centroId = Number(llegada); memoria.detalle = true; recienLlegado = true;
       } else {
         const propio = artistaDeDiscos(todos, artista);
         if (propio) memoria.activo = { tipo: "artista", valor: propio };
@@ -490,6 +506,7 @@ export function activarColeccion(raiz, ruta) {
     // El disco abierto pudo desaparecer (se eliminó su última canción).
     if (!todos.some((d) => d.id === memoria.centroId)) memoria.detalle = false;
     if (memoria.busqueda) encontrados = new Set(await llamar("musica.Servicio.BuscarDiscos", memoria.busqueda).catch(() => []));
+    if (salio) return;
     actualizar();
   }
 
@@ -521,5 +538,5 @@ function portada(d, lado) {
 }
 
 function datosDisco(d, conCanciones = true) {
-  return [d.artista, d.anio, d.genero, conCanciones ? `${numero(d.canciones)} canciones` : ""].filter(Boolean).map((x) => texto(x)).join(" · ");
+  return [d.artista, d.anio, d.genero, conCanciones ? cuantos(d.canciones, "canción", "canciones") : ""].filter(Boolean).map((x) => texto(x)).join(" · ");
 }

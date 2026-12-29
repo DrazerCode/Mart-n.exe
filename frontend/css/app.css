@@ -241,7 +241,8 @@ h2.titulo-pagina { font-family: var(--fuente-titulos); font-weight: 700; font-si
 }
 .buscador:focus-within { border-color: var(--acc); }
 .buscador svg { width: 17px; height: 17px; flex: 0 0 17px; }
-.buscador input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; color: var(--tx); outline: none; }
+.buscador input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; color: var(--tx); }
+.buscador input, .buscador input:focus-visible { outline: none; } /* ya se marca el borde de la caja */
 .separador { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
 .espacio { flex: 1; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -495,7 +496,8 @@ html[data-tono="app"] #barra-lateral {
 .fila-portadas { display: flex; gap: 18px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: thin; }
 .tarjeta-disco { cursor: pointer; flex: 0 0 150px; width: 150px; border-radius: 10px; padding-top: 4px; }
 .tarjeta-portada { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 14px rgb(0 0 0 / .25); transition: transform .15s; }
-.tarjeta-portada img, .tarjeta-portada .sin-portada { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tarjeta-portada img, .tarjeta-portada .sin-portada { width: 100%; height: 100%; object-fit: cover; }
+.tarjeta-portada img { display: block; }
 .tarjeta-disco:hover .tarjeta-portada { transform: translateY(-3px); }
 .tarjeta-portada .tocar { position: absolute; right: 8px; bottom: 8px; width: 40px; height: 40px; opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s; box-shadow: 0 2px 10px rgb(0 0 0 / .4); }
 .tarjeta-disco:hover .tocar, .tarjeta-disco:focus-within .tocar { opacity: 1; transform: none; }
@@ -633,12 +635,29 @@ dialog.ventana .botones { justify-content: flex-end; margin-top: 18px; }
 .boton.peligro { background: #A74D39; border-color: #A74D39; color: #fff; }
 .boton.peligro:hover { filter: brightness(1.1); }
 
-@media (max-width: 900px) {
+@media (max-width: 1050px) {
   .listas { grid-template-columns: 1fr; }
   .listas-panel { position: static; }
 }
 .listas .panel + .panel { margin-top: 0; }
 .fila.en-lista .num .n { display: grid; place-items: center; }
+
+/* Tablas de canciones angostas (ventana baja, o al lado de la portada del disco): los botones
+   de la fila van encima de las últimas columnas, y el título se queda con ese espacio. */
+.tabla-canciones { container-type: inline-size; }
+@container (max-width: 860px) {
+  .tabla-canciones .fila { position: relative; gap: 6px; grid-template-columns: 32px minmax(0, 1fr) 84px 26px 46px 60px 66px 48px; }
+  .tabla-canciones .fila.por-cancion { grid-template-columns: 40px minmax(0, 1.3fr) minmax(0, 1fr) 84px 26px 66px 48px; }
+  .tabla-canciones .fila.en-lista { grid-template-columns: 32px 40px minmax(0, 1.3fr) minmax(0, 1fr) 84px 26px 66px 48px; }
+  .tabla-canciones .encabezados > span:last-child { display: none; }
+  .tabla-canciones .acciones { position: absolute; right: 6px; top: 0; bottom: 0; align-items: center; padding-left: 8px; background: var(--soft); }
+}
+@container (max-width: 580px) {
+  .tabla-canciones .fila:not(.por-cancion, .en-lista) { grid-template-columns: 28px minmax(0, 1fr) 84px 26px 66px 48px; }
+  .tabla-canciones .col-fija { display: none; } /* letra y acordes */
+  .tabla-canciones .fila.en-lista { grid-template-columns: 28px 40px minmax(0, 1fr) 84px 26px 66px 48px; }
+  .tabla-canciones .fila.en-lista > :nth-child(4) { display: none; } /* disco */
+}
 
 /* Estrellas (estrellas.js): tenues si no tiene; un clic en la misma estrella la borra */
 .estrellas-cal { display: inline-flex; align-items: center; }
@@ -728,7 +747,9 @@ button.volver svg { width: 18px; height: 18px; }
 .eq-bandas { display: flex; justify-content: space-between; gap: 6px; }
 .eq-banda { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; }
 .eq-valor { font-size: 12px; color: var(--accTx); }
-.eq-control { writing-mode: vertical-lr; direction: rtl; width: 28px; height: 130px; accent-color: var(--acc); cursor: pointer; }
+.eq-control { writing-mode: vertical-lr; direction: rtl; width: 28px; height: 130px; -webkit-appearance: none; appearance: none; background: transparent; margin: 0; cursor: pointer; }
+.eq-control::-webkit-slider-runnable-track { width: 6px; border-radius: 3px; background: linear-gradient(to top, var(--acc) var(--relleno, 50%), var(--line) var(--relleno, 50%)); }
+.eq-control::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-left: -5px; border-radius: 50%; background: var(--acc); }
 .eq.apagada .eq-curva, .eq.apagada .eq-bandas, .eq.apagada .fila-preamp { opacity: .4; }
 .fila-preamp { display: flex; align-items: center; gap: 12px; font-size: 13px; }
 .fila-preamp .deslizador { flex: 1; min-width: 120px; }
@@ -815,6 +836,7 @@ button.volver svg { width: 18px; height: 18px; }
   position: sticky; bottom: 0; display: flex; align-items: center; gap: 10px; margin: 0 -28px -26px; padding: 12px 28px;
   background: var(--panel); border-top: 1px solid var(--line); box-shadow: 0 -4px 14px rgb(0 0 0 / .06); z-index: 2;
 }
+#pagina:has(.md-barra) { scroll-padding-bottom: 80px; } /* al pasar con Tab, que la barra no tape el campo */
 .md-barra #md-pendientes { flex: 1; font-size: 14px; font-weight: 600; color: var(--accTx); }
 .md-barra .boton { display: inline-flex; align-items: center; gap: 6px; }
 .md-barra .boton svg, .metadatos .boton.chico svg { width: 15px; height: 15px; }
@@ -858,6 +880,12 @@ button.volver svg { width: 18px; height: 18px; }
 .md-estado.buscando { flex-direction: row; align-items: center; gap: 12px; color: var(--mut); }
 .md-estado.encontrado { border-color: var(--acc); }
 .md-estado b { color: var(--accTx); }
+/* Encontró algo que no está puesto: a la vista aunque se baje, pero sin tocar los campos. */
+.md-estado.por-usar { position: sticky; top: -14px; z-index: 3; background: var(--accSoft); border-width: 2px; box-shadow: 0 6px 18px rgb(0 0 0 / .18); }
+.md-estado.por-usar .chip.encendido { border: 1px solid var(--acc); background: var(--panel); }
+.md-estado-linea { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.md-hallazgo { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; }
+#pagina:has(.md-estado.por-usar) { scroll-padding-top: 150px; }
 .md-girando { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--acc); animation: md-giro .8s linear infinite; flex: 0 0 16px; }
 @keyframes md-giro { to { transform: rotate(360deg); } }
 .md-revision { display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 18px; padding-bottom: 70px; }
@@ -923,7 +951,7 @@ button.volver svg { width: 18px; height: 18px; }
 .panel .fila-ajuste + .fila-ajuste { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 #ar-avance { margin-top: 16px; }
 /* Letra en el panel de la barra (v0.7) */
-.letra { height: min(56vh, 520px); overflow-y: auto; padding: 30% 12px; box-sizing: border-box; scroll-behavior: auto;
+.letra { height: min(56vh, 520px); overflow: hidden auto; padding: 30% 12px; box-sizing: border-box; scroll-behavior: auto;
   mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent); }
 .letra p { margin: 0; padding: 6px 8px; border-radius: 8px; font-size: 17px; line-height: 1.35; font-weight: 600; color: var(--tx); transition: color .25s, opacity .25s, transform .25s; transform-origin: left center; }
 .letra.sincronizada p { color: var(--mut); cursor: pointer; }
@@ -971,7 +999,7 @@ button.volver svg { width: 18px; height: 18px; }
 .karaoke-lineas p.actual { opacity: 1; transform: scale(1.12); }
 .karaoke-lineas p.actual span { background: linear-gradient(90deg, #DAA339 var(--avance, 0%), #ECE8D9 var(--avance, 0%));
   -webkit-background-clip: text; background-clip: text; color: transparent; }
-.karaoke-letra:not(.sincronizada) .karaoke-lineas { padding: 6vh 0; }
+.karaoke-letra:not(.sincronizada) .karaoke-lineas { padding: 16vh 0; } /* que las primeras líneas no queden bajo el difuminado */
 .karaoke-letra:not(.sincronizada) .karaoke-lineas p { opacity: .85; font-size: clamp(18px, 1.8vw, 26px); padding: 4px 0; }
 .karaoke-aviso { text-align: center; margin-top: 38vh; font-size: 18px; }
 .karaoke-controles { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 28px 26px; }
@@ -1234,6 +1262,7 @@ dialog.ventana .botones .separa { flex: 1; }
 .enlace:hover { color: var(--tx); text-decoration: underline; text-underline-offset: 3px; }
 #br-atras5 svg, #br-adelante5 svg { width: 24px; height: 24px; }
 @media (max-width: 1150px) { .br-controles { gap: 2px; } .br-derecha { gap: 0; } .br-volumen { width: 36px; } }
+@media (max-width: 1000px) { #barra-reproduccion { gap: 8px; padding: 0 10px; } } /* en la ventana más angosta, el botón de la cola quedaba cortado */
 
 /* Teclado: dónde está el foco (teclado/foco.js) */
 #pagina:focus { outline: none; }
