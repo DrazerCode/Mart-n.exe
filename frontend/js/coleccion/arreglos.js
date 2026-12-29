@@ -22,7 +22,7 @@ export function filaArreglado(a) {
   const cambioNombre = a.antesTitulo && (a.antesTitulo !== a.titulo || a.antesArtista !== a.artista);
   const detalle = [
     cambioNombre ? `antes: ${a.antesTitulo} · ${a.antesArtista}` : "",
-    `${a.cambios} ${a.cambios === 1 ? "cambio" : "cambios"}${a.portadaCambiada ? " · portada nueva" : ""}`,
+    `${a.cambios} ${a.cambios === 1 ? "cambio" : "cambios"}${a.portadaCambiada ? " · portada nueva" : ""}${a.nota ? ` · ${a.nota}` : ""}`,
     hace(a.fecha),
   ].filter(Boolean).join(" · ");
   return `<div class="fila-top fila-arreglo" data-disco="${a.disco}" data-arreglo="${a.id}">

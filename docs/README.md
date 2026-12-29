@@ -41,6 +41,7 @@ Mart-n.exe/
       renombrar.go        ordenar y renombrar los archivos de un disco con un patrón
       arreglos.go         arreglo automático: qué disco se revisó, cómo terminó, respaldo para deshacer
       testdata/           MP3 y FLAC de prueba (diminutos)
+    barratareas/          botones de reproducción bajo la miniatura de la barra de tareas de Windows (no depende de Wails)
     extraer/              audio de un enlace o de un video: herramientas.go (bajarlas y renovarlas), extraer.go y lista.go
     salidas/              mandar audio a aparatos de la red (no depende de Wails)
       buscar.go           buscar todo a la vez: AirPlay y Cast (mDNS) y DLNA (SSDP)
@@ -1795,5 +1796,21 @@ inventadas: en claro y oscuro, a 960 × 600, 1280 × 800 y maximizada, con mouse
 - **`scrollIntoView` mueve también la página**: lo que se corre solo, sin que Martin lo pida, desplaza únicamente su caja
   (`aLaVista()`, `diagramaALaVista()`).
 - El registro de errores ya no anota el aviso de WebView2 al abrir, que no es un error.
+
+### Lo que decidió Martin en la revisión
+
+- **Salir de una página con cambios sin guardar**: `app.js` atrapa el cambio de dirección antes que nadie. Si la función de
+  salida de la página trae `antes`, devuelve la dirección anterior y pregunta. Hoy la usa Metadatos.
+- **Quitar una carpeta** pregunta y dice qué se pierde (`paginas/carpetas.js`).
+- **Ver canciones**: la página baja sola hasta la tabla si no cabe (`bajarHastaDetalle()`), también al llegar desde el Inicio;
+  al pasar de un disco a otro no se mueve.
+- **Tablaturas** en una ventana muy baja: la hoja tiene un alto mínimo y se desplaza la página.
+- **Artista desde el nombre del archivo** (`biblioteca/nombres.go` y `metadatos/nombre.go`): parte del arreglo automático, sin
+  internet. Solo si la etiqueta de artista está vacía y el título es el nombre del archivo. No adivina «03 - Título» ni
+  «Título - Artista» (si lo de la derecha ya es un artista de la Colección). Queda un arreglo por artista, con las etiquetas de
+  antes, y lo que se deshace no se vuelve a hacer. Corre aparte de MusicBrainz y reintenta si el archivo está ocupado.
+- **Botones de la barra de tareas** (`internal/barratareas`): Windows avisa con `TaskbarButtonCreated` y ahí se agregan
+  (`ITaskbarList3`). Los mensajes llegan por `WndProcInterceptor`, en `main.go`. Al pulsar uno, Go emite `app:barra`; la interfaz
+  cuenta si suena algo con `EstadoBarra`. Los íconos se dibujan en Go, negros o blancos según el modo de Windows.
 
 No se probó lo que pide internet o aparatos: descargas de YouTube, la IA del karaoke, DeepL, los parlantes de la red y el teléfono.

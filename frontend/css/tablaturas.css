@@ -13,7 +13,7 @@
 .tb-rehacer svg { transform: scaleX(-1); }
 
 /* La hoja del editor; el visor del Cancionero y la vista previa usan solo «tb-hoja». */
-.panel.tb-hoja { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 14px 18px; outline: none; cursor: text; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.panel.tb-hoja { flex: 1 0 0; min-height: 190px; /* en una ventana muy baja se desplaza la página, no se aplasta la hoja */ overflow-y: auto; margin: 0; padding: 14px 18px; outline: none; cursor: text; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .panel.tb-hoja:focus-visible { border-color: var(--acc); }
 .tb-papel { position: relative; }
 .tb-papel svg { display: block; }

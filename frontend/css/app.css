@@ -747,7 +747,9 @@ button.volver svg { width: 18px; height: 18px; }
 .eq-bandas { display: flex; justify-content: space-between; gap: 6px; }
 .eq-banda { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; }
 .eq-valor { font-size: 12px; color: var(--accTx); }
-.eq-control { writing-mode: vertical-lr; direction: rtl; width: 28px; height: 130px; accent-color: var(--acc); cursor: pointer; }
+.eq-control { writing-mode: vertical-lr; direction: rtl; width: 28px; height: 130px; -webkit-appearance: none; appearance: none; background: transparent; margin: 0; cursor: pointer; }
+.eq-control::-webkit-slider-runnable-track { width: 6px; border-radius: 3px; background: linear-gradient(to top, var(--acc) var(--relleno, 50%), var(--line) var(--relleno, 50%)); }
+.eq-control::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-left: -5px; border-radius: 50%; background: var(--acc); }
 .eq.apagada .eq-curva, .eq.apagada .eq-bandas, .eq.apagada .fila-preamp { opacity: .4; }
 .fila-preamp { display: flex; align-items: center; gap: 12px; font-size: 13px; }
 .fila-preamp .deslizador { flex: 1; min-width: 120px; }

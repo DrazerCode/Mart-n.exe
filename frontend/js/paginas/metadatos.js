@@ -129,7 +129,7 @@ export function activarMetadatos(raiz, ruta) {
       avisar(err?.message || "No se pudo guardar la letra");
     }
   });
-  $("#md-volver").onclick = () => salirSiSePuede(() => ir(asistente ? "#/musica/metadatos/automatico" : deAgregar ? "#/musica/agregar" : "#/musica/coleccion"));
+  $("#md-volver").onclick = () => ir(asistente ? "#/musica/metadatos/automatico" : deAgregar ? "#/musica/agregar" : "#/musica/coleccion");
   $("#md-volver span").textContent = asistente ? "Volver a Metadatos" : deAgregar ? "Volver a Agregar" : "Volver a la Colección";
 
   const editables = () => ficha.canciones.map((c, i) => ({ c, i })).filter(({ c }) => c.editable);
@@ -139,7 +139,7 @@ export function activarMetadatos(raiz, ruta) {
   const ambito = () => soloElegidas && vista === "detalle" ? indicesElegidos() : todos();
 
   $("#md-todo").hidden = !solo;
-  $("#md-todo").onclick = () => salirSiSePuede(() => ir(rutaMetadatos(disco)));
+  $("#md-todo").onclick = () => ir(rutaMetadatos(disco));
 
   const propuesta = () => sugerencia?.estado === "lista" ? sugerencia.propuestas[sugerencia.elegida] || null : null;
   const portadaNueva = () => portadaElegida === "sugerida" ? portadaUsada
@@ -546,7 +546,7 @@ export function activarMetadatos(raiz, ruta) {
           </span>
         </div>`;
       }).join("")}`;
-    caja.querySelectorAll("[data-solo]").forEach((b) => { b.onclick = () => salirSiSePuede(() => ir(rutaMetadatos(disco, b.dataset.solo))); });
+    caja.querySelectorAll("[data-solo]").forEach((b) => { b.onclick = () => ir(rutaMetadatos(disco, b.dataset.solo)); });
     caja.querySelectorAll(".md-rev-cancion[data-i]").forEach((fila) => {
       const i = Number(fila.dataset.i);
       fila.querySelectorAll("input[data-campo]").forEach((inp) => {
@@ -1014,13 +1014,11 @@ export function activarMetadatos(raiz, ruta) {
     $("#md-fin-volver").onclick = () => ir("#/musica/metadatos/automatico");
   }
 
-  // Salir con cambios sin guardar: se pregunta antes.
-  async function salirSiSePuede(seguir) {
-    if (!ficha || !cambiosEn(todos())) return seguir();
-    if (await preguntar({ titulo: "¿Salir sin guardar?", texto: "Los cambios de este disco se perderán.", boton: "Salir sin guardar", peligro: true })) seguir();
-  }
+  // Salir con cambios sin guardar: se pregunta antes (app.js lo llama al cambiar de página).
+  const antes = () => !ficha || guardando || !cambiosEn(todos()) ? null
+    : preguntar({ titulo: "¿Salir sin guardar?", texto: "Los cambios de este disco se perderán.", boton: "Salir sin guardar", peligro: true });
 
   if (asistente) iniciarAsistente();
   else cargar(disco);
-  return () => { vivo = false; };
+  return Object.assign(() => { vivo = false; }, { antes });
 }

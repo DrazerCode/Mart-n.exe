@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 
 	"github.com/DrazerCode/Mart-n.exe/internal/app"
+	"github.com/DrazerCode/Mart-n.exe/internal/barratareas"
 	"github.com/DrazerCode/Mart-n.exe/internal/musica"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -38,13 +39,17 @@ func main() {
 	registroWails := app.IniciarRegistro(carpetaDatos)
 	defer app.AnotarPanico()
 
+	// Anterior, Reproducir/Pausa y Siguiente al pasar el mouse por el ícono de la barra de tareas.
+	barra := barratareas.Nueva(func(accion string) { application.Get().Event.Emit(app.EventoBarra, accion) })
+
 	aplicacion := application.New(application.Options{
 		Name:        "Martín.exe",
 		Description: "Herramientas para mis aficiones",
 		Logger:      registroWails,
+		Windows:     application.WindowsOptions{WndProcInterceptor: barra.Mensaje},
 		Services: []application.Service{
 			// Métodos de Go que JavaScript puede llamar (ver frontend/js/go.js).
-			application.NewService(app.NuevoServicio(carpetaDatos)),
+			application.NewService(app.NuevoServicio(carpetaDatos, barra)),
 			// Música: colección, carpetas, portadas y audio (estos dos últimos bajo /medios).
 			application.NewServiceWithOptions(musica.NuevoServicio(carpetaDatos, interfaz), application.ServiceOptions{Route: "/medios"}),
 		},

@@ -99,6 +99,26 @@ function mostrar() {
   pagina.scrollTop = 0;
 }
 
+// Una página con cambios sin guardar puede pedir que se pregunte antes de salir, por donde sea que
+// se salga (barra lateral, atajos, Alt + ←): su función de salida trae «antes», que devuelve null
+// si no hay nada que perder, o una promesa con la respuesta. Mientras tanto la dirección vuelve a
+// la de la página, y nadie más se entera del cambio.
+let preguntando = false;
+window.addEventListener("hashchange", (e) => {
+  const espera = preguntando || (e.oldURL && salirDePagina?.antes?.());
+  if (!espera) return;
+  e.stopImmediatePropagation();
+  const destino = location.hash;
+  history.replaceState(null, "", new URL(e.oldURL).hash);
+  if (preguntando) return;
+  preguntando = true;
+  espera.then((si) => {
+    preguntando = false;
+    if (!si) return;
+    salirDePagina.antes = null;
+    location.hash = destino;
+  });
+}, true);
 window.addEventListener("hashchange", mostrar);
 mostrar();
 mostrarNovedades().catch(() => {}); // solo la primera vez que se abre una versión nueva

@@ -72,6 +72,7 @@ export function activarColeccion(raiz, ruta) {
   let encontrados = null; // ids que encontró el buscador (o null)
   let tabla = null;       // tabla de canciones abierta (para limpiarla)
   let llegada = ruta.detalle; // disco o artista que pidió la dirección
+  let recienLlegado = false;  // se vino a ver un disco: la página baja hasta sus canciones
   let abierto = null;     // en la lista filtrada: disco desplegado
   let todasCanciones = null; // para la lista «Por canción» (se pide la primera vez)
 
@@ -99,7 +100,8 @@ export function activarColeccion(raiz, ruta) {
     alCambiar: (d) => {
       memoria.centroId = d.id;
       pintarBajoFlow();
-      if (memoria.detalle) abrirDetalle();
+      if (memoria.detalle) abrirDetalle({ mostrar: recienLlegado });
+      recienLlegado = false;
     },
     alPulsarCentro: () => alternarDetalle(),
   });
@@ -136,9 +138,17 @@ export function activarColeccion(raiz, ruta) {
   // ---------- Ver canciones ----------
   function alternarDetalle() {
     memoria.detalle = !memoria.detalle;
-    if (memoria.detalle) abrirDetalle();
+    if (memoria.detalle) abrirDetalle({ mostrar: true });
     else cerrarDetalle();
     pintarBajoFlow();
+  }
+
+  // En una ventana baja la tabla queda bajo el borde: la página baja sola hasta ella (Martin,
+  // 29-12-2026). Solo lo que haga falta, y sin pasar el comienzo de la tabla.
+  function bajarHastaDetalle() {
+    const p = document.getElementById("pagina").getBoundingClientRect(), d = $("detalle").getBoundingClientRect();
+    const falta = Math.min(d.bottom + 16 - p.bottom, d.top - 12 - p.top);
+    if (falta > 0) document.getElementById("pagina").scrollBy({ top: falta, behavior: "smooth" });
   }
 
   function cerrarDetalle() {
@@ -148,7 +158,7 @@ export function activarColeccion(raiz, ruta) {
   }
 
   let pedido = 0; // evita que una respuesta lenta pise a una más nueva
-  async function abrirDetalle() {
+  async function abrirDetalle({ mostrar = false } = {}) {
     const d = flujo.actual;
     if (!d) return;
     $("escenario").classList.add("con-detalle");
@@ -179,6 +189,7 @@ export function activarColeccion(raiz, ruta) {
     tabla = tablaCanciones($("tabla-detalle"), d, canciones);
     accionesDisco(caja, d, () => tabla.filas());
     caja.querySelector('[data-accion="volver"]').onclick = () => alternarDetalle();
+    if (mostrar) bajarHastaDetalle();
     caja.querySelector('[data-accion="metadatos"]').onclick = () => ir(`#/musica/metadatos/${d.id}`);
   }
 
@@ -483,7 +494,7 @@ export function activarColeccion(raiz, ruta) {
       memoria.activo = null; memoria.busqueda = "";
       const artista = artistaDeRuta(llegada);
       if (artista === null) { // un disco (p. ej. desde el inicio): mostrarlo sin filtros
-        memoria.centroId = Number(llegada); memoria.detalle = true;
+        memoria.centroId = Number(llegada); memoria.detalle = true; recienLlegado = true;
       } else {
         const propio = artistaDeDiscos(todos, artista);
         if (propio) memoria.activo = { tipo: "artista", valor: propio };

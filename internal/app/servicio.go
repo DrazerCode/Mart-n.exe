@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	act "github.com/DrazerCode/Actualizador"
+	"github.com/DrazerCode/Mart-n.exe/internal/barratareas"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
@@ -21,10 +22,19 @@ type Servicio struct {
 
 	archivoVista string // novedades.go
 	vista        string // última versión cuyas novedades se vieron
+
+	barra *barratareas.Barra
 }
 
-func NuevoServicio(carpetaDatos string) *Servicio {
-	s := &Servicio{cfg: act.Config{Repo: "DrazerCode/Mart-n.exe", Version: versionNum, App: "MartinExe"}}
+// EventoBarra: se pulsó un botón de la barra de tareas («anterior», «alternar», «siguiente»).
+const EventoBarra = "app:barra"
+
+// EstadoBarra lo llama la interfaz al cambiar lo que suena: los botones de la barra de tareas
+// muestran Pausa o Reproducir, o quedan apagados si no hay nada en la cola.
+func (s *Servicio) EstadoBarra(sonando, hay bool) { s.barra.Poner(sonando, hay) }
+
+func NuevoServicio(carpetaDatos string, barra *barratareas.Barra) *Servicio {
+	s := &Servicio{barra: barra, cfg: act.Config{Repo: "DrazerCode/Mart-n.exe", Version: versionNum, App: "MartinExe"}}
 	s.prepararNovedades(carpetaDatos)
 	// Si venimos de una actualización, la versión anterior dejó la página abierta.
 	for _, arg := range act.ArgumentosIniciales(s.cfg.App) {

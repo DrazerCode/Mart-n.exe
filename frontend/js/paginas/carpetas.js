@@ -1,5 +1,6 @@
 // Panel "Carpetas de música" (dentro de Ajustes): agregar, quitar y volver a leer.
 import { llamar, escuchar } from "../go.js";
+import { preguntar } from "../aviso.js";
 import { numero, cuantos, segundos, hace, texto } from "../formato.js";
 
 export function panelCarpetas() {
@@ -40,6 +41,12 @@ export function activarCarpetas(raiz) {
       .join("");
     raiz.querySelectorAll("[data-quitar]").forEach((b) => {
       b.onclick = async () => {
+        const c = carpetas.find((x) => x.id === Number(b.dataset.quitar));
+        if (c.canciones && !(await preguntar({
+          titulo: "¿Quitar esta carpeta?",
+          texto: `${c.canciones === 1 ? "Su canción sale" : `Sus ${numero(c.canciones)} canciones salen`} de la Colección y de tus listas, y se pierden sus escuchas, estrellas y marcas. Los archivos no se tocan.`,
+          boton: "Quitar", peligro: true,
+        }))) return;
         await llamar("musica.Servicio.QuitarCarpeta", Number(b.dataset.quitar));
         dibujar();
       };
