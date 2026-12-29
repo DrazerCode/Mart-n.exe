@@ -233,6 +233,9 @@ type ErrVideo string
 
 func (e ErrVideo) Error() string { return string(e) }
 
+// ErrBloqueo: YouTube frenó las descargas. No es de un video: el siguiente fallaría igual.
+var ErrBloqueo = ErrVideo("YouTube está pidiendo comprobar que no eres un robot: prueba más tarde")
+
 func explicar(ctx context.Context, dicho string, err error) error {
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 		return errors.New("YouTube tardó demasiado en responder")
@@ -241,12 +244,15 @@ func explicar(ctx context.Context, dicho string, err error) error {
 		return ctx.Err()
 	}
 	b := strings.ToLower(dicho)
+	if strings.Contains(b, "not a bot") || strings.Contains(b, "http error 429") {
+		return ErrBloqueo
+	}
 	for _, x := range [][2]string{
 		{"private video", "el video es privado"},
 		{"confirm your age", "el video pide una cuenta con la edad verificada"},
 		{"members-only", "el video es solo para miembros del canal"},
 		{"not available in your country", "el video no está disponible en tu país"},
-		{"not a bot", "YouTube está pidiendo comprobar que no eres un robot: prueba más tarde"},
+		{"playlist does not exist", "esa lista no existe o es privada"},
 		{"video unavailable", "el video ya no está disponible"},
 		{"drm protected", "el video está protegido contra copia"},
 	} {

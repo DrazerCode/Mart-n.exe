@@ -41,12 +41,14 @@ type AvanceAudio struct {
 type FinAudio struct {
 	Titulo   string `json:"titulo"`
 	Problema string `json:"problema"`
+	Pausa    string `json:"pausa"` // no terminó ninguno: la cola se pausó sola por esto
 }
 
 // ColaAudio: todo lo que muestra la sección.
 type ColaAudio struct {
 	Listo     bool               `json:"listo"` // las herramientas ya están descargadas
 	Pausada   bool               `json:"pausada"`
+	Motivo    string             `json:"motivo"` // por qué se pausó sola ("" = la pausó Martin)
 	Cola      []biblioteca.Audio `json:"cola"`
 	Historial []biblioteca.Audio `json:"historial"`
 	Activos   []AvanceAudio      `json:"activos"`
@@ -63,6 +65,7 @@ type activo struct {
 type agregador struct {
 	mu        sync.Mutex
 	pausada   bool
+	motivo    string
 	activos   map[int64]*activo
 	mirar     chan struct{}
 	convertir chan struct{}
@@ -78,12 +81,19 @@ var emitirAgregar = func(evento string, datos any) {
 var (
 	mirarVideo    = extraer.Mirar
 	mirarArchivo  = extraer.MirarArchivo
+	mirarLista    = extraer.MirarLista
 	portadaVideo  = extraer.Portada
 	bajarVideo    = extraer.Bajar
 	convertirAMP3 = extraer.AMP3
 	prepararTodo  = extraer.Preparar
 	trasAgregar   = (*Servicio).avisarCambio
 )
+
+// Con muchos videos en la cola se descansa entre uno y otro: pedirlos de corrido hace que YouTube
+// sospeche y los frene todos. Se cambia en las pruebas.
+var descanso = 4 * time.Second
+
+const muchosVideos = 10
 
 func (s *Servicio) carpetaExtractor() string {
 	return filepath.Join(s.carpetaDatos, "herramientas", "extractor")
@@ -111,7 +121,36 @@ func (s *Servicio) trabajar(aviso chan struct{}, estado string, hacer func(conte
 		}
 		for a, hay := s.siguienteAudio(estado); hay; a, hay = s.siguienteAudio(estado) {
 			s.atender(a, hacer)
+			if a.Video != "" && s.videosEnCola() >= muchosVideos {
+				select {
+				case <-s.ctx.Done():
+				case <-time.After(descanso):
+				}
+			}
 		}
+	}
+}
+
+func (s *Servicio) videosEnCola() (n int) {
+	cola, _ := s.bib.ColaAudios()
+	for _, a := range cola {
+		if a.Video != "" {
+			n++
+		}
+	}
+	return n
+}
+
+// frenarCola la pausa porque YouTube bloqueó las descargas. Lo que se estaba haciendo queda
+// pendiente: al continuar se intenta de nuevo.
+func (s *Servicio) frenarCola(motivo string) {
+	g := &s.agregador
+	g.mu.Lock()
+	primera := g.motivo == ""
+	g.pausada, g.motivo = true, motivo
+	g.mu.Unlock()
+	if primera { // los dos trabajadores pueden toparse con lo mismo
+		emitirAgregar(EventoAgregarFin, FinAudio{Pausa: motivo})
 	}
 }
 
@@ -145,9 +184,11 @@ func (s *Servicio) atender(a biblioteca.Audio, hacer func(context.Context, bibli
 	}
 	cortado := ctx.Err() != nil
 	cancelar()
-	if err != nil && !cortado { // si se cortó, o lo quitó Martin o se cerró la app (y queda pendiente)
+	if errors.Is(err, extraer.ErrBloqueo) && !cortado {
+		s.frenarCola(err.Error())
+	} else if err != nil && !cortado { // si se cortó, o lo quitó Martin o se cerró la app (y queda pendiente)
 		s.bib.PonerEstadoAudio(a.ID, biblioteca.AudioError, err.Error(), 0)
-		emitirAgregar(EventoAgregarFin, FinAudio{a.Titulo, err.Error()})
+		emitirAgregar(EventoAgregarFin, FinAudio{Titulo: a.Titulo, Problema: err.Error()})
 	}
 	g.mu.Lock()
 	delete(g.activos, a.ID)
@@ -222,6 +263,9 @@ func (s *Servicio) mirarAudio(ctx context.Context, a biblioteca.Audio) error {
 		var i extraer.Info
 		if err := s.conYtdlp(ctx, a.ID, func() (err error) { i, err = mirarVideo(ctx, s.carpetaExtractor(), a.Video); return }); err != nil {
 			return err
+		}
+		if a.Provisorio { // lo de la lista solo sirve si el video no dice nada mejor
+			a.Titulo, a.Artista = primero(i.Titulo, a.Titulo), primero(i.Artista, a.Artista)
 		}
 		// Lo que ya venía (de una recomendación del Descubridor) manda.
 		a.Titulo, a.Artista, a.Disco = primero(a.Titulo, i.Titulo), primero(a.Artista, i.Artista), primero(a.Disco, i.Disco)
@@ -303,6 +347,11 @@ func (s *Servicio) convertirAudio(ctx context.Context, a biblioteca.Audio) error
 	cancion, err := s.guardarAudio(archivo, a)
 	if err != nil {
 		return err
+	}
+	if a.MarcaID != 0 { // si la marca se borró justo ahora, la canción igual quedó bien
+		if _, err := s.bib.AgregarALista(a.MarcaID, []int64{cancion}); err == nil {
+			emitirAgregar(EventoListas, nil)
+		}
 	}
 	if err := s.bib.PonerEstadoAudio(a.ID, biblioteca.AudioListo, "", cancion); err != nil {
 		return err
@@ -397,6 +446,9 @@ func (s *Servicio) ColaAudio() (ColaAudio, error) {
 	s.agregador.mu.Lock()
 	defer s.agregador.mu.Unlock()
 	c.Pausada = s.agregador.pausada && len(c.Cola) > 0
+	if c.Pausada {
+		c.Motivo = s.agregador.motivo
+	}
 	for _, x := range s.agregador.activos {
 		c.Activos = append(c.Activos, x.avance)
 	}
@@ -417,7 +469,7 @@ func (s *Servicio) AgregarEnlaces(texto string, para int64) (r ResultadoAgregar,
 		return r, err
 	}
 	var lista []biblioteca.Audio
-	for _, e := range strings.FieldsFunc(texto, func(c rune) bool { return strings.ContainsRune(" ,;\t\r\n", c) }) {
+	for _, e := range partirEnlaces(texto) {
 		id, err := extraer.Video(e)
 		if err != nil {
 			r.Malos++
@@ -487,6 +539,9 @@ func (s *Servicio) encolar(r *ResultadoAgregar, lista []biblioteca.Audio, para i
 		portada := s.bib.GuardarPortadaAudio(portadaApple(s.ctx, d.Portada))
 		for i := range lista {
 			a := &lista[i]
+			if a.Provisorio { // el título lo dirá el video; el artista ya se sabe
+				a.Titulo, a.Provisorio = "", false
+			}
 			a.Artista, a.Disco = d.Artista, d.Disco
 			if d.Tipo == "disco" {
 				a.Disco = d.Titulo
@@ -525,7 +580,7 @@ func (s *Servicio) arrancar(r ResultadoAgregar) {
 // PausarCola: en pausa se termina lo que está en curso y no empieza nada más.
 func (s *Servicio) PausarCola(si bool) {
 	s.agregador.mu.Lock()
-	s.agregador.pausada = si
+	s.agregador.pausada, s.agregador.motivo = si, ""
 	s.agregador.mu.Unlock()
 	s.avisarAgregar()
 }

@@ -41,7 +41,7 @@ Mart-n.exe/
       renombrar.go        ordenar y renombrar los archivos de un disco con un patrón
       arreglos.go         arreglo automático: qué disco se revisó, cómo terminó, respaldo para deshacer
       testdata/           MP3 y FLAC de prueba (diminutos)
-    extraer/              audio de un enlace o de un video: herramientas.go (bajarlas y renovarlas) y extraer.go
+    extraer/              audio de un enlace o de un video: herramientas.go (bajarlas y renovarlas), extraer.go y lista.go
     salidas/              mandar audio a aparatos de la red (no depende de Wails)
       buscar.go           buscar todo a la vez: AirPlay y Cast (mDNS) y DLNA (SSDP)
       airplay.go          parlantes AirPlay (HomePod, AirPort…) en el anuncio mDNS
@@ -642,6 +642,24 @@ quien tenga los derechos; lo que se baje es responsabilidad de quien usa la app.
   muestra los datos de ahora, cuánto dura y cuánto pesa, no lo que tenía al agregarse.
 - **¿Ya la tengo?** (`Biblioteca.Coincidencias`, sin fijarse en tildes, mayúsculas ni signos): mismo título y artista detiene
   la descarga hasta confirmar. Si solo coincide el nombre, o es otra versión («En vivo», «Remaster»), avisa y sigue.
+
+### Listas de YouTube (0.11.1)
+
+Al pegar el enlace de una lista se abre una ventana con sus videos y casillas (`paginas/agregar-lista.js`). Los elegidos
+entran a la misma cola, si se quiere con una marca para todos.
+
+- **Leerla no baja nada**: `extraer.MirarLista` pide a yt-dlp solo el listado (`--flat-playlist`). Se muestran hasta 500
+  videos, o 50 si es un mix, porque YouTube los arma al vuelo y no se acaban. Las privadas no se pueden leer.
+- **Un video dentro de una lista**: se pregunta si es solo el video o la lista. Si se pegó entre varios enlaces, se toma el
+  video (`SepararEnlaces`).
+- **Lo que ya se tiene viene desmarcado**: el mismo video en la cola o ya agregado (`VideosConocidos`), o una canción con el
+  mismo título y artista. Si solo se llama igual, se avisa y queda marcado.
+- **Datos provisorios**: el título y el artista de la lista se ven en la cola desde el principio, y al mirar cada video se
+  cambian por los suyos, que son mejores (`audios.provisorio`, migración 21).
+- **La marca** se guarda con cada audio (`audios.marca_id`) y se pone cuando la canción ya está en la Colección.
+- **Para no molestar a YouTube**: con 10 o más videos pendientes se descansan 4 segundos entre uno y otro. Si igual pide
+  comprobar que no es un robot (`extraer.ErrBloqueo`), la cola se pausa y dice por qué. Lo que se estaba haciendo sigue
+  pendiente, no pasa a error.
 
 ## Editar metadatos
 
