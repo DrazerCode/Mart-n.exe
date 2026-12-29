@@ -201,6 +201,8 @@ h2.titulo-pagina { font-family: var(--fuente-titulos); font-weight: 700; font-si
 .fila[data-i] .col-fija.falta { color: var(--mut); opacity: .3; }
 .col-fija svg { width: 17px; height: 17px; }
 .titulo-cancion { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Las marcas de una canción (marcas.js), junto a su título. */
+.chip-marca { display: inline-block; font-size: 11px; line-height: 1; font-weight: 500; padding: 3px 7px; border-radius: 999px; background: var(--accSoft); color: var(--accTx); vertical-align: 1px; margin-left: 6px; }
 .titulo-cancion small { color: var(--mut); font-weight: 400; margin-left: 8px; }
 .acciones { display: flex; justify-content: flex-end; gap: 2px; opacity: 0; }
 .fila:hover .acciones, .fila:focus-within .acciones, .fila:focus .acciones { opacity: 1; }

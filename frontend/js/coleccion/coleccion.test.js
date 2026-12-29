@@ -58,6 +58,13 @@ test("filtrar por valor, listas rápidas y buscador", () => {
   assert.equal(incompleto(discos[0]), false);
 });
 
+test("filtrar por marca: discos con alguna canción que la tenga", () => {
+  const con = discos.map((d) => ({ ...d, marcas: { 1: ["En vivo"], 3: ["Anime", "En vivo"] }[d.id] }));
+  assert.deepEqual(FILTROS.marca.valores(con), [{ valor: "Anime", cuantos: 1 }, { valor: "En vivo", cuantos: 2 }]);
+  assert.deepEqual(ids(filtrar(con, { tipo: "marca", valor: "En vivo" })), [1, 3]);
+  assert.deepEqual(FILTROS.marca.valores(discos), []);
+});
+
 test("fijar como acceso rápido: máximo 3", () => {
   let f = ["artista", "anio"];
   f = alternarFijado(f, "genero");

@@ -368,8 +368,8 @@ test("el sonido de ligados y slides queda afinado en la nota de llegada", async 
 
 // ---------- Bends y vibrato (0.10.14) ----------
 test("técnica: ida y vuelta de todas las combinaciones", () => {
-  for (const texto of ["", "e", "h", "s", "v", "b1", "b2r", "b3v", "eb2rvh", "vs"]) assert.equal(escribirTecnica(leerTecnica(texto)), texto);
-  for (const mala of ["b", "b4", "r", "hv", "hs", "b2b1", "x"]) assert.equal(leerTecnica(mala), null);
+  for (const texto of ["", "e", "h", "s", "v", "b1", "b2r", "b3v", "eb2rvh", "vs", "x", "xm", "m", "dl", "mdevs"]) assert.equal(escribirTecnica(leerTecnica(texto)), texto);
+  for (const mala of ["b", "b4", "r", "hv", "hs", "b2b1", "z"]) assert.equal(leerTecnica(mala), null);
 });
 
 test("bend: la tecla pasa por 1, ½, 1½ y ninguno; no va con un slide", () => {
@@ -415,4 +415,66 @@ test("el sonido de un bend queda afinado arriba, y con vuelta regresa", async ()
     const cents = 1200 * Math.log2(hz(datos, tasa, en) / (329.63 * 2 ** ((7 + sube) / 12)));
     assert.ok(Math.abs(cents) < 30, `${tecnica} en ${en}: ${cents.toFixed(0)} cents`);
   }
+});
+
+// ---------- Mano derecha (0.10.15) ----------
+test("apagada: con nota, sin nota, y escribir un traste la devuelve", () => {
+  const ed = nuevo();
+  ed.alternarApagada();
+  assert.deepEqual(ed.nota, [5, 0, "x"]);
+  ed.alternarTecnica("h");
+  assert.equal(ed.nota[2], "x"); // no hay nota que ligar
+  ed.escribirCifra(5, 9000);
+  assert.deepEqual(ed.nota, [5, 5]);
+  ed.alternarTecnica("v");
+  ed.alternarApagada();
+  assert.deepEqual(ed.nota, [5, 5, "x"]);
+});
+
+test("palm mute y dejar sonar: en el pulso o en un tramo, y no van juntos", () => {
+  const ed = nuevo('[{"pulsos":[{"d":2,"n":[[0,1],[1,3,"x"]]},{"d":2,"n":[[2,2,"h"]]}]},{"pulsos":[{"d":1,"n":[[3,4]]}]}]');
+  const todas = () => ed.compases.flatMap((c) => c.pulsos.flatMap((p) => p.n.map((n) => n[2] || "")));
+  ed.alternarMarca("m");
+  assert.deepEqual(todas(), ["m", "xm", "h", ""]);
+  ed.alternarMarca("m", { de: 0, a: 1 }); // no todas lo tenían: se completa
+  assert.deepEqual(todas(), ["m", "xm", "mh", "m"]);
+  ed.alternarMarca("d", { de: 0, a: 0 });
+  assert.deepEqual(todas(), ["d", "xm", "dh", "m"]);
+  ed.alternarMarca("d", { de: 0, a: 0 });
+  assert.deepEqual(todas(), ["", "xm", "h", "m"]);
+});
+
+test("unir con el pulso anterior: crea el pulso, cruza el compás y se puede separar", () => {
+  const ed = nuevo('[{"pulsos":[{"d":1,"n":[[0,3],[4,1]]}]},{"pulsos":[]}]');
+  assert.equal(ed.unirConAnterior(), false);
+  ed.ir(1, 0);
+  assert.ok(ed.unirConAnterior());
+  assert.deepEqual(ed.compases[1].pulsos[0].n, [[0, 3], [4, 1]]);
+  assert.ok(ed.vieneUnida(1, 0, 4) && !ed.vieneUnida(1, 0, 2));
+  const g = guionDe({ compases: ed.compases, cuerdas: GUITARRA, compas: "4/4", bpm: 60 });
+  assert.equal(g.voces.length, 2);
+  assert.equal(partesDeVoz(g.voces[0]).length, 1);
+  assert.equal(partesDeVoz(g.voces[0])[0].dura, 8);
+  ed.unirConAnterior();
+  assert.deepEqual(ed.compases[0].pulsos[0].n, [[0, 3], [4, 1]]);
+  assert.equal(ed.compases[1].pulsos[0].n.length, 2);
+});
+
+test("dejar sonar: hasta que la cuerda se pulsa de nuevo, y al repetir, en la otra vuelta", () => {
+  const ed = nuevo('[{"pulsos":[{"d":4,"n":[[0,0,"d"]]},{"d":4,"n":[[1,2,"d"]]},{"d":4,"n":[[0,3]]},{"d":4,"n":[]}]}]');
+  const duras = (opciones) => vocesDe(ed, opciones).map((v) => v.tramos[0].dura);
+  assert.deepEqual(duras(), [2, 4, 1]); // la segunda pasa del final
+  assert.deepEqual(duras({ repetir: true }), [2, 4, 1]);
+  assert.ok(vocesDe(ed).every((v) => !("suena" in v)));
+});
+
+test("sonido: palm mute más corta y opaca, apagada casi nada, y dejar sonar no se corta", async () => {
+  const tasa = 44100;
+  const una = async (tecnica) => mezclar(guionDe({ compases: conTecnica([5, tecnica]).compases, cuerdas: GUITARRA, compas: "4/4", bpm: 120 }), { tasa });
+  const fuerza = (d, en) => { const i = Math.round(en * tasa); return Math.sqrt(d.slice(i, i + 900).reduce((s, v) => s + v * v, 0) / 900); };
+  const [normal, palma, apagada, suena] = await Promise.all(["", "m", "x", "d"].map(una));
+  assert.ok(fuerza(palma, 0.3) < fuerza(normal, 0.3) / 2);
+  assert.ok(fuerza(apagada, 0.01) > 0.01 && fuerza(apagada, 0.15) < 0.002);
+  assert.ok(fuerza(suena, 1) > 0.005);
+  assert.ok(normal.length < 0.9 * tasa);
 });

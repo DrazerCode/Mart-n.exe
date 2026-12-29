@@ -49,12 +49,13 @@ type Reglas struct {
 type CampoRegla struct {
 	Campo  string   `json:"campo"`
 	Nombre string   `json:"nombre"`
-	Tipo   string   `json:"tipo"` // texto | numero | estrellas | dias
+	Tipo   string   `json:"tipo"` // texto | marca | numero | estrellas | dias
 	Ops    []string `json:"ops"`
 }
 
 var CamposInteligentes = []CampoRegla{
 	{"genero", "Género", "texto", []string{"es", "no es", "contiene"}},
+	{"marca", "Marca", "marca", []string{"es", "no es"}},
 	{"artista", "Artista", "texto", []string{"es", "no es", "contiene"}},
 	{"disco", "Disco", "texto", []string{"es", "contiene"}},
 	{"anio", "Año", "numero", []string{"es", "está entre", "desde", "hasta"}},
@@ -127,6 +128,19 @@ func condicion(g Regla, ahora int64) (string, []any, error) {
 	switch g.Campo {
 	case "genero":
 		return texto("d.genero")
+	case "marca": // la tiene o no la tiene; una canción puede tener varias
+		v := strings.TrimSpace(g.Valor)
+		if v == "" {
+			return "", nil, errors.New("falta elegir la marca")
+		}
+		tiene := `EXISTS (SELECT 1 FROM lista_canciones lr JOIN listas r ON r.id = lr.lista_id
+			WHERE lr.cancion_id = c.id AND r.tipo = 'marca' AND r.nombre = ? COLLATE NOCASE)`
+		switch g.Op {
+		case "es":
+			return tiene, []any{v}, nil
+		case "no es":
+			return "NOT " + tiene, []any{v}, nil
+		}
 	case "artista":
 		return texto("a.nombre")
 	case "disco":
@@ -306,7 +320,7 @@ func (b *Biblioteca) cancionesInteligentes(r Reglas) ([]Cancion, error) {
 	for filas.Next() {
 		var c Cancion
 		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
-			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.FlacID, &c.Flac, &c.Favorita, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero); err != nil {
+			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.FlacID, &c.Flac, &c.Favorita, &c.Marcas, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero); err != nil {
 			return nil, err
 		}
 		lista = append(lista, c)

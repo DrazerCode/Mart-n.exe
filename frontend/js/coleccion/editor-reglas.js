@@ -66,6 +66,8 @@ export async function abrirEditor(caja, { id = null, nombre = "", reglas = null,
     artista: [...new Set(discos.map((d) => d.artista))].sort((a, b) => a.localeCompare(b, "es")),
     disco: [...new Set(discos.map((d) => d.titulo))].sort((a, b) => a.localeCompare(b, "es")),
   };
+  const marcas = (await llamar("musica.Servicio.MarcasDe", []).catch(() => [])).map((m) => m.nombre);
+  const porDefecto = (c) => ({ estrellas: "4", marca: marcas[0] || "" })[c.tipo] ?? "";
   const estado = reglas
     ? structuredClone(reglas)
     : { modo: "todas", reglas: [{ campo: "genero", op: "es", valor: "" }], limite: 0, orden: "artista" };
@@ -113,7 +115,7 @@ export async function abrirEditor(caja, { id = null, nombre = "", reglas = null,
       const g = estado.reglas[Number(fila.dataset.i)];
       fila.querySelector('[data-parte="campo"]').onchange = (e) => {
         const c = campos.find((x) => x.campo === e.target.value);
-        Object.assign(g, { campo: c.campo, op: c.ops[0], valor: c.tipo === "estrellas" ? "4" : "", hasta: "" });
+        Object.assign(g, { campo: c.campo, op: c.ops[0], valor: porDefecto(c), hasta: "" });
         pintarReglas(); revisar();
       };
       fila.querySelector('[data-parte="op"]').onchange = (e) => {
@@ -137,6 +139,8 @@ export async function abrirEditor(caja, { id = null, nombre = "", reglas = null,
         return `<input type="text" data-valor="valor" value="${v}" list="er-valores-${c.campo}" placeholder="${c.nombre.toLowerCase()}" spellcheck="false" aria-label="Valor">`;
       case "estrellas":
         return `<select data-valor="valor" aria-label="Estrellas">${[1, 2, 3, 4, 5].map((k) => `<option value="${k}" ${String(k) === String(g.valor) ? "selected" : ""}>${"★".repeat(k)}</option>`).join("")}</select>`;
+      case "marca": // si la marca de la regla ya no existe, se muestra igual
+        return `<select data-valor="valor" aria-label="Marca" ${marcas.length || g.valor ? "" : "disabled"}>${[...new Set([...(g.valor ? [g.valor] : []), ...marcas])].map((m) => `<option ${m === g.valor ? "selected" : ""}>${texto(m)}</option>`).join("") || "<option>Sin marcas</option>"}</select>`;
       case "dias":
         return `<input type="number" min="1" data-valor="valor" value="${v}" aria-label="Días"> días`;
       default:

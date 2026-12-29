@@ -63,13 +63,26 @@ test("bends: el destino y la vuelta no se pulsan; un slide sí", () => {
   assert.deepEqual(una("--7b9r7--5--"), ["5:7", "5:5"]);
   assert.deepEqual(una("--7b(9)--5--"), ["5:7", "5:5"]);
   assert.deepEqual(una("--5/7---(5)-"), ["5:5", "5:7", "5:5"]);
-  assert.deepEqual(una("--x--3--<12>"), ["5:3", "5:12"]);
+  assert.deepEqual(una("--x--3--<12>"), ["5:0", "5:3", "5:12"]);
 });
 
-test("las apagadas dejan un silencio en su lugar, y no corren el ritmo", () => {
+const tecnicas = (r) => r.compases.map((c) => c.pulsos.map((p) => p.n.map((x) => `${x[1]}${x[2] ? `:${x[2]}` : ""}`).join("+")).join(" ")).join(" | ");
+const conResto = (cuerpo, arriba = "") => `${arriba}e|${"-".repeat(cuerpo.length)}|\n${"BGDA".split("").map((l) => `${l}|${cuerpo.replace(/[^|]/g, "-")}|`).join("\n")}\nE|${cuerpo}|`;
+
+test("apagadas, palm mute y dejar sonar", () => {
   const r = leerPegada(["-x-x-3-3-", ...Array(5).fill("-x-x-----")].map((c, i) => `${"eBGDAE"[i]}|${c}|`).join("\n"));
-  assert.equal(ritmo(r.compases[0]), "s4 s4 4 4");
-  assert.deepEqual(r.tecnicas, ["apagadas"]);
+  assert.equal(ritmo(r.compases[0]), "4 4 4 4");
+  assert.equal(tecnicas(r), "0:x+0:x+0:x+0:x+0:x+0:x 0:x+0:x+0:x+0:x+0:x+0:x 3 3");
+  assert.deepEqual(r.tecnicas, []);
+  assert.equal(tecnicas(leerPegada(conResto("-0-0-3-5-", "   PM-|\n"))), "0:m 0:m 3 5");
+  assert.equal(tecnicas(leerPegada(conResto("-0-0-3-5-", "   P.M.      let ring\n"))).slice(0, 7), "0:m 0:m");
+  assert.equal(tecnicas(leerPegada(conResto("-0-2-3-5-", "  let ring|\n"))), "0:d 2:d 3:d 5:d");
+  assert.equal(tecnicas(leerPegada(conResto("-0-0-3-5-", "Am    PM\n"))), "0 0 3 5"); // con otra cosa antes, no se adivina
+});
+
+test("una nota entre paréntesis sigue sonando, también desde el otro compás", () => {
+  assert.equal(tecnicas(leerPegada(conResto("-7---(7)--"))), "7:l 7");
+  assert.equal(tecnicas(leerPegada(conResto("-7---(5)--"))), "7 5");
 });
 
 test("ligados y slides", () => {

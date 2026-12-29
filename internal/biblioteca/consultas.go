@@ -40,6 +40,8 @@ type Disco struct {
 	// Promedio de las canciones calificadas (0 = ninguna calificada), de 1 a 5.
 	Calificacion int   `json:"calificacion"`
 	DuracionMs   int64 `json:"duracionMs"`
+	// Las marcas que tiene alguna de sus canciones (ver marcas.go).
+	Marcas Nombres `json:"marcas,omitempty"`
 }
 
 // Discos devuelve todos los discos ordenados por artista y año.
@@ -47,7 +49,10 @@ type Disco struct {
 func (b *Biblioteca) Discos() ([]Disco, error) {
 	filas, err := b.bd.Query(`SELECT d.id, d.titulo, a.nombre, d.anio, d.genero, d.portada, d.color, d.agregado,
 		count(c.id), coalesce(sum(c.escuchas), 0), a.nombre_orden,
-		coalesce(round(avg(nullif(c.calificacion, 0))), 0), coalesce(sum(c.duracion_ms), 0)
+		coalesce(round(avg(nullif(c.calificacion, 0))), 0), coalesce(sum(c.duracion_ms), 0),
+		(SELECT group_concat(nombre, char(31)) FROM (SELECT DISTINCT m.nombre FROM canciones cm
+			JOIN lista_canciones lm ON lm.cancion_id = cm.id JOIN listas m ON m.id = lm.lista_id
+			WHERE cm.disco_id = d.id AND m.tipo = 'marca'))
 		FROM discos d JOIN artistas a ON a.id = d.artista_id JOIN canciones c ON c.disco_id = d.id AND c.oculta = 0
 		GROUP BY d.id ORDER BY a.nombre_orden COLLATE NOCASE, d.anio, d.titulo`)
 	if err != nil {
@@ -59,7 +64,7 @@ func (b *Biblioteca) Discos() ([]Disco, error) {
 		var d Disco
 		var cal float64
 		if err := filas.Scan(&d.ID, &d.Titulo, &d.Artista, &d.Anio, &d.Genero, &d.Portada, &d.Color, &d.Agregado,
-			&d.Canciones, &d.Escuchas, &d.ArtistaOrden, &cal, &d.DuracionMs); err != nil {
+			&d.Canciones, &d.Escuchas, &d.ArtistaOrden, &cal, &d.DuracionMs, &d.Marcas); err != nil {
 			return nil, err
 		}
 		d.Calificacion = int(cal)
@@ -95,11 +100,15 @@ type Cancion struct {
 	Flac   bool   `json:"flac,omitempty"`
 	// ¿Está en la lista fija «Favoritas»? (ver favoritas.go)
 	Favorita bool `json:"favorita,omitempty"`
+	// Los nombres de sus marcas, por orden alfabético (ver marcas.go).
+	Marcas Nombres `json:"marcas,omitempty"`
 }
 
 const columnasCancion = `c.id, c.titulo, c.artista, c.pista, c.num_disco, c.duracion_ms, c.escuchas, c.calificacion,
 	c.tiene_letra, c.tiene_acordes, c.ganancia_pista, c.ganancia_disco, c.pico, c.flac_id, lower(c.ruta) LIKE '%.flac',
-	EXISTS (SELECT 1 FROM lista_canciones lf JOIN listas f ON f.id = lf.lista_id WHERE lf.cancion_id = c.id AND f.tipo = 'favoritas')`
+	EXISTS (SELECT 1 FROM lista_canciones lf JOIN listas f ON f.id = lf.lista_id WHERE lf.cancion_id = c.id AND f.tipo = 'favoritas'),
+	(SELECT group_concat(nombre, char(31)) FROM (SELECT m.nombre FROM lista_canciones lm JOIN listas m ON m.id = lm.lista_id
+		WHERE lm.cancion_id = c.id AND m.tipo = 'marca' ORDER BY m.nombre COLLATE NOCASE))`
 
 // TodasLasCanciones sirve para "Aleatorio en toda la colección".
 func (b *Biblioteca) TodasLasCanciones() ([]Cancion, error) {
@@ -113,7 +122,7 @@ func (b *Biblioteca) TodasLasCanciones() ([]Cancion, error) {
 	for filas.Next() {
 		var c Cancion
 		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
-			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.FlacID, &c.Flac, &c.Favorita, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero); err != nil {
+			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.FlacID, &c.Flac, &c.Favorita, &c.Marcas, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero); err != nil {
 			return nil, err
 		}
 		lista = append(lista, c)
@@ -157,7 +166,7 @@ func (b *Biblioteca) Canciones(disco int64) ([]Cancion, error) {
 	for filas.Next() {
 		var c Cancion
 		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
-			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.FlacID, &c.Flac, &c.Favorita); err != nil {
+			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.FlacID, &c.Flac, &c.Favorita, &c.Marcas); err != nil {
 			return nil, err
 		}
 		lista = append(lista, c)

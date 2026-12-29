@@ -2,7 +2,7 @@
 // Lógica pura (sin pantalla): se prueba con node --test (filtros.test.js).
 //
 // Hay dos tipos:
-//   - con valor (Artista, Año, Década, Género, Calificación): al elegirlos se
+//   - con valor (Artista, Año, Década, Género, Marca, Calificación): al elegirlos se
 //     muestra la lista de valores posibles, sacada de la misma colección.
 //   - listas rápidas (Agregados recientes, Más escuchados, Metadatos incompletos):
 //     se aplican directo.
@@ -38,6 +38,12 @@ export const FILTROS = {
     valores: (discos) => contar(discos.filter((d) => d.genero), (d) => d.genero, (a, b) => texto(a, b)),
     prueba: (v) => (d) => d.genero === v,
     etiqueta: (v) => `Género: ${v}`,
+  },
+  marca: {
+    nombre: "Marca", grupo: "dato", // discos con alguna canción que la tenga
+    valores: (discos) => contar(discos.flatMap((d) => d.marcas || []), (m) => m, (a, b) => texto(a, b)),
+    prueba: (v) => (d) => Boolean(d.marcas?.includes(v)),
+    etiqueta: (v) => `Marca: ${v}`,
   },
   calificacion: {
     nombre: "Calificación", grupo: "dato",

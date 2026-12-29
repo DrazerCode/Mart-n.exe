@@ -49,6 +49,7 @@ export const iconos = {
   abajo: svg('<path d="M6 9l6 6 6-6"/>'),
   corazon: svg('<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/>'),
   // Listas
+  marca: svg('<path d="M4 4h7l9 9-7 7-9-9z"/><path d="M8.5 8.5h.01"/>'),
   lista: svg('<path d="M4 6h11M4 11h11M4 16h7"/><path d="M19 13v6"/><circle cx="17" cy="19" r="2"/><path d="M19 13l2 1"/>'),
   inteligente: svg('<path d="M4 6h9M4 11h7M4 16h5"/><path d="M17 12l1.2 2.8L21 16l-2.8 1.2L17 20l-1.2-2.8L13 16l2.8-1.2z"/>'),
   pendiente: svg('<path d="M7 3h10v18l-5-4-5 4z"/>'),
