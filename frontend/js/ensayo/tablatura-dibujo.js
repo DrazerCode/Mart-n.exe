@@ -8,13 +8,15 @@ import { capacidad, destinoDe, leerTecnica, partes, partesDe, tiemposDe } from "
 export const ENTRE = 14;   // de una cuerda a la siguiente
 const ARRIBA = 32;         // para el número del compás y los bends de la 1ª cuerda
 const ABAJO = 46;          // para el ritmo
+const MARCAS = 14;         // más, si hay palm mute o notas que se dejan sonar
 const IZQUIERDA = 30;      // para «TAB»
 const MARGEN = 20;         // de la barra del compás al primer pulso
 const LIBRE = 26;          // el lugar donde se escribe el próximo pulso
 const ANCHOS = { 1: 66, 2: 52, 4: 40, 8: 31, 16: 25, 32: 22 };
 
 const anchoPulso = (x) => ANCHOS[x.d] * (x.p ? 1.15 : 1);
-export const altoFila = (cuerdas) => ARRIBA + (cuerdas - 1) * ENTRE + ABAJO;
+export const altoFila = (cuerdas, conMarcas = false) => ARRIBA + (cuerdas - 1) * ENTRE + ABAJO + (conMarcas ? MARCAS : 0);
+export const tieneMarcas = (ed) => ed.compases.some((c) => c.pulsos.some((p) => p.n.some((n) => /[md]/.test(n[2] || ""))));
 export const yCuerda = (c, cuerdas) => ARRIBA + (cuerdas - 1 - c) * ENTRE;
 
 // Reparte los compases en filas del ancho pedido: [[{ m, x, ancho, xs }]]. xs = el centro de cada
@@ -122,6 +124,10 @@ function tecnica([, traste, texto], x, y, { destino, xDestino, borde, sitio, lle
     s.push(`<path class="tb-arco" d="M${red(x1)} ${y + 7 * lado}Q${red(cx)} ${y + 15 * lado} ${red(x2)} ${y + 7 * lado}"/>`);
     s.push(`<text class="tb-letra" x="${red(cx)}" y="${bend ? y + 19 : y - 12}">${destino && destino.traste < traste ? "P" : "H"}</text>`);
   }
+  if (une === "l" && destino) {
+    const x2 = xDestino === null ? borde : xDestino - 4;
+    s.push(`<path class="tb-arco tb-ligadura" d="M${red(x + 4)} ${y + 7}Q${red((x + x2) / 2)} ${y + 14} ${red(x2)} ${y + 7}"/>`);
+  }
   if (une === "s") {
     const x1 = x + medio + 1;
     if (!destino) s.push(linea(x1, y - 3, x1 + 9, y + 6, "tb-slide"));
@@ -134,9 +140,34 @@ function tecnica([, traste, texto], x, y, { destino, xDestino, borde, sitio, lle
   return s.join("");
 }
 
-export function svgFila(ed, fila, ancho) {
+// Bajo el ritmo, desde dónde hasta dónde va el palm mute o se deja sonar: «P.M. - - ⌋».
+function marcas(ed, fila, y) {
+  const s = [];
+  const de = (p) => { const t = p.n.map((n) => leerTecnica(n[2])); return t.some((x) => x.muda) ? "P.M." : t.some((x) => x.suena) ? "sonar" : ""; };
+  let va = null; // { que, x1, x2 }
+  const cerrar = () => {
+    if (!va) return;
+    const largo = va.que === "P.M." ? 24 : 30;
+    s.push(`<text class="tb-marca" x="${red(va.x1 - 5)}" y="${y + 3.5}">${va.que}</text>`);
+    if (va.x2 > va.x1 + largo) s.push(`<path class="tb-raya" d="M${red(va.x1 + largo - 4)} ${y}H${red(va.x2 + 5)}"/><path class="tb-raya-fin" d="M${red(va.x2 + 5)} ${y - 4}v8"/>`);
+    va = null;
+  };
+  for (const { m, xs } of fila) {
+    ed.compases[m].pulsos.forEach((p, i) => {
+      const que = de(p);
+      if (!p.n.length && va) return; // un silencio entre medio no la corta
+      if (va?.que !== que) { cerrar(); if (que) va = { que, x1: xs[i], x2: xs[i] }; }
+      if (va) va.x2 = xs[i];
+    });
+  }
+  cerrar();
+  return s.join("");
+}
+
+// conMarcas: si la tablatura las tiene, todas sus filas son más altas.
+export function svgFila(ed, fila, ancho, conMarcas = tieneMarcas(ed)) {
   const n = ed.cuerdas.length;
-  const alto = altoFila(n);
+  const alto = altoFila(n, conMarcas);
   const y0 = ARRIBA, y1 = yCuerda(0, n), medio = (y0 + y1) / 2;
   const fin = fila.at(-1).x + fila.at(-1).ancho;
   const s = [];
@@ -154,7 +185,10 @@ export function svgFila(ed, fila, ancho) {
       if (!p.n.length) s.push(silencio(p.d, xs[i], medio));
       for (const nota of p.n) {
         const [c, traste] = nota;
-        const y = yCuerda(c, n), a = traste > 9 ? 18 : 11;
+        const y = yCuerda(c, n);
+        const apagada = leerTecnica(nota[2]).apagada;
+        const unida = !apagada && ed.vieneUnida(m, i, c); // no se pulsa: va entre paréntesis
+        const a = (traste > 9 && !apagada ? 18 : 11) + (unida ? 9 : 0);
         if (nota[2]) {
           const destino = destinoDe(ed.compases, m, i, c);
           const xDestino = destino ? fila.find((q) => q.m === destino.m)?.xs[destino.b] ?? null : null;
@@ -162,11 +196,12 @@ export function svgFila(ed, fila, ancho) {
           const llega = ab >= 0 && destinoDe(ed.compases, am, ab, c) !== null;
           s.push(tecnica(nota, xs[i], y, { destino, xDestino, borde: x + w, sitio: (xs[i + 1] ?? x + w) - 9, llega }));
         }
-        s.push(`<rect class="tb-fondo" x="${red(xs[i] - a / 2)}" y="${y - 7}" width="${a}" height="14"/><text class="tb-traste" x="${red(xs[i])}" y="${y + 4.7}">${traste}</text>`);
+        s.push(`<rect class="tb-fondo" x="${red(xs[i] - a / 2)}" y="${y - 7}" width="${a}" height="14"/><text class="tb-traste${unida ? " unida" : ""}" x="${red(xs[i])}" y="${y + 4.7}">${apagada ? "×" : unida ? `(${traste})` : traste}</text>`);
       }
     });
     s.push(ritmo(pulsos, xs, ed.compas, y1 + 9));
   }
+  if (conMarcas) s.push(marcas(ed, fila, alto - 9));
   return `<svg width="${ancho}" height="${alto}" viewBox="0 0 ${ancho} ${alto}" aria-hidden="true">${s.join("")}</svg>`;
 }
 
@@ -199,4 +234,5 @@ export const slideSvg = `<svg class="tb-nota" viewBox="0 0 20 22" aria-hidden="t
 export const entradaSvg = `<svg class="tb-nota" viewBox="0 0 20 22" aria-hidden="true"><path d="M3 18L11 10"/><circle class="llena" cx="15" cy="7" r="2.5"/></svg>`;
 export const bendSvg = `<svg class="tb-nota" viewBox="0 0 20 22" aria-hidden="true"><path d="M3 18Q13 18 13 6M9.5 9.5L13 5l3.5 4.5"/></svg>`;
 export const vibratoSvg = `<svg class="tb-nota" viewBox="0 0 20 22" aria-hidden="true"><path d="M2 12q2-6 4 0t4 0 4 0 4 0"/></svg>`;
+export const unirSvg = `<svg class="tb-nota" viewBox="0 0 20 22" aria-hidden="true"><circle class="llena" cx="4" cy="8" r="2.4"/><circle cx="16" cy="8" r="2.4"/><path d="M4 13Q10 19 16 13"/></svg>`;
 export const silencioSvg = `<svg class="tb-nota" viewBox="0 0 20 22" aria-hidden="true"><path d="M8 3l5 6-4 5 5 6q-6-3-5 2"/></svg>`;

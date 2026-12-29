@@ -1327,12 +1327,15 @@ funcionan en cualquier página mientras no estés escribiendo.
 | . (punto), T, R | Puntillo, tresillo, silencio |
 | H, S, Mayús + S | Ligado, slide, entrar deslizando |
 | B, Mayús + B, V | Bend (1 tono, ½, 1½, ninguno), con vuelta, vibrato |
+| P, D | Palm mute, dejar sonar: en el pulso o en los compases elegidos |
+| X, U | Nota apagada, seguir sonando desde el pulso anterior |
 | Supr, Retroceso, Insert | Borrar la nota, borrar el pulso, insertar un pulso |
 | Intro | Agregar un compás |
 | Ctrl + Z, Ctrl + Y | Deshacer, rehacer |
-| Espacio, P | Escuchar o detener (P, en toda la pantalla) |
+| Espacio | Escuchar o detener (fuera de la hoja, P) |
 | Ctrl + V | Pegar una tablatura escrita como texto, después del compás del cursor |
 | Mayús + ← → | Elegir los compases que se repiten (en la hoja no adelantan la música) |
+| Ctrl + A | Elegirlos todos |
 | L, M, E | Repetir, metrónomo, cuenta de entrada |
 | Esc | Detener, quitar el tramo o salir de la hoja, en ese orden |
 
@@ -1628,7 +1631,8 @@ Ctrl + V en la hoja, que agrega los compases después del actual. Lo entiende `j
 2. **Afinación**: por las letras del comienzo (D A D G B e es Drop D) o por «Tuning: …». Sin letras, la estándar de esa
    cantidad de cuerdas. Si la cuerda grave viene arriba, se da vuelta.
 3. **Notas**: lo que va en la misma columna suena junto. 5h7 y 5p3 son ligados; 5/7, 7\5 y 5s7, slides. En 7b9 el 9 no se
-   pulsa: dice cuánto se estira. 7b9r7 vuelve y 7~ es vibrato. Las técnicas que el editor aún no tiene se saltan, y la ventana dice cuáles.
+   pulsa: dice cuánto se estira. 7b9r7 vuelve, 7~ es vibrato, x es
+   una apagada y (7) es la misma nota que sigue sonando. «P.M.---» y «let ring---» se leen del renglón de arriba. Las técnicas que el editor aún no tiene se saltan, y la ventana dice cuáles.
 4. **Ritmo**: el texto no lo trae. `cuadricula()` busca, en cada compás, qué figura calza con el espacio entre los números.
    Con tablaturas parejas acierta; con las escritas a ojo es una aproximación, y se corrige con + y −. El compás (4/4) se
    elige en la ventana.
@@ -1670,3 +1674,15 @@ Ctrl + V en la hoja, que agrega los compases después del actual. Lo entiende `j
   sobre un bend, hacia abajo. Se ajustan en `BEND` y `VIBRATO`, y una prueba mide que el bend llegue afinado.
 - **Dibujo**: una flecha con los tonos, y una ola. Si además hay ligado, su arco va por abajo.
 - Un bend y un slide no van en la misma nota.
+
+### Mano derecha (0.10.15)
+
+- **Cómo se guarda**: en la técnica de cada nota, `m` palm mute, `d` dejar sonar, `x` apagada y `l` unida a la que sigue. Palm
+  mute y dejar sonar no van juntos, y se ponen de a pulsos o en todo el tramo elegido (`alternarMarca()`).
+- **Ligadura de duración** (`l`): la nota que sigue es la misma, no se pulsa y se ve entre paréntesis. U la crea desde el
+  pulso nuevo, copiando las notas del anterior (`unirConAnterior()`). No es el ligado de la H, que cambia de nota.
+- **Dejar sonar**: `dejarSonar()` alarga la voz hasta que su cuerda se pulsa de nuevo, 4 segundos como mucho. Al repetir, puede
+  seguir en la vuelta siguiente; sin repetir, la última pasa hasta 2 segundos del final.
+- **Sonido**: palm mute y apagadas usan una cuerda más opaca que se apaga rápido. Se ajustan en `PALMA` y `APAGADA`.
+- **Dibujo**: el palm mute y el dejar sonar van en un renglón bajo el ritmo, que solo aparece si la tablatura los usa.
+- **P en la hoja** es palm mute; para escuchar está Espacio.

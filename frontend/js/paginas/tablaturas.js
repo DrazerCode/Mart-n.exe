@@ -17,7 +17,7 @@ import { INSTRUMENTOS, afinacionesDe, leerPlantillas, resumen } from "../ensayo/
 import { COMPASES, limitar } from "../ensayo/metronomo.js";
 import { tocarNota } from "../ensayo/cuerda.js";
 import { DURACIONES, NOMBRES, Editor, leerTecnica } from "../ensayo/tablatura.js";
-import { bendSvg, entradaSvg, ligadoSvg, notaSvg, silencioSvg, slideSvg, vibratoSvg, yCuerda } from "../ensayo/tablatura-dibujo.js";
+import { bendSvg, entradaSvg, ligadoSvg, notaSvg, silencioSvg, slideSvg, unirSvg, vibratoSvg, yCuerda } from "../ensayo/tablatura-dibujo.js";
 import { HojaTablatura } from "../ensayo/tablatura-hoja.js";
 import { leerPegada } from "../ensayo/tablatura-pegar.js";
 import { leerAjustes, subeLaCejilla } from "../ensayo/tablatura-ajustes.js";
@@ -202,10 +202,18 @@ export function activarTablaturas(caja) {
           <button id="tb-bend" title="Bend (B)" aria-label="Bend">${bendSvg}</button>
           <button data-tecnica="v" title="Vibrato (V)" aria-label="Vibrato">${vibratoSvg}</button>
         </div>
+        <div class="opciones" role="group" aria-label="Mano derecha">
+          <button data-tecnica="m" class="tb-letras" title="Palm mute (P)" aria-label="Palm mute">PM</button>
+          <button data-tecnica="x" title="Apagada (X)" aria-label="Apagada">×</button>
+          <button data-tecnica="d" class="tb-letras" title="Dejar sonar (D)" aria-label="Dejar sonar">sonar</button>
+          <button id="tb-unir" title="Unir con el pulso anterior (U)" aria-label="Unir con el pulso anterior">${unirSvg}</button>
+        </div>
+        <div class="tb-grupo">
         <button class="boton-herramienta" id="tb-compas" title="Compás"></button>
         <button class="boton-herramienta" id="tb-afinacion" title="Afinación"></button>
         <button class="boton-herramienta" id="tb-mas-compas" title="Agregar un compás">${iconos.mas}<span>Compás</span></button>
         <button class="boton-redondo" id="tb-menos-compas" title="Borrar el compás" aria-label="Borrar el compás">${iconos.borrar}</button>
+        </div>
       </div>
       <div class="panel tb-hoja" id="tb-hoja" tabindex="0" role="application" aria-label="Hoja de la tablatura">
         <div class="tb-papel" id="tb-papel"><div class="tb-cursor" id="tb-cursor"></div></div>
@@ -233,6 +241,7 @@ export function activarTablaturas(caja) {
     boton("tb-puntillo", () => cambio(ed.ponerDuracion({ p: !ed.duracion.p })));
     boton("tb-tresillo", () => cambio(ed.ponerDuracion({ t: !ed.duracion.t })));
     boton("tb-silencio", () => cambio(ed.silencio()));
+    boton("tb-unir", unir);
     boton("tb-mas-compas", () => cambio(ed.agregarCompas()));
     boton("tb-menos-compas", () => cambio(ed.borrarCompas()));
     caja.querySelectorAll("[data-duracion]").forEach((b) => {
@@ -292,8 +301,19 @@ export function activarTablaturas(caja) {
 
   // que: la letra de una técnica, o una función que cambia la nota.
   function tecnica(que) {
+    // La mano derecha va en todo el pulso o, si hay un tramo elegido, en todo el tramo.
+    if (que === "m" || que === "d") {
+      if (!ed.alternarMarca(que, practica.tramo)) avisar(practica.tramo ? "Ese tramo no tiene notas" : "Pon el cursor sobre una nota");
+      else cambio(true);
+      return;
+    }
+    if (que === "x") return cambio(ed.alternarApagada()); // también sin nota
     if (!ed.nota) return avisar("Pon el cursor sobre una nota");
     cambio(typeof que === "function" ? que() : ed.alternarTecnica(que));
+  }
+
+  function unir() {
+    if (ed.unirConAnterior()) cambio(true); else avisar("No hay una nota antes que pueda seguir sonando");
   }
 
   // Después de cada cambio del Editor: guardar y dibujar.
@@ -325,6 +345,7 @@ export function activarTablaturas(caja) {
     $("tb-tresillo").setAttribute("aria-pressed", String(ed.duracion.t));
     $("tb-silencio").setAttribute("aria-pressed", String(Boolean(ed.pulso && !ed.pulso.n.length)));
     caja.querySelectorAll("[data-tecnica]").forEach((x) => x.setAttribute("aria-pressed", String(Boolean(ed.nota?.[2]?.includes(x.dataset.tecnica)))));
+    $("tb-unir").setAttribute("aria-pressed", String(Boolean(ed.nota) && ed.vieneUnida()));
     $("tb-bend").setAttribute("aria-pressed", String(Boolean(leerTecnica(ed.nota?.[2])?.bend)));
     $("tb-deshacer").disabled = !ed.puedeDeshacer;
     $("tb-rehacer").disabled = !ed.puedeRehacer;
@@ -390,6 +411,10 @@ export function activarTablaturas(caja) {
     s: () => tecnica("s"),
     b: () => tecnica(() => ed.pasarBend()),
     v: () => tecnica("v"),
+    p: () => tecnica("m"),
+    x: () => tecnica("x"),
+    d: () => tecnica("d"),
+    u: () => unir(),
     "Mayús+s": () => tecnica("e"),
     "Mayús+b": () => tecnica(() => ed.alternarVuelta()),
     Delete: () => cambio(ed.borrarNota()),
@@ -410,6 +435,7 @@ export function activarTablaturas(caja) {
     if (e.ctrlKey) {
       if (letra === "z") hacer = () => cambio(e.shiftKey ? ed.rehacer() : ed.deshacer());
       else if (letra === "y") hacer = () => cambio(ed.rehacer());
+      else if (letra === "a") hacer = () => practica.elegirTodo();
     } else if (FLECHAS[e.key]) {
       if (e.shiftKey) { // en el resto de la app adelantan la música
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); practica.extenderTramo(e.key === "ArrowRight" ? 1 : -1); }
@@ -425,7 +451,7 @@ export function activarTablaturas(caja) {
     else hacer = TECLAS[letra];
     if (!hacer) return; // las demás siguen a teclado/atajos.js
     e.preventDefault();
-    if (e.repeat && [" ", "Enter", "t", "r", ".", "l", "m", "e", "h", "s", "b", "v", "Mayús+s", "Mayús+b"].includes(letra)) return;
+    if (e.repeat && [" ", "Enter", "t", "r", ".", "l", "m", "e", "h", "s", "b", "v", "p", "x", "d", "u", "Mayús+s", "Mayús+b"].includes(letra)) return;
     hacer();
   }
 
