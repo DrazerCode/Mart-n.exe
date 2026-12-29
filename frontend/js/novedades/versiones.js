@@ -24,6 +24,11 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.10.16", nombre: "Marcas", fecha: "2026-12-28", cambios: [
+    { icono: "marca", titulo: "Marca tus canciones", texto: "«Anime», «En vivo» o lo que quieras: con clic derecho en una canción o en un disco entero. Se ven junto al título." },
+    { icono: "lista", titulo: "Cada marca es una lista", texto: "Aparece sola en Colección › Listas. Una lista que ya tenías se convierte en marca con un clic." },
+    { icono: "inteligente", titulo: "Combínalas", texto: "Úsalas como regla en las listas inteligentes, por ejemplo «Anime» con 4 estrellas o más, y como filtro en la Colección." },
+  ] },
   { version: "0.10.14", nombre: "Técnicas", fecha: "2026-12-28", cambios: [
     { icono: "nota", titulo: "Técnicas en Tablaturas", texto: "Ligados, slides, bends y vibrato: se escriben con H, S, B y V, se dibujan y suenan. También se leen al pegar." },
     { icono: "letra", titulo: "Pega una tablatura escrita con números", texto: "Como las de internet. La ves dibujada antes de crearla, y el ritmo se calcula por el espacio entre los números." },

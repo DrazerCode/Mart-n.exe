@@ -4,6 +4,7 @@
 // a la derecha, la lista elegida con su mosaico de portadas, botones y canciones.
 // Las canciones se reordenan arrastrando el asa ⠿ (solo con el orden original:
 // si hay una columna ordenada, el asa se oculta).
+// Las marcas («Anime», «En vivo»; marcas.js) son listas con su propio grupo.
 // Las listas inteligentes se arman solas con reglas (editor-reglas.js): no se
 // arrastran ni se les quitan canciones a mano.
 import { opcionKaraoke } from "./preparar-karaoke.js";
@@ -20,13 +21,15 @@ import { reloj } from "./canciones.js";
 import { opcionEliminar } from "./eliminar.js";
 import { opcionesDeListas, crearListaCon } from "./agregar-a-lista.js";
 import { htmlCorazon } from "../favoritos.js";
+import { crearMarcaCon, htmlMarcas, refrescarMarcas } from "../marcas.js";
 import { htmlEstrellas, conectarEstrellas } from "../estrellas.js";
 import { abrirEditor, cargarCampos, describirReglas } from "./editor-reglas.js";
 
 const esFija = (l) => l.tipo === "pendientes" || l.tipo === "favoritas"; // no se renombra ni se borra
-const iconoDe = (l) => ({ pendientes: iconos.pendiente, favoritas: iconos.corazon })[l.tipo] || iconos.lista;
+const iconoDe = (l) => ({ pendientes: iconos.pendiente, favoritas: iconos.corazon, marca: iconos.marca })[l.tipo] || iconos.lista;
 const memoria = { listaId: null }; // lista abierta (se recuerda mientras la app está abierta)
-const TIPOS = { favoritas: "Lista fija", pendientes: "Lista fija", manual: "Lista manual", inteligente: "Lista inteligente" };
+const TIPOS = { favoritas: "Lista fija", pendientes: "Lista fija", manual: "Lista manual", inteligente: "Lista inteligente", marca: "Marca" };
+const mensaje = (e) => { const m = String(e?.message || e); return m.charAt(0).toUpperCase() + m.slice(1); };
 
 // Mosaico de portadas: 1 portada entera o 4 en cuadrícula.
 export function mosaico(lista, clase) {
@@ -69,6 +72,10 @@ export function activarListas(raiz) {
         const id = await crearListaCon([]);
         if (id) { memoria.listaId = id; cargar(); }
       } },
+      { texto: "Marca…", icono: iconos.marca, accion: async () => {
+        const id = await crearMarcaCon([]);
+        if (id) { memoria.listaId = id; cargar(); }
+      } },
       { texto: "Lista inteligente…", icono: iconos.inteligente, accion: () => editar(null) },
     ]);
   };
@@ -90,7 +97,8 @@ export function activarListas(raiz) {
 
   // ---------- Panel de la izquierda ----------
   function pintarPanel() {
-    const manuales = listas.filter((l) => l.tipo !== "inteligente");
+    const manuales = listas.filter((l) => l.tipo !== "inteligente" && l.tipo !== "marca");
+    const marcas = listas.filter((l) => l.tipo === "marca").sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
     const inteligentes = listas.filter((l) => l.tipo === "inteligente");
     const item = (l) => `
       <button class="item-lista" data-lista="${l.id}" aria-current="${l.id === memoria.listaId}">
@@ -99,10 +107,12 @@ export function activarListas(raiz) {
         <span class="apagado mono">${numero(l.canciones)}</span>
       </button>`;
     $("listas-panel").innerHTML = `<div class="menu-titulo">Manuales</div>${manuales.map(item).join("")}
+      ${marcas.length ? `<div class="menu-titulo">Marcas</div>${marcas.map(item).join("")}` : ""}
       ${inteligentes.length ? `<div class="menu-titulo">Inteligentes</div>${inteligentes.map(item).join("")}` : ""}`;
-    const n = listas.length;
+    const n = manuales.length + inteligentes.length;
     $("listas-resumen").textContent = `${numero(n)} ${n === 1 ? "lista" : "listas"}`
-      + (inteligentes.length ? ` · ${numero(manuales.length)} ${manuales.length === 1 ? "manual" : "manuales"} y ${numero(inteligentes.length)} ${inteligentes.length === 1 ? "inteligente" : "inteligentes"}` : "");
+      + (inteligentes.length ? ` · ${numero(manuales.length)} ${manuales.length === 1 ? "manual" : "manuales"} y ${numero(inteligentes.length)} ${inteligentes.length === 1 ? "inteligente" : "inteligentes"}` : "")
+      + (marcas.length ? ` · ${numero(marcas.length)} ${marcas.length === 1 ? "marca" : "marcas"}` : "");
     $("listas-panel").querySelectorAll("[data-lista]").forEach((b) => {
       const l = listas.find((x) => x.id === Number(b.dataset.lista));
       b.onclick = () => { memoria.listaId = l.id; editando = false; pintarPanel(); abrir(); };
@@ -121,7 +131,9 @@ export function activarListas(raiz) {
       ...(fija ? [] : ["-",
         ...(l.tipo === "inteligente" ? [{ texto: "Editar reglas…", icono: iconos.inteligente, accion: () => { memoria.listaId = l.id; pintarPanel(); editar(l); } }] : []),
         { texto: "Renombrar…", icono: iconos.editar, accion: () => renombrar(l) },
-        { texto: "Borrar lista…", icono: iconos.borrar, accion: () => borrar(l) },
+        ...(l.tipo === "manual" ? [{ texto: "Convertir en marca", icono: iconos.marca, accion: () => convertir(l, true) }] : []),
+        ...(l.tipo === "marca" ? [{ texto: "Convertir en lista", icono: iconos.lista, accion: () => convertir(l, false) }] : []),
+        { texto: l.tipo === "marca" ? "Borrar marca…" : "Borrar lista…", icono: iconos.borrar, accion: () => borrar(l) },
       ]),
     ];
   }
@@ -136,8 +148,19 @@ export function activarListas(raiz) {
   }
 
   async function renombrar(l) {
-    const nombre = await pedirTexto({ titulo: "Renombrar lista", valor: l.nombre });
-    if (nombre && nombre !== l.nombre) await llamar("musica.Servicio.RenombrarLista", l.id, nombre).catch(() => {});
+    const nombre = await pedirTexto({ titulo: l.tipo === "marca" ? "Renombrar marca" : "Renombrar lista", valor: l.nombre });
+    if (!nombre || nombre === l.nombre) return;
+    await llamar("musica.Servicio.RenombrarLista", l.id, nombre).catch((e) => avisar(mensaje(e)));
+    if (l.tipo === "marca") refrescarMarcas();
+  }
+
+  async function convertir(l, aMarca) {
+    try {
+      await llamar("musica.Servicio.ConvertirLista", l.id, aMarca);
+      avisar(`«${l.nombre}» ahora es una ${aMarca ? "marca" : "lista"}`);
+    } catch (e) { avisar(mensaje(e)); }
+    $("lista-detalle").dataset.lista = "";
+    refrescarMarcas();
   }
 
   async function borrar(l) {
@@ -145,7 +168,8 @@ export function activarListas(raiz) {
     if (!si) return;
     await llamar("musica.Servicio.BorrarLista", l.id).catch(() => {});
     if (memoria.listaId === l.id) memoria.listaId = null;
-    avisar(`Lista «${l.nombre}» borrada`);
+    avisar(`${l.tipo === "marca" ? "Marca" : "Lista"} «${l.nombre}» borrada`);
+    if (l.tipo === "marca") refrescarMarcas();
   }
 
   // ---------- Lista abierta ----------
@@ -204,7 +228,8 @@ export function activarListas(raiz) {
               <span class="separador" aria-hidden="true"></span>
               ${inteligente ? `<button class="boton-pildora" data-accion="reglas">${iconos.inteligente}Editar reglas</button>` : ""}
               <button class="boton-redondo" data-accion="renombrar" title="Renombrar">${iconos.editar}</button>
-              <button class="boton-redondo" data-accion="borrar" title="Borrar lista">${iconos.borrar}</button>`}
+              ${l.tipo === "manual" ? `<button class="boton-redondo" data-accion="convertir" title="Convertir en marca">${iconos.marca}</button>` : ""}
+              <button class="boton-redondo" data-accion="borrar" title="${l.tipo === "marca" ? "Borrar marca" : "Borrar lista"}">${iconos.borrar}</button>`}
           </div>
         </div>
       </div>
@@ -215,6 +240,7 @@ export function activarListas(raiz) {
     en("continuacion", (e) => { reproductor.reproducirAContinuacion(orden.filas()); confirmar(e.currentTarget, `«${l.nombre}» sonará a continuación`); });
     en("final", (e) => { reproductor.agregarAlFinal(orden.filas()); confirmar(e.currentTarget, `«${l.nombre}» agregada al final de la cola`); });
     en("renombrar", () => renombrar(l));
+    en("convertir", () => convertir(l, true));
     en("reglas", () => editar(l));
     en("borrar", () => borrar(l));
     pintarTabla(l);
@@ -224,7 +250,7 @@ export function activarListas(raiz) {
     const caja = $("tabla-lista");
     if (!caja) return;
     if (!canciones.length) {
-      caja.innerHTML = `<p class="apagado vacio">${l.tipo === "favoritas" ? "Ninguna canción favorita." : l.tipo === "pendientes" ? "Nada pendiente." : l.tipo === "inteligente" ? "Ninguna canción cumple las reglas." : "Lista vacía."}</p>`;
+      caja.innerHTML = `<p class="apagado vacio">${l.tipo === "favoritas" ? "Ninguna canción favorita." : l.tipo === "pendientes" ? "Nada pendiente." : l.tipo === "inteligente" ? "Ninguna canción cumple las reglas." : l.tipo === "marca" ? "Ninguna canción con esta marca." : "Lista vacía."}</p>`;
       return;
     }
     const filas = orden.filas();
@@ -240,7 +266,7 @@ export function activarListas(raiz) {
         <div class="fila en-lista ${conAsa ? "con-asa" : ""} ${c.id === sonando ? "sonando" : ""}" data-i="${i}">
           <span class="num"><span class="n">${c.id === sonando ? iconos.volumen : i + 1}</span>${conAsa ? `<span class="asa" title="Arrastrar para mover">${iconos.arrastrar}</span>` : ""}</span>
           <span class="mini-portada chica">${c.portada ? `<img src="/medios/portada/${c.portada}/300" alt="" loading="lazy">` : ""}</span>
-          <span class="titulo-cancion">${texto(c.titulo)}<small>${texto(c.artista)}</small></span>
+          <span class="titulo-cancion">${texto(c.titulo)}${htmlMarcas(c, l.tipo === "marca" ? l.nombre : "")}<small>${texto(c.artista)}</small></span>
           <span class="titulo-cancion apagado">${texto(c.disco)}</span>
           ${htmlEstrellas(c)}
           ${htmlCorazon(c)}
@@ -249,7 +275,7 @@ export function activarListas(raiz) {
           <span class="acciones">
             <button class="br-boton chico" data-accion="siguiente" title="Reproducir a continuación">${iconos.aContinuacion}</button>
             <button class="br-boton chico" data-accion="final" title="Agregar al final de la cola">${iconos.alFinal}</button>
-            ${aMano && l.tipo !== "favoritas" ? `<button class="br-boton chico" data-accion="quitar" title="Quitar de la lista">${iconos.quitar}</button>` : ""}
+            ${aMano && l.tipo !== "favoritas" ? `<button class="br-boton chico" data-accion="quitar" title="${l.tipo === "marca" ? "Quitar la marca" : "Quitar de la lista"}">${iconos.quitar}</button>` : ""}
           </span>
         </div>`).join("")}`;
     orden.activar(caja, () => pintarTabla(l));
@@ -274,7 +300,7 @@ export function activarListas(raiz) {
         opcionKaraoke([c], `«${c.titulo}»`, f),
         { texto: "Ver el disco", icono: iconos.coleccion, accion: () => ir(`#/musica/coleccion/${c.discoId}`) },
         opcionEditarCancion(c),
-        ...(aMano && l.tipo !== "favoritas" ? [{ texto: "Quitar de esta lista", icono: iconos.quitar, accion: () => quitar(l, c) }] : []),
+        ...(aMano && l.tipo !== "favoritas" ? [{ texto: l.tipo === "marca" ? "Quitar esta marca" : "Quitar de esta lista", icono: iconos.quitar, accion: () => quitar(l, c) }] : []),
         ...opcionesDeListas(() => [c], `«${c.titulo}»`, c),
         "-",
         opcionEliminar(c), // sin basurero en la fila: ahí la × ya quita de la lista
@@ -294,7 +320,8 @@ export function activarListas(raiz) {
 
   async function quitar(l, c) {
     await llamar("musica.Servicio.QuitarDeLista", l.id, [c.id]).catch(() => {});
-    avisar(`«${c.titulo}» quitada de «${l.nombre}»`);
+    avisar(`«${c.titulo}» ${l.tipo === "marca" ? "sin la marca" : "quitada de"} «${l.nombre}»`);
+    if (l.tipo === "marca") refrescarMarcas();
   }
 
   function moverCancion(l, desde, hacia) {

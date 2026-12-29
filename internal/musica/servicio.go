@@ -485,6 +485,32 @@ func (s *Servicio) ListasDeCancion(cancion int64) ([]int64, error) {
 	return s.bib.ListasDeCancion(cancion)
 }
 
+// ---------- Marcas ----------
+// Ponerlas y quitarlas es AgregarALista y QuitarDeLista: una marca es un tipo de lista.
+
+// MarcasDe: todas las marcas, y cuántas de esas canciones tiene cada una.
+func (s *Servicio) MarcasDe(canciones []int64) ([]biblioteca.MarcaDe, error) {
+	return s.bib.MarcasDe(canciones)
+}
+
+func (s *Servicio) MarcasPorCancion() (map[int64][]string, error) { return s.bib.MarcasPorCancion() }
+
+// CrearMarca crea la marca (o usa la que ya se llama así) y se la pone a esas canciones.
+func (s *Servicio) CrearMarca(nombre string, canciones []int64) (int64, error) {
+	defer s.avisarListas()
+	id, err := s.bib.CrearMarca(nombre)
+	if err == nil && len(canciones) > 0 {
+		_, err = s.bib.AgregarALista(id, canciones)
+	}
+	return id, err
+}
+
+// ConvertirLista pasa una lista manual a marca, o de vuelta.
+func (s *Servicio) ConvertirLista(id int64, aMarca bool) error {
+	defer s.avisarListas()
+	return s.bib.ConvertirLista(id, aMarca)
+}
+
 // QuitarDePendientes: la llama el reproductor cuando una canción se escuchó entera.
 func (s *Servicio) QuitarDePendientes(cancion int64) (bool, error) {
 	quitada, err := s.bib.QuitarDePendientes(cancion)

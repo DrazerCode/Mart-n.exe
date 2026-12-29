@@ -18,6 +18,7 @@ import { tablaCanciones, tablaPorCancion, paraReproducir, reloj } from "../colec
 import { confirmar, menuContextual } from "../aviso.js";
 import { opcionesDeListas } from "../coleccion/agregar-a-lista.js";
 import { htmlListas, activarListas } from "../coleccion/listas.js";
+import { marcasDe } from "../marcas.js";
 import { ir, artistaDeRuta } from "../rutas.js";
 
 // Se recuerdan mientras la app está abierta (al volver a Colección queda donde estaba).
@@ -431,6 +432,7 @@ export function activarColeccion(raiz, ruta) {
     const tiene = (x) => String(x || "").toLocaleLowerCase("es").includes(q);
     const lista = todasCanciones
       .filter((c) => posicion.has(c.discoId))
+      .filter((c) => memoria.activo?.tipo !== "marca" || marcasDe(c).includes(memoria.activo.valor)) // del disco, solo las que la tienen
       .filter((c) => {
         if (!q) return true;
         const d = vista[posicion.get(c.discoId)];
@@ -439,7 +441,8 @@ export function activarColeccion(raiz, ruta) {
       .sort((a, b) => posicion.get(a.discoId) - posicion.get(b.discoId) || a.numDisco - b.numDisco || a.pista - b.pista);
     tabla?.quitar();
     tabla = tablaPorCancion($("tabla-lista"), lista);
-    $("cuenta-lista").textContent = `${numero(lista.length)} ${lista.length === 1 ? "canción" : "canciones"} de ${numero(new Set(lista.map((c) => c.discoId)).size)} discos`;
+    const cuantos = new Set(lista.map((c) => c.discoId)).size;
+    $("cuenta-lista").textContent = `${numero(lista.length)} ${lista.length === 1 ? "canción" : "canciones"} de ${cuantos === 1 ? "1 disco" : `${numero(cuantos)} discos`}`;
   }
 
   // ---------- Todo junto ----------
@@ -499,6 +502,14 @@ export function activarColeccion(raiz, ruta) {
 
   cargar();
   limpiezas.push(escuchar("musica:cambio", () => cargar()));
+  // Cambiaron las marcas: si se está filtrando por una, la lista cambia; si no, basta con los datos.
+  const alCambiarMarcas = async () => {
+    if (memoria.activo?.tipo === "marca") return cargar();
+    todos = await llamar("musica.Servicio.Discos").catch(() => todos);
+    todasCanciones = null;
+  };
+  window.addEventListener("marcas", alCambiarMarcas);
+  limpiezas.push(() => window.removeEventListener("marcas", alCambiarMarcas));
   return () => { limpiezas.forEach((f) => f()); tabla?.quitar(); };
 }
 

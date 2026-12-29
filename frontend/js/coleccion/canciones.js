@@ -15,6 +15,7 @@ import { eliminarCancion, opcionEliminar } from "./eliminar.js";
 import { opcionesDeListas } from "./agregar-a-lista.js";
 import { abrirEnCancionero } from "../ensayo/abrir-cancionero.js";
 import { htmlCorazon } from "../favoritos.js";
+import { htmlMarcas } from "../marcas.js";
 import { htmlEstrellas, conectarEstrellas, alCalificar, actualizarCalificacion } from "../estrellas.js";
 
 export const reloj = (ms) => {
@@ -49,7 +50,7 @@ export function tablaCanciones(caja, disco, canciones) {
       ${filas.map((c, i) => `
         <div class="fila ${c.id === sonando ? "sonando" : ""}" data-i="${i}">
           <span class="num">${c.id === sonando ? iconos.volumen : c.pista || "·"}</span>
-          <span class="titulo-cancion">${texto(c.titulo)}${c.flacId || c.flac ? ` <span class="marca-flac" title="${c.flacId ? "También en FLAC" : "FLAC"}">FLAC</span>` : ""}${c.artista !== disco.artista ? `<small>${texto(c.artista)}</small>` : ""}</span>
+          <span class="titulo-cancion">${texto(c.titulo)}${c.flacId || c.flac ? ` <span class="marca-flac" title="${c.flacId ? "También en FLAC" : "FLAC"}">FLAC</span>` : ""}${htmlMarcas(c)}${c.artista !== disco.artista ? `<small>${texto(c.artista)}</small>` : ""}</span>
           ${htmlEstrellas(c)}
           ${htmlCorazon(c)}
           <span class="col-fija ${c.tieneLetra ? "" : "falta"}" title="${c.tieneLetra ? "Tiene letra" : "Sin letra"}">${iconos.letra}</span>
@@ -96,7 +97,7 @@ export function tablaPorCancion(caja, canciones) {
       ${filas.length ? filas.map((c, i) => `
         <div class="fila por-cancion ${c.id === sonando ? "sonando" : ""}" data-i="${i}">
           <span class="num">${c.id === sonando ? iconos.volumen : `<span class="mini-portada chica">${c.portada ? `<img src="/medios/portada/${c.portada}/300" alt="" loading="lazy">` : ""}</span>`}</span>
-          <span class="titulo-cancion">${texto(c.titulo)}<small>${texto(c.artista)}</small></span>
+          <span class="titulo-cancion">${texto(c.titulo)}${htmlMarcas(c)}<small>${texto(c.artista)}</small></span>
           <span class="titulo-cancion apagado">${texto(c.disco)}</span>
           ${htmlEstrellas(c)}
           ${htmlCorazon(c)}

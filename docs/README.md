@@ -34,6 +34,7 @@ Mart-n.exe/
       inicio.go           inicio de Música (escuchado últimamente, agregados, lo más escuchado) e historial
       listas.go           listas de reproducción y «Pendientes por escuchar»
       favoritas.go        la lista fija «Favoritas» (el corazón)
+      marcas.go           las marcas («Anime», «En vivo»): un tipo de lista
       inteligentes.go     estrellas y listas inteligentes (reglas → SQL)
       entrada.go          carpeta de entrada: mueve lo que llega a la Colección, ordenado
       metadatos.go        editor de metadatos: ficha del disco y guardar (archivos + base al día)
@@ -104,6 +105,7 @@ Mart-n.exe/
     js/tono.js            color vivo de la portada que suena (tiñe la barra o toda la app; Ajustes)
     js/estrellas.js       calificar con 1 a 5 estrellas (tablas y barra de reproducción)
     js/favoritos.js       el corazón: marcar canciones como favoritas (barra, tablas, cola, menús)
+    js/marcas.js          las marcas: etiquetitas junto al título y el menú «Marcas…»
     js/teclado/           manejar toda la app con el teclado (ver «Teclado»)
       atajos.js           qué hace cada tecla
       ayuda.js            la ventanita de F1 con la lista de atajos
@@ -551,6 +553,23 @@ pone la canción al instante en la lista fija **Favoritas**; desmarcarlo la saca
 - En el Descubridor, el botón de guardar de un disco **tuyo** queda marcado mientras alguna de sus
   canciones siga en Pendientes; pulsarlo de nuevo las saca (`alternarPendiente` en `paginas/descubridor.js`).
 
+### Marcas (0.10.16)
+
+Palabras propias para agrupar canciones, como «Anime» o «En vivo». Una canción puede tener varias.
+
+- **Marcar**: clic derecho en una canción, un disco o una mezcla → «Marcas…». El ✓ dice que la tienen todas, y
+  elegirla se la quita; «3 de 12» dice que la tienen algunas, y elegirla completa las que faltan.
+- **Una marca es una lista** de tipo `marca` (`marcas.go`), igual que Favoritas es la de tipo `favoritas`. Hereda lo
+  de las listas (reordenar, sobrevivir a que el archivo se mueva, pasar del FLAC al MP3, verse en el teléfono) y no
+  hizo falta una migración. No se escribe nada en los archivos de música.
+- **Dónde se ven**: en su grupo de Colección › Listas, junto al título en las tablas, y en Filtros › Marca. El
+  filtro muestra los discos con alguna canción marcada; con «Por canción», solo las marcadas.
+- **Convertir**: una lista manual pasa a marca, o al revés, con sus canciones y su orden (`ConvertirLista`).
+- **No hay dos con el mismo nombre**, sin fijarse en tildes ni mayúsculas, porque las reglas de las listas
+  inteligentes la guardan por su nombre. Al renombrarla, esas reglas se actualizan (`renombrarMarca`).
+- En la interfaz, `marcas.js` guarda las marcas al día (`MarcasPorCancion`). Después de cualquier cambio hay que
+  llamar a `refrescarMarcas()`: repinta las etiquetitas y avisa con el evento `marcas` de `window`.
+
 ### Listas inteligentes
 
 «Nueva lista» → «Lista inteligente…». Se arman solas con reglas, siempre al día:
@@ -558,6 +577,7 @@ pone la canción al instante en la lista fija **Favoritas**; desmarcarlo la saca
 | Campo | Condiciones |
 | --- | --- |
 | Género, Artista | es, no es, contiene |
+| Marca | es, no es |
 | Disco | es, contiene |
 | Año | es, está entre, desde, hasta |
 | Calificación | es al menos, es, sin calificar |

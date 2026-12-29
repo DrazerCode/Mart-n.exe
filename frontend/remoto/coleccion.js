@@ -99,7 +99,7 @@ export function buscarEnColeccion(t) {
 
 // ---------- Listas ----------
 let listas = [];
-const iconoLista = (l) => ({ pendientes: iconos.pendiente, favoritas: iconos.corazon, inteligente: iconos.inteligente })[l.tipo] || iconos.lista;
+const iconoLista = (l) => ({ pendientes: iconos.pendiente, favoritas: iconos.corazon, inteligente: iconos.inteligente, marca: iconos.marca })[l.tipo] || iconos.lista;
 export function mosaico(portadas, icono, clase = "") {
   const p = (portadas || []).filter(Boolean);
   const partes = p.length >= 4 ? p.slice(0, 4) : p.slice(0, 1);

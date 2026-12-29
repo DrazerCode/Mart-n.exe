@@ -2,11 +2,12 @@ package biblioteca
 
 // Listas de reproducción (v0.2).
 //
-// Hay cuatro tipos:
+// Hay cinco tipos:
 //   manual       las arma Martin a mano (agregar, quitar, reordenar)
 //   pendientes   una sola, fija: «Pendientes por escuchar». Una canción sale
 //                sola de ahí cuando se escucha entera (lo pide la interfaz).
 //   favoritas    una sola, fija: las canciones con el corazón (favoritas.go)
+//   marca        palabras propias como «Anime» (marcas.go)
 //   inteligente  se arman solas con reglas (Etapa 2)
 //
 // Las canciones de una lista se guardan en lista_canciones con su posición.
@@ -23,6 +24,7 @@ const (
 	TipoManual      = "manual"
 	TipoPendientes  = "pendientes"
 	TipoFavoritas   = "favoritas"
+	TipoMarca       = "marca"
 	TipoInteligente = "inteligente"
 )
 
@@ -166,6 +168,9 @@ func (b *Biblioteca) RenombrarLista(id int64, nombre string) error {
 	if tipo == TipoPendientes || tipo == TipoFavoritas {
 		return ErrListaFija
 	}
+	if tipo == TipoMarca {
+		return b.renombrarMarca(id, nombre)
+	}
 	_, err = b.bd.Exec(`UPDATE listas SET nombre = ?, modificada = ? WHERE id = ?`, nombre, time.Now().Unix(), id)
 	return err
 }
@@ -206,7 +211,7 @@ func (b *Biblioteca) CancionesDeLista(id int64) ([]Cancion, error) {
 	for filas.Next() {
 		var c Cancion
 		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
-			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.FlacID, &c.Flac, &c.Favorita, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero); err != nil {
+			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.FlacID, &c.Flac, &c.Favorita, &c.Marcas, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero); err != nil {
 			return nil, err
 		}
 		lista = append(lista, c)

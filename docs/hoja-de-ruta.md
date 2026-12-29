@@ -1,7 +1,7 @@
 # Hoja de ruta
 
 Dónde va Martín.exe y qué sigue. El detalle técnico de lo ya hecho está en [README.md](README.md).
-Se actualiza al cerrar cada etapa. Última revisión: 28-12-2026, versión 0.10.14.
+Se actualiza al cerrar cada etapa. Última revisión: 28-12-2026, versión 0.10.16.
 
 ## Música
 
@@ -66,15 +66,25 @@ Etapas:
 4. **Ligados y slides** (0.10.14, hecho): hammer-on, pull-off y slides.
 5. **Bends y vibrato** (0.10.14, hecho): bend de ½, 1 y 1½ tonos, con vuelta, y vibrato.
 6. **Mano derecha** (0.10.15): palm mute, apagadas (x), dejar sonar y notas ligadas de un compás a otro.
-7. **Estructura** (0.10.16): repeticiones, partes (Intro, Coro) y cambios de compás y tempo a mitad de la canción.
-8. **Acordes** (0.10.17): insertarlos desde el diccionario, con su nombre arriba y rasgueo.
-9. **Abrir Guitar Pro** (0.10.18): `.gp3` a `.gp5`, `.gpx` y `.gp`, eligiendo la pista.
+7. **Estructura** (0.10.18): repeticiones, partes (Intro, Coro) y cambios de compás y tempo a mitad de la canción.
+8. **Acordes** (0.10.19): insertarlos desde el diccionario, con su nombre arriba y rasgueo.
+9. **Abrir Guitar Pro** (0.10.20): `.gp3` a `.gp5`, `.gpx` y `.gp`, eligiendo la pista.
 10. **Cierre** (0.11.0): pulir con lo que Martin haya anotado al usarla.
 
 Orden aprobado por Martin (28-12-2026). Cada técnica se escribe, se dibuja, suena y se lee al pegar; hasta que exista, al
 pegar se salta. Guitar Pro va al final porque esos archivos traen técnicas, repeticiones y cambios de compás.
 
 Sin etapa: la tablatura en el modo escenario, y pegar pedazos de 1 a 3 cuerdas.
+
+### Marcas y listas de YouTube
+
+Decisiones de Martin (28-12-2026):
+
+1. **Marcas** (0.10.16, hecho): palabras propias para agrupar canciones («Anime», «En vivo»). Una canción puede tener
+   varias, cada marca aparece sola como lista, y sirve de regla en las listas inteligentes y de filtro en la Colección.
+   Van en la base de datos, no en los archivos de música.
+2. **Listas de YouTube en Agregar** (0.10.17): al pegar una lista se eligen los videos en una ventana con casillas, con
+   los repetidos desmarcados, y entran a la cola. Se les puede poner una marca a todos.
 
 ### Tiempo de ensayo en el inicio de Música (0.10.1, hecho)
 
