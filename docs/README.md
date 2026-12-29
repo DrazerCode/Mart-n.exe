@@ -1332,6 +1332,9 @@ funcionan en cualquier página mientras no estés escribiendo.
 | Supr, Retroceso, Insert | Borrar la nota, borrar el pulso, insertar un pulso |
 | Intro | Agregar un compás |
 | C | Partes, repeticiones y tempo del compás |
+| A | Acorde del diccionario |
+| , (coma) | Repetir el pulso anterior y avanzar |
+| Mayús + ↓ ↑ | Rasgueo; en un lugar libre, repite el acorde y avanza |
 | Ctrl + Z, Ctrl + Y | Deshacer, rehacer |
 | Espacio | Escuchar o detener (fuera de la hoja, P) |
 | Ctrl + V | Pegar una tablatura escrita como texto, después del compás del cursor |
@@ -1637,7 +1640,8 @@ Ctrl + V en la hoja, que agrega los compases después del actual. Lo entiende `j
 4. **Ritmo**: el texto no lo trae. `cuadricula()` busca, en cada compás, qué figura calza con el espacio entre los números.
    Con tablaturas parejas acierta; con las escritas a ojo es una aproximación, y se corrige con + y −. El compás se
    elige en la ventana, o se toma del texto si dice «Time: 3/4».
-5. **Estructura**: |: :|, x4 al final del renglón, [Coro] antes del sistema y «Tempo: 120».
+5. **Estructura**: |: :|, x4 al final del renglón, [Coro] antes del sistema, «Tempo: 120» y los acordes del
+   renglón de arriba, que quedan en el pulso más cercano.
 
 ### A la par de la letra (0.10.14)
 
@@ -1704,3 +1708,15 @@ Todo está en `js/ensayo/tablatura-estructura.js`, sin pantalla y con pruebas.
 - **Al borrar un compás**, lo que regía desde él pasa al siguiente (`heredar()`).
 - **Al cambiar algo mientras suena**, `mismoLugar()` busca la misma nota en la misma vuelta.
 - **Dibujo**: las partes, casillas y tempos van en un renglón arriba que solo aparece si se usan (`extrasDe()`).
+
+### Acordes y rasgueo (0.10.19)
+
+- **Cómo se guarda**: en el pulso, `a: "Am7"` es el nombre que va arriba y `r` el rasgueo, `"b"` hacia abajo (de la cuerda
+  grave a la aguda) o `"s"` hacia arriba. Las notas son las de siempre: un acorde insertado se puede corregir nota por nota.
+- **La ventana** (`elegirPostura()` en `js/paginas/tablaturas-ventanas.js`) usa el diccionario de la v0.9 tal cual: las posturas
+  salen de `posiciones()` con la afinación de la tablatura, y también están los acordes propios. Si el pulso ya tiene notas,
+  propone su nombre (`reconocer()`) y permite poner solo el nombre. Ofrece los ya usados y los de la canción enlazada, con su
+  tono y su cejilla.
+- **Repetir**: la coma copia el pulso anterior, sin el nombre. Mayús + ↓ ↑ en un lugar libre hace lo mismo con ese rasgueo.
+- **Sonido**: en `guionDe()` cada cuerda entra `RASGUEO.separa` segundos después de la otra; en un pulso corto se aprieta.
+- **Dibujo**: la flecha va bajo el ritmo y dice para dónde va la mano, no hacia qué lado de la tablatura.

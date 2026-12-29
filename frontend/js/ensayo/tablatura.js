@@ -4,6 +4,8 @@
 // de una vez:
 //   { d: 8, p: true, t: true, n: [[cuerda, traste], …] }
 //   d = duración (1 redonda, 2 blanca, 4 negra, 8 corchea, 16, 32), p = con puntillo, t = tresillo.
+//   a: "Am7" = el nombre del acorde, que va arriba (0.10.19). r = rasgueo: "b" hacia abajo, de la
+//   cuerda grave a la aguda, o "s" hacia arriba.
 //   n vacío = silencio. La cuerda 0 es la más grave, como en las afinaciones.
 //   Una nota puede llevar técnica (0.10.14): [cuerda, traste, "h"].
 //     h = ligado a la nota siguiente de esa cuerda (hammer-on si sube, pull-off si baja)
@@ -58,7 +60,8 @@ export function tiemposDe(compas) {
   return Array.from({ length: n }, (_, i) => i).filter((i) => de < 8 || !i || niveles[i] === ACENTO).map((i) => i * pulso);
 }
 
-const pulsoLimpio = (x) => ({ d: x.d, ...(x.p ? { p: true } : {}), ...(x.t ? { t: true } : {}), n: x.n });
+const nombreLimpio = (a) => (typeof a === "string" ? a.trim().slice(0, 14) : "");
+const pulsoLimpio = (x) => ({ d: x.d, ...(x.p ? { p: true } : {}), ...(x.t ? { t: true } : {}), ...(nombreLimpio(x.a) ? { a: nombreLimpio(x.a) } : {}), ...(x.r === "b" || x.r === "s" ? { r: x.r } : {}), n: x.n });
 export const escribirContenido = (compases) => JSON.stringify(compases.map((c) => ({ ...leerEstructura(c), pulsos: c.pulsos.map(pulsoLimpio) })));
 
 // Lo que no se entiende se descarta. Siempre hay al menos un compás.
@@ -108,6 +111,16 @@ function dejarSonar(pulsadas, total, repetir) {
   }
 }
 
+// Rasgueo: cada cuerda entra un poco después de la otra. Segundos entre cuerda y cuerda; en un pulso
+// muy corto se aprieta, para que alcance a sonar. Valor elegido de oído por Martin (28-12-2026).
+export const RASGUEO = { separa: 0.02 };
+function entradas({ n, r }, dura) {
+  if (!r || n.length < 2) return () => 0;
+  const separa = Math.min(RASGUEO.separa, (dura * 0.4) / (n.length - 1));
+  const orden = n.map((x) => x[0]).sort((x, y) => (r === "b" ? x - y : y - x));
+  return (cuerda) => orden.indexOf(cuerda) * separa;
+}
+
 // Cuándo suena cada pulso, en segundos. bpm cuenta negras. Un compás a medio escribir dura entero,
 // y uno pasado, lo que tenga.
 //   tramo { de, a }: solo esos compases (incluidos). Sin él, todo hasta el último con algo escrito.
@@ -141,11 +154,14 @@ export function guionDe({ compases, cuerdas, compas, bpm }, { tramo = null, repe
     const largo = entero ? Math.max(escrito, capacidad(medida.compas)) : escrito;
     let en = 0;
     c.pulsos.forEach((x, b) => {
-      const s = inicio + en * porParte;
-      const dura = partes(x) * porParte;
-      eventos.push({ s, dura, m, b, pasada, notas: x.n.map(([cuerda, traste]) => cuerdas[cuerda] + traste) });
+      const pulso = inicio + en * porParte;
+      const largoPulso = partes(x) * porParte;
+      const entraEn = entradas(x, largoPulso);
+      eventos.push({ s: pulso, dura: largoPulso, m, b, pasada, notas: x.n.map(([cuerda, traste]) => cuerdas[cuerda] + traste) });
       for (const [cuerda, traste, tecnica] of x.n) {
         const { apagada, muda, suena, entra, bend, vuelta, vibra, une } = leerTecnica(tecnica);
+        const s = pulso + entraEn(cuerda);
+        const dura = largoPulso - entraEn(cuerda);
         const tramoVoz = { nota: cuerdas[cuerda] + traste, dura, union: null, bend, vuelta, vibra, muda, apagada };
         const viene = abiertas.get(`${k}|${b}|${cuerda}`);
         let voz = viene?.voz;
@@ -314,12 +330,52 @@ export class Editor {
     this.#cifra = junto ? null : { cuando: ahora, m, b, c };
     return cambio;
   }
-  silencio() { return this.#cambiar(() => { this.#asegurarPulso().n = []; }); }
+  silencio() { return this.#cambiar(() => { const x = this.#asegurarPulso(); x.n = []; delete x.r; }); }
+
+  // ---------- Acordes y rasgueo ----------
+  // Pone un acorde en el pulso del cursor: su nombre y, si vienen trastes (−1 = no se toca), sus
+  // notas en vez de las que haya.
+  ponerAcorde(nombre, trastes = null) {
+    if (!trastes && !this.pulso) return false;
+    return this.#cambiar(() => {
+      const x = this.#asegurarPulso();
+      if (trastes) x.n = trastes.flatMap((f, c) => (f < 0 || f > TRASTE_MAXIMO ? [] : [[c, f]]));
+      if (nombre) x.a = nombreLimpio(nombre); else delete x.a;
+    });
+  }
+  // La forma que hay en el pulso, como la entiende el diccionario: un traste por cuerda, o −1.
+  get trastes() {
+    return this.cuerdas.map((_, c) => { const n = this.pulso?.n.find((x) => x[0] === c); return n && !leerTecnica(n[2]).apagada ? n[1] : -1; });
+  }
+  // hacia: "b" (abajo) o "s" (arriba). En el pulso o, si se pasa un tramo { de, a }, en todos los suyos
+  // con más de una nota. Si todos lo tenían, se quita. En un lugar libre repite el pulso anterior con
+  // ese rasgueo y avanza: así un ritmo se marca de corrido, ↓ ↓ ↑ ↓ ↑.
+  rasguear(hacia, tramo = null) {
+    if (!tramo && !this.pulso) return this.repetirPulso(hacia);
+    const pulsos = (tramo ? this.compases.slice(tramo.de, tramo.a + 1).flatMap((c) => c.pulsos) : [this.pulso]).filter((x) => x?.n.length > 1);
+    if (!pulsos.length) return false;
+    const quita = pulsos.every((x) => x.r === hacia);
+    return this.#cambiar(() => pulsos.forEach((x) => { if (quita) delete x.r; else x.r = hacia; }));
+  }
+  // Escribe aquí lo mismo que en el pulso anterior y avanza: para repetir un acorde. El nombre no se
+  // copia, porque ya está escrito. hacia: el rasgueo, si es otro.
+  repetirPulso(hacia = null) {
+    const { m, b } = this.cursor;
+    const antes = b ? this.pulsos[b - 1] : this.compases[m - 1]?.pulsos.at(-1);
+    if (!antes?.n.length || (hacia && antes.n.length < 2)) return false;
+    const cambio = this.#cambiar(() => {
+      const x = this.#asegurarPulso();
+      x.n = antes.n.map(([c, f, t]) => { const texto = escribirTecnica({ ...leerTecnica(t), une: "" }); return [c, f, ...(texto ? [texto] : [])]; });
+      if (hacia || antes.r) x.r = hacia || antes.r;
+    });
+    this.mover("derecha");
+    return cambio;
+  }
   // que: { d } | { p } | { t }. En un lugar libre vale para lo próximo que se escriba.
   ponerDuracion(que) {
     const nueva = { ...this.duracion, ...que };
     const cambio = this.#cambiar(() => {
-      if (this.pulso) this.pulsos[this.cursor.b] = pulsoLimpio({ ...nueva, n: this.pulso.n });
+      if (this.pulso) this.pulsos[this.cursor.b] = pulsoLimpio({ ...this.pulso, ...nueva });
     });
     this.duracion = nueva;
     return cambio;

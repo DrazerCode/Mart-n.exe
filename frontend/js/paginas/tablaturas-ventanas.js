@@ -1,5 +1,7 @@
-// tablaturas-ventanas.js: pegar una tablatura escrita como texto (0.10.14). La usan Tablaturas y el
-// Cancionero. Entenderla es cosa de ensayo/tablatura-pegar.js.
+// tablaturas-ventanas.js: lo que se abre encima de Tablaturas.
+//   pegarTablatura(…)   una escrita como texto (la usa también el Cancionero). Entenderla es cosa
+//                       de ensayo/tablatura-pegar.js
+//   elegirPostura(…)    un acorde del diccionario (ensayo/acordes.js) y cómo se pisa
 import { iconos } from "../iconos.js";
 import { texto } from "../formato.js";
 import { ventana } from "../aviso.js";
@@ -7,6 +9,8 @@ import { INSTRUMENTOS, leerPlantillas, resumen } from "../ensayo/afinaciones.js"
 import { COMPASES } from "../ensayo/metronomo.js";
 import { Editor, escribirContenido } from "../ensayo/tablatura.js";
 import { afinacionPegada, compasPegado, leerPegada } from "../ensayo/tablatura-pegar.js";
+import { leerAcorde, leerPropios, mismasCuerdas, posiciones, reconocer } from "../ensayo/acordes.js";
+import { svgDiagrama } from "../ensayo/diagrama.js";
 import { HojaTablatura } from "../ensayo/tablatura-hoja.js";
 
 const INFO = "El ritmo no viene escrito: se calcula por el espacio entre los números y se puede corregir después.";
@@ -79,5 +83,52 @@ export function pegarTablatura({ titulo = "" } = {}) {
     };
     d.addEventListener("close", () => clearTimeout(reloj));
     setTimeout(() => area.focus(), 0);
+  });
+}
+
+// Devuelve { nombre, trastes } o null. trastes = null: solo el nombre, sin tocar las notas.
+//   cuerdas: las de la tablatura. nombre y trastes: lo que ya hay en ese pulso.
+//   usados: [{ nombre, trastes }] de esta tablatura. deLaCancion: nombres, los del Cancionero.
+export function elegirPostura({ cuerdas, nombre = "", trastes = [], usados = [], deLaCancion = [] }) {
+  const pisa = trastes.some((f) => f >= 0);
+  const propios = leerPropios(localStorage.getItem("acordes.propios")).filter((p) => mismasCuerdas(p.cuerdas, cuerdas));
+  const fichas = (titulo, lista, clave) => (lista.length ? `<div class="cn-opciones"><span class="apagado">${titulo}</span>${lista.map((x, i) => `<button type="button" data-${clave}="${i}">${texto(x.nombre ?? x)}</button>`).join("")}</div>` : "");
+  return ventana(`
+    <form method="dialog" class="tb-elegir">
+      <h3>Acorde</h3>
+      <input type="text" class="mono" maxlength="14" value="${texto(nombre || (pisa ? reconocer(trastes, cuerdas) : ""))}" placeholder="Am7" aria-label="Acorde" autocomplete="off" spellcheck="false">
+      ${fichas("Ya usados", usados, "usado")}${fichas("De la canción", deLaCancion, "cancion")}
+      <div class="tb-posturas"></div>
+      <div class="botones">
+        ${nombre ? `<button type="button" class="boton" data-quitar>Quitar el nombre</button>` : ""}
+        <span class="separa"></span>
+        <button type="button" class="boton" data-cancelar>Cancelar</button>
+        ${pisa ? `<button type="button" class="boton" data-solo>Solo el nombre</button>` : ""}
+      </div>
+    </form>`, (d, cerrar) => {
+    d.classList.add("ancha");
+    const campo = d.querySelector("input");
+    const zona = d.querySelector(".tb-posturas");
+    let vistas = [];
+    const pintar = () => {
+      const escrito = campo.value.trim();
+      const acorde = leerAcorde(escrito);
+      const mios = propios.filter((p) => !escrito || p.nombre.toLowerCase() === escrito.toLowerCase());
+      vistas = [...mios.map((p) => ({ nombre: p.nombre, trastes: p.trastes, propio: true })), ...(acorde ? posiciones(acorde, cuerdas).map((p) => ({ ...p, nombre: escrito })) : [])];
+      campo.classList.toggle("mal", Boolean(escrito) && !vistas.length);
+      zona.innerHTML = vistas.map((v, i) => `<button type="button" data-i="${i}">${svgDiagrama(v.trastes, { dedos: v.dedos, cejilla: v.cejilla, nombre: texto(v.nombre) })}${v.propio ? texto(v.nombre) : ""}</button>`).join("");
+      zona.querySelectorAll("[data-i]").forEach((b) => { b.onclick = () => cerrar(vistas[Number(b.dataset.i)]); });
+      const solo = d.querySelector("[data-solo]");
+      if (solo) solo.disabled = !escrito;
+    };
+    campo.oninput = pintar;
+    d.querySelectorAll("[data-usado]").forEach((b) => { b.onclick = () => cerrar(usados[Number(b.dataset.usado)]); });
+    d.querySelectorAll("[data-cancion]").forEach((b) => { b.onclick = () => { campo.value = deLaCancion[Number(b.dataset.cancion)]; pintar(); campo.focus(); }; });
+    d.querySelector("[data-quitar]")?.addEventListener("click", () => cerrar({ nombre: "", trastes: null }));
+    d.querySelector("[data-solo]")?.addEventListener("click", () => cerrar({ nombre: campo.value.trim(), trastes: null }));
+    // Intro: la primera, que es la más cómoda.
+    d.querySelector("form").onsubmit = (e) => { e.preventDefault(); if (vistas[0]) cerrar(vistas[0]); };
+    pintar();
+    setTimeout(() => { campo.focus(); campo.select(); }, 0);
   });
 }

@@ -1,7 +1,7 @@
 // tablatura-hoja.js: una tablatura puesta en la página, con la línea que marca lo que suena
 // (0.10.14). La usan el editor (paginas/tablaturas.js), el Cancionero (paginas/visor-tablatura.js)
 // y la vista previa al pegar. El dibujo sale de tablatura-dibujo.js.
-import { CABEZA, ENTRE, altoFila, disponer, extrasDe, lugarDe, pulsoEn, svgFila, yCuerda } from "./tablatura-dibujo.js";
+import { ENTRE, altoFila, bajaDe, disponer, extrasDe, lugarDe, pulsoEn, svgFila, yCuerda } from "./tablatura-dibujo.js";
 
 export class HojaTablatura {
   #papel;
@@ -23,7 +23,7 @@ export class HojaTablatura {
   }
 
   get alto() { return altoFila(this.#ed.cuerdas.length, this.#extras); }
-  get #baja() { return this.#extras.cabeza ? CABEZA : 0; }
+  get #baja() { return bajaDe(this.#extras); }
   get cambioElAncho() { return this.#papel.clientWidth !== this.ancho; }
 
   dibujar(ed) {

@@ -73,7 +73,8 @@ export function arreglarAcorde(texto) {
 
 const LATINA_SOLA = /^(do|re|mi|fa|sol|la|si)$/i;
 const ADORNO = /^(?:\|+:?|:?\|+|-+|–|\/+|\.+|:|,|\(?x\s?\d+\)?|\(?\d+\s?x\)?|\(?bis\)?|%|n\.?c\.?)$/i;
-function acordesDeRenglon(fila) {
+// Un renglón que es solo acordes → [{ pos, nombre }], o null.
+export function acordesDeRenglon(fila) {
   const trozos = [...fila.matchAll(/[^\s|]+|\|/g)].map((m) => ({ pos: m.index, texto: m[0] })).filter((x) => !ADORNO.test(x.texto));
   if (!trozos.length || !trozos.every((x) => /^[(]?[A-GDRMFSL]/.test(x.texto))) return null;
   const acordes = trozos.map((x) => ({ pos: x.pos, nombre: arreglarAcorde(x.texto) }));
