@@ -83,12 +83,15 @@ Plan aprobado por Martin (28-12-2026): es un cierre, no más funciones.
 1. **Uso**: Martin usa la app unos días y anota lo que le moleste. De Tablaturas falta oírla por sus parlantes y el HomePod, y
    probar las tablaturas que él pega.
 2. **Pendientes de Martin**, sobre todo de Metadatos (v0.6).
-3. **Revisión general**: recorrer toda la sección Música en la app de verdad, con datos y música de prueba, y arreglar lo que
+3. **Revisión general** (0.11.2, hecho; qué se encontró, en el README): recorrer toda la sección Música en la app de verdad, con datos y música de prueba, y arreglar lo que
    aparezca. Cómo manejarla desde un script está en el README, «v0.11 cerrada».
 4. **Decidir lo postergado**: Whisper, la tablatura en el modo escenario, y pegar pedazos de 1 a 3 cuerdas.
 5. **Cierre** (1.0.0).
 
 Se parte por la revisión general, mientras Martin usa la app.
+
+Pedidos de Martin durante la revisión (29-12-2026), hechos en la 0.11.2: MusicBrainz solo sugiere en Metadatos, botones de
+reproducción en la barra de tareas, y artista desde el nombre del archivo.
 
 ### Marcas y listas de YouTube
 
