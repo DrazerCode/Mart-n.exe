@@ -17,7 +17,7 @@ Se actualiza al cerrar cada etapa. Última revisión: 26-12-2026, versión 0.10.
 | v0.8 | Descubridor: tus gustos, música nueva, mezclas | Cerrada |
 | v0.9 | Ensayo: afinador, metrónomo y acordes | Cerrada |
 | v0.10 | Cancionero | Cerrada |
-| **v0.11** | **Tablaturas** | **En curso** (etapas 1 a 3 de 7 hechas) |
+| **v0.11** | **Tablaturas** | **En curso** (etapas 1 a 3 de 10 hechas) |
 | v1.0 | Música completa | Pendiente |
 
 Orden de prioridad de instrumentos: guitarra, ukelele, bajo.
@@ -63,10 +63,18 @@ Etapas:
 1. **Escribir y escuchar** (0.10.9, hecho): crear y guardar tablaturas, notas, duraciones, silencios, compases, deshacer, reproducción con cursor y tiempo de ensayo.
 2. **Practicar** (0.10.10, hecho): velocidad, repetir un tramo, metrónomo y cuenta de entrada.
 3. **Pegar y enlazar** (0.10.12, hecho): pegar una tablatura escrita como texto, y verla al lado de la letra en el Cancionero.
-4. **Técnicas**: ligados, slides, bends y palm mute, con sonido. Al pegar una tablatura, hasta entonces se saltan.
-5. **Acordes**: insertarlos desde el diccionario.
-6. **Abrir Guitar Pro**: `.gp3` a `.gp5`, `.gpx` y `.gp`.
-7. **Cierre** (0.11.0).
+4. **Ligados y slides** (0.10.13): hammer-on, pull-off y slides.
+5. **Bends y vibrato** (0.10.14): bend de ½, 1 y 1½ tonos, con vuelta, y vibrato.
+6. **Mano derecha** (0.10.15): palm mute, apagadas (x), dejar sonar y notas ligadas de un compás a otro.
+7. **Estructura** (0.10.16): repeticiones, partes (Intro, Coro) y cambios de compás y tempo a mitad de la canción.
+8. **Acordes** (0.10.17): insertarlos desde el diccionario, con su nombre arriba y rasgueo.
+9. **Abrir Guitar Pro** (0.10.18): `.gp3` a `.gp5`, `.gpx` y `.gp`, eligiendo la pista.
+10. **Cierre** (0.11.0): pulir con lo que Martin haya anotado al usarla.
+
+Orden aprobado por Martin (28-12-2026). Cada técnica se escribe, se dibuja, suena y se lee al pegar; hasta que exista, al
+pegar se salta. Guitar Pro va al final porque esos archivos traen técnicas, repeticiones y cambios de compás.
+
+Sin etapa: la tablatura en el modo escenario, y pegar pedazos de 1 a 3 cuerdas.
 
 ### Tiempo de ensayo en el inicio de Música (0.10.1, hecho)
 
