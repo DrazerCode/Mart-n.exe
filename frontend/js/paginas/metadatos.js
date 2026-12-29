@@ -1,8 +1,9 @@
 // Página Metadatos (#/musica/metadatos/<disco>), v0.6.
 //
 // «Revisar y aceptar» (0.5.4): al abrir un disco la app lo busca sola en
-// MusicBrainz y deja puesta la propuesta. La pantalla muestra cada dato con lo que
-// había antes; Martin solo corrige lo que esté mal (o lo devuelve con ↺) y guarda.
+// MusicBrainz. Lo que encuentra queda en una nota arriba y no cambia nada hasta pulsar
+// «Usar estos datos» (lo pidió Martin, 29-12-2026). Cada dato cambiado muestra lo que había
+// antes; Martin corrige lo que esté mal (o lo devuelve con ↺) y guarda.
 //
 // «Más campos» abre la edición detallada (compositor, BPM, tono, nº de disco,
 // ordenar y renombrar con otro patrón…). Las dos vistas editan lo mismo.
@@ -16,7 +17,7 @@
 //
 // Las etiquetas se leen y escriben en Go (internal/metadatos); aquí solo se editan.
 // Lo que se ve se arma en capas (coleccion/metadatos.js › armarEditado): archivos,
-// encima la propuesta de MusicBrainz y encima lo tocado a mano.
+// encima la propuesta de MusicBrainz, si se pidió usarla, y encima lo tocado a mano.
 import { llamar } from "../go.js";
 import { iconos } from "../iconos.js";
 import { texto } from "../formato.js";
@@ -28,7 +29,7 @@ import { conectarDiscos } from "../coleccion/elegir-disco.js";
 import { listaDe, pintarSugerencias, recordarUsados } from "../coleccion/sugerencias.js";
 import {
   faltantes, valorComun, contarCambios, CAMPOS_DISCO, CAMPOS_CANCION,
-  armarEditado, esRecopilatorio,
+  armarEditado, diferencias, esRecopilatorio,
 } from "../coleccion/metadatos.js";
 
 const ESTADOS = {
@@ -90,6 +91,8 @@ export function activarMetadatos(raiz, ruta) {
   let manual = new Map();     // "i:clave" → valor escrito o devuelto a mano
   let sugerencia = null;      // { estado: "buscando"|"lista"|"error", propuestas, elegida, notas, portada, error }
   let portadaArchivo = null;  // portada elegida desde un archivo
+  let aplicada = null;        // la propuesta que Martin pidió usar (encontrarla no la aplica)
+  let portadaUsada = null;    // la portada encontrada que eligió
   let portadaElegida = "actual"; // "actual" | "sugerida" | "archivo"
   let vista = localStorage.getItem("metadatos.vista") === "detalle" ? "detalle" : "revision";
   let elegidas = new Set();   // canciones elegidas en la vista detallada
@@ -139,14 +142,14 @@ export function activarMetadatos(raiz, ruta) {
   $("#md-todo").onclick = () => salirSiSePuede(() => ir(rutaMetadatos(disco)));
 
   const propuesta = () => sugerencia?.estado === "lista" ? sugerencia.propuestas[sugerencia.elegida] || null : null;
-  const portadaNueva = () => portadaElegida === "sugerida" ? sugerencia?.portada || null
+  const portadaNueva = () => portadaElegida === "sugerida" ? portadaUsada
     : portadaElegida === "archivo" ? portadaArchivo : null;
   const cambiosEn = (idx) => contarCambios(idx.map((i) => original[i]), idx.map((i) => editado[i])) + (portadaNueva() ? 1 : 0);
   const cambios = () => cambiosEn(ambito());
   const portadaPara = (i) => ambito().includes(i) ? portadaNueva() : null;
 
   function recalcular() {
-    editado = armarEditado(ficha.canciones, original, propuesta(), manual);
+    editado = armarEditado(ficha.canciones, original, aplicada, manual);
   }
 
   // Escribe un valor a mano en una canción.
@@ -227,6 +230,7 @@ export function activarMetadatos(raiz, ruta) {
     elegidas = new Set([...elegidas].filter((x) => ids.has(x)));
     if (!elegidas.size && ids.size) elegidas.add(ficha.canciones.find((c) => c.editable).id);
     sugerencia = null;
+    aplicada = portadaUsada = null;
     recalcular();
     dibujar();
     if (!buscar || !ids.size) return pintarEstado();
@@ -249,32 +253,43 @@ export function activarMetadatos(raiz, ruta) {
 
   function recibir(r) {
     sugerencia = { estado: "lista", propuestas: r.propuestas, notas: r.notas, elegida: 0, portada: r.portada };
+    // Solo se muestra: los campos no se tocan hasta que Martin pulse «Usar estos datos». La nota
+    // es más alta que «Buscando…»: la página se corre lo mismo, para que el campo no se mueva.
+    const campo = document.activeElement?.closest("#md-cuerpo") ? document.activeElement : null;
+    const antes = campo?.getBoundingClientRect().top;
+    pintarEstado();
+    pintarPortadas();
+    if (campo) document.getElementById("pagina").scrollTop += campo.getBoundingClientRect().top - antes;
+  }
+
+  function usarPropuesta() {
+    aplicada = propuesta();
     elegirPortadaSugerida();
     recalcular();
-    pintarEstado();
     repintar();
   }
 
-  // La portada encontrada se usa sola si el disco no tiene o la encontrada es más grande.
+  // Al usar la propuesta, su portada se elige si el disco no tiene o la encontrada es más grande.
   function elegirPortadaSugerida() {
     if (portadaElegida === "archivo" || !sugerencia?.portada) return;
     const actual = editables().map(({ i }) => original[i]).find((e) => e.portada);
-    portadaElegida = !actual || (actual.portadaAncho || 0) < sugerencia.portada.ancho ? "sugerida" : "actual";
+    const mejor = !actual || (actual.portadaAncho || 0) < sugerencia.portada.ancho;
+    portadaElegida = mejor ? "sugerida" : "actual";
+    portadaUsada = mejor ? sugerencia.portada : null;
   }
 
   async function elegirEdicion(n) {
     sugerencia.elegida = n;
     sugerencia.portada = null;
-    if (portadaElegida === "sugerida") portadaElegida = "actual";
-    recalcular();
     pintarEstado();
-    repintar();
+    pintarPortadas();
     const p = propuesta();
     const port = await llamar("musica.Servicio.PortadaSugerida", p.edicionId, p.grupoId).catch(() => null);
     if (!vivo || propuesta() !== p || !port) return;
     sugerencia.portada = port;
-    elegirPortadaSugerida();
-    repintar();
+    if (aplicada === p) elegirPortadaSugerida(); // ya pidió usarla: llegó su portada
+    pintarPortadas();
+    pintarBarra();
   }
 
   // ---------- Dibujo general ----------
@@ -345,14 +360,22 @@ export function activarMetadatos(raiz, ruta) {
       return;
     }
     const encontradas = p.canciones.filter((c) => c.encontrada).length;
-    caja.className = "panel md-estado encontrado";
+    const { disco: datos, canciones } = diferencias(editado, armarEditado(ficha.canciones, original, p, manual), todos());
+    const nuevos = datos.length + canciones > 0;
+    const portadaMejor = sugerencia.portada && portadaElegida !== "sugerida" && !ficha.portada;
+    caja.className = `panel md-estado encontrado ${nuevos ? "por-usar" : ""}`;
     caja.innerHTML = `
       <div class="md-estado-linea">
-        <span><b>Encontrado en MusicBrainz</b> ${p.porHuella ? "por el sonido" : "por el nombre"} · ${encontradas} de ${p.canciones.length} canciones · ${p.coincidencia} %${cambios() ? "" : " · el disco ya tiene estos datos"}</span>
+        <span><b>Encontrado en MusicBrainz</b> ${p.porHuella ? "por el sonido" : "por el nombre"} · ${encontradas} de ${p.canciones.length} canciones · ${p.coincidencia} %${nuevos ? "" : aplicada === p ? " · en uso" : " · el disco ya tiene estos datos"}</span>
+        ${nuevos || portadaMejor ? `<button class="boton principal" id="md-usar">Usar estos datos</button>` : ""}
       </div>
+      ${nuevos ? `<div class="md-hallazgo">${datos.map((d) => `<span>${d.nombre}: <s>${texto(legible(d.antes))}</s> <b>${texto(legible(d.despues))}</b></span>`).join("")}
+        ${canciones ? `<span>Datos de ${canciones} ${canciones === 1 ? "canción" : "canciones"}</span>` : ""}</div>` : ""}
       ${sugerencia.propuestas.length > 1 ? `<div class="chips md-ediciones">${sugerencia.propuestas.map((q, k) => `
         <button class="chip ${k === sugerencia.elegida ? "encendido" : ""}" data-edicion="${k}">${texto([q.disco, q.anio || "", q.pais, q.formato, `${q.pistas} pistas`].filter(Boolean).join(" · "))}</button>`).join("")}</div>` : ""}
       ${sugerencia.notas.map((n) => `<span class="apagado md-nota">${texto(n)}</span>`).join("")}`;
+    const usar = $("#md-usar");
+    if (usar) usar.onclick = usarPropuesta;
     caja.querySelectorAll("[data-edicion]").forEach((b) => {
       b.onclick = () => { if (Number(b.dataset.edicion) !== sugerencia.elegida) elegirEdicion(Number(b.dataset.edicion)); };
     });
@@ -367,6 +390,7 @@ export function activarMetadatos(raiz, ruta) {
     $("#md-guardar span").textContent = guardando ? "Guardando…" : asistente ? (n ? "Guardar y seguir" : "Seguir") : "Guardar";
     $("#md-guardar").disabled = guardando || (!asistente && !n);
     pintarBotonRenombrar();
+    if (sugerencia?.estado === "lista") pintarEstado(); // la nota dice qué cambiaría sobre lo que hay ahora
   }
 
   // ---------- Vista simple: revisar y aceptar ----------
@@ -395,7 +419,8 @@ export function activarMetadatos(raiz, ruta) {
     if (!caja) return;
     const actual = ficha.portada ? `<img src="/medios/portada/${ficha.portada}/600" alt="">` : `<span class="md-sin-portada">${iconos.nota}</span>`;
     const opciones = [{ id: "actual", html: actual, nombre: ficha.portada ? "La de ahora" : "Sin portada" }];
-    if (sugerencia?.portada) opciones.push({ id: "sugerida", html: `<img src="data:${sugerencia.portada.tipo};base64,${sugerencia.portada.datos}" alt="">`, nombre: `Encontrada · ${sugerencia.portada.ancho} px` });
+    const hallada = portadaElegida === "sugerida" ? portadaUsada : sugerencia?.portada;
+    if (hallada) opciones.push({ id: "sugerida", html: `<img src="data:${hallada.tipo};base64,${hallada.datos}" alt="">`, nombre: `Encontrada · ${hallada.ancho} px` });
     if (portadaArchivo) opciones.push({ id: "archivo", html: `<img src="data:${portadaArchivo.tipo};base64,${portadaArchivo.datos}" alt="">`, nombre: `${portadaArchivo.deDisco ? "La del disco" : "Tu imagen"} · ${portadaArchivo.ancho} px` });
     caja.innerHTML = `
       <div class="md-rev-opciones">${opciones.map((o) => `
@@ -407,6 +432,7 @@ export function activarMetadatos(raiz, ruta) {
       b.onclick = () => {
         if (opciones.length === 1) return;
         portadaElegida = b.dataset.portada;
+        if (portadaElegida === "sugerida") portadaUsada = hallada;
         confirmar(b);
         pintarPortadas();
         pintarFilasCanciones();
@@ -910,21 +936,12 @@ export function activarMetadatos(raiz, ruta) {
   $("#md-deshacer").onclick = (e) => {
     manual = new Map();
     portadaArchivo = null;
-    sugerencia = sugerencia?.estado === "lista" ? { ...sugerencia, propuestas: [], elegida: 0, portada: null, deshecha: true } : sugerencia;
+    aplicada = portadaUsada = null;
     portadaElegida = "actual";
     recalcular();
     confirmar(e.currentTarget, "Todo quedó como estaba");
-    pintarEstadoDeshecho();
     repintar();
   };
-
-  function pintarEstadoDeshecho() {
-    if (!sugerencia?.deshecha) return pintarEstado();
-    const caja = $("#md-estado");
-    caja.hidden = false;
-    caja.className = "panel md-estado";
-    caja.innerHTML = `<span>Volviste a los datos de los archivos. «Buscar de nuevo» trae otra vez la propuesta.</span>`;
-  }
 
   $("#md-buscar").onclick = async (e) => {
     if (!ficha || sugerencia?.estado === "buscando") return;

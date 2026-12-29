@@ -27,7 +27,7 @@ export const VERSIONES = [
   { version: "0.11.2", nombre: "Revisión general", fecha: "2026-12-29", cambios: [
     { icono: "buscar", titulo: "Buscar sin tildes", texto: "En la Colección, «ultimo» encuentra «Último», y «nandu», «Ñandú»." },
     { icono: "lista", titulo: "Títulos que se leen", texto: "En una ventana baja o angosta, las tablas de canciones ya no cortan el título: los botones de la fila aparecen encima al pasar el mouse." },
-    { icono: "editar", titulo: "Metadatos no te interrumpe", texto: "Si estás escribiendo cuando llega la respuesta de MusicBrainz, el cursor se queda donde estaba." },
+    { icono: "editar", titulo: "Metadatos no cambia nada solo", texto: "Lo que encuentra MusicBrainz queda en una nota destacada, con lo que cambiaría. Tus datos no se tocan hasta que pulses «Usar estos datos»." },
     { icono: "varita", titulo: "Más prolijo", texto: "Barras de desplazamiento oscuras en modo oscuro, nada salta ni queda cortado, y sin errores al cambiar rápido de sección." },
   ] },
   { version: "0.11.1", nombre: "Listas de YouTube", fecha: "2026-12-28", cambios: [

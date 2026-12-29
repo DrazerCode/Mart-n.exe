@@ -692,16 +692,17 @@ incompletos primero) y busca cada uno en MusicBrainz como «Autocompletar».
 ### Revisar y aceptar (0.5.4)
 
 La página abre en la **vista simple**: apenas entra, busca el disco sola en MusicBrainz (ver
-Autocompletar más abajo) y deja **puesta** la propuesta. Cada dato que cambió se ve resaltado, con
-«antes: ~~valor viejo~~» debajo y un botón ↺ para dejarlo como estaba. Todo es editable ahí mismo:
-se corrige solo lo que esté mal y se pulsa **Guardar**.
+Autocompletar más abajo). Desde la 0.11.2 lo encontrado queda en una **nota** arriba, que dice qué
+cambiaría (`diferencias()`) y sigue a la vista al bajar, pero no toca los campos: se pone con **Usar estos
+datos** (`usarPropuesta()`). Cada dato que cambió se ve resaltado, con «antes: ~~valor viejo~~» debajo y un
+botón ↺ para dejarlo como estaba. Todo es editable ahí mismo: se corrige lo que esté mal y se pulsa **Guardar**.
 
 - Izquierda: portadas para elegir (la de ahora, la encontrada, o «Elegir imagen…») y los datos del
   disco. Derecha: las canciones (nº y título; la columna Artista solo aparece en recopilatorios).
   En un disco de un solo artista, cambiar el artista del disco cambia también el de cada canción.
 - Si hay varias ediciones (normal, deluxe…), se elige con los botones de arriba.
 - Lo que se ve se arma **en capas** (`armarEditado` en `coleccion/metadatos.js`): los archivos,
-  encima la propuesta y encima lo tocado a mano. Por eso cambiar de edición o «Buscar de nuevo» no
+  encima la propuesta, si se pidió usarla (`aplicada`), y encima lo tocado a mano. Por eso cambiar de edición o «Buscar de nuevo» no
   pisa lo que Martin escribió o devolvió con ↺. «Deshacer» vuelve a los datos de los archivos.
 - «Al guardar, ordenar los archivos» (se recuerda) mueve los archivos con el patrón de Ordenar y renombrar.
 - **Más campos** abre la vista detallada de abajo (compositor, BPM, tono, nº de disco, estrellas,

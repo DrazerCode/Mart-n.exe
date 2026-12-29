@@ -878,6 +878,12 @@ button.volver svg { width: 18px; height: 18px; }
 .md-estado.buscando { flex-direction: row; align-items: center; gap: 12px; color: var(--mut); }
 .md-estado.encontrado { border-color: var(--acc); }
 .md-estado b { color: var(--accTx); }
+/* Encontró algo que no está puesto: a la vista aunque se baje, pero sin tocar los campos. */
+.md-estado.por-usar { position: sticky; top: -14px; z-index: 3; background: var(--accSoft); border-width: 2px; box-shadow: 0 6px 18px rgb(0 0 0 / .18); }
+.md-estado.por-usar .chip.encendido { border: 1px solid var(--acc); background: var(--panel); }
+.md-estado-linea { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.md-hallazgo { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; }
+#pagina:has(.md-estado.por-usar) { scroll-padding-top: 150px; }
 .md-girando { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--acc); animation: md-giro .8s linear infinite; flex: 0 0 16px; }
 @keyframes md-giro { to { transform: rotate(360deg); } }
 .md-revision { display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 18px; padding-bottom: 70px; }
