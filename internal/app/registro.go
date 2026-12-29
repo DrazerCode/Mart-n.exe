@@ -61,6 +61,10 @@ func IniciarRegistro(carpetaDatos string) *slog.Logger {
 type escritor struct{ origen string }
 
 func (e escritor) Write(p []byte) (int, error) {
+	// WebView2 lo dice cada vez que se abre la app: no es un error y llenaba el registro.
+	if strings.Contains(string(p), "Environment created successfully") {
+		return len(p), nil
+	}
 	Anotar(e.origen, string(p))
 	return len(p), nil
 }

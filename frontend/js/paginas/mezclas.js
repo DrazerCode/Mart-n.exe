@@ -129,5 +129,5 @@ export function activarMezclas(raiz, vuelta) {
   }).catch(() => {});
 
   cargar();
-  return { cargar, hay: () => mezclas.length > 0, quitar: () => tabla?.quitar() };
+  return { cargar, quitar: () => tabla?.quitar() };
 }

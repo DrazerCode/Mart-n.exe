@@ -33,7 +33,7 @@ func TestEnsayo(t *testing.T) {
 		}
 		return r
 	}
-	if r := inicio(); r.EnsayoSemana != 0 || r.Racha != 0 || r.MasEnsayadas != nil {
+	if r := inicio(); r.EnsayoSemana != 0 || r.Racha != 0 || len(r.MasEnsayadas) != 0 {
 		t.Fatalf("sin ensayo: %+v", r)
 	}
 

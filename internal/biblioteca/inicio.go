@@ -65,7 +65,8 @@ func (b *Biblioteca) Inicio(ahora time.Time) (Inicio, error) {
 	var veces int
 	err = b.bd.QueryRow(`SELECT a.nombre, count(*) n FROM escuchas e
 		JOIN canciones c ON c.id = e.cancion_id JOIN discos d ON d.id = c.disco_id JOIN artistas a ON a.id = d.artista_id
-		WHERE e.fecha >= ? GROUP BY a.id ORDER BY n DESC, max(e.fecha) DESC LIMIT 1`, semana).Scan(&r.ArtistaSemana, &veces)
+		WHERE e.fecha >= ? AND a.nombre NOT IN ('Varios artistas', 'Various Artists') -- no es un artista (no distingue mayúsculas)
+		GROUP BY a.id ORDER BY n DESC, max(e.fecha) DESC LIMIT 1`, semana).Scan(&r.ArtistaSemana, &veces)
 	if err == nil && veces < minEscuchasArtista {
 		r.ArtistaSemana = ""
 	}

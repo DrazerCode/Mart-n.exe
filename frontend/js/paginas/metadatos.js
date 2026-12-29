@@ -209,7 +209,9 @@ export function activarMetadatos(raiz, ruta) {
       previa = adelantadas.get(id) || null;
       ficha = (await buscarFicha(id)).ficha;
     } catch (e) {
-      if (vivo) $("#md-cuerpo").innerHTML = `<p class="apagado">No se pudo abrir el disco: ${texto(e?.message || String(e))}</p>`;
+      if (!vivo) return;
+      $("#md-cuerpo").innerHTML = `<p class="apagado">No se pudo abrir el disco: ${texto(e?.message || String(e))}</p>`;
+      for (const id of ["#md-barra", "#md-vista", "#md-buscar"]) $(id).hidden = true; // no hay nada que guardar ni buscar
       return;
     }
     if (!vivo) return;
@@ -298,9 +300,27 @@ export function activarMetadatos(raiz, ruta) {
   // Vuelve a pintar el contenido sin perder la vista (tras buscar, elegir edición, deshacer…).
   function repintar() {
     if (!ficha) return;
+    const seguir = dondeEscribe();
     if (vista === "revision") { pintarPortadas(); pintarFilasDisco(); pintarFilasCanciones(); }
     else { pintarLista(); pintarDisco(); pintarCancion(); }
     pintarBarra();
+    seguir();
+  }
+
+  // Si se está escribiendo en un campo justo cuando llega la respuesta de MusicBrainz, al volver
+  // a dibujar se sigue en el mismo campo y en la misma letra.
+  function dondeEscribe() {
+    const el = document.activeElement;
+    if (!el?.dataset.campo || !$("#md-cuerpo").contains(el)) return () => {};
+    const buscar = `[data-campo="${el.dataset.campo}"]`;
+    const i = [...raiz.querySelectorAll(buscar)].indexOf(el);
+    const { selectionStart: de, selectionEnd: a } = el;
+    return () => {
+      const nuevo = raiz.querySelectorAll(buscar)[i];
+      if (!nuevo || nuevo === document.activeElement) return;
+      nuevo.focus({ preventScroll: true });
+      nuevo.setSelectionRange(de, a);
+    };
   }
 
   function pintarEstado() {
@@ -401,7 +421,7 @@ export function activarMetadatos(raiz, ruta) {
     return `<div class="md-rev-fila ${cambiada ? "cambiada" : ""}" data-fila="${clave}">
       <span class="md-rev-nombre">${nombre}</span>
       <div class="md-rev-valor ${ancho ? "" : "corto"}">
-        <input type="text" data-campo="${clave}"${listaDe(clave)} value="${texto(String(mostrar(valor)))}" placeholder="${valor === undefined ? "Varios" : ""}"
+        <input type="text" data-campo="${clave}"${listaDe(clave)} value="${texto(String(mostrar(valor)))}" placeholder="${valor === undefined ? "Varios" : ""}" aria-label="${nombre}"
           ${numero ? 'inputmode="numeric" maxlength="4"' : ""} spellcheck="false" autocomplete="off">
         <small class="md-antes">${cambiada ? `antes: <s>${texto(legible(antes))}</s>` : ""}</small>
       </div>

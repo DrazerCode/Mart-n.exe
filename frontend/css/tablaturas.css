@@ -9,7 +9,7 @@
 .tb-nota { width: 20px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .tb-nota .llena { fill: currentColor; }
 .tb-herramientas .boton-redondo:disabled { opacity: .4; cursor: default; border-color: var(--line); }
-.tb-grupo { display: flex; align-items: center; gap: 8px; }
+.tb-grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .tb-rehacer svg { transform: scaleX(-1); }
 
 /* La hoja del editor; el visor del Cancionero y la vista previa usan solo «tb-hoja». */

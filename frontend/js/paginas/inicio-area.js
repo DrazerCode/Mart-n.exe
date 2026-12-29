@@ -58,7 +58,7 @@ const FONDO_MUSICA = `
 
 export function paginaInicioArea(area) {
   const hora = new Date().getHours();
-  const saludo = hora < 12 ? "Buenos días" : hora < 20 ? "Buenas tardes" : "Buenas noches";
+  const saludo = hora < 6 ? "Buenas noches" : hora < 12 ? "Buenos días" : hora < 20 ? "Buenas tardes" : "Buenas noches";
   if (area.id !== "musica") {
     return `
       <section class="banner" style="--color-area:${area.color};--sobre-area:${area.sobreColor}">

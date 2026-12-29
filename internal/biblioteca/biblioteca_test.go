@@ -335,4 +335,11 @@ func TestInicio(t *testing.T) {
 	if a.DiscoID != c.DiscoID && r.ArtistaSemana == "" {
 		t.Fatalf("falta artista de la semana")
 	}
+	// Un recopilatorio no cuenta como artista: «Esta semana sonó mucho Varios artistas».
+	if _, err := b.bd.Exec(`UPDATE artistas SET nombre = 'varios Artistas' WHERE nombre = ?`, r.ArtistaSemana); err != nil {
+		t.Fatal(err)
+	}
+	if r, err := b.Inicio(ahora); err != nil || strings.EqualFold(r.ArtistaSemana, "varios artistas") {
+		t.Fatalf("artista de la semana: %q %v", r.ArtistaSemana, err)
+	}
 }

@@ -241,7 +241,8 @@ h2.titulo-pagina { font-family: var(--fuente-titulos); font-weight: 700; font-si
 }
 .buscador:focus-within { border-color: var(--acc); }
 .buscador svg { width: 17px; height: 17px; flex: 0 0 17px; }
-.buscador input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; color: var(--tx); outline: none; }
+.buscador input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; color: var(--tx); }
+.buscador input, .buscador input:focus-visible { outline: none; } /* ya se marca el borde de la caja */
 .separador { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
 .espacio { flex: 1; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -833,6 +834,7 @@ button.volver svg { width: 18px; height: 18px; }
   position: sticky; bottom: 0; display: flex; align-items: center; gap: 10px; margin: 0 -28px -26px; padding: 12px 28px;
   background: var(--panel); border-top: 1px solid var(--line); box-shadow: 0 -4px 14px rgb(0 0 0 / .06); z-index: 2;
 }
+#pagina:has(.md-barra) { scroll-padding-bottom: 80px; } /* al pasar con Tab, que la barra no tape el campo */
 .md-barra #md-pendientes { flex: 1; font-size: 14px; font-weight: 600; color: var(--accTx); }
 .md-barra .boton { display: inline-flex; align-items: center; gap: 6px; }
 .md-barra .boton svg, .metadatos .boton.chico svg { width: 15px; height: 15px; }
@@ -989,7 +991,7 @@ button.volver svg { width: 18px; height: 18px; }
 .karaoke-lineas p.actual { opacity: 1; transform: scale(1.12); }
 .karaoke-lineas p.actual span { background: linear-gradient(90deg, #DAA339 var(--avance, 0%), #ECE8D9 var(--avance, 0%));
   -webkit-background-clip: text; background-clip: text; color: transparent; }
-.karaoke-letra:not(.sincronizada) .karaoke-lineas { padding: 6vh 0; }
+.karaoke-letra:not(.sincronizada) .karaoke-lineas { padding: 16vh 0; } /* que las primeras líneas no queden bajo el difuminado */
 .karaoke-letra:not(.sincronizada) .karaoke-lineas p { opacity: .85; font-size: clamp(18px, 1.8vw, 26px); padding: 4px 0; }
 .karaoke-aviso { text-align: center; margin-top: 38vh; font-size: 18px; }
 .karaoke-controles { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 28px 26px; }
@@ -1252,6 +1254,7 @@ dialog.ventana .botones .separa { flex: 1; }
 .enlace:hover { color: var(--tx); text-decoration: underline; text-underline-offset: 3px; }
 #br-atras5 svg, #br-adelante5 svg { width: 24px; height: 24px; }
 @media (max-width: 1150px) { .br-controles { gap: 2px; } .br-derecha { gap: 0; } .br-volumen { width: 36px; } }
+@media (max-width: 1000px) { #barra-reproduccion { gap: 8px; padding: 0 10px; } } /* en la ventana más angosta, el botón de la cola quedaba cortado */
 
 /* Teclado: dónde está el foco (teclado/foco.js) */
 #pagina:focus { outline: none; }

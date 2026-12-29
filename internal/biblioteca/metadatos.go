@@ -73,11 +73,17 @@ func faltantes(e metadatos.Etiquetas) (estado string, faltan []string) {
 	return "completa", faltan
 }
 
+// ErrDiscoNoExiste: se eliminó su última canción o al guardar pasó a llamarse como otro.
+var ErrDiscoNoExiste = errors.New("ya no está en la Colección")
+
 // FichaDisco lee las etiquetas de todas las canciones (visibles) de un disco.
 func (b *Biblioteca) FichaDisco(disco int64) (FichaDisco, error) {
 	var f FichaDisco
 	err := b.bd.QueryRow(`SELECT d.id, d.titulo, a.nombre, d.portada, d.color FROM discos d
 		JOIN artistas a ON a.id = d.artista_id WHERE d.id = ?`, disco).Scan(&f.ID, &f.Titulo, &f.Artista, &f.Portada, &f.Color)
+	if err == sql.ErrNoRows {
+		return f, ErrDiscoNoExiste
+	}
 	if err != nil {
 		return f, err
 	}

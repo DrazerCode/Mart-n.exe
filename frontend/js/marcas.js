@@ -67,9 +67,11 @@ export async function crearMarcaCon(canciones) {
   const nombre = await pedirTexto({ titulo: "Nueva marca", boton: "Crear" });
   if (!nombre) return null;
   try {
+    const antes = await llamar("musica.Servicio.MarcasDe", []).catch(() => []);
     const id = await llamar("musica.Servicio.CrearMarca", nombre, ids(canciones));
     const n = canciones.length;
-    avisar(n ? `Marca «${nombre}» en ${numero(n)} ${n === 1 ? "canción" : "canciones"}` : `Marca «${nombre}» creada`);
+    const ya = antes.find((m) => m.id === id);
+    avisar(ya && !n ? `Ya tenías la marca «${ya.nombre}»` : n ? `Marca «${nombre}» en ${numero(n)} ${n === 1 ? "canción" : "canciones"}` : `Marca «${nombre}» creada`);
     refrescarMarcas();
     return id;
   } catch {

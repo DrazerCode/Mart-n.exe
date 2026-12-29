@@ -1774,3 +1774,25 @@ Guitar Pro, escuchar, enlazar, recargar y borrar. De ahí salieron dos arreglos:
 **Para manejar la app desde un script**: se compila una copia con `--remote-debugging-port` en
 `application.WindowsOptions{AdditionalBrowserArgs}`, usando `go build -overlay` para no tocar `main.go`, y se abre con `APPDATA`
 apuntando a otra carpeta. La variable de entorno de WebView2 no sirve: Wails pone las suyas.
+
+## Revisión general (v1.0, 0.11.2)
+
+Se recorrió toda la sección Música en la app de verdad, manejada desde un script (ver «v0.11 cerrada»), con 108 canciones
+inventadas: en claro y oscuro, a 960 × 600, 1280 × 800 y maximizada, con mouse y con teclado. Lo que conviene saber al programar:
+
+- **Las listas de Go nunca van en `nil`**: a JavaScript le llegan como `null` y la página falla. Se parte con
+  `lista := []Disco{}`. Sin carpetas de música, la Colección y Ajustes no se dibujaban (`TestColeccionVacia`).
+- **Salir rápido de una página**: `raiz` es siempre `#pagina`, así que `raiz.isConnected` no dice si se cambió de sección. Lo que
+  espera a Go mira una variable (`salio` o `vivo`) que cambia la función de salida.
+- **Buscar** compara sin mayúsculas ni tildes: `plano()` en `js/formato.js` y `paraBuscar()` en `biblioteca/consultas.go`. El
+  `LIKE` de SQLite solo iguala las letras sin tilde.
+- **Tablas angostas**: `.tabla-canciones` se ajusta a su propio ancho (`@container` en `app.css`), no al de la ventana. Con menos
+  de 860 px los botones van encima de las últimas columnas; con menos de 580 se ocultan Letra, Acordes y, en las listas, Disco.
+- **Modo claro y oscuro**: `paleta.css` pone `color-scheme`, que oscurece lo que dibuja el navegador (barras de desplazamiento,
+  menús de los `select`). Las variables cuelgan de `:root`, porque `data-modo` también lo usan botones.
+- **Volver a dibujar mientras se escribe** saca el cursor del campo: Metadatos lo devuelve a su lugar (`dondeEscribe()`).
+- **`scrollIntoView` mueve también la página**: lo que se corre solo, sin que Martin lo pida, desplaza únicamente su caja
+  (`aLaVista()`, `diagramaALaVista()`).
+- El registro de errores ya no anota el aviso de WebView2 al abrir, que no es un error.
+
+No se probó lo que pide internet o aparatos: descargas de YouTube, la IA del karaoke, DeepL, los parlantes de la red y el teléfono.
