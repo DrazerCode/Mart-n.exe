@@ -1,7 +1,7 @@
 # Hoja de ruta
 
 Dónde va Martín.exe y qué sigue. El detalle técnico de lo ya hecho está en [README.md](README.md).
-Se actualiza al cerrar cada etapa. Última revisión: 28-12-2026, versión 0.10.13.
+Se actualiza al cerrar cada etapa. Última revisión: 28-12-2026, versión 0.10.14.
 
 ## Música
 
@@ -62,8 +62,8 @@ Etapas:
 
 1. **Escribir y escuchar** (0.10.9, hecho): crear y guardar tablaturas, notas, duraciones, silencios, compases, deshacer, reproducción con cursor y tiempo de ensayo.
 2. **Practicar** (0.10.10, hecho): velocidad, repetir un tramo, metrónomo y cuenta de entrada.
-3. **Pegar y enlazar** (0.10.13, hecho): pegar una tablatura escrita como texto, y verla al lado de la letra en el Cancionero.
-4. **Ligados y slides** (0.10.13, hecho): hammer-on, pull-off y slides.
+3. **Pegar y enlazar** (0.10.14, hecho): pegar una tablatura escrita como texto, y verla al lado de la letra en el Cancionero.
+4. **Ligados y slides** (0.10.14, hecho): hammer-on, pull-off y slides.
 5. **Bends y vibrato** (0.10.14): bend de ½, 1 y 1½ tonos, con vuelta, y vibrato.
 6. **Mano derecha** (0.10.15): palm mute, apagadas (x), dejar sonar y notas ligadas de un compás a otro.
 7. **Estructura** (0.10.16): repeticiones, partes (Intro, Coro) y cambios de compás y tempo a mitad de la canción.

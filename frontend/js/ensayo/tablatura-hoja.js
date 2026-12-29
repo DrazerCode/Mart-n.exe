@@ -1,5 +1,5 @@
 // tablatura-hoja.js: una tablatura puesta en la página, con la línea que marca lo que suena
-// (0.10.13). La usan el editor (paginas/tablaturas.js), el Cancionero (paginas/visor-tablatura.js)
+// (0.10.14). La usan el editor (paginas/tablaturas.js), el Cancionero (paginas/visor-tablatura.js)
 // y la vista previa al pegar. El dibujo sale de tablatura-dibujo.js.
 import { ENTRE, altoFila, disponer, lugarDe, pulsoEn, svgFila, yCuerda } from "./tablatura-dibujo.js";
 

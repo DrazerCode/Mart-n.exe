@@ -266,7 +266,7 @@ test("pegar compases: después del actual o en vez de una vacía, y se deshace",
   assert.equal(ed.compases.length, 2);
 });
 
-// ---------- Ligados y slides (0.10.13) ----------
+// ---------- Ligados y slides (0.10.14) ----------
 const conTecnica = (...notas) => nuevo(JSON.stringify([{ pulsos: notas.map((n) => ({ d: 4, n: n ? [[5, ...n]] : [] })) }]));
 const vocesDe = (ed, opciones) => guionDe({ compases: ed.compases, cuerdas: GUITARRA, compas: "4/4", bpm: 60 }, opciones).voces;
 

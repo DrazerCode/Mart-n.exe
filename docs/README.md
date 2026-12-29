@@ -1220,6 +1220,20 @@ Basurero en las filas de «Ver canciones» y «Por canción», y «Eliminar de l
   Cancionero y su línea en el historial de Agregar. Al recuperar el archivo, la canción vuelve como nueva.
 - **Interfaz** (`coleccion/eliminar.js`): antes de borrar la saca de la cola (`reproductor.quitarCancion`); si sonaba, sigue la próxima.
 
+## Etiquetas mal escritas (0.10.13)
+
+Al guardar un MP3, `bogem/id3v2` vuelve a armar todos sus textos, y a los que están en UTF-16 les deja un byte de más. El lector de la
+Colección (`dhowden/tag`) rechaza entonces el archivo entero, y la canción quedaba con el nombre del archivo como título y el de la
+carpeta como disco. Lo provocaba la app al guardar una letra. Se corrige en los dos lados:
+
+- **Escribir**: `guardarMP3` (`metadatos/mp3.go`) arma a mano los marcos en UTF-16. Todo lo que guarde un MP3 debe pasar por ahí, nunca por `Save`.
+- **Leer**: si el lector principal falla, `leerDeRespaldo` (`biblioteca/lector.go`) usa el del editor. No hace falta reescribir los archivos.
+- **Lo que ya había entrado mal** se vuelve a leer una sola vez (`repasarMalLeidas`, ajuste `lectura.repaso`).
+
+Una canción cuyo archivo no dice el disco queda en **«Sin disco»** de su artista (`sinDisco` en `lector.go`), no en el nombre de su
+carpeta. Vale también al ordenar los archivos. Los discos que se llamaban como la carpeta se renombran en su lugar,
+y si la carpeta juntaba a varios artistas y su nombre dice algo («Anime»), sus canciones quedan además en una lista.
+
 ## Novedades y registro de cambios (0.10.12)
 
 `frontend/js/novedades/versiones.js` tiene lo que cambió en cada versión publicada. Es la única fuente de:
@@ -1583,7 +1597,7 @@ editor propio, sin bibliotecas: alphaTab muestra y toca, pero no edita, y se usa
   `mismoLugar()` dice por dónde seguir.
 - **Qué se recuerda**: metrónomo y entrada. La velocidad y el tramo parten de cero al abrir otra tablatura.
 
-### Pegar una tablatura (0.10.13)
+### Pegar una tablatura (0.10.14)
 
 «Nueva tablatura» › «Pegar tablatura…»: a la izquierda se pega el texto y a la derecha se ve cómo queda. También con
 Ctrl + V en la hoja, que agrega los compases después del actual. Lo entiende `js/ensayo/tablatura-pegar.js`:
@@ -1598,7 +1612,7 @@ Ctrl + V en la hoja, que agrega los compases después del actual. Lo entiende `j
    Con tablaturas parejas acierta; con las escritas a ojo es una aproximación, y se corrige con + y −. El compás (4/4) se
    elige en la ventana.
 
-### A la par de la letra (0.10.13)
+### A la par de la letra (0.10.14)
 
 - **El enlace** es la columna `hoja_id` de `tablaturas` (migración 20). Una canción del Cancionero puede tener varias; si se
   borra la canción, sus tablaturas quedan. Se enlaza desde cualquiera de los dos lados.
@@ -1614,7 +1628,7 @@ Ctrl + V en la hoja, que agrega los compases después del actual. Lo entiende `j
 - `js/ensayo/tablatura-hoja.js` (la tablatura puesta en la página) y `js/ensayo/salida-musica.js` (por dónde suena) los
   comparten el editor, el visor y la ventana de pegar.
 
-### Ligados y slides (0.10.13)
+### Ligados y slides (0.10.14)
 
 - **Cómo se guarda**: la técnica va en la nota de donde sale, `[cuerda, traste, "h"]`. `h` = ligado a la nota que sigue en esa
   cuerda (hammer-on si sube, pull-off si baja), `s` = slide a la que sigue o, si no hay, que cae, y `e` = entra deslizando.

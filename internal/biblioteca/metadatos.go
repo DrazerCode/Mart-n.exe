@@ -140,10 +140,10 @@ type ResultadoGuardar struct {
 
 // claveDisco calcula con qué artista y título agrupará el escáner esta canción
 // (las mismas reglas que leerFicha).
-func claveDisco(e metadatos.Etiquetas, ruta string) (artista, titulo string) {
+func claveDisco(e metadatos.Etiquetas) (artista, titulo string) {
 	titulo = strings.TrimSpace(e.Disco)
 	if titulo == "" {
-		titulo = filepath.Base(filepath.Dir(ruta))
+		titulo = sinDisco
 	}
 	artista = strings.TrimSpace(e.ArtistaDisco)
 	if artista == "" {
@@ -221,10 +221,10 @@ func (b *Biblioteca) guardarMetadatos(disco int64, cambios []CambioEtiquetas, po
 	tx.QueryRow(`SELECT count(*) FROM canciones WHERE disco_id = ? AND oculta = 0`, disco).Scan(&visibles)
 	discoEntero := len(hechas) == visibles
 	if discoEntero {
-		artista, titulo := claveDisco(hechas[0].e, hechas[0].ruta)
+		artista, titulo := claveDisco(hechas[0].e)
 		igual := true
 		for _, h := range hechas[1:] {
-			a, t := claveDisco(h.e, h.ruta)
+			a, t := claveDisco(h.e)
 			igual = igual && strings.EqualFold(a, artista) && strings.EqualFold(t, titulo)
 		}
 		if igual {

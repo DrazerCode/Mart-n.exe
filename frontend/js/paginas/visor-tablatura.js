@@ -1,4 +1,4 @@
-// visor-tablatura.js: la tablatura de una canción, al lado de su letra en el Cancionero (0.10.13).
+// visor-tablatura.js: la tablatura de una canción, al lado de su letra en el Cancionero (0.10.14).
 // Se ve y se practica (practica-tablatura.js); para editarla se abre en Ensayo › Tablaturas.
 import { iconos } from "../iconos.js";
 import { texto } from "../formato.js";

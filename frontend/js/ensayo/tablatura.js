@@ -5,7 +5,7 @@
 //   { d: 8, p: true, t: true, n: [[cuerda, traste], …] }
 //   d = duración (1 redonda, 2 blanca, 4 negra, 8 corchea, 16, 32), p = con puntillo, t = tresillo.
 //   n vacío = silencio. La cuerda 0 es la más grave, como en las afinaciones.
-//   Una nota puede llevar técnica (0.10.13): [cuerda, traste, "h"].
+//   Una nota puede llevar técnica (0.10.14): [cuerda, traste, "h"].
 //     h = ligado a la nota siguiente de esa cuerda (hammer-on si sube, pull-off si baja)
 //     s = slide a la siguiente; si en el pulso que sigue no hay otra nota, cae y se apaga
 //     e = entra deslizando desde abajo (se puede juntar con las otras: "eh", "es")

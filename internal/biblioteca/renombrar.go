@@ -48,9 +48,9 @@ func (b *Biblioteca) PonerPatron(p string) error {
 //	{título}   título de la canción                    {artista canción}  artista de la canción
 //
 // Un trozo que queda vacío (sin año, por ejemplo) se limpia: «{año} - {disco}» → «Disco».
-func AplicarPatron(patron string, e metadatos.Etiquetas, nombreActual, carpetaActual string) string {
+func AplicarPatron(patron string, e metadatos.Etiquetas, nombreActual, discoSiFalta string) string {
 	artista := firstNonEmpty(e.ArtistaDisco, e.Artista, "Artista desconocido")
-	disco := firstNonEmpty(e.Disco, carpetaActual)
+	disco := firstNonEmpty(e.Disco, discoSiFalta)
 	titulo := firstNonEmpty(e.Titulo, strings.TrimSuffix(nombreActual, filepath.Ext(nombreActual)))
 	num := ""
 	if e.Pista > 0 {
@@ -151,11 +151,11 @@ func (b *Biblioteca) PlanRenombrar(disco int64, patron string, solo ...int64) ([
 			r.Nota = "No se pudieron leer sus etiquetas"
 			return r
 		}
-		nuevo := AplicarPatron(patron, e, filepath.Base(abs), filepath.Base(filepath.Dir(abs)))
+		nuevo := AplicarPatron(patron, e, filepath.Base(abs), sinDisco)
 		clave := strings.ToLower(filepath.Join(r.carpeta, nuevo))
 		for k := 2; destinos[clave]; k++ { // repetido dentro del mismo disco
 			ext := filepath.Ext(nuevo)
-			nuevo = fmt.Sprintf("%s (%d)%s", strings.TrimSuffix(AplicarPatron(patron, e, filepath.Base(abs), filepath.Base(filepath.Dir(abs))), ext), k, ext)
+			nuevo = fmt.Sprintf("%s (%d)%s", strings.TrimSuffix(AplicarPatron(patron, e, filepath.Base(abs), sinDisco), ext), k, ext)
 			clave = strings.ToLower(filepath.Join(r.carpeta, nuevo))
 		}
 		destinos[clave] = true
