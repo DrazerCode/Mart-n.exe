@@ -86,6 +86,7 @@ Mart-n.exe/
     js/separar-voz.js     quitar la voz con IA (descarga, decodifica, guarda la pista sin voz)
     js/separar-voz-trabajo.js  el Web Worker que corre el modelo (WebGPU)
     js/vendor/demucs/     demucs-web (MIT), recortado para calcular solo la voz
+    js/vendor/alphatab/   alphaTab 1.9.0 (MPL-2.0), sin cambios: solo lee archivos de Guitar Pro
     js/coleccion/preparar-karaoke.js  opción de menú «Preparar para karaoke»
     js/karaoke.js         la pantalla Karaoke (letra grande, quitar voz, desfase)
     js/actualizador.js    indicador de versión (verde «Actualizado» / ámbar «Actualizar a…»)
@@ -1720,3 +1721,21 @@ Todo está en `js/ensayo/tablatura-estructura.js`, sin pantalla y con pruebas.
 - **Repetir**: la coma copia el pulso anterior, sin el nombre. Mayús + ↓ ↑ en un lugar libre hace lo mismo con ese rasgueo.
 - **Sonido**: en `guionDe()` cada cuerda entra `RASGUEO.separa` segundos después de la otra; en un pulso corto se aprieta.
 - **Dibujo**: la flecha va bajo el ritmo y dice para dónde va la mano, no hacia qué lado de la tablatura.
+
+### Abrir Guitar Pro (0.10.20)
+
+«Nueva tablatura» › «Abrir Guitar Pro…», o el menú de la tablatura en el Cancionero. Lee .gp3, .gp4, .gp5, .gpx y .gp.
+
+- **alphaTab** (`js/vendor/alphatab/alphatab.js`, 1,2 MB) solo lee el archivo, y se carga recién al abrir uno. Es el
+  `alphaTab.core.min.mjs` de npm sin cambios, con otro nombre porque el servidor de la app sirve los `.js`. Su licencia, MPL-2.0,
+  permite incluirlo; si algún día se modifica, ese archivo hay que publicarlo. Pide además mostrar su crédito en las partituras
+  que dibuje: aquí no dibuja nada, pero igual aparece en la ⓘ de la ventana.
+- **Convertir** (`js/ensayo/tablatura-guitarpro.js`): `pistasDe()` dice cuáles sirven y `convertirPista()` pasa una a la
+  tablatura de la app, con técnicas, acordes, rasgueo, partes, repeticiones y cambios de compás y tempo.
+- **Lo que queda fuera** se cuenta y la ventana lo dice: segunda voz, notas de adorno, trastes que no existen y figuras que el
+  editor no tiene, que pasan a la más parecida. Los armónicos quedan como nota normal. No se abren batería ni teclados.
+- **Cejilla del archivo**: va sumada a las cuerdas y en el nombre de la afinación («Estándar, cejilla 2»). Por eso no se le suma
+  la de la canción enlazada.
+- **Compases raros** (1/4, 13/16…) se leen y suenan, aunque no estén en el menú.
+- **Pruebas**: los archivos se fabrican en la misma prueba con alphaTab. Además se probó con 25 archivos reales de Martin:
+  abrieron todos, y de las 51.796 notas de sus 113 pistas de cuerda, el 99,93 % quedó con la misma altura y en el mismo momento.

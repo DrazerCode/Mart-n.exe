@@ -116,3 +116,13 @@ dialog.ventana.ancha.tb-ventana-pegar { width: min(1100px, 94vw); }
 .tb-posturas button { display: grid; justify-items: center; gap: 2px; padding: 8px 4px 6px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--mut); font-size: 12px; cursor: pointer; }
 .tb-posturas button:hover, .tb-posturas button:focus-visible { border-color: var(--acc); outline: none; }
 .tb-posturas .diagrama { height: 96px; }
+
+/* ---------- Abrir Guitar Pro ---------- */
+.tb-gp-lados { grid-template-columns: 260px minmax(0, 1fr); }
+.tb-pistas { height: min(440px, 50vh); overflow-y: auto; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.tb-pistas button { flex: 0 0 auto; display: grid; gap: 1px; padding: 7px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--tx); text-align: left; cursor: pointer; }
+.tb-pistas button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-pistas button .apagado { font-size: 12px; }
+.tb-pistas button:hover, .tb-pistas button:focus-visible { background: var(--soft); }
+.tb-pistas button[aria-checked="true"] { background: var(--accSoft); }
+.tb-pistas button:disabled { opacity: .5; cursor: default; background: transparent; }

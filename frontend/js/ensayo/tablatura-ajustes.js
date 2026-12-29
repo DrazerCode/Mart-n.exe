@@ -9,5 +9,5 @@ export function leerAjustes() {
 export const guardarAjustes = (cambios) => localStorage.setItem("tablaturas", JSON.stringify({ ...leerAjustes(), ...cambios }));
 
 // Los números se cuentan desde la cejilla, como las posturas del Cancionero: suena más agudo que lo
-// escrito. El bajo no la usa.
-export const subeLaCejilla = (tablatura, cancion) => (tablatura.instrumento === "bajo" ? 0 : cancion?.cejilla || 0);
+// escrito. El bajo no la usa, y una que vino de Guitar Pro con su propia cejilla ya la tiene sumada.
+export const subeLaCejilla = (tablatura, cancion) => (tablatura.instrumento === "bajo" || /cejilla/.test(tablatura.afinacion || "") ? 0 : cancion?.cejilla || 0);

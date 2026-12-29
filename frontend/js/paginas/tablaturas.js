@@ -27,7 +27,7 @@ import { Practica, htmlPractica } from "./practica-tablatura.js";
 import { llenarPantalla } from "../ensayo/llenar-pantalla.js";
 import { tiempoEnsayo } from "../ensayo/tiempo-ensayo.js";
 import { abrirHoja } from "../ensayo/abrir-cancionero.js";
-import { elegirPostura, pegarTablatura } from "./tablaturas-ventanas.js";
+import { abrirGuitarPro, elegirPostura, pegarTablatura } from "./tablaturas-ventanas.js";
 import { elegirHoja } from "./cancionero-ventanas.js";
 
 const ESPERA_GUARDAR = 500;
@@ -135,10 +135,11 @@ export function activarTablaturas(caja) {
   $("tb-nueva").onclick = (e) => {
     e.stopPropagation();
     const r = e.currentTarget.getBoundingClientRect();
-    menuContextual({ clientX: r.left, clientY: r.top - 200 }, [
+    menuContextual({ clientX: r.left, clientY: r.top - 240 }, [
       ...INSTRUMENTOS.map((i) => ({ texto: i.nombre, icono: iconos.nota, accion: () => crear(i.id) })),
       "-",
       { texto: "Pegar tablatura…", icono: iconos.letra, accion: async () => { const nueva = await pegarTablatura(); if (nueva) agregar(nueva); } },
+      { texto: "Abrir Guitar Pro…", icono: iconos.coleccion, accion: async () => { const nueva = await abrirGuitarPro(); if (nueva) agregar(nueva); } },
     ]);
   };
   async function crear(instrumento) {

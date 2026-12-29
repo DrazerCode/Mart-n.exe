@@ -24,6 +24,9 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.10.20", nombre: "Guitar Pro", fecha: "2026-12-28", cambios: [
+    { icono: "coleccion", titulo: "Abre archivos de Guitar Pro", texto: "Los .gp3, .gp4, .gp5, .gpx y .gp: eliges la pista viéndola dibujada y queda como una tablatura tuya, para editarla y practicarla." },
+  ] },
   { version: "0.10.19", nombre: "Acordes", fecha: "2026-12-28", cambios: [
     { icono: "acordes", titulo: "Acordes en Tablaturas", texto: "Con la tecla A eliges uno del diccionario viendo cómo se pisa. Ofrece también los de la canción enlazada." },
     { icono: "tablatura", titulo: "Rasgueo", texto: "Mayús con ↓ y ↑: marca el ritmo de corrido y el acorde se repite solo. Las cuerdas suenan una tras otra." },

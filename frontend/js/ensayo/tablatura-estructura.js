@@ -8,7 +8,7 @@
 //   abre: true           empieza una repetición (|:)
 //   cierra: 2            termina (:|) y se toca 2 veces en total
 //   casilla: [1]         solo se toca en esas pasadas (la 1ª, la 2ª…)
-import { COMPASES, MAX_BPM, MIN_BPM } from "./metronomo.js";
+import { MAX_BPM, MIN_BPM } from "./metronomo.js";
 
 export const MAX_VECES = 16;
 export const MAX_CASILLA = 8;
@@ -16,12 +16,15 @@ const MAX_COMPASES = 3000; // al desplegar: que una repetición de repeticiones 
 
 const entero = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
 
+// Se escriben los del Metrónomo, pero un archivo de Guitar Pro puede traer otros: 1/4, 3/8, 13/16…
+export const esCompas = (x) => /^([1-9]|[12]\d|3[0-2])\/(1|2|4|8|16|32)$/.test(x);
+
 // Solo lo que se entiende de un compás guardado.
 export function leerEstructura(c) {
   const r = {};
   const parte = typeof c?.parte === "string" ? c.parte.trim().slice(0, 40) : "";
   if (parte) r.parte = parte;
-  if (COMPASES.some((x) => x.id === c?.compas)) r.compas = c.compas;
+  if (esCompas(c?.compas)) r.compas = c.compas;
   if (entero(c?.bpm, MIN_BPM, MAX_BPM)) r.bpm = c.bpm;
   if (c?.abre === true) r.abre = true;
   if (entero(c?.cierra, 2, MAX_VECES)) r.cierra = c.cierra;
