@@ -1306,6 +1306,7 @@ funcionan en cualquier página mientras no estés escribiendo.
 | +, − | Duración más corta o más larga |
 | . (punto), T, R | Puntillo, tresillo, silencio |
 | H, S, Mayús + S | Ligado, slide, entrar deslizando |
+| B, Mayús + B, V | Bend (1 tono, ½, 1½, ninguno), con vuelta, vibrato |
 | Supr, Retroceso, Insert | Borrar la nota, borrar el pulso, insertar un pulso |
 | Intro | Agregar un compás |
 | Ctrl + Z, Ctrl + Y | Deshacer, rehacer |
@@ -1607,7 +1608,7 @@ Ctrl + V en la hoja, que agrega los compases después del actual. Lo entiende `j
 2. **Afinación**: por las letras del comienzo (D A D G B e es Drop D) o por «Tuning: …». Sin letras, la estándar de esa
    cantidad de cuerdas. Si la cuerda grave viene arriba, se da vuelta.
 3. **Notas**: lo que va en la misma columna suena junto. 5h7 y 5p3 son ligados; 5/7, 7\5 y 5s7, slides. En 7b9 el 9 no se
-   pulsa, así que no se anota. Las técnicas que el editor aún no tiene se saltan, y la ventana dice cuáles.
+   pulsa: dice cuánto se estira. 7b9r7 vuelve y 7~ es vibrato. Las técnicas que el editor aún no tiene se saltan, y la ventana dice cuáles.
 4. **Ritmo**: el texto no lo trae. `cuadricula()` busca, en cada compás, qué figura calza con el espacio entre los números.
    Con tablaturas parejas acierta; con las escritas a ojo es una aproximación, y se corrige con + y −. El compás (4/4) se
    elige en la ventana.
@@ -1639,3 +1640,13 @@ Ctrl + V en la hoja, que agrega los compases después del actual. Lo entiende `j
   cuerda se lee más rápido o más lento, como una cinta, y sube casi por escalones porque pasa por los trastes (`alturaEn()`).
   Los valores para ajustarlo a oído están arriba: `LIGADO`, `POR_TRASTE` y `CAIDA`. Una prueba mide que la nota de llegada quede afinada.
 - **Dibujo**: arco con H o P, y una raya entre los números. Si la nota de llegada está en otra fila, llegan hasta el borde.
+
+### Bends y vibrato (0.10.14)
+
+- **Cómo se guarda**: en la misma técnica de la nota, `b1`, `b2` o `b3` (½, 1 o 1½ tonos), con `r` si vuelve, y `v` si vibra. Se
+  juntan: `b2rh` es un bend de un tono con vuelta, ligado a la nota que sigue. `leerTecnica()` y `escribirTecnica()` traducen.
+- **Sonido**: `estiraEn()` dice cuánto está estirada la cuerda en cada momento, y se suma a la altura del slide. El bend sube
+  parejo, sin escalones, porque el dedo no cambia de traste. El vibrato va de la nota hacia arriba y vuelve, como en la guitarra;
+  sobre un bend, hacia abajo. Se ajustan en `BEND` y `VIBRATO`, y una prueba mide que el bend llegue afinado.
+- **Dibujo**: una flecha con los tonos, y una ola. Si además hay ligado, su arco va por abajo.
+- Un bend y un slide no van en la misma nota.

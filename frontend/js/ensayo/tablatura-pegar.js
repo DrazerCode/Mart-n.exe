@@ -8,13 +8,13 @@
 // cuadrícula (negras, corcheas, tresillos…) que mejor calza con las columnas de cada compás.
 //
 // leerPegada(texto) → { compases, cuerdas, etiquetas, notas, tecnicas } o null si no hay tablatura.
-import { DURACIONES, TRASTE_MAXIMO, capacidad, destinoDe, partes } from "./tablatura.js";
+import { DURACIONES, TRASTE_MAXIMO, capacidad, destinoDe, escribirTecnica, partes } from "./tablatura.js";
 import { INSTRUMENTOS, afinacionesDe, midiDe } from "./afinaciones.js";
 
 const RENGLON = /^\s*(?:([A-Ga-g][#b♯♭]?)\s*\d?\s*(?=[-|:‖[]))?([|:‖[]*)(.*)$/;
 const PERMITIDO = /^[-\d|hpbrtsxogvw~/\\()<>[\]{}=*^.:+'"\s]*$/i;
 // Las que el editor todavía no tiene: se saltan y se avisa.
-const TECNICAS = { b: "bends", "^": "bends", "~": "vibrato", x: "apagadas", t: "tapping" };
+const TECNICAS = { x: "apagadas", t: "tapping" };
 const MINIMO = 120; // una fusa
 
 // Un renglón de tablatura: { etiqueta, cuerpo }, o null si es otra cosa (letra, acordes, «PM----»).
@@ -66,9 +66,10 @@ function tramos(cuerpos) {
   return salida;
 }
 
-// Las notas de una cuerda en un tramo: [{ x, traste, ancho }]. El destino de un bend (7b9) o su
-// vuelta (7b9r7) no son notas que se pulsen. Una apagada (x) guarda su lugar, sin traste (null).
-// tecnica: las del editor (tablatura.js), y "c" si es un slide que cae (7\\).
+// Las notas de una cuerda en un tramo: [{ x, traste, ancho, tecnica }]. El destino de un bend (7b9) o
+// su vuelta (7b9r7) no son notas que se pulsen: dicen cuánto se estira. Una apagada (x) guarda su
+// lugar, sin traste (null). tecnica: la de leerTecnica() en tablatura.js, más cae: un slide que cae (7\\).
+//   7b9 es un bend de 1 tono, 7b solo también, 7b9r7 vuelve, y 7~ es vibrato.
 //   5h7 y 5p3 son ligados; 5/7, 7\\5 y 5s7, slides; /7 suelto entra deslizando.
 const CERCA = 4; // columnas: en «5--/7» la raya une; más lejos, es una entrada
 function notasDe(cuerpo, [desde, hasta], tecnicas) {
@@ -81,14 +82,17 @@ function notasDe(cuerpo, [desde, hasta], tecnicas) {
       const dos = x + 1 < hasta && /\d/.test(cuerpo[x + 1] || "") && Number(cuerpo.slice(x, x + 2)) <= TRASTE_MAXIMO && c !== "0";
       const ancho = dos ? 2 : 1;
       if (!["b", "r", "^"].includes(antes)) {
-        const nueva = { x: x - desde, traste: Number(cuerpo.slice(x, x + ancho)), ancho, tecnica: "" };
+        const nueva = { x: x - desde, traste: Number(cuerpo.slice(x, x + ancho)), ancho, tecnica: {} };
         const u = notas.at(-1);
         if (une) {
           const junta = u && u.traste !== null && u.traste !== nueva.traste && (une.pegada || nueva.x - u.x <= CERCA);
-          if (junta) u.tecnica += une.que;
-          else if (une.que === "s" && une.sube) nueva.tecnica = "e";
+          if (junta) u.tecnica.une = une.que;
+          else if (une.que === "s" && une.sube) nueva.tecnica.entra = true;
         }
         notas.push(nueva);
+      } else if (antes !== "r" && notas.at(-1)?.tecnica?.bend) {
+        const semis = Number(cuerpo.slice(x, x + ancho)) - notas.at(-1).traste;
+        if (semis > 0) notas.at(-1).tecnica.bend = Math.min(3, semis);
       }
       une = null;
       x += ancho - 1;
@@ -97,9 +101,15 @@ function notasDe(cuerpo, [desde, hasta], tecnicas) {
       if (TECNICAS[c]) tecnicas.add(TECNICAS[c]);
       const que = { h: "h", p: "h", s: "s", "/": "s", "\\": "s" }[c];
       const u = notas.at(-1);
-      if (que) une = { que, sube: c === "/", pegada: Boolean(u) && u.x + u.ancho === x - desde, x };
+      if (que) une = { que, sube: c === "/", pegada: Boolean(u) && !cuerpo.slice(desde + u.x, x).includes("-"), x };
       // Una raya hacia abajo pegada a la nota, y sin otra cerca, es que cae.
-      if (c === "\\" && une.pegada && !/^[-\\]{0,2}\d/.test(cuerpo.slice(x + 1, hasta))) { u.tecnica += "c"; une = null; }
+      if (c === "\\" && une.pegada && !/^[-\\]{0,2}\d/.test(cuerpo.slice(x + 1, hasta))) { u.tecnica.cae = true; une = null; }
+      // Bend, vuelta y vibrato son de la última nota, si no hay más de un guion entre medio.
+      if (u?.tecnica && /^[^-]*-?$/.test(cuerpo.slice(desde + u.x + u.ancho, x))) {
+        if ((c === "b" || c === "^") && !u.tecnica.bend) u.tecnica.bend = 2;
+        if (c === "r" && u.tecnica.bend) u.tecnica.vuelta = true;
+        if (c === "~" || c === "v") u.tecnica.vibra = true;
+      }
       if (c === "x") notas.push({ x: x - desde, traste: null, ancho: 1 });
       if (!"(<[".includes(c)) antes = c; // «7b(9)»: lo que manda es la b
     }
@@ -126,10 +136,16 @@ function pulsosDe(porCuerda) {
 
 // Las uniones que quedaron sin nota en el pulso que sigue se quitan: si no, un slide caería.
 function ordenarTecnicas(compases) {
-  const notas = compases.flatMap((c, m) => c.pulsos.flatMap((p, b) => p.n.map((nota) => ({ m, b, nota }))));
-  const suelta = notas.filter(({ m, b, nota }) => /[hs]/.test(nota[2]) && !destinoDe(compases, m, b, nota[0]));
-  suelta.forEach(({ nota }) => { nota[2] = nota[2].replace(/[hs]/, ""); });
-  notas.forEach(({ nota }) => { nota[2] = nota[2].replace("c", /[hs]/.test(nota[2]) ? "" : "s"); if (!nota[2]) nota.length = 2; });
+  const notas = compases.flatMap((c, m) => c.pulsos.flatMap((p, b) => p.n.map((nota) => ({ m, b, nota, tecnica: nota[2] }))));
+  const poner = ({ nota, tecnica }) => { nota[2] = escribirTecnica(tecnica); };
+  notas.forEach(poner);
+  for (const x of notas) if (x.tecnica.une && !destinoDe(compases, x.m, x.b, x.nota[0])) x.tecnica.une = "";
+  for (const x of notas) {
+    if (x.tecnica.cae && !x.tecnica.une) x.tecnica.une = "s";
+    if (x.tecnica.une === "s") x.tecnica.bend = 0; // como en el editor
+    poner(x);
+    if (!x.nota[2]) x.nota.length = 2;
+  }
 }
 
 const mcd = (a, b) => (b ? mcd(b, a % b) : a);

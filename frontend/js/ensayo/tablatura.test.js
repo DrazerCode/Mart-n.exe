@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Editor, capacidad, destinoDe, entradaDe, eventoEn, guionDe, leerContenido, mismoLugar, partes, partesDe, tiemposDe } from "./tablatura.js";
+import { Editor, capacidad, destinoDe, entradaDe, escribirTecnica, eventoEn, guionDe, leerContenido, leerTecnica, mismoLugar, partes, partesDe, tiemposDe } from "./tablatura.js";
 import { altoFila, disponer, lugarDe, pulsoEn, svgFila, yCuerda } from "./tablatura-dibujo.js";
-import { alturaEn, lugarDelAudio, mezclar, mezclarEntrada, partesDeVoz } from "./tablatura-sonido.js";
+import { VIBRATO, alturaEn, estiraEn, lugarDelAudio, mezclar, mezclarEntrada, partesDeVoz } from "./tablatura-sonido.js";
 
 const GUITARRA = [40, 45, 50, 55, 59, 64];
 const nuevo = (contenido = "[]", compas = "4/4") => new Editor({ cuerdas: GUITARRA, afinacion: "Estándar", compas, contenido });
@@ -343,10 +343,11 @@ test("dibujo: arcos y rayas, también cuando la nota de llegada queda en otra fi
 
 // Frecuencia de un pedazo de audio, buscando su período.
 function hz(datos, tasa, desde) {
+  const inicio = Math.round(desde * tasa);
   let mejor = 0, periodo = 1;
   for (let k = Math.floor(tasa / 700); k < tasa / 150; k++) {
     let suma = 0;
-    for (let i = 0; i < 1200; i++) suma += datos[desde * tasa + i] * datos[desde * tasa + i + k];
+    for (let i = 0; i < 1200; i++) suma += datos[inicio + i] * datos[inicio + i + k];
     if (suma > mejor) { mejor = suma; periodo = k; }
   }
   return tasa / periodo;
@@ -362,5 +363,56 @@ test("el sonido de ligados y slides queda afinado en la nota de llegada", async 
         assert.ok(Math.abs(cents) < 25, `${tecnica} ${de}→${a} en ${en}: ${cents.toFixed(0)} cents`);
       }
     }
+  }
+});
+
+// ---------- Bends y vibrato (0.10.14) ----------
+test("técnica: ida y vuelta de todas las combinaciones", () => {
+  for (const texto of ["", "e", "h", "s", "v", "b1", "b2r", "b3v", "eb2rvh", "vs"]) assert.equal(escribirTecnica(leerTecnica(texto)), texto);
+  for (const mala of ["b", "b4", "r", "hv", "hs", "b2b1", "x"]) assert.equal(leerTecnica(mala), null);
+});
+
+test("bend: la tecla pasa por 1, ½, 1½ y ninguno; no va con un slide", () => {
+  const ed = nuevo();
+  assert.equal(ed.pasarBend(), false);
+  ed.escribirCifra(7, 0);
+  const vistos = [];
+  for (let i = 0; i < 4; i++) { ed.pasarBend(); vistos.push(ed.nota[2] || ""); }
+  assert.deepEqual(vistos, ["b2", "b1", "b3", ""]);
+  ed.alternarTecnica("s");
+  ed.alternarVuelta();
+  assert.equal(ed.nota[2], "b2r");
+  ed.alternarTecnica("h");
+  ed.alternarTecnica("v");
+  assert.equal(ed.nota[2], "b2rvh");
+  ed.ponerBend(1);
+  assert.equal(ed.nota[2], "b1rvh"); // conserva la vuelta
+  ed.alternarVuelta();
+  assert.equal(ed.nota[2], "b1vh");
+  ed.alternarTecnica("s");
+  assert.equal(ed.nota[2], "vs");
+});
+
+test("estirar: el bend llega y se queda, con vuelta termina donde empezó, y el vibrato no baja de la nota", () => {
+  for (const dura of [0.15, 0.5, 2]) {
+    for (const bend of [1, 2, 3]) {
+      assert.equal(estiraEn(0, { dura, bend }), 0);
+      assert.ok(Math.abs(estiraEn(dura * 0.48, { dura, bend }) - bend) < 0.01);
+      assert.equal(estiraEn(dura * 0.99, { dura, bend }), bend);
+      assert.ok(Math.abs(estiraEn(dura * 0.99, { dura, bend, vuelta: true })) < 0.01);
+    }
+  }
+  const alturas = (nota) => Array.from({ length: 200 }, (_, i) => estiraEn(i / 100, { dura: 2, vibra: true, ...nota }));
+  assert.ok(Math.min(...alturas({})) >= 0 && Math.max(...alturas({})) <= VIBRATO.ancho && Math.max(...alturas({})) > VIBRATO.ancho * 0.9);
+  assert.ok(Math.max(...alturas({ bend: 2 })) <= 2.0001);
+});
+
+test("el sonido de un bend queda afinado arriba, y con vuelta regresa", async () => {
+  const tasa = 44100;
+  for (const [tecnica, en, sube] of [["b1", 0.7, 1], ["b2", 0.7, 2], ["b3", 0.7, 3], ["b2r", 0.9, 0], ["b2r", 0.42, 2]]) {
+    const ed = conTecnica([7, tecnica]);
+    const datos = await mezclar(guionDe({ compases: ed.compases, cuerdas: GUITARRA, compas: "4/4", bpm: 60 }), { tasa });
+    const cents = 1200 * Math.log2(hz(datos, tasa, en) / (329.63 * 2 ** ((7 + sube) / 12)));
+    assert.ok(Math.abs(cents) < 30, `${tecnica} en ${en}: ${cents.toFixed(0)} cents`);
   }
 });

@@ -37,22 +37,37 @@ export const LIGADO = {
 };
 const POR_TRASTE = 0.045;  // segundos que toma pasar cada traste
 const CAIDA = 0.22;        // lo que dura un slide que cae y se apaga
+// Bend: la cuerda se estira, así que la altura sube pareja y sin escalones.
+export const BEND = {
+  espera: 0.05,    // segundos que suena la nota antes de empezar a estirar
+  sube: 0.16,      // lo que toma llegar, más «porSemi» por cada semitono
+  porSemi: 0.03,
+};
+// Vibrato: en la guitarra también se estira la cuerda, así que va de la nota hacia arriba y vuelve.
+// En un bend, de la altura alcanzada hacia abajo.
+export const VIBRATO = {
+  espera: 0.12,    // segundos antes de empezar
+  crece: 0.18,     // lo que tarda en llegar a su ancho
+  porSegundo: 5.4, // vueltas
+  ancho: 0.45,     // semitonos
+};
 
 // Cuánto tarda en deslizarse tantos trastes, sin comerse más de la mitad de la nota.
 const deslizar = (trastes, dura) => Math.min(dura * 0.5, 0.05 + POR_TRASTE * Math.abs(trastes));
 // La mano pasa por los trastes: la altura sube casi por escalones, no pareja como una sirena.
 const escalon = (x) => { const k = Math.floor(x); return k + Math.max(0, Math.min(1, (x - k - 0.3) / 0.4)); };
 
-// Separa una voz donde hay ligados: [{ s, suave, releva, dura, notas: [{ en, nota }], entra, cae }].
+// Separa una voz donde hay ligados: [{ s, suave, releva, dura,
+// notas: [{ en, nota, dura, bend, vuelta, vibra }], entra, cae }].
 // Lo que queda en cada parte son solo slides. suave = llega por ligado; releva = de ella sale uno.
 export function partesDeVoz({ s, tramos, entra = 0, cae = 0 }) {
   const partes = [];
   let en = s;
-  tramos.forEach(({ nota, dura, union }, i) => {
+  tramos.forEach(({ dura, union, ...nota }, i) => {
     if (union === "h") partes.at(-1).releva = true;
     if (union !== "s") partes.push({ s: en, releva: false, suave: union === "h", dura: 0, notas: [], entra: i ? 0 : entra, cae: 0 });
     const u = partes.at(-1);
-    u.notas.push({ en: u.dura, nota });
+    u.notas.push({ ...nota, en: u.dura, dura });
     u.dura += dura;
     en += dura;
   });
@@ -60,12 +75,33 @@ export function partesDeVoz({ s, tramos, entra = 0, cae = 0 }) {
   return partes;
 }
 
+const suave = (x) => { const v = Math.max(0, Math.min(1, x)); return v * v * (3 - 2 * v); };
+
+// Cuánto estiran la cuerda el bend y el vibrato de una nota, en semitonos; t = desde que empezó.
+export function estiraEn(t, { dura, bend = 0, vuelta = false, vibra = false }) {
+  let altura = 0;
+  if (bend) {
+    // En una nota corta todo se aprieta: subir toma como mucho un tercio, y volver, otro.
+    const sube = Math.min(dura / 3, BEND.sube + BEND.porSemi * bend);
+    const espera = Math.min(dura / 10, BEND.espera);
+    altura = bend * suave((t - espera) / sube);
+    if (vuelta) altura *= 1 - suave((t - Math.max(espera + sube, dura * 0.5)) / sube);
+  }
+  if (vibra) {
+    const desde = Math.min(dura / 4, VIBRATO.espera) + (bend ? Math.min(dura / 3, BEND.sube) : 0);
+    const ola = (1 - Math.cos(2 * Math.PI * VIBRATO.porSegundo * (t - desde))) / 2;
+    if (t > desde) altura += (bend && !vuelta ? -1 : 1) * VIBRATO.ancho * suave((t - desde) / VIBRATO.crece) * ola;
+  }
+  return altura;
+}
+const seEstira = (n) => Boolean(n.bend || n.vibra);
+
 // La altura en un momento de una parte, en semitonos sobre su primera nota.
 export function alturaEn(t, { notas, dura, entra, cae }) {
   const base = notas[0].nota;
   let i = notas.length - 1;
   while (i && t < notas[i].en) i--;
-  let altura = notas[i].nota - base;
+  let altura = notas[i].nota - base + (seEstira(notas[i]) ? estiraEn(t - notas[i].en, notas[i]) : 0);
   const sigue = notas[i + 1];
   if (sigue) { // el slide termina justo cuando empieza la nota que sigue
     const salto = sigue.nota - notas[i].nota;
@@ -138,7 +174,7 @@ export async function mezclar({ eventos, voces = vocesDe(eventos), golpes = [], 
   // Cada cuerda pulsada se calcula una vez, tan larga como el uso más largo. Al subir deslizando se
   // gasta más rápido: por eso cuenta lo más agudo a lo que llega.
   const clave = (p) => p.notas[0].nota;
-  const pide = (p) => Math.min(MAS_LARGA, p.dura) * 2 ** (Math.max(0, ...p.notas.map((x) => x.nota - p.notas[0].nota)) / 12);
+  const pide = (p) => Math.min(MAS_LARGA, p.dura) * 2 ** (Math.max(0, ...p.notas.map((x) => x.nota - p.notas[0].nota + (x.bend || 0) + (x.vibra ? VIBRATO.ancho : 0))) / 12);
   const largos = new Map();
   for (const p of partes) largos.set(clave(p), Math.max(largos.get(clave(p)) || 0, pide(p)));
   const cuerdas = new Map();
@@ -152,7 +188,7 @@ export async function mezclar({ eventos, voces = vocesDe(eventos), golpes = [], 
     const sale = p.releva ? Math.round(LIGADO.releva * tasa) : apagar;
     const inicio = Math.round(p.s * tasa);
     const suena = Math.min(Math.round((p.dura - (p.releva ? Math.min(LIGADO.separa, p.dura / 4) : 0)) * tasa), Math.round(MAS_LARGA * tasa));
-    const cuerda = p.notas.length > 1 || p.entra || p.cae ? doblar(pulsada, p, suena + sale, tasa, salta) : pulsada.subarray(salta);
+    const cuerda = p.notas.length > 1 || p.entra || p.cae || p.notas.some(seEstira) ? doblar(pulsada, p, suena + sale, tasa, salta) : pulsada.subarray(salta);
     const volumen = VOLUMEN * (p.suave ? LIGADO.volumen : 1);
     const dedo = p.suave ? LIGADO.golpe * VOLUMEN : 0;
     for (let i = 0, k = inicio; i < suena + sale; i++, k++) {

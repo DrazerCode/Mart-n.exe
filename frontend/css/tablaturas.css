@@ -1,8 +1,9 @@
 /* tablaturas.css: Ensayo › Tablaturas (v0.11). La lista y la cabecera son las del Cancionero
    (cancionero.css). Los colores salen de paleta.css. */
 
-.tb-herramientas { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.tb-herramientas .opciones button { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 32px; padding: 0 6px; font-size: 13px; }
+.tb-herramientas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cancionero .tb-herramientas .boton-herramienta { padding-inline: 12px; }
+.tb-herramientas .opciones button { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 32px; padding: 0 4px; font-size: 13px; }
 .tb-herramientas .opciones button:hover { color: var(--tx); }
 .tb-herramientas .opciones button[aria-pressed="true"] { background: var(--accSoft); color: var(--accTx); }
 .tb-nota { width: 20px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
@@ -32,6 +33,7 @@
 .tb-numero.sobra { fill: #A74D39; font-weight: 700; }
 [data-modo="oscuro"] .tb-numero.sobra { fill: #E08A72; }
 .tb-arco { stroke: var(--accTx); stroke-width: 1.5; fill: none; }
+.tb-punta { fill: var(--accTx); }
 .tb-slide { stroke: var(--accTx); stroke-width: 1.7; stroke-linecap: round; }
 .tb-letra { font: 700 9.5px var(--fuente-texto); fill: var(--accTx); stroke: var(--panel); stroke-width: 3px; paint-order: stroke; }
 .tb-tres { font: italic 600 11px var(--fuente-texto); fill: var(--mut); }

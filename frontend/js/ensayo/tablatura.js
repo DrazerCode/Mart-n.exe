@@ -8,14 +8,25 @@
 //   Una nota puede llevar técnica (0.10.14): [cuerda, traste, "h"].
 //     h = ligado a la nota siguiente de esa cuerda (hammer-on si sube, pull-off si baja)
 //     s = slide a la siguiente; si en el pulso que sigue no hay otra nota, cae y se apaga
-//     e = entra deslizando desde abajo (se puede juntar con las otras: "eh", "es")
+//     e = entra deslizando desde abajo
+//     b1, b2, b3 = bend de ½, 1 o 1½ tonos; con r detrás (b2r), vuelve
+//     v = vibrato
+//   Se juntan en este orden: e, bend, v y h o s. «b2rh» = bend con vuelta, ligado a la siguiente.
+//   Para no andar mirando letras están leerTecnica() y escribirTecnica().
 // Eso mismo se guarda como JSON en la columna «contenido» (internal/biblioteca/tablaturas.go).
 //
 // El cursor puede estar sobre un pulso o en el lugar libre que sigue al último, donde al escribir
 // nace un pulso nuevo.
 import { ACENTO, COMPASES } from "./metronomo.js";
 
-const TECNICA = /^(?=.)e?[hs]?$/;
+const TECNICA = /^(e?)(?:b([123])(r?))?(v?)([hs]?)$/;
+
+// «b2rv» → { entra, bend: semitonos (0 = no), vuelta, vibra, une: "h", "s" o "" }. null = no se entiende.
+export function leerTecnica(texto) {
+  const m = TECNICA.exec(texto || "");
+  return m && { entra: Boolean(m[1]), bend: Number(m[2] || 0), vuelta: Boolean(m[3]), vibra: Boolean(m[4]), une: m[5] };
+}
+export const escribirTecnica = ({ entra, bend, vuelta, vibra, une }) => (entra ? "e" : "") + (bend ? `b${bend}${vuelta ? "r" : ""}` : "") + (vibra ? "v" : "") + (une || "");
 export const DURACIONES = [1, 2, 4, 8, 16, 32];
 export const NOMBRES = { 1: "Redonda", 2: "Blanca", 4: "Negra", 8: "Corchea", 16: "Semicorchea", 32: "Fusa" };
 export const TRASTE_MAXIMO = 24;
@@ -44,7 +55,7 @@ export function leerContenido(json, cuerdas) {
   let datos = [];
   try { datos = JSON.parse(json); } catch { /* vacía */ }
   const nota = (x) => Array.isArray(x) && Number.isInteger(x[0]) && x[0] >= 0 && x[0] < cuerdas && Number.isInteger(x[1]) && x[1] >= 0 && x[1] <= TRASTE_MAXIMO;
-  const limpia = ([c, f, tecnica]) => (TECNICA.test(tecnica || "") ? [c, f, tecnica] : [c, f]);
+  const limpia = ([c, f, tecnica]) => (tecnica && leerTecnica(tecnica) ? [c, f, tecnica] : [c, f]);
   const compases = (Array.isArray(datos) ? datos : []).map((c) => ({
     pulsos: (Array.isArray(c?.pulsos) ? c.pulsos : []).filter((x) => DURACIONES.includes(x?.d))
       .map((x) => pulsoLimpio({ ...x, n: (Array.isArray(x.n) ? x.n : []).filter(nota).map(limpia) })),
@@ -56,7 +67,7 @@ export function leerContenido(json, cuerdas) {
 // otro traste. → { m, b, traste }, o null.
 export function destinoDe(compases, m, b, cuerda) {
   const [, traste, tecnica] = compases[m].pulsos[b].n.find((x) => x[0] === cuerda) || [];
-  if (!/[hs]/.test(tecnica || "")) return null;
+  if (!leerTecnica(tecnica)?.une) return null;
   const otro = compases[m].pulsos[b + 1] ? [m, b + 1] : [m + 1, 0];
   const nota = compases[otro[0]]?.pulsos[otro[1]]?.n.find((x) => x[0] === cuerda);
   return nota && nota[1] !== traste ? { m: otro[0], b: otro[1], traste: nota[1] } : null;
@@ -71,7 +82,7 @@ const nivelesDeFabrica = (compas) => COMPASES.find((c) => c.id === compas)?.nive
 //   repetir: el último compás también dura entero, para que la vuelta calce.
 //   niveles: los acentos del metrónomo, si no son los de fábrica.
 // Devuelve además voces, lo que hace la cuerda: una nota, o varias unidas por ligados y slides, que
-// se pulsan una sola vez: { s, tramos: [{ nota, dura, union }], entra, cae }. union = cómo se llega
+// se pulsan una sola vez: { s, tramos: [{ nota, dura, union, bend, vuelta, vibra }], entra, cae }. union = cómo se llega
 // ("h" o "s"; null en la primera); entra y cae = cuántos trastes se desliza al empezar y al terminar.
 // Y golpes (los del metrónomo), y desde y porParte, para ubicar en otro guion el
 // punto por el que va (ver mismoLugar).
@@ -93,19 +104,20 @@ export function guionDe({ compases, cuerdas, compas, bpm }, { tramo = null, repe
       let en = desde - inicio;
       c.pulsos.forEach((x, b) => {
         eventos.push({ s: en * porParte, dura: partes(x) * porParte, m, b, notas: x.n.map(([cuerda, traste]) => cuerdas[cuerda] + traste) });
-        for (const [cuerda, traste, tecnica = ""] of x.n) {
+        for (const [cuerda, traste, tecnica] of x.n) {
+          const { entra, bend, vuelta, vibra, une } = leerTecnica(tecnica);
           const s = en * porParte;
-          const tramoVoz = { nota: cuerdas[cuerda] + traste, dura: partes(x) * porParte, union: null };
+          const tramoVoz = { nota: cuerdas[cuerda] + traste, dura: partes(x) * porParte, union: null, bend, vuelta, vibra };
           const viene = abiertas.get(`${m}|${b}|${cuerda}`);
           let voz = viene?.voz;
           if (voz) {
             // Si el compás anterior quedó a medio escribir, la nota sigue hasta aquí.
             voz.tramos.at(-1).dura = s - viene.s;
             voz.tramos.push({ ...tramoVoz, union: viene.union });
-          } else voces.push(voz = { s, tramos: [tramoVoz], entra: tecnica.includes("e") ? Math.min(3, traste) : 0, cae: 0 });
+          } else voces.push(voz = { s, tramos: [tramoVoz], entra: entra ? Math.min(3, traste) : 0, cae: 0 });
           const va = destinoDe(compases, m, b, cuerda);
-          if (va && va.m <= ultimo) abiertas.set(`${va.m}|${va.b}|${cuerda}`, { voz, s, union: tecnica.includes("s") ? "s" : "h" });
-          else if (tecnica.includes("s") && !va) voz.cae = Math.min(5, traste);
+          if (va && va.m <= ultimo) abiertas.set(`${va.m}|${va.b}|${cuerda}`, { voz, s, union: une });
+          else if (une === "s" && !va) voz.cae = Math.min(5, traste);
         }
         en += partes(x);
       });
@@ -263,18 +275,33 @@ export class Editor {
     return d ? this.ponerDuracion({ d }) : false;
   }
   get nota() { return this.pulso?.n.find((x) => x[0] === this.cursor.c) || null; }
-  // que: "h" (ligado), "s" (slide) o "e" (entrar deslizando). La pone en la nota del cursor o, si ya
-  // la tenía, la quita. h y s no van juntas. Se puede poner antes de escribir la nota que sigue.
-  alternarTecnica(que) {
+  // Cambia la técnica de la nota del cursor. cambio(tecnica) recibe la de ahora y devuelve lo que cambia.
+  #ponerTecnica(cambio) {
     const { nota } = this;
     if (!nota) return false;
     return this.#cambiar(() => {
-      const tenia = nota[2] || "";
-      const entra = que === "e" ? !tenia.includes("e") : tenia.includes("e");
-      const sigue = que === "e" ? tenia.replace("e", "") : tenia.includes(que) ? "" : que;
-      nota.splice(2, 1, ...((entra ? "e" : "") + sigue ? [(entra ? "e" : "") + sigue] : []));
+      const antes = leerTecnica(nota[2]);
+      const texto = escribirTecnica({ ...antes, ...cambio(antes) });
+      nota.splice(2, 1, ...(texto ? [texto] : []));
     });
   }
+  // que: "h" (ligado), "s" (slide), "e" (entrar deslizando) o "v" (vibrato). La pone o, si ya la
+  // tenía, la quita. Un ligado y un slide no van juntos, y un slide tampoco con un bend. Se puede
+  // poner antes de escribir la nota que sigue.
+  alternarTecnica(que) {
+    return this.#ponerTecnica((t) => {
+      if (que === "e") return { entra: !t.entra };
+      if (que === "v") return { vibra: !t.vibra };
+      const une = t.une === que ? "" : que;
+      return { une, ...(une === "s" ? { bend: 0, vuelta: false } : {}) };
+    });
+  }
+  // bend: semitonos (0 = quitarlo).
+  ponerBend(bend) { return this.#ponerTecnica((t) => ({ bend, vuelta: bend > 0 && t.vuelta, une: bend && t.une === "s" ? "" : t.une })); }
+  // La tecla B: 1 tono, ½, 1½ y ninguno. El de un tono es el más común.
+  pasarBend() { return this.ponerBend({ 0: 2, 2: 1, 1: 3, 3: 0 }[leerTecnica(this.nota?.[2])?.bend ?? 0]); }
+  // Con vuelta o sin ella; si no había bend, pone uno de un tono.
+  alternarVuelta() { return this.#ponerTecnica((t) => ({ bend: t.bend || 2, vuelta: !(t.bend && t.vuelta), une: t.une === "s" ? "" : t.une })); }
   // Supr: la nota de esta cuerda; si es un silencio, el pulso entero.
   borrarNota() {
     const x = this.pulso;

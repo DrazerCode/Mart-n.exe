@@ -88,6 +88,24 @@ test("ligados y slides", () => {
   assert.equal(una("---5h-|-7----"), "5 7");
 });
 
+test("bends y vibrato", () => {
+  const una = (cuerpo) => {
+    const r = leerPegada(`e|${cuerpo}|\n${"BGDAE".split("").map((l) => `${l}|${"-".repeat(cuerpo.length)}|`).join("\n")}`);
+    assert.deepEqual(r.tecnicas, []);
+    return r.compases[0].pulsos.flatMap((p) => p.n.map((x) => `${x[1]}${x[2] ? `:${x[2]}` : ""}`)).join(" ");
+  };
+  assert.equal(una("-7b9---5--"), "7:b2 5");
+  assert.equal(una("-7b8-7b10--"), "7:b1 7:b3");
+  assert.equal(una("-7b---5---"), "7:b2 5");
+  assert.equal(una("-7b9r7--5-"), "7:b2r 5");
+  assert.equal(una("-7b(9)r7-5-"), "7:b2r 5");
+  assert.equal(una("-7b9r7p5--"), "7:b2rh 5");
+  assert.equal(una("-7~~~--5~-"), "7:v 5:v");
+  assert.equal(una("-7b9~---5-"), "7:b2v 5");
+  assert.equal(una("-10b12--8-"), "10:b2 8");
+  assert.equal(una("-5h7~--5/7~-"), "5:h 7:v 5:s 7:v");
+});
+
 test("Drop D, bajo y ukelele por sus letras", () => {
   const de = (letras) => {
     const r = leerPegada(letras.split(" ").map((l) => `${l}|--0--2--3--|`).join("\n"));
