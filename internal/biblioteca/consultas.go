@@ -6,6 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode"
+
+	"golang.org/x/text/unicode/norm"
 )
 
 // Resumen: totales de la colección (para el inicio de Música).
@@ -59,7 +62,7 @@ func (b *Biblioteca) Discos() ([]Disco, error) {
 		return nil, err
 	}
 	defer filas.Close()
-	var lista []Disco
+	lista := []Disco{}
 	for filas.Next() {
 		var d Disco
 		var cal float64
@@ -118,7 +121,7 @@ func (b *Biblioteca) TodasLasCanciones() ([]Cancion, error) {
 		return nil, err
 	}
 	defer filas.Close()
-	var lista []Cancion
+	lista := []Cancion{}
 	for filas.Next() {
 		var c Cancion
 		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
@@ -131,14 +134,13 @@ func (b *Biblioteca) TodasLasCanciones() ([]Cancion, error) {
 }
 
 // BuscarDiscos devuelve los discos cuyo título, artista o alguna canción
-// contiene el texto (sin importar mayúsculas).
+// contiene el texto, sin importar mayúsculas ni tildes («ultimo» encuentra «Último»).
+// Se compara en Go: el LIKE de SQLite solo iguala mayúsculas sin tilde ni ñ.
 func (b *Biblioteca) BuscarDiscos(texto string) ([]int64, error) {
-	patron := "%" + strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(strings.TrimSpace(texto)) + "%"
-	filas, err := b.bd.Query(`SELECT DISTINCT d.id FROM discos d
+	busca := paraBuscar(strings.TrimSpace(texto))
+	filas, err := b.bd.Query(`SELECT d.id, d.titulo, a.nombre, c.titulo, c.artista FROM discos d
 		JOIN artistas a ON a.id = d.artista_id
-		JOIN canciones c ON c.disco_id = d.id AND c.oculta = 0
-		WHERE d.titulo LIKE ?1 ESCAPE '\' OR a.nombre LIKE ?1 ESCAPE '\'
-		   OR c.titulo LIKE ?1 ESCAPE '\' OR c.artista LIKE ?1 ESCAPE '\'`, patron)
+		JOIN canciones c ON c.disco_id = d.id AND c.oculta = 0 ORDER BY d.id`)
 	if err != nil {
 		return nil, err
 	}
@@ -146,12 +148,32 @@ func (b *Biblioteca) BuscarDiscos(texto string) ([]int64, error) {
 	ids := []int64{}
 	for filas.Next() {
 		var id int64
-		if err := filas.Scan(&id); err != nil {
+		var disco, artista, cancion, invitado string
+		if err := filas.Scan(&id, &disco, &artista, &cancion, &invitado); err != nil {
 			return nil, err
 		}
-		ids = append(ids, id)
+		if len(ids) > 0 && ids[len(ids)-1] == id {
+			continue // vienen juntas las de cada disco: ya se encontró
+		}
+		for _, x := range []string{disco, artista, cancion, invitado} {
+			if strings.Contains(paraBuscar(x), busca) {
+				ids = append(ids, id)
+				break
+			}
+		}
 	}
 	return ids, filas.Err()
+}
+
+// paraBuscar deja el texto en minúsculas y sin tildes, para comparar. Igual que `plano` de
+// frontend/js/formato.js.
+func paraBuscar(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.Is(unicode.Mn, r) {
+			return -1
+		}
+		return unicode.ToLower(r)
+	}, norm.NFD.String(s))
 }
 
 // Canciones de un disco, en el orden del disco.
@@ -162,7 +184,7 @@ func (b *Biblioteca) Canciones(disco int64) ([]Cancion, error) {
 		return nil, err
 	}
 	defer filas.Close()
-	var lista []Cancion
+	lista := []Cancion{}
 	for filas.Next() {
 		var c Cancion
 		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,

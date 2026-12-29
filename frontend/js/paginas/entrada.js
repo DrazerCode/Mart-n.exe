@@ -26,12 +26,14 @@ export function panelEntrada() {
 
 export function activarEntrada(raiz) {
   const $ = (id) => raiz.querySelector("#" + id);
+  let salio = false; // ya se pasó a otra página: lo que llegue tarde de Go no se dibuja
 
   async function dibujar() {
     const [e, carpetas] = await Promise.all([
       llamar("musica.Servicio.Entrada").catch(() => ({ ruta: "" })),
       llamar("musica.Servicio.Carpetas").catch(() => []),
     ]);
+    if (salio) return;
     const hay = Boolean(e.ruta);
     $("entrada-datos").hidden = !hay;
     $("entrada-revisar").hidden = !hay;
@@ -43,6 +45,7 @@ export function activarEntrada(raiz) {
   }
 
   const mostrar = (r) => {
+    if (salio) return;
     const partes = [];
     if (r.movidas) partes.push(`${numero(r.movidas)} ${r.movidas === 1 ? "movida" : "movidas"} a la Colección`);
     if (r.repetidas) partes.push(`${numero(r.repetidas)} ya estaban`);
@@ -54,7 +57,7 @@ export function activarEntrada(raiz) {
     try {
       if (await llamar("musica.Servicio.ElegirEntrada")) $("entrada-estado").textContent = "";
     } catch (e) {
-      $("entrada-estado").textContent = String(e?.message || e);
+      if (!salio) $("entrada-estado").textContent = String(e?.message || e);
     }
     dibujar();
   };
@@ -62,6 +65,7 @@ export function activarEntrada(raiz) {
     const b = e.currentTarget;
     await llamar("musica.Servicio.QuitarEntrada").catch(() => {});
     confirmar(b, "Carpeta de entrada quitada");
+    if (salio) return;
     $("entrada-estado").textContent = "";
     dibujar();
   };
@@ -72,7 +76,7 @@ export function activarEntrada(raiz) {
       mostrar(await llamar("musica.Servicio.ImportarAhora"));
       confirmar(b);
     } catch (err) {
-      $("entrada-estado").textContent = String(err?.message || err);
+      if (!salio) $("entrada-estado").textContent = String(err?.message || err);
     }
     b.disabled = false;
   };
@@ -81,5 +85,5 @@ export function activarEntrada(raiz) {
   const fuera = escuchar("musica:entrada", (r) => { mostrar(r); dibujar(); });
   const fuera2 = escuchar("musica:cambio", () => dibujar());
   dibujar();
-  return () => { fuera(); fuera2(); };
+  return () => { salio = true; fuera(); fuera2(); };
 }

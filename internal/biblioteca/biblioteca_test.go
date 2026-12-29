@@ -1,9 +1,11 @@
 package biblioteca
 
 import (
+	"encoding/json"
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -229,6 +231,25 @@ func TestVelocidad(t *testing.T) {
 	t.Logf("segunda lectura (sin cambios): %.3f s", res.Segundos)
 }
 
+// Sin música, las listas llegan vacías a la interfaz, no como null (ahí fallaban la
+// Colección y Ajustes de una app recién instalada).
+func TestColeccionVacia(t *testing.T) {
+	b := abrir(t)
+	carpetas, _ := b.Carpetas()
+	discos, _ := b.Discos()
+	todas, _ := b.TodasLasCanciones()
+	canciones, _ := b.Canciones(1)
+	inicio, err := b.Inicio(time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for nombre, v := range map[string]any{"carpetas": carpetas, "discos": discos, "todas": todas, "canciones": canciones, "inicio": inicio} {
+		if j, _ := json.Marshal(v); strings.Contains(string(j), "null") {
+			t.Errorf("%s llega con null: %s", nombre, j)
+		}
+	}
+}
+
 func TestBuscarYTodas(t *testing.T) {
 	b := abrir(t)
 	if _, err := b.AgregarCarpeta(copiarMusica(t)); err != nil {
@@ -244,6 +265,14 @@ func TestBuscarYTodas(t *testing.T) {
 	ids, _ = b.BuscarDiscos("100%")
 	if len(ids) != 0 {
 		t.Fatalf("el %% debe buscarse literal: %v", ids)
+	}
+	if _, err := b.bd.Exec(`UPDATE discos SET titulo = 'Último Ñandú' WHERE titulo LIKE 'La Voz%'`); err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{"último", "ULTIMO", "ñandú", " nandu "} {
+		if ids, _ := b.BuscarDiscos(q); len(ids) != 1 {
+			t.Errorf("«%s» debe encontrar «Último Ñandú»: %v", q, ids)
+		}
 	}
 	todas, err := b.TodasLasCanciones()
 	if err != nil || len(todas) != 5 || todas[0].Disco == "" {

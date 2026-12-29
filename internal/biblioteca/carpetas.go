@@ -62,7 +62,7 @@ func (b *Biblioteca) Carpetas() ([]Carpeta, error) {
 		return nil, err
 	}
 	defer filas.Close()
-	var lista []Carpeta
+	lista := []Carpeta{} // vacía, no nil: a la interfaz le llegaría null
 	for filas.Next() {
 		var c Carpeta
 		if err := filas.Scan(&c.ID, &c.ubicacion.volumen, &c.ubicacion.ruta, &c.Ruta, &c.UltimaLectura, &c.Canciones); err != nil {

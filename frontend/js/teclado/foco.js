@@ -125,8 +125,9 @@ export function enfocarInicio(raiz = null) {
   raiz ||= pagina();
   const primero = [...raiz.querySelectorAll(FILAS)].filter((f) => f.onclick && seVe(f));
   const flujo = raiz.querySelector(".cf-escenario");
+  const pestana = [...raiz.querySelectorAll('[role="tab"][aria-selected="true"]')].find(seVe); // la que se está viendo, no la primera
   return enfocar(raiz.matches(".menu, dialog") ? navegables(raiz)[0]
-    : primero.find((f) => f.classList.contains("sonando")) || primero[0] || (flujo && seVe(flujo) ? flujo : navegables(raiz)[0]));
+    : primero.find((f) => f.classList.contains("sonando")) || primero[0] || (flujo && seVe(flujo) ? flujo : pestana || navegables(raiz)[0]));
 }
 
 // F6: pasa a la zona siguiente (o a la anterior).

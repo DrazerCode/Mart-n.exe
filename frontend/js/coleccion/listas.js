@@ -62,6 +62,8 @@ export function activarListas(raiz) {
   let orden = null;
   let arrastrando = false;
   const limpiezas = [];
+  let salio = false; // ya se pasó a otra página: lo que llegue tarde de Go no se dibuja
+  limpiezas.push(() => { salio = true; });
 
   let editando = false; // el panel derecho muestra el editor de reglas
   $("nueva-lista").onclick = (e) => {
@@ -84,6 +86,7 @@ export function activarListas(raiz) {
   async function editar(l) {
     editando = true;
     const reglas = l ? await llamar("musica.Servicio.ReglasDeLista", l.id).catch(() => null) : null;
+    if (salio) return;
     abrirEditor($("lista-detalle"), {
       id: l?.id ?? null, nombre: l?.nombre ?? "", reglas,
       alTerminar: (id) => {
@@ -180,7 +183,7 @@ export function activarListas(raiz) {
     if (editando) return;
     const yo = ++pedido;
     const [nuevas] = await Promise.all([cancionesDe(l), l.tipo === "inteligente" ? cargarReglas(l) : null]);
-    if (yo !== pedido || editando) return;
+    if (salio || yo !== pedido || editando) return;
     // Si es la misma lista, se conserva la columna ordenada.
     const misma = orden && $("lista-detalle").dataset.lista === String(l.id);
     canciones = nuevas;
@@ -372,6 +375,7 @@ export function activarListas(raiz) {
   // ---------- Cargar ----------
   async function cargar() {
     [listas] = await Promise.all([llamar("musica.Servicio.Listas").catch(() => []), cargarCampos()]);
+    if (salio) return;
     if (!listas.some((l) => l.id === memoria.listaId)) memoria.listaId = listas[0]?.id ?? null;
     pintarPanel();
     abrir();

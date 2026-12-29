@@ -46,7 +46,7 @@ const (
 
 // Inicio calcula los datos del inicio de Música tomando `ahora` como referencia.
 func (b *Biblioteca) Inicio(ahora time.Time) (Inicio, error) {
-	var r Inicio
+	r := Inicio{Recientes: []DiscoReciente{}, Agregados: []Disco{}, MasEscuchadas: []CancionTop{}, MasEnsayadas: []CancionEnsayada{}}
 	var err error
 	if r.Resumen, err = b.Resumen(); err != nil {
 		return r, err
