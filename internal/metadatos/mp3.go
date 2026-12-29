@@ -84,11 +84,7 @@ func cuerpoTexto(s string) []byte {
 	if latin != nil {
 		return latin
 	}
-	cuerpo := []byte{1, 0xFF, 0xFE} // 1 = UTF-16, BOM little endian
-	for _, u := range utf16.Encode([]rune(s)) {
-		cuerpo = append(cuerpo, byte(u), byte(u>>8))
-	}
-	return cuerpo
+	return append([]byte{1}, utf16LE(s)...) // 1 = UTF-16
 }
 
 func escribirMP3(ruta string, e Etiquetas, portada []byte, quitar bool) error {
@@ -130,7 +126,78 @@ func escribirMP3(ruta string, e Etiquetas, portada []byte, quitar bool) error {
 			Picture:     portada,
 		})
 	}
+	return guardarMP3(t)
+}
+
+// guardarMP3 escribe el archivo. Save vuelve a armar TODOS los marcos, también los que no se
+// tocaron, y a los que estaban en UTF-16 les deja un byte de más: otros lectores (dhowden/tag,
+// el de la Colección) rechazan entonces el archivo entero. Por eso esos se arman aquí a mano.
+func guardarMP3(t *id3v2.Tag) error {
+	for id, marcos := range t.AllFrames() {
+		nuevos := make([]id3v2.Framer, len(marcos))
+		cambio := false
+		for i, f := range marcos {
+			nuevos[i] = f
+			if cuerpo := enderezar(f); cuerpo != nil {
+				nuevos[i], cambio = id3v2.UnknownFrame{Body: cuerpo}, true
+			}
+		}
+		if !cambio {
+			continue
+		}
+		t.DeleteFrames(id)
+		for _, f := range nuevos {
+			t.AddFrame(id, f)
+		}
+	}
 	return t.Save()
+}
+
+// enderezar arma el cuerpo de un marco en UTF-16 (nil = el marco se puede guardar como está).
+func enderezar(f id3v2.Framer) []byte {
+	utf := func(e id3v2.Encoding) bool {
+		return e.Equals(id3v2.EncodingUTF16) || e.Equals(id3v2.EncodingUTF16BE)
+	}
+	// Con descripción: codificación, lo que va antes, descripción, su fin (0 0) y el texto.
+	// Los dos textos van siempre en UTF-16, aunque quepan en ISO: comparten la codificación.
+	conDescripcion := func(antes, descripcion string, resto []byte) []byte {
+		cuerpo := append([]byte{1}, antes...)
+		cuerpo = append(cuerpo, utf16LE(descripcion)...)
+		return append(append(cuerpo, 0, 0), resto...)
+	}
+	limpio := func(s string) string { return strings.TrimRight(s, "\x00") }
+	switch x := f.(type) {
+	case id3v2.TextFrame:
+		if utf(x.Encoding) {
+			return cuerpoTexto(limpio(x.Text))
+		}
+	case id3v2.CommentFrame:
+		if utf(x.Encoding) && len(x.Language) == 3 {
+			return conDescripcion(x.Language, limpio(x.Description), utf16LE(limpio(x.Text)))
+		}
+	case id3v2.UnsynchronisedLyricsFrame:
+		if utf(x.Encoding) && len(x.Language) == 3 {
+			return conDescripcion(x.Language, limpio(x.ContentDescriptor), utf16LE(limpio(x.Lyrics)))
+		}
+	case id3v2.UserDefinedTextFrame:
+		if utf(x.Encoding) {
+			return conDescripcion("", limpio(x.Description), utf16LE(limpio(x.Value)))
+		}
+	case id3v2.PictureFrame:
+		if utf(x.Encoding) {
+			return conDescripcion(x.MimeType+"\x00"+string([]byte{x.PictureType}), limpio(x.Description), x.Picture)
+		}
+	}
+	return nil
+}
+
+// utf16LE: el texto en UTF-16 con su BOM.
+func utf16LE(s string) []byte {
+	b := []byte{0xFF, 0xFE}
+	for _, u := range utf16.Encode([]rune(s)) {
+		b = append(b, byte(u), byte(u>>8))
+	}
+	return b
 }
 
 // LimpiarGenero convierte los géneros numéricos de ID3v1 («(17)», «17») a su nombre.

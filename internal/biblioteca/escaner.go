@@ -65,6 +65,20 @@ type pendiente struct {
 	ficha      ficha
 }
 
+// repasarMalLeidas: hasta la 0.10.12 muchas canciones entraban sin sus etiquetas (ver
+// leerDeRespaldo). Se reconocen porque quedaron sin artista: una sola vez, se marcan para
+// volver a leerlas. Las de una unidad desconectada se leen cuando vuelva.
+func (b *Biblioteca) repasarMalLeidas() error {
+	const clave = "lectura.repaso"
+	if b.ajuste(clave) != "" {
+		return nil
+	}
+	if _, err := b.bd.Exec(`UPDATE canciones SET modificada = 0 WHERE artista = '' AND lower(ruta) LIKE '%.mp3'`); err != nil {
+		return err
+	}
+	return b.ponerAjuste(clave, "1")
+}
+
 func (b *Biblioteca) leerCarpetas(carpetas []Carpeta, avisar func(Progreso)) (Resultado, error) {
 	b.escritor.Lock()
 	defer b.escritor.Unlock()
@@ -72,6 +86,10 @@ func (b *Biblioteca) leerCarpetas(carpetas []Carpeta, avisar func(Progreso)) (Re
 	var res Resultado
 	if avisar == nil {
 		avisar = func(Progreso) {}
+	}
+
+	if err := b.repasarMalLeidas(); err != nil {
+		return res, err
 	}
 
 	var pendientes []*pendiente

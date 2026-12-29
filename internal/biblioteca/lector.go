@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/DrazerCode/Mart-n.exe/internal/metadatos"
 	"github.com/dhowden/tag"
 )
 
@@ -43,7 +44,7 @@ func leerFicha(ruta string) ficha {
 
 	m, err := tag.ReadFrom(archivo)
 	if err != nil {
-		return f
+		return leerDeRespaldo(f, ruta)
 	}
 	limpio := strings.TrimSpace
 	if v := limpio(m.Title()); v != "" {
@@ -69,6 +70,27 @@ func leerFicha(ruta string) ficha {
 		f.imagen = p.Data
 	}
 	return f
+}
+
+// leerDeRespaldo usa el lector del editor de metadatos, que es más tolerante. dhowden/tag
+// rechaza el archivo entero si un solo texto viene mal armado (hasta la 0.10.12 los dejaba así
+// la propia app al guardar una letra): sin esto, la canción perdía su título, artista y disco.
+func leerDeRespaldo(f ficha, ruta string) ficha {
+	e, err := metadatos.Leer(ruta)
+	if err != nil {
+		return f
+	}
+	if e.Titulo != "" {
+		f.titulo = e.Titulo
+	}
+	f.artista = e.Artista
+	f.artistaDisco, f.album = claveDisco(e, ruta)
+	f.genero, f.anio, f.pista, f.numDisco = e.Genero, e.Anio, e.Pista, e.NumDisco
+	f.tieneLetra = metadatos.LeerLetra(ruta) != ""
+	if e.Portada {
+		f.imagen = metadatos.LeerPortada(ruta)
+	}
+	return f // sin ReplayGain: el volumen se mide solo
 }
 
 // nombreOrden: "The Beatles" → "Beatles, The"; "Los Prisioneros" → "Prisioneros, Los".

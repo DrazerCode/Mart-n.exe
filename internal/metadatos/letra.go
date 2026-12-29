@@ -66,7 +66,7 @@ func EscribirLetra(ruta, letra string) error {
 		if letra != "" {
 			t.AddFrame("USLT", id3v2.UnknownFrame{Body: cuerpoLetra(letra)})
 		}
-		return t.Save()
+		return guardarMP3(t)
 	case ".flac":
 		f, err := flac.ParseFile(ruta)
 		if err != nil {

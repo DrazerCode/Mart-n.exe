@@ -1220,6 +1220,16 @@ Basurero en las filas de «Ver canciones» y «Por canción», y «Eliminar de l
   Cancionero y su línea en el historial de Agregar. Al recuperar el archivo, la canción vuelve como nueva.
 - **Interfaz** (`coleccion/eliminar.js`): antes de borrar la saca de la cola (`reproductor.quitarCancion`); si sonaba, sigue la próxima.
 
+## Etiquetas mal escritas (0.10.13)
+
+Al guardar un MP3, `bogem/id3v2` vuelve a armar todos sus textos, y a los que están en UTF-16 les deja un byte de más. El lector de la
+Colección (`dhowden/tag`) rechaza entonces el archivo entero, y la canción quedaba con el nombre del archivo como título y el de la
+carpeta como disco. Lo provocaba la app al guardar una letra. Se corrige en los dos lados:
+
+- **Escribir**: `guardarMP3` (`metadatos/mp3.go`) arma a mano los marcos en UTF-16. Todo lo que guarde un MP3 debe pasar por ahí, nunca por `Save`.
+- **Leer**: si el lector principal falla, `leerDeRespaldo` (`biblioteca/lector.go`) usa el del editor. No hace falta reescribir los archivos.
+- **Lo que ya había entrado mal** se vuelve a leer una sola vez (`repasarMalLeidas`, ajuste `lectura.repaso`).
+
 ## Novedades y registro de cambios (0.10.12)
 
 `frontend/js/novedades/versiones.js` tiene lo que cambió en cada versión publicada. Es la única fuente de:

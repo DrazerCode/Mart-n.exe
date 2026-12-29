@@ -1,7 +1,7 @@
 # Hoja de ruta
 
 Dónde va Martín.exe y qué sigue. El detalle técnico de lo ya hecho está en [README.md](README.md).
-Se actualiza al cerrar cada etapa. Última revisión: 28-12-2026, versión 0.10.12.
+Se actualiza al cerrar cada etapa. Última revisión: 28-12-2026, versión 0.10.13.
 
 ## Música
 
