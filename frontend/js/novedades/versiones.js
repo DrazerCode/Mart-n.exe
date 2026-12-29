@@ -24,7 +24,9 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
-  { version: "0.10.15", nombre: "Mano derecha", fecha: "2026-12-28", cambios: [
+  { version: "0.10.16", nombre: "Estructura", fecha: "2026-12-28", cambios: [
+    { icono: "estructura", titulo: "Partes y repeticiones en Tablaturas", texto: "Marca la Intro o el Coro, y repite compases las veces que quieras, con finales distintos en cada vuelta. Con la tecla C." },
+    { icono: "metronomo", titulo: "Cambios de compás y tempo", texto: "A mitad de la canción, desde el compás donde está el cursor." },
     { icono: "tablatura", titulo: "Palm mute y notas apagadas", texto: "En Tablaturas, con P y X. El palm mute va en todo el pulso o en los compases que elijas." },
     { icono: "sonido", titulo: "Arpegios que no se cortan", texto: "Con D las notas se dejan sonar hasta que la cuerda se pulsa de nuevo. Ctrl + A elige toda la tablatura." },
     { icono: "nota", titulo: "Notas que siguen en el otro compás", texto: "Con U, lo que venía sonando continúa sin pulsarse otra vez." },

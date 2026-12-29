@@ -38,6 +38,7 @@ export const iconos = {
   pua: svg('<path d="M12 21c-2 0-8.5-9-8.5-13C3.5 4.5 7 3 12 3s8.5 1.5 8.5 5c0 4-6.5 13-8.5 13z"/><path d="M11 13V7.500l3.5-.8"/><circle cx="9.7" cy="13" r="1.4" fill="currentColor"/>'),
   traducir: svg('<path d="M4 6h9M8.5 4v2M11 6c-1 4-3.5 6.5-7 8M6 9c1.5 2.5 3.5 4 6 5M13 20l4-9 4 9M14.5 17h5"/>'),
   tablatura: svg('<path d="M3 6h18M3 12h5M14 12h7M3 18h18"/><path d="M10 10l1.5-1v6"/>'),
+  estructura: svg('<path d="M4 5v14M8 5v14M20 5v14"/><path d="M12 10h.01M12 14h.01"/>'),
   metronomo: svg('<path d="M9 3h6l4 18H5z"/><path d="M6.5 15h11M12 15l6-9"/>'),
   entrada: svg('<path d="M4 6v12M9 6v12M14 6v12"/><path d="M18 8l4 4-4 4"/>'),
   letra: svg('<path d="M4 6h16M4 11h16M4 16h10"/><path d="M17 15v5l3-1.5"/>'),

@@ -1,7 +1,7 @@
 # Hoja de ruta
 
 Dónde va Martín.exe y qué sigue. El detalle técnico de lo ya hecho está en [README.md](README.md).
-Se actualiza al cerrar cada etapa. Última revisión: 28-12-2026, versión 0.10.15.
+Se actualiza al cerrar cada etapa. Última revisión: 28-12-2026, versión 0.10.16.
 
 ## Música
 
@@ -17,7 +17,7 @@ Se actualiza al cerrar cada etapa. Última revisión: 28-12-2026, versión 0.10.
 | v0.8 | Descubridor: tus gustos, música nueva, mezclas | Cerrada |
 | v0.9 | Ensayo: afinador, metrónomo y acordes | Cerrada |
 | v0.10 | Cancionero | Cerrada |
-| **v0.11** | **Tablaturas** | **En curso** (etapas 1 a 6 de 10 hechas) |
+| **v0.11** | **Tablaturas** | **En curso** (etapas 1 a 7 de 10 hechas) |
 | v1.0 | Música completa | Pendiente |
 
 Orden de prioridad de instrumentos: guitarra, ukelele, bajo.
@@ -66,7 +66,7 @@ Etapas:
 4. **Ligados y slides** (0.10.14, hecho): hammer-on, pull-off y slides.
 5. **Bends y vibrato** (0.10.14, hecho): bend de ½, 1 y 1½ tonos, con vuelta, y vibrato.
 6. **Mano derecha** (0.10.15, hecho): palm mute, apagadas (x), dejar sonar y notas ligadas de un compás a otro.
-7. **Estructura** (0.10.16): repeticiones, partes (Intro, Coro) y cambios de compás y tempo a mitad de la canción.
+7. **Estructura** (0.10.16, hecho): repeticiones, partes (Intro, Coro) y cambios de compás y tempo a mitad de la canción.
 8. **Acordes** (0.10.17): insertarlos desde el diccionario, con su nombre arriba y rasgueo.
 9. **Abrir Guitar Pro** (0.10.18): `.gp3` a `.gp5`, `.gpx` y `.gp`, eligiendo la pista.
 10. **Cierre** (0.11.0): pulir con lo que Martin haya anotado al usarla.
