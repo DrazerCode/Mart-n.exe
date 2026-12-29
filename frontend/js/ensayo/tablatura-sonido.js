@@ -26,11 +26,13 @@ export const tasaPara = (total) => (total > LARGA ? 22050 : 44100);
 // suma un golpecito, el del dedo que cae en el traste o que suelta la cuerda. En un slide es la
 // misma vibración que cambia de altura: se lee la cuerda más rápido o más lento, como una cinta.
 export const LIGADO = {
-  salta: 0.07,    // segundos de ataque que se saltan
+  salta: 0.04,    // segundos de ataque que se saltan
   releva: 0.008,  // lo que toma pasar de una nota a la otra
-  volumen: 1,
-  golpe: 0.35,    // volumen del dedo (0 = ninguno)
-  dedo: 0.03,     // cuánto dura ese golpe
+  separa: 0.012,  // la anterior se corta un poco antes, para que cada nota se despegue
+  volumen: 1.1,
+  sostiene: 1.3,  // cuánto se frena el apagado, por segundo (0 = nada); hasta el doble de volumen
+  golpe: 1.1,     // volumen del dedo (0 = ninguno)
+  dedo: 0.05,     // cuánto dura ese golpe
 };
 const POR_TRASTE = 0.045;  // segundos que toma pasar cada traste
 const CAIDA = 0.22;        // lo que dura un slide que cae y se apaga
@@ -148,13 +150,14 @@ export async function mezclar({ eventos, voces = vocesDe(eventos), golpes = [], 
     const entra = p.suave ? Math.round(LIGADO.releva * tasa) : 0;
     const sale = p.releva ? Math.round(LIGADO.releva * tasa) : apagar;
     const inicio = Math.round(p.s * tasa);
-    const suena = Math.min(Math.round(p.dura * tasa), Math.round(MAS_LARGA * tasa));
+    const suena = Math.min(Math.round((p.dura - (p.releva ? Math.min(LIGADO.separa, p.dura / 4) : 0)) * tasa), Math.round(MAS_LARGA * tasa));
     const cuerda = p.notas.length > 1 || p.entra || p.cae ? doblar(pulsada, p, suena + sale, tasa, salta) : pulsada.subarray(salta);
     const volumen = VOLUMEN * (p.suave ? LIGADO.volumen : 1);
     const dedo = p.suave ? LIGADO.golpe * VOLUMEN : 0;
     for (let i = 0, k = inicio; i < suena + sale; i++, k++) {
       if (k === datos.length) { if (!repetir) break; k = 0; }
-      datos[k] += volumen * cuerda[i] * (i < entra ? i / entra : 1) * (i < suena ? 1 : 1 - (i - suena) / sale);
+      const sostiene = p.suave ? Math.min(2, Math.exp((LIGADO.sostiene * i) / tasa)) : 1;
+      datos[k] += volumen * sostiene * cuerda[i] * (i < entra ? i / entra : 1) * (i < suena ? 1 : 1 - (i - suena) / sale);
       if (dedo && i < LIGADO.dedo * 5 * tasa) datos[k] += dedo * pulsada[i] * Math.exp(-i / (LIGADO.dedo * tasa));
     }
     if (!(await respirar())) return null;
