@@ -24,6 +24,11 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.10.14", nombre: "Técnicas", fecha: "2026-12-28", cambios: [
+    { icono: "nota", titulo: "Técnicas en Tablaturas", texto: "Ligados, slides, bends y vibrato: se escriben con H, S, B y V, se dibujan y suenan. También se leen al pegar." },
+    { icono: "letra", titulo: "Pega una tablatura escrita con números", texto: "Como las de internet. La ves dibujada antes de crearla, y el ritmo se calcula por el espacio entre los números." },
+    { icono: "tablatura", titulo: "La tablatura junto a la letra", texto: "Enlázala con una canción del Cancionero para verla, escucharla y practicarla ahí mismo, con su cejilla." },
+  ] },
   { version: "0.10.13", nombre: "Datos al día", fecha: "2026-12-28", cambios: [
     { icono: "editar", titulo: "Lo que editas se ve en la Colección", texto: "Arreglo: algunas canciones seguían con el nombre de su carpeta, como «#-G», aunque les cambiaras el disco." },
     { icono: "varita", titulo: "Canciones que recuperan sus datos", texto: "Las que habían entrado sin título, artista o disco se vuelven a leer solas, una vez, y conservan sus escuchas y estrellas." },

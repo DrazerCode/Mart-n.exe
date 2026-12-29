@@ -1305,10 +1305,13 @@ funcionan en cualquier página mientras no estés escribiendo.
 | ← →, ↑ ↓, Inicio, Fin | Pulso, cuerda, principio y final del compás |
 | +, − | Duración más corta o más larga |
 | . (punto), T, R | Puntillo, tresillo, silencio |
+| H, S, Mayús + S | Ligado, slide, entrar deslizando |
+| B, Mayús + B, V | Bend (1 tono, ½, 1½, ninguno), con vuelta, vibrato |
 | Supr, Retroceso, Insert | Borrar la nota, borrar el pulso, insertar un pulso |
 | Intro | Agregar un compás |
 | Ctrl + Z, Ctrl + Y | Deshacer, rehacer |
 | Espacio, P | Escuchar o detener (P, en toda la pantalla) |
+| Ctrl + V | Pegar una tablatura escrita como texto, después del compás del cursor |
 | Mayús + ← → | Elegir los compases que se repiten (en la hoja no adelantan la música) |
 | L, M, E | Repetir, metrónomo, cuenta de entrada |
 | Esc | Detener, quitar el tramo o salir de la hoja, en ese orden |
@@ -1594,3 +1597,56 @@ editor propio, sin bibliotecas: alphaTab muestra y toca, pero no edita, y se usa
 - **Cambiar algo mientras suena** no lo detiene (solo editar lo hace): lo anterior sigue hasta que lo nuevo está listo, y
   `mismoLugar()` dice por dónde seguir.
 - **Qué se recuerda**: metrónomo y entrada. La velocidad y el tramo parten de cero al abrir otra tablatura.
+
+### Pegar una tablatura (0.10.14)
+
+«Nueva tablatura» › «Pegar tablatura…»: a la izquierda se pega el texto y a la derecha se ve cómo queda. También con
+Ctrl + V en la hoja, que agrega los compases después del actual. Lo entiende `js/ensayo/tablatura-pegar.js`:
+
+1. **Encontrar los renglones**: los que son casi puros guiones, números y barras. Letra, acordes y títulos se saltan. Se
+   juntan de a 4, 5, 6 o 7 cuerdas, según lo que más se repita.
+2. **Afinación**: por las letras del comienzo (D A D G B e es Drop D) o por «Tuning: …». Sin letras, la estándar de esa
+   cantidad de cuerdas. Si la cuerda grave viene arriba, se da vuelta.
+3. **Notas**: lo que va en la misma columna suena junto. 5h7 y 5p3 son ligados; 5/7, 7\5 y 5s7, slides. En 7b9 el 9 no se
+   pulsa: dice cuánto se estira. 7b9r7 vuelve y 7~ es vibrato. Las técnicas que el editor aún no tiene se saltan, y la ventana dice cuáles.
+4. **Ritmo**: el texto no lo trae. `cuadricula()` busca, en cada compás, qué figura calza con el espacio entre los números.
+   Con tablaturas parejas acierta; con las escritas a ojo es una aproximación, y se corrige con + y −. El compás (4/4) se
+   elige en la ventana.
+
+### A la par de la letra (0.10.14)
+
+- **El enlace** es la columna `hoja_id` de `tablaturas` (migración 20). Una canción del Cancionero puede tener varias; si se
+  borra la canción, sus tablaturas quedan. Se enlaza desde cualquiera de los dos lados.
+- **En el Cancionero**, el botón «Tablatura» (T) la muestra al lado de la letra, o abajo si no hay ancho. Es
+  `js/paginas/visor-tablatura.js`: se escucha (P, o un clic en un compás) y se practica igual que en el editor: velocidad,
+  tramo, metrónomo y entrada. Con el foco en ella valen Espacio, ← →, Mayús + ← →, L, M y E. Para editarla se abre en Tablaturas.
+- **La práctica es una sola** (`js/paginas/practica-tablatura.js`): la clase `Practica` lleva el sonido, el tramo, los
+  controles y el mouse, y la usan el editor y el visor. Se crea una por cada tablatura que se abre.
+- **Cejilla**: los números se cuentan desde la cejilla de la canción, como las posturas. Por eso no cambian, pero suena más
+  agudo (`subeLaCejilla()`); el bajo no la usa. El tono de la canción no cambia la tablatura.
+- Si se elige una tablatura que ya es de otra canción, se pregunta antes de pasarla.
+- **Tiempo de ensayo**: practicar una tablatura enlazada cuenta para esa canción en «Las más ensayadas».
+- `js/ensayo/tablatura-hoja.js` (la tablatura puesta en la página) y `js/ensayo/salida-musica.js` (por dónde suena) los
+  comparten el editor, el visor y la ventana de pegar.
+
+### Ligados y slides (0.10.14)
+
+- **Cómo se guarda**: la técnica va en la nota de donde sale, `[cuerda, traste, "h"]`. `h` = ligado a la nota que sigue en esa
+  cuerda (hammer-on si sube, pull-off si baja), `s` = slide a la que sigue o, si no hay, que cae, y `e` = entra deslizando.
+  Se puede poner antes de escribir la nota de llegada. `destinoDe()` dice cuál es: la del pulso siguiente, aunque sea otro compás.
+- **Voces**: `guionDe()` entrega además `voces`, lo que hace cada cuerda: las notas unidas se pulsan una sola vez.
+- **Sonido** (`tablatura-sonido.js`): en un ligado la cuerda sigue vibrando y solo cambia de altura: la nota nueva
+  parte con el ataque ya pasado, más el golpe del dedo, y se apaga más lento. En un slide, la misma
+  cuerda se lee más rápido o más lento, como una cinta, y sube casi por escalones porque pasa por los trastes (`alturaEn()`).
+  Los valores para ajustarlo a oído están arriba: `LIGADO`, `POR_TRASTE` y `CAIDA`. Una prueba mide que la nota de llegada quede afinada.
+- **Dibujo**: arco con H o P, y una raya entre los números. Si la nota de llegada está en otra fila, llegan hasta el borde.
+
+### Bends y vibrato (0.10.14)
+
+- **Cómo se guarda**: en la misma técnica de la nota, `b1`, `b2` o `b3` (½, 1 o 1½ tonos), con `r` si vuelve, y `v` si vibra. Se
+  juntan: `b2rh` es un bend de un tono con vuelta, ligado a la nota que sigue. `leerTecnica()` y `escribirTecnica()` traducen.
+- **Sonido**: `estiraEn()` dice cuánto está estirada la cuerda en cada momento, y se suma a la altura del slide. El bend sube
+  parejo, sin escalones, porque el dedo no cambia de traste. El vibrato va de la nota hacia arriba y vuelve, como en la guitarra;
+  sobre un bend, hacia abajo. Se ajustan en `BEND` y `VIBRATO`, y una prueba mide que el bend llegue afinado.
+- **Dibujo**: una flecha con los tonos, y una ola. Si además hay ligado, su arco va por abajo.
+- Un bend y un slide no van en la misma nota.

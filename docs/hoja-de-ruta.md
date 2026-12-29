@@ -1,7 +1,7 @@
 # Hoja de ruta
 
 Dónde va Martín.exe y qué sigue. El detalle técnico de lo ya hecho está en [README.md](README.md).
-Se actualiza al cerrar cada etapa. Última revisión: 28-12-2026, versión 0.10.13.
+Se actualiza al cerrar cada etapa. Última revisión: 28-12-2026, versión 0.10.14.
 
 ## Música
 
@@ -17,7 +17,7 @@ Se actualiza al cerrar cada etapa. Última revisión: 28-12-2026, versión 0.10.
 | v0.8 | Descubridor: tus gustos, música nueva, mezclas | Cerrada |
 | v0.9 | Ensayo: afinador, metrónomo y acordes | Cerrada |
 | v0.10 | Cancionero | Cerrada |
-| **v0.11** | **Tablaturas** | **En curso** (etapas 1 y 2 de 6 hechas) |
+| **v0.11** | **Tablaturas** | **En curso** (etapas 1 a 5 de 10 hechas) |
 | v1.0 | Música completa | Pendiente |
 
 Orden de prioridad de instrumentos: guitarra, ukelele, bajo.
@@ -52,7 +52,9 @@ Decisiones de Martin (26-12-2026):
 - Se escribe con el teclado: números para los trastes, flechas para moverse, y duraciones, silencios y técnicas (ligados, slides, bends, palm mute).
 - Se escucha con cursor, se cambia la velocidad y se repite un tramo.
 - Reutiliza las afinaciones, el sonido de cuerda, el metrónomo y el diccionario de acordes.
-- Una tablatura se puede enlazar con una canción de la Colección.
+- Una tablatura se enlaza con una canción del Cancionero y se ve a la par de su letra (28-12-2026; antes iba a ser con la Colección). Ahí se practica igual que en el editor, y suena con la cejilla de la canción.
+- Las técnicas son lo que más le interesa de lo que falta (28-12-2026).
+- Se puede pegar una tablatura escrita con números, como las de internet (28-12-2026).
 - El editor se hace propio, y alphaTab se usa solo para abrir archivos de Guitar Pro: alphaTab muestra y toca, pero no trae editor.
 - Pantalla: la lista a la izquierda, que se puede ocultar, y la hoja a la derecha, como el Cancionero.
 
@@ -60,10 +62,19 @@ Etapas:
 
 1. **Escribir y escuchar** (0.10.9, hecho): crear y guardar tablaturas, notas, duraciones, silencios, compases, deshacer, reproducción con cursor y tiempo de ensayo.
 2. **Practicar** (0.10.10, hecho): velocidad, repetir un tramo, metrónomo y cuenta de entrada.
-3. **Técnicas** (0.10.13): ligados, slides, bends y palm mute, con sonido.
-4. **Colección y acordes** (0.10.14): enlazar con una canción e insertar acordes del diccionario.
-5. **Abrir Guitar Pro** (0.10.15): `.gp3` a `.gp5`, `.gpx` y `.gp`.
-6. **Cierre** (0.11.0).
+3. **Pegar y enlazar** (0.10.14, hecho): pegar una tablatura escrita como texto, y verla al lado de la letra en el Cancionero.
+4. **Ligados y slides** (0.10.14, hecho): hammer-on, pull-off y slides.
+5. **Bends y vibrato** (0.10.14, hecho): bend de ½, 1 y 1½ tonos, con vuelta, y vibrato.
+6. **Mano derecha** (0.10.15): palm mute, apagadas (x), dejar sonar y notas ligadas de un compás a otro.
+7. **Estructura** (0.10.16): repeticiones, partes (Intro, Coro) y cambios de compás y tempo a mitad de la canción.
+8. **Acordes** (0.10.17): insertarlos desde el diccionario, con su nombre arriba y rasgueo.
+9. **Abrir Guitar Pro** (0.10.18): `.gp3` a `.gp5`, `.gpx` y `.gp`, eligiendo la pista.
+10. **Cierre** (0.11.0): pulir con lo que Martin haya anotado al usarla.
+
+Orden aprobado por Martin (28-12-2026). Cada técnica se escribe, se dibuja, suena y se lee al pegar; hasta que exista, al
+pegar se salta. Guitar Pro va al final porque esos archivos traen técnicas, repeticiones y cambios de compás.
+
+Sin etapa: la tablatura en el modo escenario, y pegar pedazos de 1 a 3 cuerdas.
 
 ### Tiempo de ensayo en el inicio de Música (0.10.1, hecho)
 

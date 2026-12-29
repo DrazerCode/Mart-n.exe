@@ -1,5 +1,6 @@
 // cancionero-ventanas.js: lo que se abre encima del Cancionero (v0.10).
 //   elegirCancion()          una canción de la Colección, con buscador
+//   elegirHoja(hojas)        una del Cancionero
 //   editarTexto(hoja)        título, artista, género y la canción como texto
 //   pegarAcordes(hoja, buscar)  los acordes copiados de una página
 //   elegirAcorde(donde, …)   el menú para poner un acorde sobre la letra
@@ -14,14 +15,13 @@ import { datosDe, desdePegado } from "../ensayo/pegar.js";
 const plano = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const VISIBLES = 60;
 
-// Devuelve la canción elegida, o null.
-export async function elegirCancion() {
-  const todas = await llamar("musica.Servicio.TodasLasCanciones").catch(() => []);
-  const lista = (todas || []).map((c) => ({ c, donde: plano(`${c.titulo} ${c.artista} ${c.disco}`) }))
-    .sort((a, b) => a.c.titulo.localeCompare(b.c.titulo, "es"));
+// Una lista con buscador. filas: [{ valor, nombre, detalle }]. Devuelve el valor elegido, o null.
+export function elegirDeLista({ titulo, busca, filas }) {
+  const lista = filas.map((f) => ({ ...f, donde: plano(`${f.nombre} ${f.detalle}`) }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
   return ventana(`
-    <h3>De la Colección</h3>
-    <label class="buscador">${iconos.buscar}<input type="search" placeholder="Canción, artista o disco" aria-label="Buscar en la Colección" autocomplete="off" spellcheck="false"></label>
+    <h3>${titulo}</h3>
+    <label class="buscador">${iconos.buscar}<input type="search" placeholder="${busca}" aria-label="${busca}" autocomplete="off" spellcheck="false"></label>
     <div class="cn-resultados"></div>
     <div class="botones"><button type="button" class="boton" data-cancelar>Cancelar</button></div>`, (d, cerrar) => {
     d.classList.add("ancha");
@@ -30,16 +30,26 @@ export async function elegirCancion() {
     let vistas = [];
     const pintar = () => {
       const palabras = plano(campo.value).split(/\s+/).filter(Boolean);
-      vistas = lista.filter((x) => palabras.every((p) => x.donde.includes(p))).slice(0, VISIBLES).map((x) => x.c);
-      zona.innerHTML = vistas.map((c, i) => `<button type="button" data-i="${i}"><span>${texto(c.titulo)}</span><span class="apagado">${texto(c.artista)} · ${texto(c.disco)}</span></button>`).join("") || `<p class="apagado">Sin resultados.</p>`;
-      zona.querySelectorAll("[data-i]").forEach((b) => { b.onclick = () => cerrar(vistas[Number(b.dataset.i)]); });
+      vistas = lista.filter((x) => palabras.every((p) => x.donde.includes(p))).slice(0, VISIBLES);
+      zona.innerHTML = vistas.map((f, i) => `<button type="button" data-i="${i}"><span>${texto(f.nombre)}</span><span class="apagado">${texto(f.detalle)}</span></button>`).join("") || `<p class="apagado">Sin resultados.</p>`;
+      zona.querySelectorAll("[data-i]").forEach((b) => { b.onclick = () => cerrar(vistas[Number(b.dataset.i)].valor); });
     };
     campo.oninput = pintar;
-    campo.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); if (vistas[0]) cerrar(vistas[0]); } };
+    campo.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); if (vistas[0]) cerrar(vistas[0].valor); } };
     pintar();
     setTimeout(() => campo.focus(), 0);
   });
 }
+
+// Una canción de la Colección, o null.
+export async function elegirCancion() {
+  const todas = await llamar("musica.Servicio.TodasLasCanciones").catch(() => []);
+  return elegirDeLista({ titulo: "De la Colección", busca: "Canción, artista o disco", filas: (todas || []).map((c) => ({ valor: c, nombre: c.titulo, detalle: `${c.artista} · ${c.disco}` })) });
+}
+// Una canción del Cancionero, o null.
+export const elegirHoja = (hojas) => elegirDeLista({
+  titulo: "Del Cancionero", busca: "Canción o artista", filas: hojas.map((h) => ({ valor: h, nombre: h.titulo, detalle: h.artista })),
+});
 
 // Devuelve { titulo, artista, genero, texto, cejilla } o null. Lo pegado desde una página, con
 // los acordes en su propio renglón, se convierte solo.

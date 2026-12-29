@@ -80,7 +80,7 @@ const DE_LA_APP = {
 
 // Solo con el Metrónomo, los Acordes, el Cancionero o las Tablaturas a la vista. + y − se pueden mantener apretadas.
 const DE_ACORDES = { p: "ac-escuchar" };
-const DEL_CANCIONERO = { d: "cn-deslizar", e: "cn-escenario" };
+const DEL_CANCIONERO = { d: "cn-deslizar", e: "cn-escenario", t: "cn-tablatura", p: "cv-escuchar" };
 const DE_TABLATURAS = { p: "tb-escuchar" }; // las de escribir están en paginas/tablaturas.js
 const DEL_METRONOMO = { p: "mt-iniciar", t: "mt-tap", "+": "mt-mas", "-": "mt-menos" };
 

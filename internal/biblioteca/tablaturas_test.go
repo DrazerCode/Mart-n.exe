@@ -52,3 +52,35 @@ func TestTablaturas(t *testing.T) {
 		t.Errorf("se esperaba ErrTablaturaNoExiste: %v", err)
 	}
 }
+
+func TestTablaturaDeUnaCancion(t *testing.T) {
+	b := abrir(t)
+	hoja, err := b.GuardarHoja(Hoja{Titulo: "Canción"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	x := Tablatura{Titulo: "Solo", Instrumento: "bajo", Cuerdas: []int{28, 33, 38, 43}, Compas: "4/4", Bpm: 90, Contenido: "[]", Hoja: hoja}
+	if x.ID, err = b.GuardarTablatura(x); err != nil {
+		t.Fatal(err)
+	}
+	deCual := func() int64 {
+		todas, err := b.Tablaturas()
+		if err != nil || len(todas) != 1 {
+			t.Fatalf("%+v %v", todas, err)
+		}
+		return todas[0].Hoja
+	}
+	if deCual() != hoja {
+		t.Error("no quedó enlazada")
+	}
+	// Al borrar la canción, la tablatura se queda; y guardarla tarde con ese enlace no falla.
+	if err := b.BorrarHoja(hoja); err != nil {
+		t.Fatal(err)
+	}
+	if deCual() != 0 {
+		t.Error("el enlace debía quitarse")
+	}
+	if _, err := b.GuardarTablatura(x); err != nil || deCual() != 0 {
+		t.Errorf("enlace a una canción borrada: %v", err)
+	}
+}

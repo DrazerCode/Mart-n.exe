@@ -3,10 +3,10 @@
 //
 // Cada fila de compases es un SVG aparte: al escribir se vuelve a dibujar solo la que cambió. El
 // cursor y la línea que marca lo que suena van encima, y moverlos no dibuja nada.
-import { capacidad, partes, partesDe, tiemposDe } from "./tablatura.js";
+import { capacidad, destinoDe, leerTecnica, partes, partesDe, tiemposDe } from "./tablatura.js";
 
 export const ENTRE = 14;   // de una cuerda a la siguiente
-const ARRIBA = 24;         // para el número del compás
+const ARRIBA = 32;         // para el número del compás y los bends de la 1ª cuerda
 const ABAJO = 46;          // para el ritmo
 const IZQUIERDA = 30;      // para «TAB»
 const MARGEN = 20;         // de la barra del compás al primer pulso
@@ -90,6 +90,50 @@ function ritmo(pulsos, xs, compas, y0) {
   return s.join("");
 }
 
+const TONOS = { 1: "½", 2: "1", 3: "1½" };
+// Ligados (un arco con H o P), bends (una flecha que sube, con los tonos), vibrato (una ola) y slides (una raya entre los números) de una nota. xDestino: dónde
+// está la nota a la que llega, o null si no la hay o quedó en otra fila.
+// sitio: hasta dónde puede llegar sin tapar el pulso que sigue. llega: ya viene unida desde otra, así que no entra deslizando (tampoco suena así).
+function tecnica([, traste, texto], x, y, { destino, xDestino, borde, sitio, llega }) {
+  const s = [];
+  const { entra, bend, vuelta, vibra, une } = leerTecnica(texto);
+  const medio = traste > 9 ? 9 : 6;
+  let libre = x + medio + 2; // donde parte la ola
+  if (bend) {
+    const x1 = x + medio, x2 = Math.min(x1 + 10, sitio - 6), arriba = y - 14;
+    s.push(`<path class="tb-arco" d="M${red(x1)} ${y - 3}Q${red(x2)} ${y - 3} ${red(x2)} ${arriba}"/><path class="tb-punta" d="M${red(x2)} ${arriba - 4}l-3 5h6z"/>`);
+    s.push(`<text class="tb-letra" x="${red(x2)}" y="${arriba - 6}">${TONOS[bend]}</text>`);
+    libre = x2 + 5;
+    if (vuelta) {
+      const x3 = Math.min(x2 + 9, sitio);
+      s.push(`<path class="tb-arco" d="M${red(x2)} ${arriba}Q${red(x3)} ${arriba} ${red(x3)} ${y - 7}"/><path class="tb-punta" d="M${red(x3)} ${y - 3}l-3 -5h6z"/>`);
+      libre = x3 + 5;
+    }
+  }
+  if (vibra) {
+    const olas = Math.max(2, Math.min(6, Math.floor((sitio - libre) / 6)));
+    s.push(`<path class="tb-arco" d="M${red(libre)} ${y - 7}${"q1.5 -4 3 0t3 0".repeat(olas)}"/>`);
+  }
+  if (entra && !llega) s.push(linea(x - medio - 9, y + 5, x - medio - 1, y - 4, "tb-slide"));
+  if (une === "h") {
+    const x1 = x + 2, x2 = xDestino === null ? (destino ? borde : x + 20) : xDestino - 2;
+    const cx = (x1 + x2) / 2;
+    const lado = bend ? 1 : -1; // con un bend, arriba ya está la flecha: el arco va por abajo
+    s.push(`<path class="tb-arco" d="M${red(x1)} ${y + 7 * lado}Q${red(cx)} ${y + 15 * lado} ${red(x2)} ${y + 7 * lado}"/>`);
+    s.push(`<text class="tb-letra" x="${red(cx)}" y="${bend ? y + 19 : y - 12}">${destino && destino.traste < traste ? "P" : "H"}</text>`);
+  }
+  if (une === "s") {
+    const x1 = x + medio + 1;
+    if (!destino) s.push(linea(x1, y - 3, x1 + 9, y + 6, "tb-slide"));
+    else {
+      const x2 = xDestino === null ? borde : xDestino - (destino.traste > 9 ? 10 : 7);
+      const sube = destino.traste > traste ? 4 : -4;
+      s.push(linea(x1, y + sube, x2, y - sube, "tb-slide"));
+    }
+  }
+  return s.join("");
+}
+
 export function svgFila(ed, fila, ancho) {
   const n = ed.cuerdas.length;
   const alto = altoFila(n);
@@ -108,8 +152,16 @@ export function svgFila(ed, fila, ancho) {
     s.push(linea(x + w, y0, x + w, y1, "tb-barra"));
     pulsos.forEach((p, i) => {
       if (!p.n.length) s.push(silencio(p.d, xs[i], medio));
-      for (const [c, traste] of p.n) {
+      for (const nota of p.n) {
+        const [c, traste] = nota;
         const y = yCuerda(c, n), a = traste > 9 ? 18 : 11;
+        if (nota[2]) {
+          const destino = destinoDe(ed.compases, m, i, c);
+          const xDestino = destino ? fila.find((q) => q.m === destino.m)?.xs[destino.b] ?? null : null;
+          const [am, ab] = i ? [m, i - 1] : [m - 1, (ed.compases[m - 1]?.pulsos.length || 0) - 1];
+          const llega = ab >= 0 && destinoDe(ed.compases, am, ab, c) !== null;
+          s.push(tecnica(nota, xs[i], y, { destino, xDestino, borde: x + w, sitio: (xs[i + 1] ?? x + w) - 9, llega }));
+        }
         s.push(`<rect class="tb-fondo" x="${red(xs[i] - a / 2)}" y="${y - 7}" width="${a}" height="14"/><text class="tb-traste" x="${red(xs[i])}" y="${y + 4.7}">${traste}</text>`);
       }
     });
@@ -142,4 +194,9 @@ export function notaSvg(d) {
   const flecos = Array.from({ length: colas(d) }, (_, i) => `<path d="M12 ${4 + i * 4}q5 2 3.5 6.5"/>`).join("");
   return `<svg class="tb-nota" viewBox="0 0 20 22" aria-hidden="true"><ellipse ${cabeza} cx="8" cy="18" rx="4" ry="3"/>${palo}${flecos}</svg>`;
 }
+export const ligadoSvg = `<svg class="tb-nota" viewBox="0 0 20 22" aria-hidden="true"><path d="M3 15Q10 5 17 15"/></svg>`;
+export const slideSvg = `<svg class="tb-nota" viewBox="0 0 20 22" aria-hidden="true"><path d="M4 17L16 6"/></svg>`;
+export const entradaSvg = `<svg class="tb-nota" viewBox="0 0 20 22" aria-hidden="true"><path d="M3 18L11 10"/><circle class="llena" cx="15" cy="7" r="2.5"/></svg>`;
+export const bendSvg = `<svg class="tb-nota" viewBox="0 0 20 22" aria-hidden="true"><path d="M3 18Q13 18 13 6M9.5 9.5L13 5l3.5 4.5"/></svg>`;
+export const vibratoSvg = `<svg class="tb-nota" viewBox="0 0 20 22" aria-hidden="true"><path d="M2 12q2-6 4 0t4 0 4 0 4 0"/></svg>`;
 export const silencioSvg = `<svg class="tb-nota" viewBox="0 0 20 22" aria-hidden="true"><path d="M8 3l5 6-4 5 5 6q-6-3-5 2"/></svg>`;
