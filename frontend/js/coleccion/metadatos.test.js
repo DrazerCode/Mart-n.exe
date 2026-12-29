@@ -98,3 +98,17 @@ test("diferencias: cuenta lo que cambiaría, sin cambiarlo", async () => {
   assert.equal(ahora[0].anio, 0);
   assert.deepEqual(diferencias(ahora, ahora, [0, 1]), { disco: [], canciones: 0 });
 });
+
+test("propuestaDelNombre: el artista del archivo, y el del disco solo si era el mismo", async () => {
+  const { propuestaDelNombre } = await import("./metadatos.js");
+  const delNombre = { artista: "Los Inventados", titulo: "Uno" };
+  const p = propuestaDelNombre([
+    { id: 1, editable: true, delNombre, etiquetas: { artista: "Canal", artistaDisco: "Canal" } },
+    { id: 2, editable: true, delNombre, etiquetas: { artista: "Canal", artistaDisco: "Varios" } },
+    { id: 3, editable: true, etiquetas: { artista: "Otra" } },
+  ]);
+  assert.deepEqual(p.canciones.map((c) => c.id), [1, 2]);
+  assert.equal(p.canciones[0].etiquetas.artistaDisco, "Los Inventados");
+  assert.equal(p.canciones[1].etiquetas.artistaDisco, undefined);
+  assert.equal(propuestaDelNombre([{ id: 3, editable: true, etiquetas: {} }]), null);
+});

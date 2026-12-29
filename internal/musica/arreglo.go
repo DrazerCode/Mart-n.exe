@@ -115,6 +115,10 @@ func (s *Servicio) arreglarNombres() {
 			a.otrosNombres.Store(false)
 			a.escribir.Lock()
 			n, ocupadas, err := s.bib.ArreglarNombres()
+			dudosos := 0
+			if err == nil {
+				dudosos, err = s.bib.MarcarOtroArtista()
+			}
 			a.escribir.Unlock()
 			if err != nil {
 				log.Printf("artista desde el nombre: %v", err)
@@ -122,6 +126,11 @@ func (s *Servicio) arreglarNombres() {
 			}
 			if n > 0 {
 				s.avisarCambio()
+			}
+			if n > 0 || dudosos > 0 {
+				a.mu.Lock()
+				a.estado.Cambio = true
+				a.mu.Unlock()
 				s.avisarArreglo()
 			}
 			if ocupadas == 0 && !a.otrosNombres.Load() {

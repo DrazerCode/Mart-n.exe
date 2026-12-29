@@ -1809,6 +1809,8 @@ inventadas: en claro y oscuro, a 960 × 600, 1280 × 800 y maximizada, con mouse
   internet. Solo si la etiqueta de artista está vacía y el título es el nombre del archivo. No adivina «03 - Título» ni
   «Título - Artista» (si lo de la derecha ya es un artista de la Colección). Queda un arreglo por artista, con las etiquetas de
   antes, y lo que se deshace no se vuelve a hacer. Corre aparte de MusicBrainz y reintenta si el archivo está ocupado.
+- **El archivo dice otro artista**: `MarcarOtroArtista()` deja el disco en «Para revisar», una sola vez, y `FichaDisco` trae
+  `delNombre` en cada canción. La página lo muestra en la misma nota que MusicBrainz (`propuestaDelNombre()`), y primero.
 - **Botones de la barra de tareas** (`internal/barratareas`): Windows avisa con `TaskbarButtonCreated` y ahí se agregan
   (`ITaskbarList3`). Los mensajes llegan por `WndProcInterceptor`, en `main.go`. Al pulsar uno, Go emite `app:barra`; la interfaz
   cuenta si suena algo con `EstadoBarra`. Los íconos se dibujan en Go, negros o blancos según el modo de Windows.

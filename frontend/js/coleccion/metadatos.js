@@ -94,6 +94,19 @@ export function cambiosSugeridos(canciones, editado, propuesta) {
   return cambios;
 }
 
+// Si el nombre del archivo dice otro artista (delNombre, biblioteca/nombres.go), se propone igual
+// que lo de MusicBrainz. El artista del disco se cambia solo donde repetía el de la canción.
+export function propuestaDelNombre(canciones) {
+  const con = canciones.filter((c) => c.editable && c.delNombre);
+  if (!con.length) return null;
+  return {
+    delNombre: true,
+    canciones: con.map((c) => ({ id: c.id, encontrada: true, etiquetas: {
+      ...c.delNombre, ...(c.etiquetas.artistaDisco && c.etiquetas.artistaDisco === c.etiquetas.artista ? { artistaDisco: c.delNombre.artista } : {}),
+    } })),
+  };
+}
+
 // ---------- Revisar y aceptar (0.5.4) ----------
 // Lo que se ve en pantalla se arma en capas: lo que hay en los archivos, encima lo
 // que propone MusicBrainz y encima lo que Martin escribió o devolvió a mano

@@ -49,19 +49,10 @@ func (b *Biblioteca) ArreglarNombres() (cambiadas, ocupadas int, err error) {
 	}
 
 	// Los artistas que ya están: para escribirlos igual y para notar un «Título - Artista».
-	escritos := map[string]string{}
-	artistas, err := b.bd.Query(`SELECT nombre FROM artistas`)
+	escritos, err := b.artistasEscritos()
 	if err != nil {
 		return 0, 0, err
 	}
-	for artistas.Next() {
-		var n string
-		if artistas.Scan(&n) == nil {
-			escritos[paraBuscar(n)] = n
-		}
-	}
-	artistas.Close()
-	conocido := func(s string) bool { return escritos[paraBuscar(s)] != "" }
 
 	type grupo struct {
 		disco   int64
@@ -70,7 +61,7 @@ func (b *Biblioteca) ArreglarNombres() (cambiadas, ocupadas int, err error) {
 	cambios := map[grupo][]CambioEtiquetas{}
 	antes := map[int64]metadatos.Etiquetas{}
 	for _, c := range lista {
-		artista, titulo, ok := metadatos.ArtistaYTitulo(c.base, conocido)
+		artista, titulo, ok := metadatos.ArtistaYTitulo(c.base, escritos.tiene)
 		if !ok {
 			continue
 		}
@@ -124,4 +115,105 @@ func (b *Biblioteca) ArreglarNombres() (cambiadas, ocupadas int, err error) {
 		cambiadas += res.Guardadas
 	}
 	return cambiadas, ocupadas, nil
+}
+
+// artistasEscritos: cada artista de la Colección como está escrito, por su nombre sin tildes
+// ni mayúsculas.
+type artistasEscritos map[string]string
+
+func (a artistasEscritos) tiene(s string) bool { return a[paraBuscar(s)] != "" }
+
+func (b *Biblioteca) artistasEscritos() (artistasEscritos, error) {
+	filas, err := b.bd.Query(`SELECT nombre FROM artistas`)
+	if err != nil {
+		return nil, err
+	}
+	defer filas.Close()
+	m := artistasEscritos{}
+	for filas.Next() {
+		var n string
+		if err := filas.Scan(&n); err != nil {
+			return nil, err
+		}
+		m[paraBuscar(n)] = n
+	}
+	return m, filas.Err()
+}
+
+// DelNombre: lo que dice el nombre del archivo de una canción, si no calza con su artista.
+type DelNombre struct {
+	Artista string `json:"artista"`
+	Titulo  string `json:"titulo"`
+}
+
+// delNombre compara el artista de una canción con el del nombre de su archivo. Solo si el título
+// es el nombre entero del archivo: es lo que pasa con lo bajado de YouTube, donde el artista es
+// el canal («Coldplay - Sparks», de «Somber Sounds»). nil = calza, o no está claro.
+func delNombre(archivo, titulo, artista string, escritos artistasEscritos) *DelNombre {
+	base := strings.TrimSuffix(archivo, filepath.Ext(archivo))
+	if strings.TrimSpace(artista) == "" || paraBuscar(titulo) != paraBuscar(base) {
+		return nil
+	}
+	a, t, ok := metadatos.ArtistaYTitulo(base, escritos.tiene)
+	if !ok || paraBuscar(a) == paraBuscar(artista) {
+		return nil
+	}
+	if e := escritos[paraBuscar(a)]; e != "" {
+		a = e
+	}
+	return &DelNombre{Artista: a, Titulo: t}
+}
+
+// NotaOtroArtista empieza la nota de los discos que MarcarOtroArtista deja para revisar.
+const NotaOtroArtista = "Según el archivo: "
+
+// MarcarOtroArtista deja en «Para revisar» los discos con canciones cuyo archivo dice otro artista
+// (Martin, 29-12-2026). No cambia nada: decide él. Cada disco se deja una sola vez, y no los que
+// ya guardó a mano o quitó de la lista. Devuelve cuántos dejó.
+func (b *Biblioteca) MarcarOtroArtista() (int, error) {
+	escritos, err := b.artistasEscritos()
+	if err != nil {
+		return 0, err
+	}
+	filas, err := b.bd.Query(`SELECT c.disco_id, c.ruta, c.titulo, c.artista FROM canciones c
+		WHERE c.artista <> '' AND c.oculta = 0 AND NOT EXISTS (SELECT 1 FROM arreglos r WHERE r.disco_id = c.disco_id
+			AND (r.estado IN ('revisado', 'ignorado') OR r.nota LIKE ? || '%')) ORDER BY c.disco_id, c.id`, NotaOtroArtista)
+	if err != nil {
+		return 0, err
+	}
+	notas := map[int64]string{}
+	var discos []int64
+	for filas.Next() {
+		var disco int64
+		var ruta, titulo, artista string
+		if err := filas.Scan(&disco, &ruta, &titulo, &artista); err != nil {
+			filas.Close()
+			return 0, err
+		}
+		if d := delNombre(filepath.Base(filepath.FromSlash(ruta)), titulo, artista, escritos); d != nil && notas[disco] == "" {
+			notas[disco] = d.Artista
+			discos = append(discos, disco)
+		}
+	}
+	filas.Close()
+	if err := filas.Err(); err != nil {
+		return 0, err
+	}
+	for i, disco := range discos {
+		// Si MusicBrainz ya lo había dejado para revisar, es la misma fila, con mejor dato.
+		r, err := b.bd.Exec(`UPDATE arreglos SET estado = 'dudoso', nota = ?, coincidencia = 0
+			WHERE disco_id = ? AND estado IN ('dudoso', 'sin_resultado')`, NotaOtroArtista+notas[disco], disco)
+		if err != nil {
+			return i, err
+		}
+		if n, _ := r.RowsAffected(); n > 0 {
+			continue
+		}
+		titulo, artista := b.NombreDisco(disco)
+		if _, err := b.RegistrarArreglo(Arreglo{Disco: disco, Estado: ArregloDudoso, Titulo: titulo, Artista: artista,
+			AntesTitulo: titulo, AntesArtista: artista, Nota: NotaOtroArtista + notas[disco]}, nil, nil); err != nil {
+			return i, err
+		}
+	}
+	return len(discos), nil
 }

@@ -29,7 +29,7 @@ import { conectarDiscos } from "../coleccion/elegir-disco.js";
 import { listaDe, pintarSugerencias, recordarUsados } from "../coleccion/sugerencias.js";
 import {
   faltantes, valorComun, contarCambios, CAMPOS_DISCO, CAMPOS_CANCION,
-  armarEditado, diferencias, esRecopilatorio,
+  armarEditado, diferencias, esRecopilatorio, propuestaDelNombre,
 } from "../coleccion/metadatos.js";
 
 const ESTADOS = {
@@ -91,6 +91,7 @@ export function activarMetadatos(raiz, ruta) {
   let manual = new Map();     // "i:clave" → valor escrito o devuelto a mano
   let sugerencia = null;      // { estado: "buscando"|"lista"|"error", propuestas, elegida, notas, portada, error }
   let portadaArchivo = null;  // portada elegida desde un archivo
+  let delArchivo = null;      // la propuesta que sale del nombre de los archivos, si la hay
   let aplicada = null;        // la propuesta que Martin pidió usar (encontrarla no la aplica)
   let portadaUsada = null;    // la portada encontrada que eligió
   let portadaElegida = "actual"; // "actual" | "sugerida" | "archivo"
@@ -231,11 +232,13 @@ export function activarMetadatos(raiz, ruta) {
     if (!elegidas.size && ids.size) elegidas.add(ficha.canciones.find((c) => c.editable).id);
     sugerencia = null;
     aplicada = portadaUsada = null;
+    delArchivo = propuestaDelNombre(ficha.canciones);
     recalcular();
     dibujar();
     if (!buscar || !ids.size) return pintarEstado();
-    sugerencia = { estado: "buscando" };
-    pintarEstado();
+    // Lo del nombre del archivo se muestra al tiro; MusicBrainz puede tardar.
+    if (delArchivo) recibir({ propuestas: [], notas: ["Buscando también en MusicBrainz…"], portada: null });
+    else { sugerencia = { estado: "buscando" }; pintarEstado(); }
     const pedida = disco;
     try {
       // Si el asistente ya lo buscó por adelantado, se usa eso (las etiquetas no cambiaron).
@@ -246,12 +249,15 @@ export function activarMetadatos(raiz, ruta) {
     } catch (e) {
       adelantadas.delete(pedida);
       if (!vivo || pedida !== disco) return;
+      if (delArchivo) return recibir({ propuestas: [], notas: ["No se pudo buscar en MusicBrainz"], portada: null });
       sugerencia = { estado: "error", error: e?.message || String(e) };
       pintarEstado();
     }
   }
 
   function recibir(r) {
+    // Si el archivo dice otro artista, eso va primero: MusicBrainz buscó con el que está mal.
+    if (delArchivo) r = { ...r, propuestas: [delArchivo, ...r.propuestas], portada: null };
     sugerencia = { estado: "lista", propuestas: r.propuestas, notas: r.notas, elegida: 0, portada: r.portada };
     // Solo se muestra: los campos no se tocan hasta que Martin pulse «Usar estos datos». La nota
     // es más alta que «Buscando…»: la página se corre lo mismo, para que el campo no se mueva.
@@ -284,6 +290,7 @@ export function activarMetadatos(raiz, ruta) {
     pintarEstado();
     pintarPortadas();
     const p = propuesta();
+    if (p.delNombre) return;
     const port = await llamar("musica.Servicio.PortadaSugerida", p.edicionId, p.grupoId).catch(() => null);
     if (!vivo || propuesta() !== p || !port) return;
     sugerencia.portada = port;
@@ -366,13 +373,14 @@ export function activarMetadatos(raiz, ruta) {
     caja.className = `panel md-estado encontrado ${nuevos ? "por-usar" : ""}`;
     caja.innerHTML = `
       <div class="md-estado-linea">
-        <span><b>Encontrado en MusicBrainz</b> ${p.porHuella ? "por el sonido" : "por el nombre"} · ${encontradas} de ${p.canciones.length} canciones · ${p.coincidencia} %${nuevos ? "" : aplicada === p ? " · en uso" : " · el disco ya tiene estos datos"}</span>
+        <span>${p.delNombre ? "<b>El nombre del archivo dice otro artista</b>" : `<b>Encontrado en MusicBrainz</b> ${p.porHuella ? "por el sonido" : "por el nombre"} · ${encontradas} de ${p.canciones.length} canciones · ${p.coincidencia} %`}${nuevos ? "" : aplicada === p ? " · en uso" : " · el disco ya tiene estos datos"}</span>
         ${nuevos || portadaMejor ? `<button class="boton principal" id="md-usar">Usar estos datos</button>` : ""}
       </div>
       ${nuevos ? `<div class="md-hallazgo">${datos.map((d) => `<span>${d.nombre}: <s>${texto(legible(d.antes))}</s> <b>${texto(legible(d.despues))}</b></span>`).join("")}
-        ${canciones ? `<span>Datos de ${canciones} ${canciones === 1 ? "canción" : "canciones"}</span>` : ""}</div>` : ""}
+        ${p.delNombre ? p.canciones.map((c) => `<span><b>${texto(c.etiquetas.artista)}</b> · ${texto(c.etiquetas.titulo)}</span>`).join("")
+          : canciones ? `<span>Datos de ${canciones} ${canciones === 1 ? "canción" : "canciones"}</span>` : ""}</div>` : ""}
       ${sugerencia.propuestas.length > 1 ? `<div class="chips md-ediciones">${sugerencia.propuestas.map((q, k) => `
-        <button class="chip ${k === sugerencia.elegida ? "encendido" : ""}" data-edicion="${k}">${texto([q.disco, q.anio || "", q.pais, q.formato, `${q.pistas} pistas`].filter(Boolean).join(" · "))}</button>`).join("")}</div>` : ""}
+        <button class="chip ${k === sugerencia.elegida ? "encendido" : ""}" data-edicion="${k}">${q.delNombre ? "Nombre del archivo" : texto([q.disco, q.anio || "", q.pais, q.formato, `${q.pistas} pistas`].filter(Boolean).join(" · "))}</button>`).join("")}</div>` : ""}
       ${sugerencia.notas.map((n) => `<span class="apagado md-nota">${texto(n)}</span>`).join("")}`;
     const usar = $("#md-usar");
     if (usar) usar.onclick = usarPropuesta;

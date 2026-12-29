@@ -72,3 +72,46 @@ func TestArreglarNombres(t *testing.T) {
 		t.Fatalf("rehízo lo que se deshizo: %d", n)
 	}
 }
+
+func TestMarcarOtroArtista(t *testing.T) {
+	b := abrir(t)
+	carpeta := t.TempDir()
+	mp3, err := os.ReadFile("testdata/musica/Sueltas/sin etiquetas.mp3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	poner := func(nombre string, e metadatos.Etiquetas) {
+		ruta := filepath.Join(carpeta, nombre+".mp3")
+		if err := os.WriteFile(ruta, mp3, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := metadatos.Escribir(ruta, e, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	poner("Los Inventados - Uno", metadatos.Etiquetas{Titulo: "Los Inventados - Uno", Artista: "Un Canal"})
+	poner("Otra Banda - Dos", metadatos.Etiquetas{Titulo: "Otra Banda - Dos", Artista: "otra banda"}) // calza
+	poner("Los Inventados - Tres", metadatos.Etiquetas{Titulo: "Tres", Artista: "Invitada"})          // ya tiene su título
+	if _, err := b.AgregarCarpeta(carpeta); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.Leer(nil); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := b.MarcarOtroArtista(); n != 1 || err != nil {
+		t.Fatalf("marcados: %d %v", n, err)
+	}
+	r, _ := b.Arreglos()
+	if len(r.Revisar) != 1 || r.Revisar[0].Nota != NotaOtroArtista+"Los Inventados" || r.Revisar[0].Artista != "Un Canal" {
+		t.Fatalf("para revisar: %+v", r.Revisar)
+	}
+	f, err := b.FichaDisco(r.Revisar[0].Disco)
+	if err != nil || f.Canciones[0].DelNombre == nil || *f.Canciones[0].DelNombre != (DelNombre{"Los Inventados", "Uno"}) || f.Canciones[0].Etiquetas.Artista != "Un Canal" {
+		t.Fatalf("ficha: %+v %v", f, err)
+	}
+	// Una sola vez, y si Martin lo quita de la lista no vuelve.
+	b.IgnorarArreglo(r.Revisar[0].ID)
+	if n, _ := b.MarcarOtroArtista(); n != 0 {
+		t.Fatalf("volvió a marcar %d", n)
+	}
+}

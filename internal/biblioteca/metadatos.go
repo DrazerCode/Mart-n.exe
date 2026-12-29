@@ -30,6 +30,7 @@ type CancionEditable struct {
 	Etiquetas    metadatos.Etiquetas `json:"etiquetas"`
 	Estado       string              `json:"estado"` // completa | incompleta | sinPortada
 	Faltan       []string            `json:"faltan"`
+	DelNombre    *DelNombre          `json:"delNombre,omitempty"` // el nombre del archivo dice otro artista
 }
 
 // FichaDisco: el disco y sus canciones, leídas de los archivos en este momento.
@@ -105,6 +106,10 @@ func (b *Biblioteca) FichaDisco(disco int64) (FichaDisco, error) {
 		lista = append(lista, c)
 	}
 	filas.Close()
+	escritos, err := b.artistasEscritos()
+	if err != nil {
+		return f, err
+	}
 	for i := range lista {
 		c := &lista[i]
 		ruta, err := b.RutaCancion(c.ID)
@@ -120,6 +125,7 @@ func (b *Biblioteca) FichaDisco(disco int64) (FichaDisco, error) {
 				c.Error = "No se pudieron leer sus etiquetas: " + err.Error()
 			} else {
 				c.Editable = true
+				c.DelNombre = delNombre(c.Archivo, c.Etiquetas.Titulo, c.Etiquetas.Artista, escritos)
 			}
 		}
 		c.Estado, c.Faltan = faltantes(c.Etiquetas)
