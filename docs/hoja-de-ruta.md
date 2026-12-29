@@ -1,7 +1,7 @@
 # Hoja de ruta
 
 Dónde va Martín.exe y qué sigue. El detalle técnico de lo ya hecho está en [README.md](README.md).
-Se actualiza al cerrar cada etapa. Última revisión: 26-12-2026, versión 0.10.10.
+Se actualiza al cerrar cada etapa. Última revisión: 28-12-2026, versión 0.10.13.
 
 ## Música
 
@@ -62,7 +62,7 @@ Etapas:
 
 1. **Escribir y escuchar** (0.10.9, hecho): crear y guardar tablaturas, notas, duraciones, silencios, compases, deshacer, reproducción con cursor y tiempo de ensayo.
 2. **Practicar** (0.10.10, hecho): velocidad, repetir un tramo, metrónomo y cuenta de entrada.
-3. **Pegar y enlazar** (0.10.12, hecho): pegar una tablatura escrita como texto, y verla al lado de la letra en el Cancionero.
+3. **Pegar y enlazar** (0.10.13, hecho): pegar una tablatura escrita como texto, y verla al lado de la letra en el Cancionero.
 4. **Ligados y slides** (0.10.13): hammer-on, pull-off y slides.
 5. **Bends y vibrato** (0.10.14): bend de ½, 1 y 1½ tonos, con vuelta, y vibrato.
 6. **Mano derecha** (0.10.15): palm mute, apagadas (x), dejar sonar y notas ligadas de un compás a otro.
@@ -102,6 +102,15 @@ Decisiones de Martin (25-12-2026):
 
 Decisión de Martin (26-12-2026): los datos del disco se pueden cambiar en una sola canción («Editar solo esta canción») o en varias («Solo las elegidas»), porque a veces dos canciones quedan por error en el mismo disco.
 
+### Eliminar canciones, novedades y registro de cambios (0.10.12, hecho)
+
+Decisiones de Martin (28-12-2026):
+
+- Las canciones se eliminan con un basurero en la fila, que se pone rojo al pasar por encima, y pregunta antes. El archivo va a la Papelera de reciclaje.
+- Al abrir una versión nueva, una ventana con el estilo de la app cuenta las novedades.
+- Ajustes guarda el registro de cambios desde la primera versión; se despliega por etapas.
+- No se lleva un registro de cada cambio de canción: le pareció en su mayoría innecesario. Solo se anota la que se salta por no poder leerse.
+
 ### Postergado
 
 - **Whisper** (sincronizar letras con IA cuando LRCLIB no las tiene): revisar cerca de cerrar la v1.0, solo si hace falta.
@@ -123,7 +132,7 @@ Decisiones de Martin (26-12-2026):
 ## Después de Música
 
 - **App propia para iPhone**: Martin la quiere tras cerrar la v0.9, instalada con BloomBox (lo está probando). Sobre el Remoto suma micrófono directo y música guardada en el teléfono, sin PC.
-  Al principio no lleva Tablaturas, y abre en el Inicio de Música (banner, últimos discos y accesos a Ensayo), como el escritorio (26-12-2026). La app mínima funcionó en su iPhone y su iPad (26-12-2026). Sigue la 0.1.x con las pantallas del diseño, música guardada y la que Martin ya pasó al iPad con iTunes, para escucharla sin PC (28-12-2026) ([iphone/](../iphone/README.md)); después, Acordes y Cancionero. Actualizador dentro de la app: postergado (Martin, 28-12-2026).
+  Al principio no lleva Tablaturas, y abre en el Inicio de Música (banner, últimos discos y accesos a Ensayo), como el escritorio (26-12-2026). La app mínima funcionó en su iPhone y su iPad (26-12-2026). Sigue la 0.1.x con las pantallas del diseño, música guardada y la que Martin ya pasó al iPad con iTunes, para escucharla sin PC (28-12-2026) ([iphone/](../iphone/README.md)); después, Acordes y Cancionero. Actualizador dentro de la app: postergado (Martin, 28-12-2026). Descubridor sin depender siempre del PC (Martin, 28-12-2026), una vez que él confirme la 0.1.3: primero lo que ya tiene (redescubre, para arriesgarse y favoritas olvidadas), calculado en el aparato sin internet; después, música nueva, con internet.
 - **Inicio general** de todas las áreas, cuando haya al menos dos hechas: se abre al iniciar la app y con clic en el chucao de la barra lateral. Se diseña en conjunto con Martin.
 - **Videojuegos**: catálogo con portadas y filtros, como la Colección, que lanza los juegos en emuladores desde la app. Propuesta para jugar en TV, celular o iPad: lo retro con un emulador web; lo pesado, emulado en el PC y transmitido (Sunshine + Moonlight).
 - **Biblioteca**: libros, cómics, manga y documentos. Integrará la app de traducción de EPUB que Martin ya tiene.

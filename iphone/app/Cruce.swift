@@ -35,6 +35,9 @@ struct Cruce: Sendable {
     }
     init() {}
 
+    /// El «disco» de las canciones que no dicen de cuál son.
+    static let sueltas = -1
+
     /// Sin mayúsculas, acentos ni signos: «¡Qué Día!» y «que dia» son lo mismo.
     static func simple(_ t: Any?) -> String {
         String((t as? String ?? "").folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
@@ -43,23 +46,23 @@ struct Cruce: Sendable {
 
     // ---------- Con la forma que esperan las pantallas (la de internal/biblioteca/consultas.go) ----------
 
-    func canciones(portadas: Set<Int>) -> [[String: Any]] {
+    func canciones() -> [[String: Any]] {
         propias.sorted { ($0.disco, $0.numDisco, $0.pista, $0.titulo) < ($1.disco, $1.numDisco, $1.pista, $1.titulo) }.map { p -> [String: Any] in
             ["id": p.id, "titulo": p.titulo, "artista": p.artista, "pista": p.pista, "numDisco": p.numDisco,
              "duracionMs": Int(p.segundos * 1000), "escuchas": p.escuchas, "calificacion": 0, "tieneLetra": false, "tieneAcordes": false,
-             "discoId": p.disco, "disco": p.nombreDisco, "portada": Self.huella(p.disco, portadas), "color": "", "genero": p.genero]
+             "discoId": p.disco, "disco": p.nombreDisco, "portada": Self.huella(p.disco), "color": "", "genero": p.genero]
         }
     }
 
-    func discos(portadas: Set<Int>) -> [[String: Any]] {
+    func discos() -> [[String: Any]] {
         Dictionary(grouping: propias, by: \.disco).map { (id, ps) -> [String: Any] in
             let p = ps[0]
             return ["id": id, "titulo": p.nombreDisco, "artista": p.artistaDisco, "artistaOrden": p.artistaDisco, "anio": p.anio, "genero": p.genero,
-                    "portada": Self.huella(id, portadas), "color": "", "canciones": ps.count, "escuchas": ps.map(\.escuchas).reduce(0, +),
+                    "portada": Self.huella(id), "color": "", "canciones": ps.count, "escuchas": ps.map(\.escuchas).reduce(0, +),
                     "agregado": ps.map(\.agregado).max() ?? 0, "calificacion": 0, "duracionMs": Int(ps.map(\.segundos).reduce(0, +) * 1000)]
         }.sorted { ($0["id"] as? Int ?? 0) < ($1["id"] as? Int ?? 0) }
     }
 
-    /// El nombre de la portada: «ipad» y el número del disco. Vacío si no tiene.
-    static func huella(_ disco: Int, _ portadas: Set<Int>) -> String { portadas.contains(disco) ? "ipad\(-disco)" : "" }
+    /// El nombre de la portada: «ipad» y el número del disco. Las sueltas no llevan.
+    static func huella(_ disco: Int) -> String { disco == sueltas ? "" : "ipad\(-disco)" }
 }

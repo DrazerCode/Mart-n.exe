@@ -408,6 +408,7 @@ export function activarColeccion(raiz, ruta) {
         pintarLista();
       };
     });
+    if (abierto && !vista.some((x) => x.id === abierto)) abierto = null;
     if (abierto) {
       const d = vista.find((x) => x.id === abierto);
       llamar("musica.Servicio.Canciones", d.id).then((c) => {
@@ -483,6 +484,8 @@ export function activarColeccion(raiz, ruta) {
       $("buscar").value = memoria.busqueda;
     }
     llegada = ""; // solo al llegar: si la colección cambia después, no se pisa lo que se eligió
+    // El disco abierto pudo desaparecer (se eliminó su última canción).
+    if (!todos.some((d) => d.id === memoria.centroId)) memoria.detalle = false;
     if (memoria.busqueda) encontrados = new Set(await llamar("musica.Servicio.BuscarDiscos", memoria.busqueda).catch(() => []));
     actualizar();
   }

@@ -317,7 +317,7 @@ var migraciones = []string{
 		creada      INTEGER NOT NULL,
 		modificada  INTEGER NOT NULL
 	);`,
-	// 20: la canción del Cancionero de una tablatura (0.10.12). Si se borra la canción, la tablatura queda.
+	// 20: la canción del Cancionero de una tablatura (0.10.13). Si se borra la canción, la tablatura queda.
 	`ALTER TABLE tablaturas ADD COLUMN hoja_id INTEGER REFERENCES hojas(id) ON DELETE SET NULL;
 	CREATE INDEX tablaturas_hoja ON tablaturas(hoja_id);`,
 }

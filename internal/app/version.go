@@ -1,8 +1,9 @@
 package app
 
 // Versión de la app. Se sube aquí antes de publicar (ver docs/README.md, «Publicar una versión»).
+// Sus novedades se escriben en frontend/js/novedades/versiones.js (sin eso fallan las pruebas).
 // El flujo «Publicar» de GitHub lee estas dos líneas con esos nombres exactos.
 const (
-	versionNum = "0.10.12"    // números: se compara con la publicada
-	version    = "Tablaturas" // lo que se muestra
+	versionNum = "0.10.13"          // números: se compara con la publicada
+	version    = "Ligados y slides" // lo que se muestra
 )

@@ -40,7 +40,7 @@ document.addEventListener("click", cerrarMenu);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarMenu(); });
 window.addEventListener("blur", cerrarMenu);
 
-// opciones: [{ texto, icono, accion, detalle, marca }] o "-" para una línea separadora.
+// opciones: [{ texto, icono, accion, detalle, marca, peligro }] o "-" para una línea separadora.
 // accion recibe { x, y } (dónde se abrió el menú), por si quiere abrir otro menú ahí mismo.
 export function menuContextual(evento, opciones) {
   evento.preventDefault?.();
@@ -50,7 +50,7 @@ export function menuContextual(evento, opciones) {
   menu.setAttribute("role", "menu");
   menu.innerHTML = opciones.map((o, i) => o === "-"
     ? `<hr>`
-    : `<button role="menuitem" data-i="${i}">${o.icono || ""}<span>${escapar(o.texto)}</span>${o.marca ? `<span class="marca">✓</span>` : ""}${o.detalle ? `<span class="apagado">${escapar(o.detalle)}</span>` : ""}</button>`).join("");
+    : `<button role="menuitem" data-i="${i}"${o.peligro ? ` class="borra"` : ""}>${o.icono || ""}<span>${escapar(o.texto)}</span>${o.marca ? `<span class="marca">✓</span>` : ""}${o.detalle ? `<span class="apagado">${escapar(o.detalle)}</span>` : ""}</button>`).join("");
   document.body.append(menu);
   const { innerWidth: an, innerHeight: al } = window;
   const r = menu.getBoundingClientRect();

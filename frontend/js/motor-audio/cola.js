@@ -103,6 +103,22 @@ export class Cola {
     return true;
   }
 
+  // Saca de la cola una canción que ya no existe, todas las veces que esté, aunque sea la
+  // que suena (ahí pasa a la que venía después). Devuelve { quitada, sonaba, acabo };
+  // acabo = era la última y no hay repetir: queda puesta la anterior.
+  quitarCancion(id) {
+    const queda = (e) => e.cancion.id !== id;
+    if (this.orden.every(queda)) return { quitada: false, sonaba: false, acabo: false };
+    const sonaba = !queda(this.orden[this.pos]);
+    const antes = this.orden.slice(0, this.pos).filter(queda).length;
+    this.orden = this.orden.filter(queda);
+    this.normal = this.normal.filter(queda);
+    const alFinal = antes >= this.orden.length;
+    const vuelta = alFinal && this.repetir === "todas";
+    this.pos = alFinal && !(vuelta && !this.vacia) ? this.orden.length - 1 : vuelta ? 0 : antes;
+    return { quitada: true, sonaba, acabo: sonaba && alFinal && !vuelta };
+  }
+
   // Aleatorio: la canción que suena queda primera y el resto se mezcla.
   // Al apagarlo se vuelve al orden normal, sin cortar la canción actual.
   ponerAleatorio(encendido) {

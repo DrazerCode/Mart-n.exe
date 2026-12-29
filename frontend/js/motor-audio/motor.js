@@ -135,11 +135,14 @@ export class Motor extends EventTarget {
       clearTimeout(this.relojVaciar);
       this.remoto.reanudar();
     }
+    const r = this.activo, url = r.dataset.url;
     try {
-      await this.activo.play();
+      await r.play();
     } catch (e) {
       // AbortError = se cambió de canción antes de que empezara; no es un problema.
-      if (e.name !== "AbortError") this.#avisar("error", { motivo: e.message });
+      // Si el archivo no se pudo leer (r.error), ya avisó el evento «error»: avisar dos veces
+      // saltaba también la canción siguiente. Y si ya hay otra puesta, esta no importa.
+      if (e.name !== "AbortError" && !r.error && r === this.activo && r.dataset.url === url) this.#avisar("error", { motivo: e.message });
     }
   }
 

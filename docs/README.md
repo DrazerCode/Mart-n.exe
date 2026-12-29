@@ -18,6 +18,7 @@ Mart-n.exe/
     app/version.go        LA versión de la app (versionNum y version): se sube aquí antes de publicar
     app/servicio.go       datos generales para la interfaz
     app/actualizador.go   actualización automática (módulo DrazerCode/Actualizador)
+    app/novedades.go      recuerda la última versión cuyas novedades se vieron
     app/registro.go       registro de errores (errores.log): Go, Wails y la interfaz anotan ahí sus fallos
     biblioteca/           la colección de música en SQLite (no depende de Wails: futura herramienta aparte)
       bd.go               abre la base y crea/actualiza sus tablas (migraciones)
@@ -27,6 +28,7 @@ Mart-n.exe/
       lector.go           etiquetas de cada archivo
       duracion.go         duración de MP3 y FLAC sin decodificar el audio
       portadas.go         miniaturas de 300 y 600 px y color promedio
+      eliminar.go         eliminar una canción; papelera_*.go la manda a la Papelera de reciclaje
       vigilante.go        detectar cambios en las carpetas y unidades que se conectan
       consultas.go        lo que pide la interfaz: resumen, discos, canciones, escuchas
       inicio.go           inicio de Música (escuchado últimamente, agregados, lo más escuchado) e historial
@@ -119,6 +121,7 @@ Mart-n.exe/
       coleccion.test.js   pruebas de órdenes y filtros
       metadatos.js        lógica del editor de metadatos (qué falta, valores comunes, contar cambios, capas de la revisión, discos por arreglar; con pruebas)
     remoto/               la página del teléfono: index.html, remoto.js, remoto.css, íconos y manifest
+    js/novedades/         qué cambió en cada versión, la ventana al actualizar y el registro de Ajustes
     js/paginas/           una página por archivo (coleccion.js arma la Colección, inicio-area.js el inicio de cada área, sonido.js el ecualizador, metadatos.js el editor de metadatos)
   build/windows/          ícono (chucao) y manifiesto del .exe (la versión la pone herramientas/poner_version.py)
   iphone/                 la app propia de iPhone (Swift + página; ver iphone/README.md)
@@ -149,8 +152,10 @@ En Windows: `%AppData%\Martin.exe\` (en Linux: `~/.config/Martin.exe/`).
 - `martin.db`: la base de datos. Se puede abrir con [DB Browser for SQLite](https://sqlitebrowser.org) para mirarla.
 - `portadas/`: miniaturas de las portadas.
 - `errores.log`: registro de errores. Cada línea dice cuándo, en qué versión, de dónde vino
-  (`go`, `wails`, `interfaz`, `caída`) y el mensaje. En **Ajustes › Registro de errores** se ven los
+  (`go`, `wails`, `interfaz`, `caída`) y el mensaje. Si el reproductor salta una canción porque no pudo leerla, también queda aquí («canción saltada»). En **Ajustes › Registro de errores** se ven los
   últimos, se abre el archivo («Mostrar archivo») y se vacía. Pasado 1 MB se renombra a `errores.anterior.log`.
+
+- `version-vista.txt`: la última versión cuyas novedades se vieron.
 
 Borrar esa carpeta deja la app como nueva (tus archivos de música no se tocan nunca).
 
@@ -821,7 +826,7 @@ El primer comando pone el ícono del chucao y el nombre en el .exe; sin él, el 
 
 «Publicar» deja `version.json` en dos lugares: dentro de la release (la app lo lee primero: GitHub lo entrega al instante) y en `descarga/version.json` de main (respaldo; raw.githubusercontent.com lo guarda en caché hasta 5 minutos).
 
-1. Sube `versionNum` y `version` en `internal/app/version.go` (por ejemplo `"0.1.0"` y `"Beta 0.1"`) y une el PR.
+1. Sube `versionNum` y `version` en `internal/app/version.go` (por ejemplo `"0.1.0"` y `"Beta 0.1"`), escribe sus novedades en `frontend/js/novedades/versiones.js` y une el PR.
 2. En GitHub: **Actions → Publicar → Run workflow** (rama `main`).
 3. El flujo prueba, compila, crea la release `v0.1.0` con `Martin.exe` y **después** escribe
    `descarga/version.json` apuntando a ese .exe con su huella SHA-256.
@@ -1201,6 +1206,32 @@ Las secciones de la barra lateral se cambian de orden arrastrándolas, con **Alt
 (Subir, Bajar, Orden original). `orden-secciones.js` guarda el orden en `localStorage secciones.orden`; una sección nueva de la app
 aparece al final. **Ctrl + 1, 2, 3…** sigue el orden que se ve. Esc cancela mientras se arrastra.
 
+## Eliminar canciones (0.10.12)
+
+Basurero en las filas de «Ver canciones» y «Por canción», y «Eliminar de la Colección…» en el clic derecho, también en las listas
+(ahí la fila no lleva basurero, porque la × ya quita de la lista). Siempre pregunta.
+
+- **Go** (`biblioteca/eliminar.go`): manda el archivo a la Papelera y después lo saca de la base. Con solo sacarlo de la base, el
+  vigilante lo volvería a agregar. Si tiene gemelo FLAC, se van los dos. Si el archivo está ocupado insiste unos 2 segundos, y si
+  no se puede, la canción queda como estaba.
+- **Papelera** (`papelera_windows.go`): `SHFileOperationW`. Solo los discos fijos tienen; en un USB o una carpeta de red Go responde
+  `ErrSinPapelera` y la ventana avisa que se borra para siempre. En Linux usa `gio trash`.
+- **Se pierde**: escuchas, estrellas, listas, acordes detectados, letra traducida y pista de karaoke. **Se queda**: su hoja del
+  Cancionero y su línea en el historial de Agregar. Al recuperar el archivo, la canción vuelve como nueva.
+- **Interfaz** (`coleccion/eliminar.js`): antes de borrar la saca de la cola (`reproductor.quitarCancion`); si sonaba, sigue la próxima.
+
+## Novedades y registro de cambios (0.10.12)
+
+`frontend/js/novedades/versiones.js` tiene lo que cambió en cada versión publicada. Es la única fuente de:
+
+- **La ventana de novedades** (`ventana.js`), la primera vez que se abre una versión nueva. Si se saltaron varias, muestra todas.
+  Go recuerda la última vista (`internal/app/novedades.go`); en una instalación nueva no aparece.
+- **Ajustes › Registro de cambios** (`registro.js`), por etapas (`ETAPAS`, en el mismo archivo).
+
+**Cada versión nueva se agrega arriba**, con el mismo número y nombre de `version.go`, y cada cambio con ícono, título y texto. Se
+escribe para Martin, sin tecnicismos. Si falta, `novedades.test.js` falla y «Publicar» se detiene. Las versiones que no se publicaron
+no llevan entrada: lo suyo va en la siguiente que sí.
+
 ## Barra de reproducción: ±5 segundos, artista y disco (0.8.7)
 
 - Los botones a los lados de ▶ retroceden o adelantan 5 segundos (`reproductor.adelantar`), sin salirse de la canción.
@@ -1551,7 +1582,7 @@ editor propio, sin bibliotecas: alphaTab muestra y toca, pero no edita, y se usa
   `mismoLugar()` dice por dónde seguir.
 - **Qué se recuerda**: metrónomo y entrada. La velocidad y el tramo parten de cero al abrir otra tablatura.
 
-### Pegar una tablatura (0.10.12)
+### Pegar una tablatura (0.10.13)
 
 «Nueva tablatura» › «Pegar tablatura…»: a la izquierda se pega el texto y a la derecha se ve cómo queda. También con
 Ctrl + V en la hoja, que agrega los compases después del actual. Lo entiende `js/ensayo/tablatura-pegar.js`:
@@ -1566,7 +1597,7 @@ Ctrl + V en la hoja, que agrega los compases después del actual. Lo entiende `j
    Con tablaturas parejas acierta; con las escritas a ojo es una aproximación, y se corrige con + y −. El compás (4/4) se
    elige en la ventana.
 
-### A la par de la letra (0.10.12)
+### A la par de la letra (0.10.13)
 
 - **El enlace** es la columna `hoja_id` de `tablaturas` (migración 20). Una canción del Cancionero puede tener varias; si se
   borra la canción, sus tablaturas quedan. Se enlaza desde cualquiera de los dos lados.

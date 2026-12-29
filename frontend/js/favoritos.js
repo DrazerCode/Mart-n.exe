@@ -20,6 +20,9 @@ const marcadas = new Map(); // id → true | false
 
 export const esFavorita = (c) => marcadas.get(c.id) ?? Boolean(c.favorita);
 
+// La canción ya no existe: su número lo puede heredar otra.
+export const olvidarFavorita = (id) => marcadas.delete(id);
+
 const titulo = (si) => (si ? "Quitar de Favoritas" : "Agregar a Favoritas");
 
 export function htmlCorazon(c, clase = "") {

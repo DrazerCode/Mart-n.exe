@@ -1,4 +1,4 @@
-// tablaturas-ventanas.js: pegar una tablatura escrita como texto (0.10.12). La usan Tablaturas y el
+// tablaturas-ventanas.js: pegar una tablatura escrita como texto (0.10.13). La usan Tablaturas y el
 // Cancionero. Entenderla es cosa de ensayo/tablatura-pegar.js.
 import { iconos } from "../iconos.js";
 import { texto } from "../formato.js";

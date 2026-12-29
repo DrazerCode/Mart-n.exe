@@ -88,7 +88,7 @@ export async function mostrarDescubridor() {
   if (m.status === "fulfilled") mezclas = m.value || [];
   if (t.status === "fulfilled") tuyos = t.value || {};
   if ([m, t, n].every((x) => x.status === "rejected")) {
-    if (vueltaVista === null) $("descubridor").innerHTML = `<p class="vacio">No se pudo leer el Descubridor</p>`;
+    if (vueltaVista === null) $("descubridor").innerHTML = `<p class="vacio">El Descubridor necesita conexión con el PC</p>`;
     return;
   }
   vueltaVista = vuelta;

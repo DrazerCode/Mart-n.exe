@@ -1,4 +1,4 @@
-// tablatura-pegar.js: entender una tablatura escrita como texto (0.10.12). Sin pantalla: se prueba sola.
+// tablatura-pegar.js: entender una tablatura escrita como texto (0.10.13). Sin pantalla: se prueba sola.
 //
 //   e|-----0-----|     Una cuerda por renglón, la más aguda arriba. Los números son trastes, lo que
 //   B|---1---1---|     va en la misma columna suena junto y | separa los compases.
