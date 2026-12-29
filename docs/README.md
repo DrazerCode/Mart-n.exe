@@ -1231,7 +1231,8 @@ carpeta como disco. Lo provocaba la app al guardar una letra. Se corrige en los 
 - **Lo que ya había entrado mal** se vuelve a leer una sola vez (`repasarMalLeidas`, ajuste `lectura.repaso`).
 
 Una canción cuyo archivo no dice el disco queda en **«Sin disco»** de su artista (`sinDisco` en `lector.go`), no en el nombre de su
-carpeta. Vale también al ordenar los archivos. Los discos que se llamaban como la carpeta se renombran en su lugar.
+carpeta. Vale también al ordenar los archivos. Los discos que se llamaban como la carpeta se renombran en su lugar,
+y si la carpeta juntaba a varios artistas y su nombre dice algo («Anime»), sus canciones quedan además en una lista.
 
 ## Novedades y registro de cambios (0.10.12)
 

@@ -33,6 +33,46 @@ func malEscrito(t *testing.T, ruta string) {
 	}
 }
 
+// Una carpeta con nombre propio que juntaba a varios artistas queda como lista; «#-G» no.
+func TestCarpetaPasaALista(t *testing.T) {
+	b := abrir(t)
+	raiz := filepath.Join(t.TempDir(), "musica")
+	datos, err := os.ReadFile("testdata/flac/gemela.mp3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, x := range [][3]string{{"Anime", "a.mp3", "Uno"}, {"Anime", "b.mp3", "Dos"}, {"#-G", "c.mp3", "Tres"}, {"#-G", "d.mp3", "Cuatro"}, {"Solista", "e.mp3", "Cinco"}} {
+		ruta := filepath.Join(raiz, x[0], x[1])
+		os.MkdirAll(filepath.Dir(ruta), 0o755)
+		os.WriteFile(ruta, datos, 0o644)
+		if err := metadatos.Escribir(ruta, metadatos.Etiquetas{Titulo: x[1], Artista: x[2]}, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := b.AgregarCarpeta(raiz); err != nil {
+		t.Fatal(err)
+	}
+	b.Leer(nil)
+	listas := func() int { return b.contar(t, `SELECT count(*) FROM listas WHERE tipo = 'manual'`) }
+	if listas() != 0 {
+		t.Fatal("una colección nueva no crea listas")
+	}
+	// Como estaba en la 0.10.12: el disco se llamaba como la carpeta.
+	b.bd.Exec(`UPDATE discos SET titulo = (SELECT substr(ruta, 1, instr(ruta, '/') - 1) FROM canciones WHERE disco_id = discos.id)`)
+	b.bd.Exec(`DELETE FROM ajustes WHERE clave = 'lectura.repaso'`)
+	for range 2 {
+		if _, err := b.Leer(nil); err != nil {
+			t.Fatal(err)
+		}
+		if n := b.contar(t, `SELECT count(*) FROM lista_canciones x JOIN listas l ON l.id = x.lista_id WHERE l.nombre = 'Anime'`); n != 2 || listas() != 1 {
+			t.Fatalf("«Anime» con %d canciones, %d listas", n, listas())
+		}
+	}
+	if n := b.contar(t, `SELECT count(*) FROM discos WHERE titulo = 'Sin disco'`); n != 5 {
+		t.Errorf("%d discos «Sin disco»", n)
+	}
+}
+
 func TestEtiquetasMalEscritas(t *testing.T) {
 	b := abrir(t)
 	carpeta := filepath.Join(t.TempDir(), "musica")

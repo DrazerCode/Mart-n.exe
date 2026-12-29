@@ -69,27 +69,49 @@ type pendiente struct {
 // la forma de leerlas (0.10.13): las que entraron sin sus etiquetas (ver leerDeRespaldo; se
 // reconocen porque quedaron sin artista) y las que llevan de disco el nombre de su carpeta.
 // Las de una unidad desconectada se leen cuando vuelva.
+//
+// Una carpeta que hacía de disco para varios artistas y cuyo nombre dice algo («Anime», no
+// «#-G») pasa a ser una lista, para no perder ese grupo (Martin, 28-12-2026).
 func (b *Biblioteca) repasarMalLeidas() error {
 	const clave, hecho = "lectura.repaso", "2"
 	if b.ajuste(clave) == hecho {
 		return nil
 	}
-	filas, err := b.bd.Query(`SELECT c.id, c.ruta, c.artista, d.titulo, k.ultima_ruta FROM canciones c
-		JOIN discos d ON d.id = c.disco_id JOIN carpetas k ON k.id = c.carpeta_id`)
+	filas, err := b.bd.Query(`SELECT c.id, c.ruta, c.artista, c.oculta, d.titulo, d.artista_id, k.ultima_ruta FROM canciones c
+		JOIN discos d ON d.id = c.disco_id JOIN carpetas k ON k.id = c.carpeta_id ORDER BY c.ruta`)
 	if err != nil {
 		return err
 	}
+	type grupo struct {
+		canciones []int64
+		artistas  map[int64]bool
+		eraDisco  bool
+	}
+	grupos := map[string]*grupo{}
 	var ids []int64
 	for filas.Next() {
-		var id int64
+		var id, idArtista int64
+		var oculta bool
 		var ruta, artista, disco, raiz string
-		if err := filas.Scan(&id, &ruta, &artista, &disco, &raiz); err != nil {
+		if err := filas.Scan(&id, &ruta, &artista, &oculta, &disco, &idArtista, &raiz); err != nil {
 			filas.Close()
 			return err
 		}
-		if artista == "" || strings.EqualFold(disco, nombreCarpeta(filepath.Join(raiz, filepath.FromSlash(ruta)))) {
+		carpeta := nombreCarpeta(filepath.Join(raiz, filepath.FromSlash(ruta)))
+		comoDisco := strings.EqualFold(disco, carpeta)
+		if artista == "" || comoDisco {
 			ids = append(ids, id)
 		}
+		g := grupos[carpeta]
+		if g == nil {
+			g = &grupo{artistas: map[int64]bool{}}
+			grupos[carpeta] = g
+		}
+		if !oculta {
+			g.canciones = append(g.canciones, id)
+		}
+		g.artistas[idArtista] = true
+		g.eraDisco = g.eraDisco || comoDisco
 	}
 	filas.Close()
 	if err := filas.Err(); err != nil {
@@ -103,6 +125,26 @@ func (b *Biblioteca) repasarMalLeidas() error {
 	for _, id := range ids {
 		if _, err := tx.Exec(`UPDATE canciones SET modificada = 0 WHERE id = ?`, id); err != nil {
 			return err
+		}
+	}
+	ahora := time.Now().Unix()
+	for nombre, g := range grupos {
+		if !g.eraDisco || len(g.artistas) < 2 || len([]rune(nombre)) <= 3 {
+			continue
+		}
+		r, err := tx.Exec(`INSERT INTO listas (nombre, tipo, creada, modificada)
+			SELECT ?1, ?2, ?3, ?3 WHERE NOT EXISTS (SELECT 1 FROM listas WHERE nombre = ?1 COLLATE NOCASE)`, nombre, TipoManual, ahora)
+		if err != nil {
+			return err
+		}
+		if n, _ := r.RowsAffected(); n == 0 {
+			continue // ya hay una lista con ese nombre: no se toca
+		}
+		lista, _ := r.LastInsertId()
+		for i, id := range g.canciones {
+			if _, err := tx.Exec(`INSERT INTO lista_canciones (lista_id, cancion_id, posicion, agregada) VALUES (?, ?, ?, ?)`, lista, id, i+1, ahora); err != nil {
+				return err
+			}
 		}
 	}
 	if _, err := tx.Exec(`INSERT INTO ajustes (clave, valor) VALUES (?, ?)

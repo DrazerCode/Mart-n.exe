@@ -27,7 +27,7 @@ export const VERSIONES = [
   { version: "0.10.13", nombre: "Datos al día", fecha: "2026-12-28", cambios: [
     { icono: "editar", titulo: "Lo que editas se ve en la Colección", texto: "Arreglo: algunas canciones seguían con el nombre de su carpeta, como «#-G», aunque les cambiaras el disco." },
     { icono: "varita", titulo: "Canciones que recuperan sus datos", texto: "Las que habían entrado sin título, artista o disco se vuelven a leer solas, una vez, y conservan sus escuchas y estrellas." },
-    { icono: "coleccion", titulo: "«Sin disco» en vez de la carpeta", texto: "Así se ven, agrupadas por artista, las canciones que no dicen a qué disco pertenecen." },
+    { icono: "coleccion", titulo: "«Sin disco» en vez de la carpeta", texto: "Así se ven, agrupadas por artista, las canciones que no dicen a qué disco pertenecen. Las de la carpeta Anime quedan en una lista." },
   ] },
   { version: "0.10.12", nombre: "Novedades", fecha: "2026-12-28", cambios: [
     { icono: "borrar", titulo: "Elimina canciones de tu Colección", texto: "Con el basurero de la fila o con clic derecho. El archivo va a la Papelera de reciclaje." },
