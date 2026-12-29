@@ -44,7 +44,7 @@ export const BEND = {
   porSemi: 0.03,
 };
 // Vibrato: en la guitarra también se estira la cuerda, así que va de la nota hacia arriba y vuelve.
-// En un bend, de la altura alcanzada hacia abajo.
+// En un bend, de la altura alcanzada hacia abajo. Ancho y velocidad elegidos de oído por Martin (28-12-2026).
 export const VIBRATO = {
   espera: 0.12,    // segundos antes de empezar
   crece: 0.18,     // lo que tarda en llegar a su ancho
