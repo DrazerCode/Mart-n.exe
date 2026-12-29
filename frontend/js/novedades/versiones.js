@@ -24,6 +24,10 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.0", nombre: "Tablaturas", fecha: "2026-12-28", cambios: [
+    { icono: "tablatura", titulo: "Tablaturas completa", texto: "Escribe, pega o abre de Guitar Pro; practica con velocidad, tramo y metrónomo, y mírala junto a la letra en el Cancionero." },
+    { icono: "varita", titulo: "Arreglos al usarla", texto: "La página ya no salta mientras suena en una ventana baja, y después de elegir en un menú se sigue escribiendo sin otro clic." },
+  ] },
   { version: "0.10.20", nombre: "Guitar Pro", fecha: "2026-12-28", cambios: [
     { icono: "coleccion", titulo: "Abre archivos de Guitar Pro", texto: "Los .gp3, .gp4, .gp5, .gpx y .gp: eliges la pista viéndola dibujada y queda como una tablatura tuya, para editarla y practicarla." },
   ] },

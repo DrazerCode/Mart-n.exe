@@ -3,6 +3,17 @@
 // y la vista previa al pegar. El dibujo sale de tablatura-dibujo.js.
 import { ENTRE, altoFila, bajaDe, disponer, extrasDe, lugarDe, pulsoEn, svgFila, yCuerda } from "./tablatura-dibujo.js";
 
+// Desplaza la hoja, y solo la hoja, hasta que se vea el elemento con un poco de aire. scrollIntoView
+// movía además la página entera si la ventana era baja, y los botones se corrían bajo el mouse.
+export function aLaVista(el, aire) {
+  const caja = el?.closest(".tb-hoja");
+  if (!caja) return;
+  const c = caja.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const margen = Math.min(aire, Math.max(0, (c.height - r.height) / 2));
+  if (r.top < c.top + margen) caja.scrollTop -= c.top + margen - r.top;
+  else if (r.bottom > c.bottom - margen) caja.scrollTop += r.bottom - (c.bottom - margen);
+}
+
 export class HojaTablatura {
   #papel;
   #zona = document.createElement("div");
@@ -56,7 +67,7 @@ export class HojaTablatura {
     const n = this.#ed.cuerdas.length;
     this.#suena.style.height = `${(n - 1) * ENTRE + 16}px`;
     this.poner(this.#suena, m, b, yCuerda(n - 1, n) - 8);
-    this.#suena.scrollIntoView({ block: "nearest" });
+    aLaVista(this.#suena, 60);
   }
 
   // Qué pulso y qué cuerda hay bajo el mouse: { m, b, c }, o null.

@@ -56,12 +56,12 @@
 
 /* El cursor donde se escribe y la línea de lo que suena: van encima del dibujo. */
 .tb-cursor, .tb-suena { position: absolute; left: 0; top: 0; pointer-events: none; }
-.tb-cursor { width: 24px; height: 18px; margin: -9px 0 0 -12px; border: 2px solid var(--mut); border-radius: 5px; scroll-margin: 90px; }
+.tb-cursor { width: 24px; height: 18px; margin: -9px 0 0 -12px; border: 2px solid var(--mut); border-radius: 5px; }
 .tb-hoja:focus .tb-cursor { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 22%, transparent); }
-.tb-suena { width: 18px; margin-left: -9px; border-radius: 5px; background: color-mix(in srgb, var(--acc) 38%, transparent); scroll-margin: 60px; }
+.tb-suena { width: 18px; margin-left: -9px; border-radius: 5px; background: color-mix(in srgb, var(--acc) 38%, transparent); }
 
 /* Los compases que se repiten. */
-.tb-tramo > div { position: absolute; pointer-events: none; border-radius: 6px; background: color-mix(in srgb, var(--acc) 13%, transparent); border-inline: 2px solid var(--acc); scroll-margin: 10px; }
+.tb-tramo > div { position: absolute; pointer-events: none; border-radius: 6px; background: color-mix(in srgb, var(--acc) 13%, transparent); border-inline: 2px solid var(--acc); }
 
 .tb-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .cancionero .tb-pie .boton-herramienta svg { width: 17px; height: 17px; color: inherit; }
