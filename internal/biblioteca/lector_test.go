@@ -75,8 +75,30 @@ func TestEtiquetasMalEscritas(t *testing.T) {
 		t.Error("se repasa una sola vez")
 	}
 
-	// Lo de Martin: editar el disco y que la Colección lo muestre.
+	// Sin disco en la etiqueta: «Sin disco», no la carpeta. Una base de antes se pone al día sin
+	// que el disco cambie de número ni parezca nuevo, y sin volver a medir el volumen.
 	e, _ := metadatos.Leer(ruta)
+	e.Disco = ""
+	if _, err := b.GuardarMetadatos(c.DiscoID, []CambioEtiquetas{{ID: c.ID, Etiquetas: e}}, nil); err != nil {
+		t.Fatal(err)
+	}
+	c = ver("Pijamas", "Sin disco")
+	b.bd.Exec(`UPDATE discos SET titulo = '#-G', agregado = 1000`)
+	b.bd.Exec(`UPDATE canciones SET agregada = 1000, analisis = 1, sonoridad = -9.5, ganancia_pista = -5.5`)
+	b.bd.Exec(`UPDATE ajustes SET valor = '1' WHERE clave = 'lectura.repaso'`)
+	if res, err := b.Leer(nil); err != nil || res.Actualizadas != 1 {
+		t.Fatalf("no se repasó: %+v, %v", res, err)
+	}
+	if d := ver("Pijamas", "Sin disco"); d.DiscoID != c.DiscoID {
+		t.Error("el disco cambió de número")
+	}
+	if n := b.contar(t, `SELECT count(*) FROM canciones c JOIN discos d ON d.id = c.disco_id
+		WHERE d.agregado = 1000 AND c.analisis = 1 AND c.sonoridad = -9.5 AND c.ganancia_pista = -5.5`); n != 1 {
+		t.Error("se perdió la fecha del disco o el volumen medido")
+	}
+
+	// Lo de Martin: editar el disco y que la Colección lo muestre.
+	e, _ = metadatos.Leer(ruta)
 	e.Disco = "Anoche"
 	if _, err := b.GuardarMetadatos(c.DiscoID, []CambioEtiquetas{{ID: c.ID, Etiquetas: e}}, nil); err != nil {
 		t.Fatal(err)

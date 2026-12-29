@@ -38,6 +38,7 @@ Si una maqueta antigua dice otra cosa, manda este archivo.
 
 - **Descargas**: se puede agregar audio desde un enlace de YouTube, como módulo opcional y pensado para lo que se tenga derecho a bajar (26-12-2026: la norma anterior era un lineamiento, no algo decisivo). De Spotify no se descarga. Siguen los enlaces para comprar o descargar legalmente, y guardar en Pendientes.
 - **Automático antes que manual**: la app arregla sola lo seguro y deja a Martin solo lo dudoso, siempre con Deshacer.
+- **«Sin disco»**: así se muestra una canción que no dice a qué disco pertenece, agrupada por artista, y no con el nombre de su carpeta (28-12-2026).
 - **Los archivos de Martin se cuidan**: lo que editó a mano no se pisa, y lo que se elimina va a la Papelera de reciclaje (28-12-2026).
 - **Módulos independientes**: cada uno debe poder ser también una herramienta aparte, con su propio repositorio.
 - **Reutilizar** lo que Martin ya tiene, como el [Actualizador](https://github.com/DrazerCode/Actualizador), antes de rehacerlo.

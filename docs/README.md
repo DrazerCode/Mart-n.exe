@@ -1230,6 +1230,9 @@ carpeta como disco. Lo provocaba la app al guardar una letra. Se corrige en los 
 - **Leer**: si el lector principal falla, `leerDeRespaldo` (`biblioteca/lector.go`) usa el del editor. No hace falta reescribir los archivos.
 - **Lo que ya había entrado mal** se vuelve a leer una sola vez (`repasarMalLeidas`, ajuste `lectura.repaso`).
 
+Una canción cuyo archivo no dice el disco queda en **«Sin disco»** de su artista (`sinDisco` en `lector.go`), no en el nombre de su
+carpeta. Vale también al ordenar los archivos. Los discos que se llamaban como la carpeta se renombran en su lugar.
+
 ## Novedades y registro de cambios (0.10.12)
 
 `frontend/js/novedades/versiones.js` tiene lo que cambió en cada versión publicada. Es la única fuente de:

@@ -65,19 +65,54 @@ type pendiente struct {
 	ficha      ficha
 }
 
-// repasarMalLeidas: hasta la 0.10.12 muchas canciones entraban sin sus etiquetas (ver
-// leerDeRespaldo). Se reconocen porque quedaron sin artista: una sola vez, se marcan para
-// volver a leerlas. Las de una unidad desconectada se leen cuando vuelva.
+// repasarMalLeidas marca, una sola vez, las canciones que hay que volver a leer porque cambió
+// la forma de leerlas (0.10.13): las que entraron sin sus etiquetas (ver leerDeRespaldo; se
+// reconocen porque quedaron sin artista) y las que llevan de disco el nombre de su carpeta.
+// Las de una unidad desconectada se leen cuando vuelva.
 func (b *Biblioteca) repasarMalLeidas() error {
-	const clave = "lectura.repaso"
-	if b.ajuste(clave) != "" {
+	const clave, hecho = "lectura.repaso", "2"
+	if b.ajuste(clave) == hecho {
 		return nil
 	}
-	if _, err := b.bd.Exec(`UPDATE canciones SET modificada = 0 WHERE artista = '' AND lower(ruta) LIKE '%.mp3'`); err != nil {
+	filas, err := b.bd.Query(`SELECT c.id, c.ruta, c.artista, d.titulo, k.ultima_ruta FROM canciones c
+		JOIN discos d ON d.id = c.disco_id JOIN carpetas k ON k.id = c.carpeta_id`)
+	if err != nil {
 		return err
 	}
-	return b.ponerAjuste(clave, "1")
+	var ids []int64
+	for filas.Next() {
+		var id int64
+		var ruta, artista, disco, raiz string
+		if err := filas.Scan(&id, &ruta, &artista, &disco, &raiz); err != nil {
+			filas.Close()
+			return err
+		}
+		if artista == "" || strings.EqualFold(disco, nombreCarpeta(filepath.Join(raiz, filepath.FromSlash(ruta)))) {
+			ids = append(ids, id)
+		}
+	}
+	filas.Close()
+	if err := filas.Err(); err != nil {
+		return err
+	}
+	tx, err := b.bd.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, id := range ids {
+		if _, err := tx.Exec(`UPDATE canciones SET modificada = 0 WHERE id = ?`, id); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(`INSERT INTO ajustes (clave, valor) VALUES (?, ?)
+		ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor`, clave, hecho); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
+
+func nombreCarpeta(ruta string) string { return filepath.Base(filepath.Dir(ruta)) }
 
 func (b *Biblioteca) leerCarpetas(carpetas []Carpeta, avisar func(Progreso)) (Resultado, error) {
 	b.escritor.Lock()
@@ -182,6 +217,11 @@ func (b *Biblioteca) leerCarpetas(carpetas []Carpeta, avisar func(Progreso)) (Re
 		} else {
 			res.Nuevas++
 		}
+	}
+	// Un disco recién armado con canciones que ya estaban no es nuevo: toma la fecha de ellas.
+	if _, err := tx.Exec(`UPDATE discos SET agregado = coalesce((SELECT min(agregada) FROM canciones WHERE disco_id = discos.id), agregado)
+		WHERE agregado = ?`, ahora); err != nil {
+		return res, err
 	}
 	// 4. Borrar de la base lo que ya no está en la carpeta.
 	for carpeta, previas := range conocidas {
@@ -300,6 +340,16 @@ func (g *guardador) disco(p *pendiente, ahora int64) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
+	// Un disco que se llamaba como la carpeta se renombra en su lugar, para conservar su fecha y
+	// lo que ya se le revisó. Si el artista ya tiene un «Sin disco», las canciones se le unen.
+	if p.existente != 0 && f.album == sinDisco {
+		if _, err := g.tx.Exec(`UPDATE discos SET titulo = ?1 WHERE id = (SELECT disco_id FROM canciones WHERE id = ?2)
+			AND titulo = ?3 AND artista_id = ?4
+			AND NOT EXISTS (SELECT 1 FROM discos WHERE titulo = ?1 AND artista_id = ?4)`,
+			sinDisco, p.existente, nombreCarpeta(p.abs), artista); err != nil {
+			return 0, err
+		}
+	}
 	clave := strings.ToLower(f.artistaDisco + "|" + f.album)
 	id, ok := g.discos[clave]
 	if !ok {
@@ -320,6 +370,13 @@ func (g *guardador) disco(p *pendiente, ahora int64) (int64, error) {
 		g.tx.Exec(`UPDATE discos SET portada = ?, color = ? WHERE id = ? AND portada = ''`, f.portada, color, id)
 	}
 	return id, nil
+}
+
+// medicion: al repasar un archivo que no cambió (modificada = 0, mismo tamaño) sigue valiendo
+// el volumen ya medido.
+func medicion(columna string) string {
+	return columna + ` = CASE WHEN canciones.modificada = 0 AND canciones.tamano = excluded.tamano AND excluded.analisis = 0
+		THEN canciones.` + columna + ` ELSE excluded.` + columna + ` END`
 }
 
 func (g *guardador) guardar(p *pendiente, ahora int64) error {
@@ -344,8 +401,8 @@ func (g *guardador) guardar(p *pendiente, ahora int64) error {
 			disco_id = excluded.disco_id, titulo = excluded.titulo, artista = excluded.artista,
 			pista = excluded.pista, num_disco = excluded.num_disco, duracion_ms = excluded.duracion_ms,
 			tamano = excluded.tamano, modificada = excluded.modificada, tiene_letra = excluded.tiene_letra,
-			ganancia_pista = excluded.ganancia_pista, ganancia_disco = excluded.ganancia_disco, pico = excluded.pico,
-			sonoridad = excluded.sonoridad, disco_de_etiqueta = excluded.disco_de_etiqueta, analisis = excluded.analisis`,
+			`+medicion("ganancia_pista")+`, `+medicion("ganancia_disco")+`, `+medicion("pico")+`,
+			`+medicion("sonoridad")+`, `+medicion("disco_de_etiqueta")+`, `+medicion("analisis"),
 		p.carpeta, p.rel, disco, f.titulo, f.artista, f.pista, f.numDisco, f.duracionMs,
 		p.tamano, p.modificada, ahora, f.tieneLetra,
 		f.rg.pista, f.rg.disco, f.rg.pico, sonoridad, f.rg.disco != nil, analisis)

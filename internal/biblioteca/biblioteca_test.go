@@ -107,7 +107,7 @@ func TestLecturaCompleta(t *testing.T) {
 
 func TestSinEtiquetasUsaNombres(t *testing.T) {
 	f := leerFicha("testdata/musica/Sueltas/sin etiquetas.mp3")
-	if f.titulo != "sin etiquetas" || f.album != "Sueltas" || f.artistaDisco != "Artista desconocido" {
+	if f.titulo != "sin etiquetas" || f.album != sinDisco || f.artistaDisco != "Artista desconocido" {
 		t.Errorf("ficha = %+v", f)
 	}
 }

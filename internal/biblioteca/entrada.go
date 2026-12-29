@@ -142,7 +142,7 @@ func (b *Biblioteca) Importar() (Importacion, error) {
 		}
 		f := leerFicha(origen)
 		if filepath.Dir(origen) == e.Ruta && f.album == filepath.Base(e.Ruta) {
-			f.album = "Sin disco" // sin etiqueta de disco y suelta en la entrada: no usar el nombre de la entrada
+			f.album = sinDisco // sin etiqueta de disco y suelta en la entrada: no usar el nombre de la entrada
 		}
 		rel := rutaOrdenada(f, filepath.Ext(origen))
 		final, repetida := libre(filepath.Join(destino, rel), info.Size())
