@@ -8,12 +8,13 @@
 // cuadrícula (negras, corcheas, tresillos…) que mejor calza con las columnas de cada compás.
 //
 // leerPegada(texto) → { compases, cuerdas, etiquetas, notas, tecnicas } o null si no hay tablatura.
-import { DURACIONES, TRASTE_MAXIMO, capacidad, partes } from "./tablatura.js";
+import { DURACIONES, TRASTE_MAXIMO, capacidad, destinoDe, partes } from "./tablatura.js";
 import { INSTRUMENTOS, afinacionesDe, midiDe } from "./afinaciones.js";
 
 const RENGLON = /^\s*(?:([A-Ga-g][#b♯♭]?)\s*\d?\s*(?=[-|:‖[]))?([|:‖[]*)(.*)$/;
 const PERMITIDO = /^[-\d|hpbrtsxogvw~/\\()<>[\]{}=*^.:+'"\s]*$/i;
-const TECNICAS = { h: "ligados", p: "ligados", "/": "slides", "\\": "slides", s: "slides", b: "bends", "^": "bends", "~": "vibrato", x: "apagadas", t: "tapping" };
+// Las que el editor todavía no tiene: se saltan y se avisa.
+const TECNICAS = { b: "bends", "^": "bends", "~": "vibrato", x: "apagadas", t: "tapping" };
 const MINIMO = 120; // una fusa
 
 // Un renglón de tablatura: { etiqueta, cuerpo }, o null si es otra cosa (letra, acordes, «PM----»).
@@ -67,19 +68,38 @@ function tramos(cuerpos) {
 
 // Las notas de una cuerda en un tramo: [{ x, traste, ancho }]. El destino de un bend (7b9) o su
 // vuelta (7b9r7) no son notas que se pulsen. Una apagada (x) guarda su lugar, sin traste (null).
+// tecnica: las del editor (tablatura.js), y "c" si es un slide que cae (7\\).
+//   5h7 y 5p3 son ligados; 5/7, 7\\5 y 5s7, slides; /7 suelto entra deslizando.
+const CERCA = 4; // columnas: en «5--/7» la raya une; más lejos, es una entrada
 function notasDe(cuerpo, [desde, hasta], tecnicas) {
   const notas = [];
   let antes = "";
+  let une = null; // lo que hay entre la última nota y la que viene: { que, x }
   for (let x = desde; x < Math.min(hasta, cuerpo.length); x++) {
     const c = cuerpo[x].toLowerCase();
     if (/\d/.test(c)) {
       const dos = x + 1 < hasta && /\d/.test(cuerpo[x + 1] || "") && Number(cuerpo.slice(x, x + 2)) <= TRASTE_MAXIMO && c !== "0";
       const ancho = dos ? 2 : 1;
-      if (!["b", "r", "^"].includes(antes)) notas.push({ x: x - desde, traste: Number(cuerpo.slice(x, x + ancho)), ancho });
+      if (!["b", "r", "^"].includes(antes)) {
+        const nueva = { x: x - desde, traste: Number(cuerpo.slice(x, x + ancho)), ancho, tecnica: "" };
+        const u = notas.at(-1);
+        if (une) {
+          const junta = u && u.traste !== null && u.traste !== nueva.traste && (une.pegada || nueva.x - u.x <= CERCA);
+          if (junta) u.tecnica += une.que;
+          else if (une.que === "s" && une.sube) nueva.tecnica = "e";
+        }
+        notas.push(nueva);
+      }
+      une = null;
       x += ancho - 1;
       antes = "";
     } else {
       if (TECNICAS[c]) tecnicas.add(TECNICAS[c]);
+      const que = { h: "h", p: "h", s: "s", "/": "s", "\\": "s" }[c];
+      const u = notas.at(-1);
+      if (que) une = { que, sube: c === "/", pegada: Boolean(u) && u.x + u.ancho === x - desde, x };
+      // Una raya hacia abajo pegada a la nota, y sin otra cerca, es que cae.
+      if (c === "\\" && une.pegada && !/^[-\\]{0,2}\d/.test(cuerpo.slice(x + 1, hasta))) { u.tecnica += "c"; une = null; }
       if (c === "x") notas.push({ x: x - desde, traste: null, ancho: 1 });
       if (!"(<[".includes(c)) antes = c; // «7b(9)»: lo que manda es la b
     }
@@ -95,13 +115,21 @@ function pulsosDe(porCuerda) {
   for (const y of todas) {
     const u = pulsos.at(-1);
     if (u && !u.n.some(([c]) => c === y.c) && (y.x === u.x || (y.x === u.x + 1 && u.ancho === 2))) {
-      u.n.push([y.c, y.traste]);
+      u.n.push([y.c, y.traste, y.tecnica]);
       u.ancho = Math.max(u.ancho, y.ancho);
-    } else pulsos.push({ x: y.x, ancho: y.ancho, n: [[y.c, y.traste]] });
+    } else pulsos.push({ x: y.x, ancho: y.ancho, n: [[y.c, y.traste, y.tecnica]] });
   }
   // Si todo el pulso va apagado queda un silencio, y así no se corre el ritmo.
   pulsos.forEach((p) => { p.n = p.n.filter(([, traste]) => traste !== null).sort((a, b) => a[0] - b[0]); });
   return pulsos;
+}
+
+// Las uniones que quedaron sin nota en el pulso que sigue se quitan: si no, un slide caería.
+function ordenarTecnicas(compases) {
+  const notas = compases.flatMap((c, m) => c.pulsos.flatMap((p, b) => p.n.map((nota) => ({ m, b, nota }))));
+  const suelta = notas.filter(({ m, b, nota }) => /[hs]/.test(nota[2]) && !destinoDe(compases, m, b, nota[0]));
+  suelta.forEach(({ nota }) => { nota[2] = nota[2].replace(/[hs]/, ""); });
+  notas.forEach(({ nota }) => { nota[2] = nota[2].replace("c", /[hs]/.test(nota[2]) ? "" : "s"); if (!nota[2]) nota.length = 2; });
 }
 
 const mcd = (a, b) => (b ? mcd(b, a % b) : a);
@@ -195,6 +223,7 @@ export function leerPegada(texto, { compas = "4/4" } = {}) {
   const margen = Math.min(...conNotas.map((c) => c.pulsos[0].x));
   const compases = crudos.map((c) => compasDe(c.pulsos, c.ancho, margen, capacidad(compas)));
   while (!compases.at(-1).pulsos.length) compases.pop();
+  ordenarTecnicas(compases);
   return { compases, cuerdas, etiquetas, notas: conNotas.reduce((s, c) => s + c.pulsos.reduce((x, p) => x + p.n.length, 0), 0), tecnicas: [...tecnicas] };
 }
 

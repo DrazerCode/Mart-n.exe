@@ -25,6 +25,7 @@ export const ETAPAS = [
 
 export const VERSIONES = [
   { version: "0.10.13", nombre: "Ligados y slides", fecha: "2026-12-28", cambios: [
+    { icono: "nota", titulo: "Ligados y slides en Tablaturas", texto: "Hammer-on, pull-off y slides: se escriben con H y S, se dibujan y suenan. También se leen al pegar." },
     { icono: "letra", titulo: "Pega una tablatura escrita con números", texto: "Como las de internet. La ves dibujada antes de crearla, y el ritmo se calcula por el espacio entre los números." },
     { icono: "tablatura", titulo: "La tablatura junto a la letra", texto: "Enlázala con una canción del Cancionero para verla, escucharla y practicarla ahí mismo, con su cejilla." },
   ] },

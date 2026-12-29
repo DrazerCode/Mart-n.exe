@@ -5,12 +5,17 @@
 //   { d: 8, p: true, t: true, n: [[cuerda, traste], …] }
 //   d = duración (1 redonda, 2 blanca, 4 negra, 8 corchea, 16, 32), p = con puntillo, t = tresillo.
 //   n vacío = silencio. La cuerda 0 es la más grave, como en las afinaciones.
+//   Una nota puede llevar técnica (0.10.13): [cuerda, traste, "h"].
+//     h = ligado a la nota siguiente de esa cuerda (hammer-on si sube, pull-off si baja)
+//     s = slide a la siguiente; si en el pulso que sigue no hay otra nota, cae y se apaga
+//     e = entra deslizando desde abajo (se puede juntar con las otras: "eh", "es")
 // Eso mismo se guarda como JSON en la columna «contenido» (internal/biblioteca/tablaturas.go).
 //
 // El cursor puede estar sobre un pulso o en el lugar libre que sigue al último, donde al escribir
 // nace un pulso nuevo.
 import { ACENTO, COMPASES } from "./metronomo.js";
 
+const TECNICA = /^(?=.)e?[hs]?$/;
 export const DURACIONES = [1, 2, 4, 8, 16, 32];
 export const NOMBRES = { 1: "Redonda", 2: "Blanca", 4: "Negra", 8: "Corchea", 16: "Semicorchea", 32: "Fusa" };
 export const TRASTE_MAXIMO = 24;
@@ -39,11 +44,22 @@ export function leerContenido(json, cuerdas) {
   let datos = [];
   try { datos = JSON.parse(json); } catch { /* vacía */ }
   const nota = (x) => Array.isArray(x) && Number.isInteger(x[0]) && x[0] >= 0 && x[0] < cuerdas && Number.isInteger(x[1]) && x[1] >= 0 && x[1] <= TRASTE_MAXIMO;
+  const limpia = ([c, f, tecnica]) => (TECNICA.test(tecnica || "") ? [c, f, tecnica] : [c, f]);
   const compases = (Array.isArray(datos) ? datos : []).map((c) => ({
     pulsos: (Array.isArray(c?.pulsos) ? c.pulsos : []).filter((x) => DURACIONES.includes(x?.d))
-      .map((x) => pulsoLimpio({ ...x, n: (Array.isArray(x.n) ? x.n : []).filter(nota) })),
+      .map((x) => pulsoLimpio({ ...x, n: (Array.isArray(x.n) ? x.n : []).filter(nota).map(limpia) })),
   }));
   return compases.length ? compases : [{ pulsos: [] }];
+}
+
+// La nota a la que llega un ligado o un slide: la de la misma cuerda en el pulso que sigue, si es
+// otro traste. → { m, b, traste }, o null.
+export function destinoDe(compases, m, b, cuerda) {
+  const [, traste, tecnica] = compases[m].pulsos[b].n.find((x) => x[0] === cuerda) || [];
+  if (!/[hs]/.test(tecnica || "")) return null;
+  const otro = compases[m].pulsos[b + 1] ? [m, b + 1] : [m + 1, 0];
+  const nota = compases[otro[0]]?.pulsos[otro[1]]?.n.find((x) => x[0] === cuerda);
+  return nota && nota[1] !== traste ? { m: otro[0], b: otro[1], traste: nota[1] } : null;
 }
 
 // Los acentos de fábrica de un compás (metronomo.js).
@@ -54,14 +70,18 @@ const nivelesDeFabrica = (compas) => COMPASES.find((c) => c.id === compas)?.nive
 //   tramo { de, a }: solo esos compases (incluidos). Sin él, todo hasta el último con algo escrito.
 //   repetir: el último compás también dura entero, para que la vuelta calce.
 //   niveles: los acentos del metrónomo, si no son los de fábrica.
-// Devuelve además golpes (los del metrónomo), y desde y porParte, para ubicar en otro guion el
+// Devuelve además voces, lo que hace la cuerda: una nota, o varias unidas por ligados y slides, que
+// se pulsan una sola vez: { s, tramos: [{ nota, dura, union }], entra, cae }. union = cómo se llega
+// ("h" o "s"; null en la primera); entra y cae = cuántos trastes se desliza al empezar y al terminar.
+// Y golpes (los del metrónomo), y desde y porParte, para ubicar en otro guion el
 // punto por el que va (ver mismoLugar).
 export function guionDe({ compases, cuerdas, compas, bpm }, { tramo = null, repetir = false, niveles = nivelesDeFabrica(compas) } = {}) {
   const porParte = 60 / bpm / (REDONDA / 4);
   const pulsoDelCompas = REDONDA / Number(compas.split("/")[1]);
   const primero = tramo ? tramo.de : 0;
   const ultimo = tramo ? tramo.a : compases.findLastIndex((c) => c.pulsos.length);
-  const eventos = [], golpes = [];
+  const eventos = [], golpes = [], voces = [];
+  const abiertas = new Map(); // «compás|pulso|cuerda» de destino → la voz que llega ahí
   let desde = 0; // en partes, desde el primer compás de la tablatura
   let inicio = 0;
   compases.slice(0, ultimo + 1).forEach((c, m) => {
@@ -73,13 +93,27 @@ export function guionDe({ compases, cuerdas, compas, bpm }, { tramo = null, repe
       let en = desde - inicio;
       c.pulsos.forEach((x, b) => {
         eventos.push({ s: en * porParte, dura: partes(x) * porParte, m, b, notas: x.n.map(([cuerda, traste]) => cuerdas[cuerda] + traste) });
+        for (const [cuerda, traste, tecnica = ""] of x.n) {
+          const s = en * porParte;
+          const tramoVoz = { nota: cuerdas[cuerda] + traste, dura: partes(x) * porParte, union: null };
+          const viene = abiertas.get(`${m}|${b}|${cuerda}`);
+          let voz = viene?.voz;
+          if (voz) {
+            // Si el compás anterior quedó a medio escribir, la nota sigue hasta aquí.
+            voz.tramos.at(-1).dura = s - viene.s;
+            voz.tramos.push({ ...tramoVoz, union: viene.union });
+          } else voces.push(voz = { s, tramos: [tramoVoz], entra: tecnica.includes("e") ? Math.min(3, traste) : 0, cae: 0 });
+          const va = destinoDe(compases, m, b, cuerda);
+          if (va && va.m <= ultimo) abiertas.set(`${va.m}|${va.b}|${cuerda}`, { voz, s, union: tecnica.includes("s") ? "s" : "h" });
+          else if (tecnica.includes("s") && !va) voz.cae = Math.min(5, traste);
+        }
         en += partes(x);
       });
       for (let i = 0; i * pulsoDelCompas < largo; i++) golpes.push({ s: (desde - inicio + i * pulsoDelCompas) * porParte, nivel: niveles[i % niveles.length] });
     }
     desde += largo;
   });
-  return { eventos, golpes, total: (desde - inicio) * porParte, desde: inicio, porParte };
+  return { eventos, voces, golpes, total: (desde - inicio) * porParte, desde: inicio, porParte };
 }
 
 // Un compás de golpes antes de empezar, siempre con los acentos de fábrica: si Martin calló
@@ -207,7 +241,8 @@ export class Editor {
     const traste = junto ? antes * 10 + cifra : cifra;
     const cambio = this.#cambiar(() => {
       const x = this.#asegurarPulso();
-      x.n = [...x.n.filter((y) => y[0] !== c), [c, traste]].sort((y, z) => y[0] - z[0]);
+      const [, , tecnica] = x.n.find((y) => y[0] === c) || []; // corregir el traste no la quita
+      x.n = [...x.n.filter((y) => y[0] !== c), [c, traste, ...(tecnica ? [tecnica] : [])]].sort((y, z) => y[0] - z[0]);
     }, { junto });
     this.#cifra = junto ? null : { cuando: ahora, m, b, c };
     return cambio;
@@ -226,6 +261,19 @@ export class Editor {
   pasarDuracion(paso) {
     const d = DURACIONES[DURACIONES.indexOf(this.duracion.d) + paso];
     return d ? this.ponerDuracion({ d }) : false;
+  }
+  get nota() { return this.pulso?.n.find((x) => x[0] === this.cursor.c) || null; }
+  // que: "h" (ligado), "s" (slide) o "e" (entrar deslizando). La pone en la nota del cursor o, si ya
+  // la tenía, la quita. h y s no van juntas. Se puede poner antes de escribir la nota que sigue.
+  alternarTecnica(que) {
+    const { nota } = this;
+    if (!nota) return false;
+    return this.#cambiar(() => {
+      const tenia = nota[2] || "";
+      const entra = que === "e" ? !tenia.includes("e") : tenia.includes("e");
+      const sigue = que === "e" ? tenia.replace("e", "") : tenia.includes(que) ? "" : que;
+      nota.splice(2, 1, ...((entra ? "e" : "") + sigue ? [(entra ? "e" : "") + sigue] : []));
+    });
   }
   // Supr: la nota de esta cuerda; si es un silencio, el pulso entero.
   borrarNota() {
@@ -282,7 +330,7 @@ export class Editor {
     this.#cambiar(() => {
       if (corre) {
         for (const x of this.compases.flatMap((c) => c.pulsos)) {
-          const quedan = x.n.map(([c, f]) => [c + corre, f]).filter(([c]) => c >= 0);
+          const quedan = x.n.map(([c, ...resto]) => [c + corre, ...resto]).filter(([c]) => c >= 0);
           fuera += x.n.length - quedan.length;
           x.n = quedan;
         }

@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Editor, capacidad, entradaDe, eventoEn, guionDe, leerContenido, mismoLugar, partes, partesDe, tiemposDe } from "./tablatura.js";
+import { Editor, capacidad, destinoDe, entradaDe, eventoEn, guionDe, leerContenido, mismoLugar, partes, partesDe, tiemposDe } from "./tablatura.js";
 import { altoFila, disponer, lugarDe, pulsoEn, svgFila, yCuerda } from "./tablatura-dibujo.js";
-import { lugarDelAudio, mezclar, mezclarEntrada } from "./tablatura-sonido.js";
+import { alturaEn, lugarDelAudio, mezclar, mezclarEntrada, partesDeVoz } from "./tablatura-sonido.js";
 
 const GUITARRA = [40, 45, 50, 55, 59, 64];
 const nuevo = (contenido = "[]", compas = "4/4") => new Editor({ cuerdas: GUITARRA, afinacion: "Estándar", compas, contenido });
@@ -264,4 +264,103 @@ test("pegar compases: después del actual o en vez de una vacía, y se deshace",
   assert.equal(dos[0].pulsos[0].n.length, 1);
   ed.deshacer();
   assert.equal(ed.compases.length, 2);
+});
+
+// ---------- Ligados y slides (0.10.13) ----------
+const conTecnica = (...notas) => nuevo(JSON.stringify([{ pulsos: notas.map((n) => ({ d: 4, n: n ? [[5, ...n]] : [] })) }]));
+const vocesDe = (ed, opciones) => guionDe({ compases: ed.compases, cuerdas: GUITARRA, compas: "4/4", bpm: 60 }, opciones).voces;
+
+test("técnica: se pone, se quita, y h y s no van juntas", () => {
+  const ed = nuevo();
+  assert.equal(ed.alternarTecnica("h"), false); // no hay nota
+  ed.escribirCifra(5, 0);
+  ed.alternarTecnica("h");
+  assert.deepEqual(ed.nota, [5, 5, "h"]);
+  ed.alternarTecnica("e");
+  ed.alternarTecnica("s");
+  assert.deepEqual(ed.nota, [5, 5, "es"]);
+  ed.escribirCifra(7, 9000); // corregir el traste la conserva
+  assert.deepEqual(ed.nota, [5, 7, "es"]);
+  ed.alternarTecnica("s");
+  ed.alternarTecnica("e");
+  assert.deepEqual(ed.nota, [5, 7]);
+  ed.deshacer();
+  assert.deepEqual(ed.nota, [5, 7, "e"]);
+});
+
+test("técnica: se guarda, y una que no existe se descarta", () => {
+  assert.deepEqual(conTecnica([5, "h"], [7]).pulsos[0].n, [[5, 5, "h"]]);
+  assert.deepEqual(leerContenido('[{"pulsos":[{"d":4,"n":[[0,1,"zz"],[1,2,""],[2,3,"eh"]]}]}]', 6)[0].pulsos[0].n, [[0, 1], [1, 2], [2, 3, "eh"]]);
+});
+
+test("destino: el pulso que sigue, también en el otro compás; con otro traste", () => {
+  assert.deepEqual(destinoDe(conTecnica([5, "h"], [7]).compases, 0, 0, 5), { m: 0, b: 1, traste: 7 });
+  assert.equal(destinoDe(conTecnica([5, "h"], [5]).compases, 0, 0, 5), null);
+  assert.equal(destinoDe(conTecnica([5, "h"], null, [7]).compases, 0, 0, 5), null);
+  assert.equal(destinoDe(conTecnica([5], [7]).compases, 0, 0, 5), null);
+  const dos = nuevo('[{"pulsos":[{"d":1,"n":[[5,5,"s"]]}]},{"pulsos":[{"d":1,"n":[[5,9]]}]}]');
+  assert.deepEqual(destinoDe(dos.compases, 0, 0, 5), { m: 1, b: 0, traste: 9 });
+});
+
+test("voces: una cadena se pulsa una vez; un slide sin destino cae", () => {
+  const v = vocesDe(conTecnica([5, "h"], [7, "s"], [9], [5, "es"]));
+  assert.equal(v.length, 2);
+  assert.deepEqual(v[0].tramos.map((x) => [x.nota, x.union]), [[69, null], [71, "h"], [73, "s"]]);
+  assert.deepEqual([v[1].entra, v[1].cae], [3, 5]);
+  assert.equal(conTecnica([5, "h"]).compases.length && vocesDe(conTecnica([5, "h"]))[0].cae, 0);
+});
+
+test("voces: si el tramo termina antes de la llegada, no se une ni cae", () => {
+  const dos = nuevo('[{"pulsos":[{"d":1,"n":[[5,5,"s"]]}]},{"pulsos":[{"d":1,"n":[[5,9]]}]}]');
+  const [uno, ...resto] = vocesDe(dos, { tramo: { de: 0, a: 0 } });
+  assert.deepEqual([resto.length, uno.tramos.length, uno.cae], [0, 1, 0]);
+  assert.equal(vocesDe(dos).length, 1);
+});
+
+test("altura: el slide llega justo a la nota; entra desde abajo y cae al final", () => {
+  const [p] = partesDeVoz({ s: 0, tramos: [{ nota: 60, dura: 1, union: null }, { nota: 65, dura: 1, union: "s" }] });
+  assert.equal(alturaEn(0.5, p), 0);
+  assert.ok(alturaEn(0.9, p) > 0 && alturaEn(0.9, p) < 5);
+  assert.equal(alturaEn(1, p), 5);
+  const q = partesDeVoz({ s: 0, tramos: [{ nota: 60, dura: 1, union: null }], entra: 3, cae: 5 })[0];
+  assert.deepEqual([alturaEn(0, q), alturaEn(0.4, q)], [-3, 0]);
+  assert.ok(alturaEn(0.99, q) < -3);
+  assert.deepEqual(partesDeVoz({ s: 0, tramos: [{ nota: 60, dura: 1, union: null }, { nota: 62, dura: 1, union: "h" }] }).map((x) => [x.s, x.suave]), [[0, false], [1, true]]);
+});
+
+test("dibujo: arcos y rayas, también cuando la nota de llegada queda en otra fila", () => {
+  const cuenta = (svg, clase) => svg.split(`class="${clase}"`).length - 1;
+  const ed = conTecnica([5, "h"], [3, "s"], [9, "e"], [7, "es"]);
+  const svg = svgFila(ed, disponer(ed, 600)[0], 600);
+  assert.equal(cuenta(svg, "tb-arco"), 1);
+  assert.ok(svg.includes(">P</text>"));
+  assert.equal(cuenta(svg, "tb-slide"), 3); // 3→9, y el 7 que entra y cae; el 9 ya viene deslizando
+  const largo = nuevo(JSON.stringify(Array.from({ length: 12 }, (_, i) => ({ pulsos: [{ d: 1, n: [[5, 5 + (i % 2), "s"]] }] }))));
+  const filas = disponer(largo, 300);
+  assert.ok(filas.length > 1);
+  for (const f of filas) assert.ok(!/NaN|undefined|null/.test(svgFila(largo, f, 300)));
+});
+
+// Frecuencia de un pedazo de audio, buscando su período.
+function hz(datos, tasa, desde) {
+  let mejor = 0, periodo = 1;
+  for (let k = Math.floor(tasa / 700); k < tasa / 150; k++) {
+    let suma = 0;
+    for (let i = 0; i < 1200; i++) suma += datos[desde * tasa + i] * datos[desde * tasa + i + k];
+    if (suma > mejor) { mejor = suma; periodo = k; }
+  }
+  return tasa / periodo;
+}
+test("el sonido de ligados y slides queda afinado en la nota de llegada", async () => {
+  const tasa = 44100;
+  for (const tecnica of ["h", "s"]) {
+    for (const [de, a] of [[5, 7], [7, 5], [3, 8]]) {
+      const ed = conTecnica([de, tecnica], [a]);
+      const datos = await mezclar(guionDe({ compases: ed.compases, cuerdas: GUITARRA, compas: "4/4", bpm: 60 }), { tasa });
+      for (const [en, traste] of [[0.3, de], [1.3, a]]) {
+        const cents = 1200 * Math.log2(hz(datos, tasa, en) / (329.63 * 2 ** (traste / 12)));
+        assert.ok(Math.abs(cents) < 25, `${tecnica} ${de}→${a} en ${en}: ${cents.toFixed(0)} cents`);
+      }
+    }
+  }
 });

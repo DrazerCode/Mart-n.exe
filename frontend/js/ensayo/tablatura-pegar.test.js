@@ -4,7 +4,7 @@ import { afinacionPegada, cuadricula, figuras, leerPegada } from "./tablatura-pe
 import { capacidad, partesDe } from "./tablatura.js";
 
 const ritmo = (c) => c.pulsos.map((p) => `${p.n.length ? "" : "s"}${p.d}${p.p ? "." : ""}${p.t ? "t" : ""}`).join(" ");
-const trastes = (c) => c.pulsos.filter((p) => p.n.length).map((p) => p.n.map((x) => x.join(":")).join(","));
+const trastes = (c) => c.pulsos.filter((p) => p.n.length).map((p) => p.n.map((x) => x.slice(0, 2).join(":")).join(","));
 
 const ARPEGIO = `
 Intro (x2)
@@ -45,7 +45,7 @@ E|--3---3-------|------------|-----------|`);
   for (const c of r.compases) assert.ok(Math.abs(partesDe(c) - capacidad("4/4")) < 0.01, ritmo(c));
   assert.deepEqual(trastes(r.compases[1]), ["4:8", "5:5", "5:7"]);
   assert.deepEqual(trastes(r.compases[2]), ["5:10", "5:12", "2:9,5:9"]);
-  assert.deepEqual(r.tecnicas, ["ligados"]);
+  assert.deepEqual(r.tecnicas, []);
 });
 
 test("margen disparejo: ningún compás parte con silencio, salvo que el hueco sea grande", () => {
@@ -70,6 +70,22 @@ test("las apagadas dejan un silencio en su lugar, y no corren el ritmo", () => {
   const r = leerPegada(["-x-x-3-3-", ...Array(5).fill("-x-x-----")].map((c, i) => `${"eBGDAE"[i]}|${c}|`).join("\n"));
   assert.equal(ritmo(r.compases[0]), "s4 s4 4 4");
   assert.deepEqual(r.tecnicas, ["apagadas"]);
+});
+
+test("ligados y slides", () => {
+  const una = (cuerpo) => leerPegada(`e|${cuerpo}|\n${"BGDAE".split("").map((l) => `${l}|${cuerpo.replace(/[^|]/g, "-")}|`).join("\n")}`).compases
+    .flatMap((c) => c.pulsos.flatMap((p) => p.n.map((x) => `${x[1]}${x[2] || ""}`))).join(" ");
+  assert.equal(una("-5h7-5p3-"), "5h 7 5h 3");
+  assert.equal(una("-5h7p5-5-"), "5h 7h 5 5");
+  assert.equal(una("-5/7-7\\5-"), "5s 7 7s 5");
+  assert.equal(una("-5-h-7----"), "5h 7");
+  assert.equal(una("-5s7---5--"), "5s 7 5");
+  assert.equal(una("-/7---5---"), "7e 5");
+  assert.equal(una("-5--------/7--"), "5 7e");
+  assert.equal(una("-7\\------5--"), "7s 5");
+  assert.equal(una("-10/12-12\\10-"), "10s 12 12s 10");
+  assert.equal(una("-5h5---"), "5 5");
+  assert.equal(una("---5h-|-7----"), "5 7");
 });
 
 test("Drop D, bajo y ukelele por sus letras", () => {

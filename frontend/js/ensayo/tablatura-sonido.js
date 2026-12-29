@@ -20,6 +20,78 @@ const HORA = 3600;       // cuánto se repite una vuelta, como el Metrónomo
 
 export const tasaPara = (total) => (total > LARGA ? 22050 : 44100);
 
+// ---------- Ligados y slides ----------
+// Una voz se pulsa una sola vez. En un ligado la nota nueva entra con un ataque suave, porque la
+// golpea o la suelta un dedo de la mano izquierda. En un slide es la misma vibración que cambia de
+// altura: se lee la cuerda más rápido o más lento, como una cinta.
+const SUAVE = { brillo: 0.22, volumen: 0.62 }; // el ataque de un ligado
+const POR_TRASTE = 0.045;  // segundos que toma pasar cada traste
+const CAIDA = 0.22;        // lo que dura un slide que cae y se apaga
+
+// Cuánto tarda en deslizarse tantos trastes, sin comerse más de la mitad de la nota.
+const deslizar = (trastes, dura) => Math.min(dura * 0.5, 0.05 + POR_TRASTE * Math.abs(trastes));
+// La mano pasa por los trastes: la altura sube casi por escalones, no pareja como una sirena.
+const escalon = (x) => { const k = Math.floor(x); return k + Math.max(0, Math.min(1, (x - k - 0.3) / 0.4)); };
+
+// Separa una voz donde hay ligados: [{ s, suave, dura, notas: [{ en, nota }], entra, cae }].
+// Lo que queda en cada parte son solo slides.
+export function partesDeVoz({ s, tramos, entra = 0, cae = 0 }) {
+  const partes = [];
+  let en = s;
+  tramos.forEach(({ nota, dura, union }, i) => {
+    if (union !== "s") partes.push({ s: en, suave: union === "h", dura: 0, notas: [], entra: i ? 0 : entra, cae: 0 });
+    const u = partes.at(-1);
+    u.notas.push({ en: u.dura, nota });
+    u.dura += dura;
+    en += dura;
+  });
+  partes.at(-1).cae = cae;
+  return partes;
+}
+
+// La altura en un momento de una parte, en semitonos sobre su primera nota.
+export function alturaEn(t, { notas, dura, entra, cae }) {
+  const base = notas[0].nota;
+  let i = notas.length - 1;
+  while (i && t < notas[i].en) i--;
+  let altura = notas[i].nota - base;
+  const sigue = notas[i + 1];
+  if (sigue) { // el slide termina justo cuando empieza la nota que sigue
+    const salto = sigue.nota - notas[i].nota;
+    const tarda = deslizar(salto, sigue.en - notas[i].en);
+    const va = (t - (sigue.en - tarda)) / tarda;
+    if (va > 0) altura += Math.sign(salto) * escalon(Math.abs(salto) * va);
+  }
+  if (entra) {
+    const tarda = Math.min(deslizar(entra, notas[1]?.en ?? dura), 0.16);
+    if (t < tarda) altura -= entra - escalon(entra * (t / tarda));
+  }
+  if (cae) {
+    const tarda = Math.min(CAIDA, (dura - notas.at(-1).en) * 0.6);
+    const va = (t - (dura - tarda)) / tarda;
+    if (va > 0) altura -= escalon(cae * va);
+  }
+  return altura;
+}
+
+// Lee la cuerda (muestras de la primera nota) siguiendo la altura.
+function doblar(cuerda, parte, muestras, tasa) {
+  const datos = new Float32Array(muestras);
+  let pos = 0, razon = 1;
+  for (let i = 0; i < muestras; i++) {
+    if (i % 32 === 0) razon = 2 ** (alturaEn(i / tasa, parte) / 12); // cada 0,7 ms basta
+    const k = Math.floor(pos);
+    if (k + 1 >= cuerda.length) break;
+    datos[i] = cuerda[k] + (cuerda[k + 1] - cuerda[k]) * (pos - k);
+    pos += razon;
+  }
+  if (parte.cae) { // se va apagando mientras cae
+    const n = Math.min(muestras, Math.round(CAIDA * tasa));
+    for (let i = 0; i < n; i++) datos[muestras - 1 - i] *= Math.min(1, (i / n) * 1.3);
+  }
+  return datos;
+}
+
 // Los golpes de un metrónomo { sonido, volumen } sumados en su lugar. Lo que se pasa del final
 // sigue al principio.
 function sumarGolpes(datos, golpes, { sonido, volumen }, tasa) {
@@ -44,26 +116,33 @@ export function mezclarEntrada({ golpes, total }, metronomo, tasa = 44100) {
   return limitar(datos);
 }
 
+const vocesDe = (eventos) => eventos.flatMap((e) => e.notas.map((nota) => ({ s: e.s, tramos: [{ nota, dura: e.dura, union: null }] })));
+
 // Todas las notas en un solo audio. repetir = que el final calce con el principio (sin él, queda
 // una cola de silencio). metronomo = { sonido, volumen }, o null. respirar() se llama entre notas:
 // deja que la pantalla se mueva, y si devuelve false se abandona (y se devuelve null).
-export async function mezclar({ eventos, golpes = [], total }, { tasa = 44100, la = 440, repetir = false, metronomo = null, respirar = async () => true } = {}) {
+export async function mezclar({ eventos, voces = vocesDe(eventos), golpes = [], total }, { tasa = 44100, la = 440, repetir = false, metronomo = null, respirar = async () => true } = {}) {
   const datos = new Float32Array(repetir ? Math.max(1, Math.round(total * tasa)) : Math.ceil((total + COLA) * tasa));
-  const largos = new Map(); // nota → lo más que dura: se calcula una vez
-  for (const e of eventos) for (const n of e.notas) largos.set(n, Math.max(largos.get(n) || 0, Math.min(MAS_LARGA, e.dura)));
+  const partes = voces.flatMap(partesDeVoz).sort((x, y) => x.s - y.s);
+  // Cada cuerda pulsada se calcula una vez, tan larga como el uso más largo. Al subir deslizando se
+  // gasta más rápido: por eso cuenta lo más agudo a lo que llega.
+  const clave = (p) => `${p.notas[0].nota}${p.suave ? "s" : ""}`;
+  const pide = (p) => Math.min(MAS_LARGA, p.dura) * 2 ** (Math.max(0, ...p.notas.map((x) => x.nota - p.notas[0].nota)) / 12);
+  const largos = new Map();
+  for (const p of partes) largos.set(clave(p), Math.max(largos.get(clave(p)) || 0, pide(p)));
   const cuerdas = new Map();
   const apagar = Math.round(APAGAR * tasa);
-  for (const e of eventos) {
-    const inicio = Math.round(e.s * tasa);
-    for (const n of e.notas) {
-      // 0,3 s más, porque muestrasCuerda apaga el final de lo que entrega.
-      if (!cuerdas.has(n)) cuerdas.set(n, muestrasCuerda(frecuencia(n, la), tasa, largos.get(n) + APAGAR + 0.3));
-      const cuerda = cuerdas.get(n);
-      const suena = Math.min(Math.round(e.dura * tasa), cuerda.length - apagar);
-      for (let i = 0, k = inicio; i < suena + apagar; i++, k++) {
-        if (k === datos.length) { if (!repetir) break; k = 0; }
-        datos[k] += VOLUMEN * cuerda[i] * (i < suena ? 1 : 1 - (i - suena) / apagar);
-      }
+  for (const p of partes) {
+    // 0,3 s más, porque muestrasCuerda apaga el final de lo que entrega.
+    if (!cuerdas.has(clave(p))) cuerdas.set(clave(p), muestrasCuerda(frecuencia(p.notas[0].nota, la), tasa, largos.get(clave(p)) + APAGAR * 2 + 0.3, p.suave ? SUAVE.brillo : undefined));
+    let cuerda = cuerdas.get(clave(p));
+    const inicio = Math.round(p.s * tasa);
+    const suena = Math.min(Math.round(p.dura * tasa), Math.round(MAS_LARGA * tasa));
+    if (p.notas.length > 1 || p.entra || p.cae) cuerda = doblar(cuerda, p, suena + apagar, tasa);
+    const volumen = VOLUMEN * (p.suave ? SUAVE.volumen : 1);
+    for (let i = 0, k = inicio; i < suena + apagar; i++, k++) {
+      if (k === datos.length) { if (!repetir) break; k = 0; }
+      datos[k] += volumen * cuerda[i] * (i < suena ? 1 : 1 - (i - suena) / apagar);
     }
     if (!(await respirar())) return null;
   }

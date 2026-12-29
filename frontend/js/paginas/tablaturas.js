@@ -17,7 +17,7 @@ import { INSTRUMENTOS, afinacionesDe, leerPlantillas, resumen } from "../ensayo/
 import { COMPASES, limitar } from "../ensayo/metronomo.js";
 import { tocarNota } from "../ensayo/cuerda.js";
 import { DURACIONES, NOMBRES, Editor } from "../ensayo/tablatura.js";
-import { notaSvg, silencioSvg, yCuerda } from "../ensayo/tablatura-dibujo.js";
+import { entradaSvg, ligadoSvg, notaSvg, silencioSvg, slideSvg, yCuerda } from "../ensayo/tablatura-dibujo.js";
 import { HojaTablatura } from "../ensayo/tablatura-hoja.js";
 import { leerPegada } from "../ensayo/tablatura-pegar.js";
 import { leerAjustes, subeLaCejilla } from "../ensayo/tablatura-ajustes.js";
@@ -195,6 +195,11 @@ export function activarTablaturas(caja) {
           <button id="tb-tresillo" title="Tresillo" aria-label="Tresillo">${notaSvg(8)}3</button>
           <button id="tb-silencio" title="Silencio" aria-label="Silencio">${silencioSvg}</button>
         </div>
+        <div class="opciones" role="group" aria-label="Técnica">
+          <button data-tecnica="h" title="Ligado (H)" aria-label="Ligado">${ligadoSvg}</button>
+          <button data-tecnica="s" title="Slide (S)" aria-label="Slide">${slideSvg}</button>
+          <button data-tecnica="e" title="Entrar deslizando (Mayús + S)" aria-label="Entrar deslizando">${entradaSvg}</button>
+        </div>
         <button class="boton-herramienta" id="tb-compas" title="Compás"></button>
         <button class="boton-herramienta" id="tb-afinacion" title="Afinación"></button>
         <button class="boton-herramienta" id="tb-mas-compas" title="Agregar un compás">${iconos.mas}<span>Compás</span></button>
@@ -230,6 +235,9 @@ export function activarTablaturas(caja) {
     boton("tb-menos-compas", () => cambio(ed.borrarCompas()));
     caja.querySelectorAll("[data-duracion]").forEach((b) => {
       b.onclick = (e) => { cambio(ed.ponerDuracion({ d: Number(b.dataset.duracion) })); if (e.detail) $("tb-hoja").focus({ preventScroll: true }); };
+    });
+    caja.querySelectorAll("[data-tecnica]").forEach((b) => {
+      b.onclick = (e) => { tecnica(b.dataset.tecnica); if (e.detail) $("tb-hoja").focus({ preventScroll: true }); };
     });
     const desplegar = (id, opciones) => {
       $(id).onclick = (e) => {
@@ -272,6 +280,11 @@ export function activarTablaturas(caja) {
     dibujarHoja();
   }
 
+  function tecnica(que) {
+    if (!ed.nota) return avisar("Pon el cursor sobre una nota");
+    cambio(ed.alternarTecnica(que));
+  }
+
   // Después de cada cambio del Editor: guardar y dibujar.
   function cambio(si) {
     if (si) {
@@ -300,6 +313,7 @@ export function activarTablaturas(caja) {
     $("tb-puntillo").setAttribute("aria-pressed", String(ed.duracion.p));
     $("tb-tresillo").setAttribute("aria-pressed", String(ed.duracion.t));
     $("tb-silencio").setAttribute("aria-pressed", String(Boolean(ed.pulso && !ed.pulso.n.length)));
+    caja.querySelectorAll("[data-tecnica]").forEach((x) => x.setAttribute("aria-pressed", String(Boolean(ed.nota?.[2]?.includes(x.dataset.tecnica)))));
     $("tb-deshacer").disabled = !ed.puedeDeshacer;
     $("tb-rehacer").disabled = !ed.puedeRehacer;
     if (!practica.activo) pintarDonde();
@@ -360,6 +374,9 @@ export function activarTablaturas(caja) {
     ".": () => cambio(ed.ponerDuracion({ p: !ed.duracion.p })),
     t: () => cambio(ed.ponerDuracion({ t: !ed.duracion.t })),
     r: () => cambio(ed.silencio()),
+    h: () => tecnica("h"),
+    s: () => tecnica("s"),
+    S: () => tecnica("e"), // Mayús + S
     Delete: () => cambio(ed.borrarNota()),
     Backspace: () => cambio(ed.borrarPulso()),
     Insert: () => cambio(ed.insertarPulso()),
@@ -372,7 +389,7 @@ export function activarTablaturas(caja) {
   };
   function alTeclear(e) {
     if (e.altKey || e.metaKey) return;
-    const letra = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    const letra = e.shiftKey && e.key.toLowerCase() === "s" && !e.ctrlKey ? "S" : e.key.length === 1 ? e.key.toLowerCase() : e.key;
     let hacer = null;
     if (e.ctrlKey) {
       if (letra === "z") hacer = () => cambio(e.shiftKey ? ed.rehacer() : ed.deshacer());
@@ -386,13 +403,13 @@ export function activarTablaturas(caja) {
     } else if (/^\d$/.test(e.key)) hacer = () => {
       if (e.repeat) return;
       cambio(ed.escribirCifra(Number(e.key)));
-      const n = ed.pulso?.n.find((x) => x[0] === ed.cursor.c);
+      const n = ed.nota;
       if (n) tocarNota(ed.cuerdas[n[0]] + n[1] + sube(), { la: laDeReferencia(), segundos: 1.2 }).catch(() => {});
     };
     else hacer = TECLAS[letra];
     if (!hacer) return; // las demás siguen a teclado/atajos.js
     e.preventDefault();
-    if (e.repeat && [" ", "Enter", "t", "r", ".", "l", "m", "e"].includes(letra)) return;
+    if (e.repeat && [" ", "Enter", "t", "r", ".", "l", "m", "e", "h", "s", "S"].includes(letra)) return;
     hacer();
   }
 

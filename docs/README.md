@@ -1291,6 +1291,7 @@ funcionan en cualquier página mientras no estés escribiendo.
 | ← →, ↑ ↓, Inicio, Fin | Pulso, cuerda, principio y final del compás |
 | +, − | Duración más corta o más larga |
 | . (punto), T, R | Puntillo, tresillo, silencio |
+| H, S, Mayús + S | Ligado, slide, entrar deslizando |
 | Supr, Retroceso, Insert | Borrar la nota, borrar el pulso, insertar un pulso |
 | Intro | Agregar un compás |
 | Ctrl + Z, Ctrl + Y | Deshacer, rehacer |
@@ -1591,8 +1592,8 @@ Ctrl + V en la hoja, que agrega los compases después del actual. Lo entiende `j
    juntan de a 4, 5, 6 o 7 cuerdas, según lo que más se repita.
 2. **Afinación**: por las letras del comienzo (D A D G B e es Drop D) o por «Tuning: …». Sin letras, la estándar de esa
    cantidad de cuerdas. Si la cuerda grave viene arriba, se da vuelta.
-3. **Notas**: lo que va en la misma columna suena junto. En 7b9 el 9 no se pulsa, así que no se anota. Las técnicas todavía no
-   existen en el editor: se saltan, y la ventana dice cuáles.
+3. **Notas**: lo que va en la misma columna suena junto. 5h7 y 5p3 son ligados; 5/7, 7\5 y 5s7, slides. En 7b9 el 9 no se
+   pulsa, así que no se anota. Las técnicas que el editor aún no tiene se saltan, y la ventana dice cuáles.
 4. **Ritmo**: el texto no lo trae. `cuadricula()` busca, en cada compás, qué figura calza con el espacio entre los números.
    Con tablaturas parejas acierta; con las escritas a ojo es una aproximación, y se corrige con + y −. El compás (4/4) se
    elige en la ventana.
@@ -1612,3 +1613,14 @@ Ctrl + V en la hoja, que agrega los compases después del actual. Lo entiende `j
 - **Tiempo de ensayo**: practicar una tablatura enlazada cuenta para esa canción en «Las más ensayadas».
 - `js/ensayo/tablatura-hoja.js` (la tablatura puesta en la página) y `js/ensayo/salida-musica.js` (por dónde suena) los
   comparten el editor, el visor y la ventana de pegar.
+
+### Ligados y slides (0.10.13)
+
+- **Cómo se guarda**: la técnica va en la nota de donde sale, `[cuerda, traste, "h"]`. `h` = ligado a la nota que sigue en esa
+  cuerda (hammer-on si sube, pull-off si baja), `s` = slide a la que sigue o, si no hay, que cae, y `e` = entra deslizando.
+  Se puede poner antes de escribir la nota de llegada. `destinoDe()` dice cuál es: la del pulso siguiente, aunque sea otro compás.
+- **Voces**: `guionDe()` entrega además `voces`, lo que hace cada cuerda: las notas unidas se pulsan una sola vez.
+- **Sonido** (`tablatura-sonido.js`): en un ligado, la nota nueva entra con un ataque suave y más bajo. En un slide, la misma
+  cuerda se lee más rápido o más lento, como una cinta, y sube casi por escalones porque pasa por los trastes (`alturaEn()`).
+  Los valores para ajustarlo a oído están arriba: `SUAVE`, `POR_TRASTE` y `CAIDA`. Una prueba mide que la nota de llegada quede afinada.
+- **Dibujo**: arco con H o P, y una raya entre los números. Si la nota de llegada está en otra fila, llegan hasta el borde.

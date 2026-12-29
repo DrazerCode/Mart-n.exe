@@ -17,7 +17,7 @@ Se actualiza al cerrar cada etapa. Última revisión: 28-12-2026, versión 0.10.
 | v0.8 | Descubridor: tus gustos, música nueva, mezclas | Cerrada |
 | v0.9 | Ensayo: afinador, metrónomo y acordes | Cerrada |
 | v0.10 | Cancionero | Cerrada |
-| **v0.11** | **Tablaturas** | **En curso** (etapas 1 a 3 de 10 hechas) |
+| **v0.11** | **Tablaturas** | **En curso** (etapas 1 a 4 de 10 hechas) |
 | v1.0 | Música completa | Pendiente |
 
 Orden de prioridad de instrumentos: guitarra, ukelele, bajo.
@@ -63,7 +63,7 @@ Etapas:
 1. **Escribir y escuchar** (0.10.9, hecho): crear y guardar tablaturas, notas, duraciones, silencios, compases, deshacer, reproducción con cursor y tiempo de ensayo.
 2. **Practicar** (0.10.10, hecho): velocidad, repetir un tramo, metrónomo y cuenta de entrada.
 3. **Pegar y enlazar** (0.10.13, hecho): pegar una tablatura escrita como texto, y verla al lado de la letra en el Cancionero.
-4. **Ligados y slides** (0.10.13): hammer-on, pull-off y slides.
+4. **Ligados y slides** (0.10.13, hecho): hammer-on, pull-off y slides.
 5. **Bends y vibrato** (0.10.14): bend de ½, 1 y 1½ tonos, con vuelta, y vibrato.
 6. **Mano derecha** (0.10.15): palm mute, apagadas (x), dejar sonar y notas ligadas de un compás a otro.
 7. **Estructura** (0.10.16): repeticiones, partes (Intro, Coro) y cambios de compás y tempo a mitad de la canción.

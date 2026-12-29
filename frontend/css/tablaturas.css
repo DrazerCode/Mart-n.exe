@@ -31,6 +31,9 @@
 .tb-numero.falta { fill: var(--accTx); font-weight: 700; }
 .tb-numero.sobra { fill: #A74D39; font-weight: 700; }
 [data-modo="oscuro"] .tb-numero.sobra { fill: #E08A72; }
+.tb-arco { stroke: var(--accTx); stroke-width: 1.5; fill: none; }
+.tb-slide { stroke: var(--accTx); stroke-width: 1.7; stroke-linecap: round; }
+.tb-letra { font: 700 9.5px var(--fuente-texto); fill: var(--accTx); stroke: var(--panel); stroke-width: 3px; paint-order: stroke; }
 .tb-tres { font: italic 600 11px var(--fuente-texto); fill: var(--mut); }
 
 /* El cursor donde se escribe y la línea de lo que suena: van encima del dibujo. */
