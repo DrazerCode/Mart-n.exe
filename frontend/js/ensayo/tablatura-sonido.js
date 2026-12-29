@@ -64,8 +64,14 @@ export function partesDeVoz({ s, tramos, entra = 0, cae = 0 }) {
   const partes = [];
   let en = s;
   tramos.forEach(({ dura, union, ...nota }, i) => {
+    if (union === "l" && !seEstira(nota)) { // la misma nota, que sigue
+      partes.at(-1).notas.at(-1).dura += dura;
+      partes.at(-1).dura += dura;
+      en += dura;
+      return;
+    }
     if (union === "h") partes.at(-1).releva = true;
-    if (union !== "s") partes.push({ s: en, releva: false, suave: union === "h", dura: 0, notas: [], entra: i ? 0 : entra, cae: 0 });
+    if (union !== "s" && union !== "l") partes.push({ s: en, releva: false, suave: union === "h", dura: 0, notas: [], entra: i ? 0 : entra, cae: 0 });
     const u = partes.at(-1);
     u.notas.push({ ...nota, en: u.dura, dura });
     u.dura += dura;
@@ -95,6 +101,16 @@ export function estiraEn(t, { dura, bend = 0, vuelta = false, vibra = false }) {
   return altura;
 }
 const seEstira = (n) => Boolean(n.bend || n.vibra);
+
+// ---------- Mano derecha ----------
+// Palm mute: el canto de la mano apoyado en las cuerdas. Suena opaca y se apaga rápido.
+export const PALMA = {
+  brillo: 0.16,
+  dura: 0.16,      // segundos en apagarse a un tercio
+  volumen: 1.35,
+};
+// Apagada (x): la mano izquierda apenas toca la cuerda y casi no hay nota, solo el golpe.
+export const APAGADA = { brillo: 0.3, dura: 0.022, volumen: 1.1 };
 
 // La altura en un momento de una parte, en semitonos sobre su primera nota.
 export function alturaEn(t, { notas, dura, entra, cae }) {
@@ -169,11 +185,13 @@ const vocesDe = (eventos) => eventos.flatMap((e) => e.notas.map((nota) => ({ s: 
 // una cola de silencio). metronomo = { sonido, volumen }, o null. respirar() se llama entre notas:
 // deja que la pantalla se mueva, y si devuelve false se abandona (y se devuelve null).
 export async function mezclar({ eventos, voces = vocesDe(eventos), golpes = [], total }, { tasa = 44100, la = 440, repetir = false, metronomo = null, respirar = async () => true } = {}) {
-  const datos = new Float32Array(repetir ? Math.max(1, Math.round(total * tasa)) : Math.ceil((total + COLA) * tasa));
+  const datos = new Float32Array(repetir ? Math.max(1, Math.round(total * tasa)) : Math.ceil((Math.max(total, ...voces.map((v) => v.s + v.tramos.reduce((s, x) => s + x.dura, 0))) + COLA) * tasa));
   const partes = voces.flatMap(partesDeVoz).sort((x, y) => x.s - y.s);
   // Cada cuerda pulsada se calcula una vez, tan larga como el uso más largo. Al subir deslizando se
   // gasta más rápido: por eso cuenta lo más agudo a lo que llega.
-  const clave = (p) => p.notas[0].nota;
+  // Con la palma o apagada, la cuerda es otra: más opaca.
+  const toqueDe = (p) => (p.notas[0].apagada ? APAGADA : p.notas[0].muda ? PALMA : null);
+  const clave = (p) => `${p.notas[0].nota}|${toqueDe(p)?.brillo ?? ""}`;
   const pide = (p) => Math.min(MAS_LARGA, p.dura) * 2 ** (Math.max(0, ...p.notas.map((x) => x.nota - p.notas[0].nota + (x.bend || 0) + (x.vibra ? VIBRATO.ancho : 0))) / 12);
   const largos = new Map();
   for (const p of partes) largos.set(clave(p), Math.max(largos.get(clave(p)) || 0, pide(p)));
@@ -181,7 +199,8 @@ export async function mezclar({ eventos, voces = vocesDe(eventos), golpes = [], 
   const apagar = Math.round(APAGAR * tasa);
   for (const p of partes) {
     // 0,3 s más, porque muestrasCuerda apaga el final de lo que entrega.
-    if (!cuerdas.has(clave(p))) cuerdas.set(clave(p), muestrasCuerda(frecuencia(p.notas[0].nota, la), tasa, largos.get(clave(p)) + APAGAR * 2 + LIGADO.salta + 0.3));
+    if (!cuerdas.has(clave(p))) cuerdas.set(clave(p), muestrasCuerda(frecuencia(p.notas[0].nota, la), tasa, largos.get(clave(p)) + APAGAR * 2 + LIGADO.salta + 0.3, toqueDe(p)?.brillo));
+    const toque = toqueDe(p);
     const pulsada = cuerdas.get(clave(p));
     const salta = p.suave ? Math.round(LIGADO.salta * tasa) : 0;
     const entra = p.suave ? Math.round(LIGADO.releva * tasa) : 0;
@@ -189,11 +208,11 @@ export async function mezclar({ eventos, voces = vocesDe(eventos), golpes = [], 
     const inicio = Math.round(p.s * tasa);
     const suena = Math.min(Math.round((p.dura - (p.releva ? Math.min(LIGADO.separa, p.dura / 4) : 0)) * tasa), Math.round(MAS_LARGA * tasa));
     const cuerda = p.notas.length > 1 || p.entra || p.cae || p.notas.some(seEstira) ? doblar(pulsada, p, suena + sale, tasa, salta) : pulsada.subarray(salta);
-    const volumen = VOLUMEN * (p.suave ? LIGADO.volumen : 1);
+    const volumen = VOLUMEN * (p.suave ? LIGADO.volumen : 1) * (toque?.volumen ?? 1);
     const dedo = p.suave ? LIGADO.golpe * VOLUMEN : 0;
     for (let i = 0, k = inicio; i < suena + sale; i++, k++) {
       if (k === datos.length) { if (!repetir) break; k = 0; }
-      const sostiene = p.suave ? Math.min(2, Math.exp((LIGADO.sostiene * i) / tasa)) : 1;
+      const sostiene = toque ? Math.exp(-i / (toque.dura * tasa)) : p.suave ? Math.min(2, Math.exp((LIGADO.sostiene * i) / tasa)) : 1;
       datos[k] += volumen * sostiene * cuerda[i] * (i < entra ? i / entra : 1) * (i < suena ? 1 : 1 - (i - suena) / sale);
       if (dedo && i < LIGADO.dedo * 5 * tasa) datos[k] += dedo * pulsada[i] * Math.exp(-i / (LIGADO.dedo * tasa));
     }

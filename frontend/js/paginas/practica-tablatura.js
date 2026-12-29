@@ -67,6 +67,7 @@ export class Practica {
   #el(id) { return this.#raiz.querySelector(`#${this.#pre}${id}`); }
 
   get activo() { return this.#toque.activo; }
+  get tramo() { return this.#tramo; }
   get hayTramo() { return this.#tramo !== null; }
 
   // ---------- Escuchar ----------
@@ -197,6 +198,7 @@ export class Practica {
     else this.#tramoHasta(this.#ancla, Math.max(0, Math.min(this.#ed.compases.length - 1, this.#extremo + paso)));
     if (!this.activo) this.#tramoEl.children[this.#extremo < this.#ancla ? 0 : this.#tramoEl.children.length - 1]?.scrollIntoView({ block: "nearest" });
   }
+  elegirTodo() { this.#tramoHasta(0, this.#ed.compases.length - 1); }
   // Una banda por cada fila que toca.
   #pintarTramo() {
     const { alto, filas } = this.#hoja;
