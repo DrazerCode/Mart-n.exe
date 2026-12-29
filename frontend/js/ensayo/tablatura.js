@@ -23,7 +23,7 @@
 //
 // El cursor puede estar sobre un pulso o en el lugar libre que sigue al último, donde al escribir
 // nace un pulso nuevo.
-import { ACENTO, COMPASES } from "./metronomo.js";
+import { ACENTO, COMPASES, NORMAL } from "./metronomo.js";
 import { heredar, leerEstructura, medidasDe, ordenDe } from "./tablatura-estructura.js";
 
 const TECNICA = /^(x?)(m?)(d?)(e?)(?:b([123])(r?))?(v?)([hsl]?)$/;
@@ -91,7 +91,7 @@ export function destinoDe(compases, m, b, cuerda) {
 }
 
 // Los acentos de fábrica de un compás (metronomo.js).
-const nivelesDeFabrica = (compas) => COMPASES.find((c) => c.id === compas)?.niveles || [ACENTO];
+const nivelesDeFabrica = (compas) => COMPASES.find((c) => c.id === compas)?.niveles || Array.from({ length: Number(compas.split("/")[0]) }, (_, i) => (i ? NORMAL : ACENTO));
 
 // Alarga las voces que se dejan sonar hasta que su cuerda se pulsa de nuevo. Al repetir, eso puede
 // ser en la vuelta siguiente; si no, la última puede pasarse un poco del final.

@@ -3,6 +3,7 @@
 // Se crea una Practica por cada tablatura que se abre: la velocidad y el tramo parten de cero.
 import { iconos } from "../iconos.js";
 import { avisar } from "../aviso.js";
+import { COMPASES } from "../ensayo/metronomo.js";
 import { leerAjustes as ajustesMetronomo, nivelesDe } from "../ensayo/metronomo-ajustes.js";
 import { entradaDe, eventoEn, guionDe, mismoLugar } from "../ensayo/tablatura.js";
 import { medidasDe } from "../ensayo/tablatura-estructura.js";
@@ -95,9 +96,11 @@ export class Practica {
   #armarGuion() {
     const { compases, cuerdas, compas } = this.#ed;
     const sube = this.#cejilla();
+    const conocidos = [compas, ...compases.map((c) => c.compas).filter(Boolean)].every((x) => COMPASES.some((c) => c.id === x));
     return guionDe({ compases, cuerdas: cuerdas.map((c) => c + sube), compas, bpm: this.#t.bpm }, {
       tramo: this.#tramo, repetir: this.#repetir, velocidad: this.#velocidad / 100,
-      nivelesDe: (cual) => nivelesDe({ ...ajustesMetronomo(), compas: cual }),
+      // Un compás que el Metrónomo no tiene (1/4, 13/16…) va con los acentos de fábrica.
+      ...(conocidos ? { nivelesDe: (cual) => nivelesDe({ ...ajustesMetronomo(), compas: cual }) } : {}),
     });
   }
   // Parte al principio del tramo o, sin tramo, donde está el cursor; si después no hay nada

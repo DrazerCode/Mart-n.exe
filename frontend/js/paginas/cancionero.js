@@ -33,7 +33,7 @@ import { SIN_FILTROS, cuantosFiltros, filtrar, valoresDe } from "../ensayo/filtr
 import { leerLetra } from "../coleccion/letra.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 import { editarTexto, elegirAcorde, elegirCancion, elegirDeLista, pegarAcordes } from "./cancionero-ventanas.js";
-import { pegarTablatura } from "./tablaturas-ventanas.js";
+import { abrirGuitarPro, pegarTablatura } from "./tablaturas-ventanas.js";
 import { montarVisor } from "./visor-tablatura.js";
 import { abrirTablatura } from "../ensayo/abrir-tablatura.js";
 import { subeLaCejilla } from "../ensayo/tablatura-ajustes.js";
@@ -719,7 +719,8 @@ export function activarCancionero(caja) {
   const agregarTablatura = () => {
     const libres = tablaturas.filter((x) => x.hoja !== h.id);
     return [
-      { texto: "Pegar tablatura…", icono: iconos.letra, accion: pegarLaTablatura },
+      { texto: "Pegar tablatura…", icono: iconos.letra, accion: () => traerTablatura(() => pegarTablatura({ titulo: h.titulo })) },
+      { texto: "Abrir Guitar Pro…", icono: iconos.coleccion, accion: () => traerTablatura(abrirGuitarPro) },
       ...(libres.length ? [{ texto: "Elegir una de Tablaturas…", icono: iconos.enlace, accion: () => elegirTablatura(libres) }] : []),
     ];
   };
@@ -733,9 +734,9 @@ export function activarCancionero(caja) {
     "-",
     ...agregarTablatura(),
   ];
-  async function pegarLaTablatura() {
+  async function traerTablatura(abrirla) {
     const esta = h;
-    const nueva = await pegarTablatura({ titulo: esta.titulo });
+    const nueva = await abrirla();
     if (nueva) await enlazarTablatura(nueva, esta);
   }
   async function elegirTablatura(libres) {
