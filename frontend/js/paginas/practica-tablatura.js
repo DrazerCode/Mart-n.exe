@@ -3,6 +3,7 @@
 // Se crea una Practica por cada tablatura que se abre: la velocidad y el tramo parten de cero.
 import { iconos } from "../iconos.js";
 import { avisar } from "../aviso.js";
+import { aLaVista } from "../ensayo/tablatura-hoja.js";
 import { COMPASES } from "../ensayo/metronomo.js";
 import { leerAjustes as ajustesMetronomo, nivelesDe } from "../ensayo/metronomo-ajustes.js";
 import { entradaDe, eventoEn, guionDe, mismoLugar } from "../ensayo/tablatura.js";
@@ -207,7 +208,7 @@ export class Practica {
   extenderTramo(paso) {
     if (!this.#tramo) this.#tramoHasta(this.#ed.cursor.m, this.#ed.cursor.m);
     else this.#tramoHasta(this.#ancla, Math.max(0, Math.min(this.#ed.compases.length - 1, this.#extremo + paso)));
-    if (!this.activo) this.#tramoEl.children[this.#extremo < this.#ancla ? 0 : this.#tramoEl.children.length - 1]?.scrollIntoView({ block: "nearest" });
+    if (!this.activo) aLaVista(this.#tramoEl.children[this.#extremo < this.#ancla ? 0 : this.#tramoEl.children.length - 1], 10);
   }
   elegirTodo() { this.#tramoHasta(0, this.#ed.compases.length - 1); }
   // Una banda por cada fila que toca.

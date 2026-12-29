@@ -1,7 +1,7 @@
 # Hoja de ruta
 
 Dónde va Martín.exe y qué sigue. El detalle técnico de lo ya hecho está en [README.md](README.md).
-Se actualiza al cerrar cada etapa. Última revisión: 28-12-2026, versión 0.10.20.
+Se actualiza al cerrar cada etapa. Última revisión: 28-12-2026, versión 0.11.0.
 
 ## Música
 
@@ -17,8 +17,8 @@ Se actualiza al cerrar cada etapa. Última revisión: 28-12-2026, versión 0.10.
 | v0.8 | Descubridor: tus gustos, música nueva, mezclas | Cerrada |
 | v0.9 | Ensayo: afinador, metrónomo y acordes | Cerrada |
 | v0.10 | Cancionero | Cerrada |
-| **v0.11** | **Tablaturas** | **En curso** (etapas 1 a 9 de 10 hechas) |
-| v1.0 | Música completa | Pendiente |
+| v0.11 | Tablaturas | Cerrada |
+| **v1.0** | **Música completa** | **Sigue** |
 
 Orden de prioridad de instrumentos: guitarra, ukelele, bajo.
 
@@ -44,7 +44,7 @@ Decisiones:
 
 ### v0.11 Tablaturas
 
-Editor de tablaturas del estilo de Guitar Pro.
+Editor de tablaturas del estilo de Guitar Pro. Cerrada el 28-12-2026.
 
 Decisiones de Martin (26-12-2026):
 
@@ -69,7 +69,7 @@ Etapas:
 7. **Estructura** (0.10.18, hecho): repeticiones, partes (Intro, Coro) y cambios de compás y tempo a mitad de la canción.
 8. **Acordes** (0.10.19, hecho): insertarlos desde el diccionario, con su nombre arriba y rasgueo.
 9. **Abrir Guitar Pro** (0.10.20, hecho): `.gp3` a `.gp5`, `.gpx` y `.gp`, eligiendo la pista.
-10. **Cierre** (0.11.0): pulir con lo que Martin haya anotado al usarla.
+10. **Cierre** (0.11.0, hecho): recorrido completo en la app y arreglos.
 
 Orden aprobado por Martin (28-12-2026). Cada técnica se escribe, se dibuja, suena y se lee al pegar; hasta que exista, al
 pegar se salta. Guitar Pro va al final porque esos archivos traen técnicas, repeticiones y cambios de compás.

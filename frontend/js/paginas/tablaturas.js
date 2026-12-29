@@ -20,7 +20,7 @@ import { transponer, transponerTono, usaBemoles } from "../ensayo/cancion.js";
 import { tocarAcorde, tocarNota } from "../ensayo/cuerda.js";
 import { DURACIONES, NOMBRES, Editor, leerTecnica } from "../ensayo/tablatura.js";
 import { bendSvg, entradaSvg, ligadoSvg, notaSvg, rasgueoSvg, silencioSvg, slideSvg, unirSvg, vibratoSvg, yCuerda } from "../ensayo/tablatura-dibujo.js";
-import { HojaTablatura } from "../ensayo/tablatura-hoja.js";
+import { HojaTablatura, aLaVista } from "../ensayo/tablatura-hoja.js";
 import { leerPegada } from "../ensayo/tablatura-pegar.js";
 import { leerAjustes, subeLaCejilla } from "../ensayo/tablatura-ajustes.js";
 import { Practica, htmlPractica } from "./practica-tablatura.js";
@@ -362,6 +362,8 @@ export function activarTablaturas(caja) {
       guardar();
       dibujarHoja();
     } else pintarCursor();
+    // Al elegir en un menú con el mouse, el foco se pierde con él: vuelve a la hoja, para seguir escribiendo.
+    if (document.activeElement === document.body) $("tb-hoja").focus({ preventScroll: true });
   }
 
   // ---------- Dibujar ----------
@@ -376,7 +378,7 @@ export function activarTablaturas(caja) {
     const { m, b, c } = ed.cursor;
     const el = $("tb-cursor");
     hoja.poner(el, m, b, yCuerda(c, ed.cuerdas.length));
-    if (!practica.activo) el.scrollIntoView({ block: "nearest" });
+    if (!practica.activo) aLaVista(el, 90);
     const compas = ed.compasEn(m);
     if ($("tb-compas").textContent !== compas) $("tb-compas").innerHTML = `<span class="mono">${compas}</span>${iconos.abajo}`;
     caja.querySelectorAll("[data-duracion]").forEach((x) => x.setAttribute("aria-pressed", String(Number(x.dataset.duracion) === ed.duracion.d)));

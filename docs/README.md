@@ -1739,3 +1739,20 @@ Todo está en `js/ensayo/tablatura-estructura.js`, sin pantalla y con pruebas.
 - **Compases raros** (1/4, 13/16…) se leen y suenan, aunque no estén en el menú.
 - **Pruebas**: los archivos se fabrican en la misma prueba con alphaTab. Además se probó con 25 archivos reales de Martin:
   abrieron todos, y de las 51.796 notas de sus 113 pistas de cuerda, el 99,93 % quedó con la misma altura y en el mismo momento.
+
+## v0.11 cerrada (0.11.0)
+
+Tablaturas completa para esta versión: escribir y escuchar (0.10.9), practicar (0.10.10), pegar, enlazar con el Cancionero,
+ligados, slides, bends y vibrato (0.10.14), mano derecha (0.10.15), estructura (0.10.18), acordes (0.10.19) y Guitar Pro
+(0.10.20). Sigue la v1.0.
+
+El cierre se probó en la app de verdad con una carpeta de datos aparte: crear, escribir, pegar, abrir los cinco formatos de
+Guitar Pro, escuchar, enlazar, recargar y borrar. De ahí salieron dos arreglos:
+
+- `aLaVista()` (`js/ensayo/tablatura-hoja.js`) desplaza solo la hoja. Con `scrollIntoView`, en una ventana baja se movía la
+  página entera mientras sonaba.
+- Después de elegir en un menú con el mouse, el foco vuelve a la hoja.
+
+**Para manejar la app desde un script**: se compila una copia con `--remote-debugging-port` en
+`application.WindowsOptions{AdditionalBrowserArgs}`, usando `go build -overlay` para no tocar `main.go`, y se abre con `APPDATA`
+apuntando a otra carpeta. La variable de entorno de WebView2 no sirve: Wails pone las suyas.
