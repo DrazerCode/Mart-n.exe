@@ -3,8 +3,11 @@
 // Se crea una Practica por cada tablatura que se abre: la velocidad y el tramo parten de cero.
 import { iconos } from "../iconos.js";
 import { avisar } from "../aviso.js";
+import { aLaVista } from "../ensayo/tablatura-hoja.js";
+import { COMPASES } from "../ensayo/metronomo.js";
 import { leerAjustes as ajustesMetronomo, nivelesDe } from "../ensayo/metronomo-ajustes.js";
 import { entradaDe, eventoEn, guionDe, mismoLugar } from "../ensayo/tablatura.js";
+import { medidasDe } from "../ensayo/tablatura-estructura.js";
 import { Toque } from "../ensayo/tablatura-sonido.js";
 import { salidaDeMusica } from "../ensayo/salida-musica.js";
 
@@ -35,6 +38,7 @@ export class Practica {
   #arrastra = null;   // el compás donde empezó a arrastrar el mouse
   #eligio = false;
   #guion = null;      // el que suena
+  #cuenta = null;     // la entrada con que partió
   #cuadro = 0;
   #reloj = 0;
   #va = -1;           // el evento que suena
@@ -84,13 +88,21 @@ export class Practica {
     this.#pintarBoton();
     this.#donde(null);
   }
-  #bpm() { return (this.#t.bpm * this.#velocidad) / 100; }
+  // La cuenta de entrada va con el compás y el tempo de donde se parte.
+  #entrada(m) {
+    const { compas, bpm } = medidasDe(this.#ed.compases, { compas: this.#ed.compas, bpm: this.#t.bpm })[m];
+    return entradaDe({ compas, bpm: (bpm * this.#velocidad) / 100 });
+  }
   // Los acentos, el sonido y el volumen de los golpes son los del Metrónomo.
   #armarGuion() {
     const { compases, cuerdas, compas } = this.#ed;
     const sube = this.#cejilla();
-    return guionDe({ compases, cuerdas: cuerdas.map((c) => c + sube), compas, bpm: this.#bpm() },
-      { tramo: this.#tramo, repetir: this.#repetir, niveles: nivelesDe({ ...ajustesMetronomo(), compas }) });
+    const conocidos = [compas, ...compases.map((c) => c.compas).filter(Boolean)].every((x) => COMPASES.some((c) => c.id === x));
+    return guionDe({ compases, cuerdas: cuerdas.map((c) => c + sube), compas, bpm: this.#t.bpm }, {
+      tramo: this.#tramo, repetir: this.#repetir, velocidad: this.#velocidad / 100,
+      // Un compás que el Metrónomo no tiene (1/4, 13/16…) va con los acentos de fábrica.
+      ...(conocidos ? { nivelesDe: (cual) => nivelesDe({ ...ajustesMetronomo(), compas: cual }) } : {}),
+    });
   }
   // Parte al principio del tramo o, sin tramo, donde está el cursor; si después no hay nada
   // escrito, desde el principio.
@@ -98,8 +110,9 @@ export class Practica {
     const nuevo = this.#armarGuion();
     if (!nuevo.eventos.length) { this.parar(); return avisar(this.#tramo ? "Ese tramo está vacío" : "Todavía no hay nada escrito"); }
     const { m, b } = this.#ed.cursor;
-    const desde = this.#tramo ? 0 : nuevo.eventos.find((e) => e.m > m || (e.m === m && e.b >= b))?.s || 0;
-    this.#sonar(nuevo, () => desde, conEntrada);
+    const parte = (!this.#tramo && nuevo.eventos.find((e) => e.m > m || (e.m === m && e.b >= b))) || nuevo.eventos[0];
+    this.#cuenta = this.#entrada(parte.m);
+    this.#sonar(nuevo, () => (parte === nuevo.eventos[0] ? 0 : parte.s), conEntrada);
   }
   // Cambió la velocidad, el tramo, la cejilla o el metrónomo: sigue por donde va.
   retocar() {
@@ -116,7 +129,7 @@ export class Practica {
     this.#toque.tocar(nuevo, {
       desde, repetir: this.#repetir, la: Number(localStorage.getItem("afinador.la")) || 440,
       metronomo: this.#ajustes.metronomo ? { sonido, volumen } : null,
-      entrada: conEntrada ? entradaDe({ compas: this.#ed.compas, bpm: this.#bpm() }) : null,
+      entrada: conEntrada ? this.#cuenta : null,
       conEntrada: { sonido, volumen },
       alSonar: () => { this.#guion = nuevo; this.#va = -1; },
     }).catch((e) => { this.#dejarDeSeguir(); avisar(`No se pudo tocar: ${e.message}`); });
@@ -131,8 +144,7 @@ export class Practica {
     this.#toque.seguirVolumen();
     const lugar = this.#toque.lugar;
     if (lugar && lugar.segundo === null) {
-      const { pulso } = entradaDe({ compas: this.#ed.compas, bpm: this.#bpm() });
-      this.#donde(`Entrada: ${Math.floor(lugar.entrada / pulso) + 1}`);
+      this.#donde(`Entrada: ${Math.floor(lugar.entrada / this.#cuenta.pulso) + 1}`);
     }
     const i = lugar && lugar.segundo !== null ? eventoEn(this.#guion.eventos, lugar.segundo + 0.01) : -1;
     if (i !== this.#va && i >= 0) {
@@ -196,7 +208,7 @@ export class Practica {
   extenderTramo(paso) {
     if (!this.#tramo) this.#tramoHasta(this.#ed.cursor.m, this.#ed.cursor.m);
     else this.#tramoHasta(this.#ancla, Math.max(0, Math.min(this.#ed.compases.length - 1, this.#extremo + paso)));
-    if (!this.activo) this.#tramoEl.children[this.#extremo < this.#ancla ? 0 : this.#tramoEl.children.length - 1]?.scrollIntoView({ block: "nearest" });
+    if (!this.activo) aLaVista(this.#tramoEl.children[this.#extremo < this.#ancla ? 0 : this.#tramoEl.children.length - 1], 10);
   }
   elegirTodo() { this.#tramoHasta(0, this.#ed.compases.length - 1); }
   // Una banda por cada fila que toca.

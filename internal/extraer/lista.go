@@ -1,6 +1,6 @@
 package extraer
 
-// Listas de reproducción de YouTube (0.10.17): qué videos tiene una, sin bajar nada.
+// Listas de reproducción de YouTube (0.11.1): qué videos tiene una, sin bajar nada.
 
 import (
 	"bytes"

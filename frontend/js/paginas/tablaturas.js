@@ -12,20 +12,22 @@
 import { iconos } from "../iconos.js";
 import { texto } from "../formato.js";
 import { llamar } from "../go.js";
-import { avisar, menuContextual, pedirTexto, preguntar } from "../aviso.js";
+import { avisar, menuContextual, menuEn, pedirTexto, preguntar } from "../aviso.js";
 import { INSTRUMENTOS, afinacionesDe, leerPlantillas, resumen } from "../ensayo/afinaciones.js";
 import { COMPASES, limitar } from "../ensayo/metronomo.js";
-import { tocarNota } from "../ensayo/cuerda.js";
+import { MAX_VECES } from "../ensayo/tablatura-estructura.js";
+import { transponer, transponerTono, usaBemoles } from "../ensayo/cancion.js";
+import { tocarAcorde, tocarNota } from "../ensayo/cuerda.js";
 import { DURACIONES, NOMBRES, Editor, leerTecnica } from "../ensayo/tablatura.js";
-import { bendSvg, entradaSvg, ligadoSvg, notaSvg, silencioSvg, slideSvg, unirSvg, vibratoSvg, yCuerda } from "../ensayo/tablatura-dibujo.js";
-import { HojaTablatura } from "../ensayo/tablatura-hoja.js";
+import { bendSvg, entradaSvg, ligadoSvg, notaSvg, rasgueoSvg, silencioSvg, slideSvg, unirSvg, vibratoSvg, yCuerda } from "../ensayo/tablatura-dibujo.js";
+import { HojaTablatura, aLaVista } from "../ensayo/tablatura-hoja.js";
 import { leerPegada } from "../ensayo/tablatura-pegar.js";
 import { leerAjustes, subeLaCejilla } from "../ensayo/tablatura-ajustes.js";
 import { Practica, htmlPractica } from "./practica-tablatura.js";
 import { llenarPantalla } from "../ensayo/llenar-pantalla.js";
 import { tiempoEnsayo } from "../ensayo/tiempo-ensayo.js";
 import { abrirHoja } from "../ensayo/abrir-cancionero.js";
-import { pegarTablatura } from "./tablaturas-ventanas.js";
+import { abrirGuitarPro, elegirPostura, pegarTablatura } from "./tablaturas-ventanas.js";
 import { elegirHoja } from "./cancionero-ventanas.js";
 
 const ESPERA_GUARDAR = 500;
@@ -133,10 +135,11 @@ export function activarTablaturas(caja) {
   $("tb-nueva").onclick = (e) => {
     e.stopPropagation();
     const r = e.currentTarget.getBoundingClientRect();
-    menuContextual({ clientX: r.left, clientY: r.top - 200 }, [
+    menuContextual({ clientX: r.left, clientY: r.top - 240 }, [
       ...INSTRUMENTOS.map((i) => ({ texto: i.nombre, icono: iconos.nota, accion: () => crear(i.id) })),
       "-",
       { texto: "Pegar tablatura…", icono: iconos.letra, accion: async () => { const nueva = await pegarTablatura(); if (nueva) agregar(nueva); } },
+      { texto: "Abrir Guitar Pro…", icono: iconos.coleccion, accion: async () => { const nueva = await abrirGuitarPro(); if (nueva) agregar(nueva); } },
     ]);
   };
   async function crear(instrumento) {
@@ -207,10 +210,14 @@ export function activarTablaturas(caja) {
           <button data-tecnica="x" title="Apagada (X)" aria-label="Apagada">×</button>
           <button data-tecnica="d" class="tb-letras" title="Dejar sonar (D)" aria-label="Dejar sonar">sonar</button>
           <button id="tb-unir" title="Unir con el pulso anterior (U)" aria-label="Unir con el pulso anterior">${unirSvg}</button>
+          <button data-rasgueo="b" title="Rasgueo hacia abajo (Mayús + ↓)" aria-label="Rasgueo hacia abajo">${rasgueoSvg("b")}</button>
+          <button data-rasgueo="s" title="Rasgueo hacia arriba (Mayús + ↑)" aria-label="Rasgueo hacia arriba">${rasgueoSvg("s")}</button>
         </div>
         <div class="tb-grupo">
         <button class="boton-herramienta" id="tb-compas" title="Compás"></button>
         <button class="boton-herramienta" id="tb-afinacion" title="Afinación"></button>
+        <button class="boton-redondo" id="tb-acorde" title="Acorde (A)" aria-label="Acorde">${iconos.acordes}</button>
+        <button class="boton-redondo" id="tb-estructura" title="Partes, repeticiones y tempo (C)" aria-label="Partes, repeticiones y tempo">${iconos.estructura}</button>
         <button class="boton-herramienta" id="tb-mas-compas" title="Agregar un compás">${iconos.mas}<span>Compás</span></button>
         <button class="boton-redondo" id="tb-menos-compas" title="Borrar el compás" aria-label="Borrar el compás">${iconos.borrar}</button>
         </div>
@@ -242,6 +249,10 @@ export function activarTablaturas(caja) {
     boton("tb-tresillo", () => cambio(ed.ponerDuracion({ t: !ed.duracion.t })));
     boton("tb-silencio", () => cambio(ed.silencio()));
     boton("tb-unir", unir);
+    $("tb-acorde").onclick = acorde;
+    caja.querySelectorAll("[data-rasgueo]").forEach((b) => {
+      b.onclick = (e) => { rasguear(b.dataset.rasgueo); if (e.detail) $("tb-hoja").focus({ preventScroll: true }); };
+    });
     boton("tb-mas-compas", () => cambio(ed.agregarCompas()));
     boton("tb-menos-compas", () => cambio(ed.borrarCompas()));
     caja.querySelectorAll("[data-duracion]").forEach((b) => {
@@ -266,7 +277,8 @@ export function activarTablaturas(caja) {
         { texto: "Con vuelta", marca: vuelta, accion: () => tecnica(() => ed.alternarVuelta()) },
       ];
     });
-    desplegar("tb-compas", () => COMPASES.map((c) => ({ texto: c.id, marca: c.id === t.compas, accion: () => cambio(ed.ponerCompas(c.id)) })));
+    desplegar("tb-compas", () => COMPASES.map((c) => ({ texto: c.id, marca: c.id === ed.compasEn(ed.cursor.m), accion: () => ponerCompas(c.id) })));
+    desplegar("tb-estructura", menuEstructura);
     desplegar("tb-afinacion", () => afinacionesDe(t.instrumento, plantillas()).map((a) => ({
       texto: a.nombre, detalle: resumen(a), marca: a.nombre === t.afinacion,
       accion: () => {
@@ -316,6 +328,32 @@ export function activarTablaturas(caja) {
     if (ed.unirConAnterior()) cambio(true); else avisar("No hay una nota antes que pueda seguir sonando");
   }
 
+  // ---------- Acordes y rasgueo ----------
+  async function acorde() {
+    const esta = t;
+    const usados = new Map(); // por nombre y forma: el mismo Am puede estar en dos partes del mástil
+    for (const p of ed.compases.flatMap((c) => c.pulsos)) {
+      if (!p.a || !p.n.length) continue;
+      const trastes = ed.cuerdas.map((_, c) => p.n.find((n) => n[0] === c)?.[1] ?? -1);
+      usados.set(`${p.a} ${trastes}`, { nombre: p.a, trastes });
+    }
+    // Los de la canción enlazada, como se pisan ahí: con su tono y su cejilla.
+    const h = cancion();
+    const corre = h ? h.transporte - h.cejilla : 0;
+    const bemoles = h && usaBemoles(transponerTono(h.tono, corre));
+    const deLaCancion = [...new Set((h?.acordes || []).map((a) => transponer(a, corre, bemoles)))].slice(0, 16);
+    const r = await elegirPostura({ cuerdas: ed.cuerdas, nombre: ed.pulso?.a, trastes: ed.trastes, usados: [...usados.values()].slice(0, 16), deLaCancion });
+    if (!vivo || t !== esta) return;
+    $("tb-hoja").focus({ preventScroll: true });
+    if (!r) return;
+    cambio(ed.ponerAcorde(r.nombre, r.trastes));
+    if (r.trastes) tocarAcorde(ed.trastes.flatMap((f, c) => (f < 0 ? [] : [ed.cuerdas[c] + f + sube()])), { la: laDeReferencia(), segundos: 2 }).catch(() => {});
+  }
+  function rasguear(hacia) {
+    if (ed.rasguear(hacia, practica.tramo)) cambio(true);
+    else avisar("El rasgueo necesita más de una nota");
+  }
+
   // Después de cada cambio del Editor: guardar y dibujar.
   function cambio(si) {
     if (si) {
@@ -324,6 +362,8 @@ export function activarTablaturas(caja) {
       guardar();
       dibujarHoja();
     } else pintarCursor();
+    // Al elegir en un menú con el mouse, el foco se pierde con él: vuelve a la hoja, para seguir escribiendo.
+    if (document.activeElement === document.body) $("tb-hoja").focus({ preventScroll: true });
   }
 
   // ---------- Dibujar ----------
@@ -331,7 +371,6 @@ export function activarTablaturas(caja) {
     hoja.dibujar(ed);
     practica.alDibujar();
     $("tb-subtitulo").textContent = subtitulo();
-    $("tb-compas").innerHTML = `<span class="mono">${t.compas}</span>${iconos.abajo}`;
     $("tb-afinacion").innerHTML = `<span>${texto(t.afinacion)}</span>${iconos.abajo}`;
     pintarCursor();
   }
@@ -339,17 +378,65 @@ export function activarTablaturas(caja) {
     const { m, b, c } = ed.cursor;
     const el = $("tb-cursor");
     hoja.poner(el, m, b, yCuerda(c, ed.cuerdas.length));
-    if (!practica.activo) el.scrollIntoView({ block: "nearest" });
+    if (!practica.activo) aLaVista(el, 90);
+    const compas = ed.compasEn(m);
+    if ($("tb-compas").textContent !== compas) $("tb-compas").innerHTML = `<span class="mono">${compas}</span>${iconos.abajo}`;
     caja.querySelectorAll("[data-duracion]").forEach((x) => x.setAttribute("aria-pressed", String(Number(x.dataset.duracion) === ed.duracion.d)));
     $("tb-puntillo").setAttribute("aria-pressed", String(ed.duracion.p));
     $("tb-tresillo").setAttribute("aria-pressed", String(ed.duracion.t));
     $("tb-silencio").setAttribute("aria-pressed", String(Boolean(ed.pulso && !ed.pulso.n.length)));
     caja.querySelectorAll("[data-tecnica]").forEach((x) => x.setAttribute("aria-pressed", String(Boolean(ed.nota?.[2]?.includes(x.dataset.tecnica)))));
+    caja.querySelectorAll("[data-rasgueo]").forEach((x) => x.setAttribute("aria-pressed", String(ed.pulso?.r === x.dataset.rasgueo)));
     $("tb-unir").setAttribute("aria-pressed", String(Boolean(ed.nota) && ed.vieneUnida()));
     $("tb-bend").setAttribute("aria-pressed", String(Boolean(leerTecnica(ed.nota?.[2])?.bend)));
     $("tb-deshacer").disabled = !ed.puedeDeshacer;
     $("tb-rehacer").disabled = !ed.puedeRehacer;
     if (!practica.activo) pintarDonde();
+  }
+
+  // ---------- Partes, repeticiones, compás y tempo ----------
+  const PARTES = ["Intro", "Verso", "Precoro", "Coro", "Puente", "Solo", "Final"];
+  const estructura = (cambios) => cambio(ed.ponerEstructura(cambios));
+  function ponerCompas(compas) {
+    const { m } = ed.cursor;
+    if (!ed.ponerCompas(compas)) return;
+    cambio(true);
+    if (m) avisar(`${compas} desde el compás ${m + 1}`);
+  }
+  // Lo que se elige vale para el compás del cursor. Cada opción con más de un valor abre otro menú.
+  function menuEstructura() {
+    const { parte = "", abre, cierra, casilla = [], bpm } = ed.estructura;
+    const { tramo } = practica;
+    const veces = (hacer, actual) => [2, 3, 4, 8].map((n) => ({ texto: `${n} veces`, marca: actual === n, accion: () => hacer(n) }));
+    return [
+      { texto: "Parte", icono: iconos.letra, detalle: parte, accion: (donde) => menuEn(donde, [
+        ...PARTES.map((p) => ({ texto: p, marca: p === parte, accion: () => estructura({ parte: p }) })),
+        { texto: "Otra…", accion: async () => { const p = await pedirTexto({ titulo: "Nombre de la parte", valor: parte }); if (p && vivo) estructura({ parte: p }); } },
+        ...(parte ? ["-", { texto: "Quitar", icono: iconos.quitar, accion: () => estructura({ parte: "" }) }] : []),
+      ]) },
+      "-",
+      ...(tramo ? [{ texto: "Repetir los elegidos", icono: iconos.repetir, detalle: `${tramo.de + 1} a ${tramo.a + 1}`, accion: (donde) => menuEn(donde, veces((n) => cambio(ed.repetirTramo(tramo, n)))) }] : []),
+      { texto: "Empieza repetición", icono: iconos.repetir, marca: abre, accion: () => estructura({ abre: !abre }) },
+      { texto: "Termina repetición", icono: iconos.repetir, detalle: cierra ? `×${cierra}` : "", accion: (donde) => menuEn(donde, [
+        ...veces((n) => estructura({ cierra: n }), cierra),
+        { texto: "Otras veces…", accion: async () => {
+          const n = parseInt(await pedirTexto({ titulo: "¿Cuántas veces se toca?", valor: String(cierra || "") }), 10);
+          if (!n || !vivo) return;
+          if (n >= 2 && n <= MAX_VECES) estructura({ cierra: n }); else avisar(`De 2 a ${MAX_VECES} veces`);
+        } },
+        ...(cierra ? ["-", { texto: "Quitar", icono: iconos.quitar, accion: () => estructura({ cierra: 0 }) }] : []),
+      ]) },
+      { texto: "Solo en la vuelta", icono: iconos.siguiente, detalle: casilla.join(", "), accion: (donde) => menuEn(donde, [
+        ...[1, 2, 3, 4].map((n) => ({ texto: `${n}ª`, marca: casilla.includes(n), accion: () => estructura({ casilla: casilla.includes(n) ? casilla.filter((x) => x !== n) : [...casilla, n] }) })),
+        ...(casilla.length ? ["-", { texto: "En todas", icono: iconos.quitar, accion: () => estructura({ casilla: [] }) }] : []),
+      ]) },
+      "-",
+      { texto: "Tempo desde aquí…", icono: iconos.metronomo, detalle: bpm ? `♩ = ${bpm}` : "", accion: async () => {
+        const n = parseInt(await pedirTexto({ titulo: `Tempo desde el compás ${ed.cursor.m + 1}`, valor: String(bpm || t.bpm) }), 10);
+        if (n && vivo) estructura({ bpm: limitar(n) });
+      } },
+      ...(bpm ? [{ texto: "Quitar el cambio de tempo", icono: iconos.quitar, accion: () => estructura({ bpm: 0 }) }] : []),
+    ];
   }
 
   // ---------- La canción del Cancionero ----------
@@ -392,7 +479,7 @@ export function activarTablaturas(caja) {
     const pegado = e.clipboardData?.getData("text/plain");
     if (!pegado?.trim()) return;
     e.preventDefault();
-    const leida = leerPegada(pegado, { compas: ed.compas });
+    const leida = leerPegada(pegado, { compas: ed.compasEn(ed.cursor.m) });
     if (!leida) return avisar("Eso no parece una tablatura");
     if (leida.cuerdas !== ed.cuerdas.length) return avisar(`Esa tablatura es de ${leida.cuerdas} cuerdas`);
     cambio(ed.insertarCompases(leida.compases));
@@ -415,6 +502,9 @@ export function activarTablaturas(caja) {
     x: () => tecnica("x"),
     d: () => tecnica("d"),
     u: () => unir(),
+    c: () => $("tb-estructura").click(),
+    a: () => acorde(),
+    ",": () => cambio(ed.repetirPulso()),
     "Mayús+s": () => tecnica("e"),
     "Mayús+b": () => tecnica(() => ed.alternarVuelta()),
     Delete: () => cambio(ed.borrarNota()),
@@ -439,6 +529,7 @@ export function activarTablaturas(caja) {
     } else if (FLECHAS[e.key]) {
       if (e.shiftKey) { // en el resto de la app adelantan la música
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); practica.extenderTramo(e.key === "ArrowRight" ? 1 : -1); }
+        if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); if (!e.repeat) rasguear(e.key === "ArrowDown" ? "b" : "s"); }
         return;
       }
       hacer = () => { if (practica.activo) practica.parar(); cambio(ed.mover(FLECHAS[e.key])); };
@@ -451,7 +542,7 @@ export function activarTablaturas(caja) {
     else hacer = TECLAS[letra];
     if (!hacer) return; // las demás siguen a teclado/atajos.js
     e.preventDefault();
-    if (e.repeat && [" ", "Enter", "t", "r", ".", "l", "m", "e", "h", "s", "b", "v", "p", "x", "d", "u", "Mayús+s", "Mayús+b"].includes(letra)) return;
+    if (e.repeat && [" ", "Enter", "t", "r", ".", "l", "m", "e", "h", "s", "b", "v", "p", "x", "d", "u", "c", "a", "Mayús+s", "Mayús+b"].includes(letra)) return;
     hacer();
   }
 

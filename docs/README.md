@@ -86,6 +86,7 @@ Mart-n.exe/
     js/separar-voz.js     quitar la voz con IA (descarga, decodifica, guarda la pista sin voz)
     js/separar-voz-trabajo.js  el Web Worker que corre el modelo (WebGPU)
     js/vendor/demucs/     demucs-web (MIT), recortado para calcular solo la voz
+    js/vendor/alphatab/   alphaTab 1.9.0 (MPL-2.0), sin cambios: solo lee archivos de Guitar Pro
     js/coleccion/preparar-karaoke.js  opción de menú «Preparar para karaoke»
     js/karaoke.js         la pantalla Karaoke (letra grande, quitar voz, desfase)
     js/actualizador.js    indicador de versión (verde «Actualizado» / ámbar «Actualizar a…»)
@@ -642,7 +643,7 @@ quien tenga los derechos; lo que se baje es responsabilidad de quien usa la app.
 - **¿Ya la tengo?** (`Biblioteca.Coincidencias`, sin fijarse en tildes, mayúsculas ni signos): mismo título y artista detiene
   la descarga hasta confirmar. Si solo coincide el nombre, o es otra versión («En vivo», «Remaster»), avisa y sigue.
 
-### Listas de YouTube (0.10.17)
+### Listas de YouTube (0.11.1)
 
 Al pegar el enlace de una lista se abre una ventana con sus videos y casillas (`paginas/agregar-lista.js`). Los elegidos
 entran a la misma cola, si se quiere con una marca para todos.
@@ -1349,6 +1350,10 @@ funcionan en cualquier página mientras no estés escribiendo.
 | X, U | Nota apagada, seguir sonando desde el pulso anterior |
 | Supr, Retroceso, Insert | Borrar la nota, borrar el pulso, insertar un pulso |
 | Intro | Agregar un compás |
+| C | Partes, repeticiones y tempo del compás |
+| A | Acorde del diccionario |
+| , (coma) | Repetir el pulso anterior y avanzar |
+| Mayús + ↓ ↑ | Rasgueo; en un lugar libre, repite el acorde y avanza |
 | Ctrl + Z, Ctrl + Y | Deshacer, rehacer |
 | Espacio | Escuchar o detener (fuera de la hoja, P) |
 | Ctrl + V | Pegar una tablatura escrita como texto, después del compás del cursor |
@@ -1652,8 +1657,10 @@ Ctrl + V en la hoja, que agrega los compases después del actual. Lo entiende `j
    pulsa: dice cuánto se estira. 7b9r7 vuelve, 7~ es vibrato, x es
    una apagada y (7) es la misma nota que sigue sonando. «P.M.---» y «let ring---» se leen del renglón de arriba. Las técnicas que el editor aún no tiene se saltan, y la ventana dice cuáles.
 4. **Ritmo**: el texto no lo trae. `cuadricula()` busca, en cada compás, qué figura calza con el espacio entre los números.
-   Con tablaturas parejas acierta; con las escritas a ojo es una aproximación, y se corrige con + y −. El compás (4/4) se
-   elige en la ventana.
+   Con tablaturas parejas acierta; con las escritas a ojo es una aproximación, y se corrige con + y −. El compás se
+   elige en la ventana, o se toma del texto si dice «Time: 3/4».
+5. **Estructura**: |: :|, x4 al final del renglón, [Coro] antes del sistema, «Tempo: 120» y los acordes del
+   renglón de arriba, que quedan en el pulso más cercano.
 
 ### A la par de la letra (0.10.14)
 
@@ -1704,3 +1711,66 @@ Ctrl + V en la hoja, que agrega los compases después del actual. Lo entiende `j
 - **Sonido**: palm mute y apagadas usan una cuerda más opaca que se apaga rápido. Se ajustan en `PALMA` y `APAGADA`.
 - **Dibujo**: el palm mute y el dejar sonar van en un renglón bajo el ritmo, que solo aparece si la tablatura los usa.
 - **P en la hoja** es palm mute; para escuchar está Espacio.
+
+### Estructura (0.10.18)
+
+Todo está en `js/ensayo/tablatura-estructura.js`, sin pantalla y con pruebas.
+
+- **Cómo se guarda**: en el mismo compás, junto a sus pulsos: `parte`, `compas` y `bpm` (rigen desde ahí hasta el próximo
+  cambio), `abre` y `cierra: 3` (se toca 3 veces en total), y `casilla: [1]` (solo en esa vuelta). El compás y el tempo de la
+  tablatura son los del principio.
+- **En qué orden se toca**: `ordenDe()` despliega las repeticiones, y `guionDe()` arma los tiempos con ese orden. Un ligado
+  suena solo si la nota de llegada es la que sigue al tocar. Dentro de un tramo elegido no se despliegan: van uno tras otro.
+- **Compás**: el botón de arriba muestra el que rige donde está el cursor, y lo cambia desde ahí. En el primero, es el de toda
+  la tablatura.
+- **Tempo**: el de abajo es el del principio; los cambios se ponen en el menú de la C. La velocidad vale para todos.
+- **Al borrar un compás**, lo que regía desde él pasa al siguiente (`heredar()`).
+- **Al cambiar algo mientras suena**, `mismoLugar()` busca la misma nota en la misma vuelta.
+- **Dibujo**: las partes, casillas y tempos van en un renglón arriba que solo aparece si se usan (`extrasDe()`).
+
+### Acordes y rasgueo (0.10.19)
+
+- **Cómo se guarda**: en el pulso, `a: "Am7"` es el nombre que va arriba y `r` el rasgueo, `"b"` hacia abajo (de la cuerda
+  grave a la aguda) o `"s"` hacia arriba. Las notas son las de siempre: un acorde insertado se puede corregir nota por nota.
+- **La ventana** (`elegirPostura()` en `js/paginas/tablaturas-ventanas.js`) usa el diccionario de la v0.9 tal cual: las posturas
+  salen de `posiciones()` con la afinación de la tablatura, y también están los acordes propios. Si el pulso ya tiene notas,
+  propone su nombre (`reconocer()`) y permite poner solo el nombre. Ofrece los ya usados y los de la canción enlazada, con su
+  tono y su cejilla.
+- **Repetir**: la coma copia el pulso anterior, sin el nombre. Mayús + ↓ ↑ en un lugar libre hace lo mismo con ese rasgueo.
+- **Sonido**: en `guionDe()` cada cuerda entra `RASGUEO.separa` segundos después de la otra; en un pulso corto se aprieta.
+- **Dibujo**: la flecha va bajo el ritmo y dice para dónde va la mano, no hacia qué lado de la tablatura.
+
+### Abrir Guitar Pro (0.10.20)
+
+«Nueva tablatura» › «Abrir Guitar Pro…», o el menú de la tablatura en el Cancionero. Lee .gp3, .gp4, .gp5, .gpx y .gp.
+
+- **alphaTab** (`js/vendor/alphatab/alphatab.js`, 1,2 MB) solo lee el archivo, y se carga recién al abrir uno. Es el
+  `alphaTab.core.min.mjs` de npm sin cambios, con otro nombre porque el servidor de la app sirve los `.js`. Su licencia, MPL-2.0,
+  permite incluirlo; si algún día se modifica, ese archivo hay que publicarlo. Pide además mostrar su crédito en las partituras
+  que dibuje: aquí no dibuja nada, pero igual aparece en la ⓘ de la ventana.
+- **Convertir** (`js/ensayo/tablatura-guitarpro.js`): `pistasDe()` dice cuáles sirven y `convertirPista()` pasa una a la
+  tablatura de la app, con técnicas, acordes, rasgueo, partes, repeticiones y cambios de compás y tempo.
+- **Lo que queda fuera** se cuenta y la ventana lo dice: segunda voz, notas de adorno, trastes que no existen y figuras que el
+  editor no tiene, que pasan a la más parecida. Los armónicos quedan como nota normal. No se abren batería ni teclados.
+- **Cejilla del archivo**: va sumada a las cuerdas y en el nombre de la afinación («Estándar, cejilla 2»). Por eso no se le suma
+  la de la canción enlazada.
+- **Compases raros** (1/4, 13/16…) se leen y suenan, aunque no estén en el menú.
+- **Pruebas**: los archivos se fabrican en la misma prueba con alphaTab. Además se probó con 25 archivos reales de Martin:
+  abrieron todos, y de las 51.796 notas de sus 113 pistas de cuerda, el 99,93 % quedó con la misma altura y en el mismo momento.
+
+## v0.11 cerrada (0.11.0)
+
+Tablaturas completa para esta versión: escribir y escuchar (0.10.9), practicar (0.10.10), pegar, enlazar con el Cancionero,
+ligados, slides, bends y vibrato (0.10.14), mano derecha (0.10.15), estructura (0.10.18), acordes (0.10.19) y Guitar Pro
+(0.10.20). Sigue la v1.0.
+
+El cierre se probó en la app de verdad con una carpeta de datos aparte: crear, escribir, pegar, abrir los cinco formatos de
+Guitar Pro, escuchar, enlazar, recargar y borrar. De ahí salieron dos arreglos:
+
+- `aLaVista()` (`js/ensayo/tablatura-hoja.js`) desplaza solo la hoja. Con `scrollIntoView`, en una ventana baja se movía la
+  página entera mientras sonaba.
+- Después de elegir en un menú con el mouse, el foco vuelve a la hoja.
+
+**Para manejar la app desde un script**: se compila una copia con `--remote-debugging-port` en
+`application.WindowsOptions{AdditionalBrowserArgs}`, usando `go build -overlay` para no tocar `main.go`, y se abre con `APPDATA`
+apuntando a otra carpeta. La variable de entorno de WebView2 no sirve: Wails pone las suyas.

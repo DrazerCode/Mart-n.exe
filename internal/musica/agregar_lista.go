@@ -1,6 +1,6 @@
 package musica
 
-// Listas de YouTube en «Agregar» (0.10.17): se muestran sus videos, Martin elige cuáles y entran a
+// Listas de YouTube en «Agregar» (0.11.1): se muestran sus videos, Martin elige cuáles y entran a
 // la misma cola que los demás (agregar.go), si quiere con una marca para todos.
 
 import (

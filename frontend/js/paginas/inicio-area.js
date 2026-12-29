@@ -260,7 +260,7 @@ export function activarInicioArea(raiz, area) {
       resumenArreglo = await llamar("musica.Servicio.Arreglos").catch(() => resumenArreglo);
       nPortadas = (await llamar("musica.Servicio.Mejoras").catch(() => null))?.length ?? nPortadas;
     }
-    if (!raiz.isConnected) return;
+    if (!raiz.isConnected || !$("bloque-arreglar")) return; // ya se pasó a otra página
     const r = resumenArreglo || { arreglados: [], revisar: [] };
     const avance = htmlAvance(estadoArreglo, r);
     $("bloque-arreglar").hidden = !(estadoArreglo?.andando || estadoArreglo?.problema || r.arreglados.length || r.revisar.length || nPortadas);

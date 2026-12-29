@@ -320,7 +320,7 @@ var migraciones = []string{
 	// 20: la canción del Cancionero de una tablatura (0.10.14). Si se borra la canción, la tablatura queda.
 	`ALTER TABLE tablaturas ADD COLUMN hoja_id INTEGER REFERENCES hojas(id) ON DELETE SET NULL;
 	CREATE INDEX tablaturas_hoja ON tablaturas(hoja_id);`,
-	// 21: listas de YouTube en «Agregar» (0.10.17). La marca que se le pondrá a la canción, y si el
+	// 21: listas de YouTube en «Agregar» (0.11.1). La marca que se le pondrá a la canción, y si el
 	// título y el artista vienen de la lista (al mirar el video se cambian por los suyos).
 	`ALTER TABLE audios ADD COLUMN marca_id INTEGER REFERENCES listas(id) ON DELETE SET NULL;
 	ALTER TABLE audios ADD COLUMN provisorio INTEGER NOT NULL DEFAULT 0;`,

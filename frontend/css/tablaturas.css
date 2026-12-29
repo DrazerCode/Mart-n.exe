@@ -30,6 +30,15 @@
 .tb-traste { font: 600 14px var(--fuente-mono); fill: var(--tx); }
 .tb-traste.unida { fill: var(--mut); font-weight: 500; }
 .tb-hoja .tb-marca { font: italic 600 10.5px var(--fuente-texto); fill: var(--accTx); text-anchor: start; }
+.tb-hoja .tb-acorde { font: 700 13px var(--fuente-mono); fill: var(--accTx); }
+.tb-rasgueo { stroke: var(--mut); stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tb-barra.gruesa { stroke-width: 3.2; }
+.tb-punto { fill: var(--mut); }
+.tb-hoja .tb-cifra { font: 700 16px var(--fuente-titulos); fill: var(--tx); }
+.tb-hoja .tb-veces { font: 700 11px var(--fuente-mono); fill: var(--accTx); text-anchor: end; }
+.tb-hoja .tb-parte { font: 700 13px var(--fuente-titulos); fill: var(--tx); text-anchor: start; }
+.tb-hoja .tb-letrero { font: 600 11.5px var(--fuente-texto); fill: var(--accTx); text-anchor: start; }
+.tb-casilla { stroke: var(--mut); stroke-width: 1.2; fill: none; }
 .tb-raya { stroke: var(--accTx); stroke-width: 1.3; stroke-dasharray: 4 4; fill: none; }
 .tb-raya-fin { stroke: var(--accTx); stroke-width: 1.3; }
 .tb-arco.tb-ligadura { stroke: var(--mut); }
@@ -47,12 +56,12 @@
 
 /* El cursor donde se escribe y la línea de lo que suena: van encima del dibujo. */
 .tb-cursor, .tb-suena { position: absolute; left: 0; top: 0; pointer-events: none; }
-.tb-cursor { width: 24px; height: 18px; margin: -9px 0 0 -12px; border: 2px solid var(--mut); border-radius: 5px; scroll-margin: 90px; }
+.tb-cursor { width: 24px; height: 18px; margin: -9px 0 0 -12px; border: 2px solid var(--mut); border-radius: 5px; }
 .tb-hoja:focus .tb-cursor { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 22%, transparent); }
-.tb-suena { width: 18px; margin-left: -9px; border-radius: 5px; background: color-mix(in srgb, var(--acc) 38%, transparent); scroll-margin: 60px; }
+.tb-suena { width: 18px; margin-left: -9px; border-radius: 5px; background: color-mix(in srgb, var(--acc) 38%, transparent); }
 
 /* Los compases que se repiten. */
-.tb-tramo > div { position: absolute; pointer-events: none; border-radius: 6px; background: color-mix(in srgb, var(--acc) 13%, transparent); border-inline: 2px solid var(--acc); scroll-margin: 10px; }
+.tb-tramo > div { position: absolute; pointer-events: none; border-radius: 6px; background: color-mix(in srgb, var(--acc) 13%, transparent); border-inline: 2px solid var(--acc); }
 
 .tb-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .cancionero .tb-pie .boton-herramienta svg { width: 17px; height: 17px; color: inherit; }
@@ -96,3 +105,24 @@ dialog.ventana.ancha.tb-ventana-pegar { width: min(1100px, 94vw); }
 @container (max-width: 820px) { .cn-par { flex-direction: column; } .panel.cn-visor { flex: 1; min-height: 190px; } }
 .cn-visor-hoja:focus-visible { box-shadow: inset 0 0 0 1px var(--acc); border-radius: 0 0 13px 13px; }
 #cv-donde { white-space: nowrap; }
+
+/* ---------- Elegir un acorde ---------- */
+.tb-elegir .cn-opciones { margin-top: 10px; align-items: center; }
+.tb-elegir .cn-opciones .apagado { font-size: 13px; margin-right: 4px; }
+.tb-elegir .cn-opciones button { min-height: 32px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--accTx); font: 700 13px var(--fuente-mono); cursor: pointer; }
+.tb-elegir .cn-opciones button:hover { border-color: var(--acc); }
+.tb-elegir input.mal { border-color: #A74D39; }
+.tb-posturas { height: min(330px, 46vh); overflow-y: auto; margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; align-content: start; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.tb-posturas button { display: grid; justify-items: center; gap: 2px; padding: 8px 4px 6px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--mut); font-size: 12px; cursor: pointer; }
+.tb-posturas button:hover, .tb-posturas button:focus-visible { border-color: var(--acc); outline: none; }
+.tb-posturas .diagrama { height: 96px; }
+
+/* ---------- Abrir Guitar Pro ---------- */
+.tb-gp-lados { grid-template-columns: 260px minmax(0, 1fr); }
+.tb-pistas { height: min(440px, 50vh); overflow-y: auto; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.tb-pistas button { flex: 0 0 auto; display: grid; gap: 1px; padding: 7px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--tx); text-align: left; cursor: pointer; }
+.tb-pistas button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-pistas button .apagado { font-size: 12px; }
+.tb-pistas button:hover, .tb-pistas button:focus-visible { background: var(--soft); }
+.tb-pistas button[aria-checked="true"] { background: var(--accSoft); }
+.tb-pistas button:disabled { opacity: .5; cursor: default; background: transparent; }

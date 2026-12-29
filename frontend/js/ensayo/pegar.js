@@ -9,6 +9,13 @@ import { leerAcorde } from "./acordes.js";
 
 const PARTES = "intro(?:ducci[oó]n|du[cç][aã]o)?|verso|estrofa|coro|estribillo|refr[aã]o|pr[eé]-?\\s?(?:coro|estribillo|refr[aã]o|chorus)|post-?\\s?(?:coro|chorus)|puente|ponte|solo|riff|interludio|interlude|instrumental|final|outro|chorus|verse|bridge|break|(?:primera?|segunda|tercera|primeira|terceira)\\s+parte|parte";
 const ES_PARTE = new RegExp(`^(?:${PARTES})(?:\\s*(?:\\d+|[IVX]+))?(?:\\s*\\(?x\\s?\\d\\)?)?$`, "i");
+// «[Coro]», «Verso 1:» o «Intro (x2)» → el nombre de la parte. null = no es un título.
+export function parteDe(renglon) {
+  const s = renglon.trim();
+  const entre = /^\[([^\]]{1,40})\]/.exec(s)?.[1].trim();
+  const suelto = (entre ?? s).replace(/\s*:\s*$/, "").replace(/\s*\(?x\s?\d+\)?$/i, "").trim();
+  return ES_PARTE.test(suelto) || (entre && !/^[A-G][#b♯♭]?m?\d?$/.test(entre)) ? suelto : null;
+}
 // Datos sueltos que no son letra: «Tom: G», «Capo on 2nd fret», «Afinación: E A D G B E».
 const DE_DATOS = /^\s*(?:tom|tono|tonalidad|tonalidade|key|capo|capotraste|cejilla|cejuela|afinaci[oó]n|afina[cç][aã]o|tuning|tempo|bpm|difficulty|dificultad)\b\s*(?::|=|-|\d|(?:on|en|na|no)\b)/i;
 // Renglón de tablatura: «e|--3--2--|» o «|-----|».
@@ -66,7 +73,8 @@ export function arreglarAcorde(texto) {
 
 const LATINA_SOLA = /^(do|re|mi|fa|sol|la|si)$/i;
 const ADORNO = /^(?:\|+:?|:?\|+|-+|–|\/+|\.+|:|,|\(?x\s?\d+\)?|\(?\d+\s?x\)?|\(?bis\)?|%|n\.?c\.?)$/i;
-function acordesDeRenglon(fila) {
+// Un renglón que es solo acordes → [{ pos, nombre }], o null.
+export function acordesDeRenglon(fila) {
   const trozos = [...fila.matchAll(/[^\s|]+|\|/g)].map((m) => ({ pos: m.index, texto: m[0] })).filter((x) => !ADORNO.test(x.texto));
   if (!trozos.length || !trozos.every((x) => /^[(]?[A-GDRMFSL]/.test(x.texto))) return null;
   const acordes = trozos.map((x) => ({ pos: x.pos, nombre: arreglarAcorde(x.texto) }));

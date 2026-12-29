@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { afinacionPegada, cuadricula, figuras, leerPegada } from "./tablatura-pegar.js";
+import { afinacionPegada, compasPegado, cuadricula, figuras, leerPegada } from "./tablatura-pegar.js";
 import { capacidad, partesDe } from "./tablatura.js";
+import { leerEstructura, ordenDe } from "./tablatura-estructura.js";
 
 const ritmo = (c) => c.pulsos.map((p) => `${p.n.length ? "" : "s"}${p.d}${p.p ? "." : ""}${p.t ? "t" : ""}`).join(" ");
 const trastes = (c) => c.pulsos.filter((p) => p.n.length).map((p) => p.n.map((x) => x.slice(0, 2).join(":")).join(","));
@@ -168,4 +169,30 @@ test("muy apretada no revienta, y lo que no es tablatura da null", () => {
   assert.equal(leerPegada("Am  F  C  G\nGuardé la tarde - en un cajón - y no volvió"), null);
   assert.equal(leerPegada(""), null);
   assert.equal(leerPegada("e|-----|\nB|-----|\nG|-----|\nD|-----|\nA|-----|\nE|-----|"), null);
+});
+
+test("repeticiones, partes, tempo y compás", () => {
+  const seis = (primera, otra) => "eBGDAE".split("").map((l, i) => `${l}${i ? otra : primera}`).join("\n");
+  const est = (t) => leerPegada(t).compases.map(leerEstructura);
+  assert.deepEqual(est(seis("|:-0-2-3-|-5---5-:|-0---0-|", "|:-------|-------:|-------|")), [{ abre: true }, { cierra: 2 }, {}]);
+  assert.deepEqual(est(seis("|:-0-2-3-|-5---5-:| x4", "|:-------|-------:|")), [{ abre: true }, { cierra: 4 }]);
+  assert.deepEqual(est(seis("|*-0-2-3-*|", "|---------|").replace("B|-", "B|*").replace("-|\nG", "*|\nG")), [{ abre: true, cierra: 2 }]);
+  assert.deepEqual(est(seis("|-0-2-3-|-5---5-|  (x3)", "|-------|-------|")), [{ abre: true }, { cierra: 3 }]);
+  assert.deepEqual(est(`[Intro]\n${seis("|-0-2-3-|", "|-------|")}\n\nVerso 1:\nAm      F\n${seis("|-0-2-3-|-5---|", "|-------|-----|")}\n\nuna letra cualquiera\n${seis("|-7---|", "|-----|")}`),
+    [{ parte: "Intro" }, { parte: "Verso 1" }, {}, {}]);
+  assert.equal(leerPegada(`Tempo: 132\n${seis("|-0-2-3-|", "|-------|")}`).bpm, 132);
+  assert.equal(leerPegada(seis("|-0-2-3-|", "|-------|")).bpm, null);
+  assert.equal(compasPegado("Time signature: 3/4"), "3/4");
+  assert.equal(compasPegado("Compás 9/7"), null);
+  assert.deepEqual(ordenDe(leerPegada(seis("|:-0-2-3-|-5---5-:|-0---0-|", "|:-------|-------:|-------|")).compases), [0, 1, 0, 1, 2]);
+});
+
+test("los acordes de arriba quedan en su pulso", () => {
+  const nombres = (t) => leerPegada(t).compases.map((c) => c.pulsos.map((p) => p.a || "-").join(" ")).join(" | ");
+  assert.equal(nombres(ARPEGIO), "Am - - - - - - - | C - - - - - - -");
+  const seis = (p) => `${p}\n${"eBGDAE".split("").map((l) => `${l}|-3---3---|-1---1---|`).join("\n")}`;
+  assert.equal(nombres(seis("   G   G7   F/C")), "G G7 | F/C -");
+  assert.equal(nombres(seis("La la la que no son acordes")), "- - | - -");
+  assert.equal(nombres(seis("   G\nuna letra entre medio")), "- - | - -");
+  assert.equal(nombres(seis("   G\n   PM---|")), "G - | - -");
 });

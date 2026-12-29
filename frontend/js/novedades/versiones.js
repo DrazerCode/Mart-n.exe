@@ -24,10 +24,25 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
-  { version: "0.10.17", nombre: "Listas de YouTube", fecha: "2026-12-28", cambios: [
+  { version: "0.11.1", nombre: "Listas de YouTube", fecha: "2026-12-28", cambios: [
     { icono: "lista", titulo: "Agrega listas de YouTube", texto: "Pega el enlace en Agregar y elige los videos. Los que ya tienes vienen desmarcados." },
     { icono: "marca", titulo: "Con su marca", texto: "Ponles una marca a todos al agregarlos, como «Anime», y quedan juntos en Colección › Listas." },
     { icono: "pausa", titulo: "Si YouTube frena las descargas", texto: "La cola se pausa sola y nada se pierde: sigue donde quedó cuando pulses Continuar." },
+  ] },
+  { version: "0.11.0", nombre: "Tablaturas", fecha: "2026-12-28", cambios: [
+    { icono: "tablatura", titulo: "Tablaturas completa", texto: "Escribe, pega o abre de Guitar Pro; practica con velocidad, tramo y metrónomo, y mírala junto a la letra en el Cancionero." },
+    { icono: "varita", titulo: "Arreglos al usarla", texto: "La página ya no salta mientras suena en una ventana baja, y después de elegir en un menú se sigue escribiendo sin otro clic." },
+  ] },
+  { version: "0.10.20", nombre: "Guitar Pro", fecha: "2026-12-28", cambios: [
+    { icono: "coleccion", titulo: "Abre archivos de Guitar Pro", texto: "Los .gp3, .gp4, .gp5, .gpx y .gp: eliges la pista viéndola dibujada y queda como una tablatura tuya, para editarla y practicarla." },
+  ] },
+  { version: "0.10.19", nombre: "Acordes", fecha: "2026-12-28", cambios: [
+    { icono: "acordes", titulo: "Acordes en Tablaturas", texto: "Con la tecla A eliges uno del diccionario viendo cómo se pisa. Ofrece también los de la canción enlazada." },
+    { icono: "tablatura", titulo: "Rasgueo", texto: "Mayús con ↓ y ↑: marca el ritmo de corrido y el acorde se repite solo. Las cuerdas suenan una tras otra." },
+  ] },
+  { version: "0.10.18", nombre: "Estructura", fecha: "2026-12-28", cambios: [
+    { icono: "estructura", titulo: "Partes y repeticiones en Tablaturas", texto: "Marca la Intro o el Coro, y repite compases las veces que quieras, con finales distintos en cada vuelta. Con la tecla C." },
+    { icono: "metronomo", titulo: "Cambios de compás y tempo", texto: "A mitad de la canción, desde el compás donde está el cursor." },
   ] },
   { version: "0.10.16", nombre: "Marcas", fecha: "2026-12-28", cambios: [
     { icono: "marca", titulo: "Marca tus canciones", texto: "«Anime», «En vivo» o lo que quieras: con clic derecho en una canción o en un disco entero. Se ven junto al título." },
