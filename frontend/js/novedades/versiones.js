@@ -24,6 +24,10 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.10.18", nombre: "Estructura", fecha: "2026-12-28", cambios: [
+    { icono: "estructura", titulo: "Partes y repeticiones en Tablaturas", texto: "Marca la Intro o el Coro, y repite compases las veces que quieras, con finales distintos en cada vuelta. Con la tecla C." },
+    { icono: "metronomo", titulo: "Cambios de compás y tempo", texto: "A mitad de la canción, desde el compás donde está el cursor." },
+  ] },
   { version: "0.10.16", nombre: "Marcas", fecha: "2026-12-28", cambios: [
     { icono: "marca", titulo: "Marca tus canciones", texto: "«Anime», «En vivo» o lo que quieras: con clic derecho en una canción o en un disco entero. Se ven junto al título." },
     { icono: "lista", titulo: "Cada marca es una lista", texto: "Aparece sola en Colección › Listas. Una lista que ya tenías se convierte en marca con un clic." },

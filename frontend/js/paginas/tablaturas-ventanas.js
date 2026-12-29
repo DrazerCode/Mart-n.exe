@@ -6,7 +6,7 @@ import { ventana } from "../aviso.js";
 import { INSTRUMENTOS, leerPlantillas, resumen } from "../ensayo/afinaciones.js";
 import { COMPASES } from "../ensayo/metronomo.js";
 import { Editor, escribirContenido } from "../ensayo/tablatura.js";
-import { afinacionPegada, leerPegada } from "../ensayo/tablatura-pegar.js";
+import { afinacionPegada, compasPegado, leerPegada } from "../ensayo/tablatura-pegar.js";
 import { HojaTablatura } from "../ensayo/tablatura-hoja.js";
 
 const INFO = "El ritmo no viene escrito: se calcula por el espacio entre los números y se puede corregir después.";
@@ -46,21 +46,29 @@ export function pegarTablatura({ titulo = "" } = {}) {
       const con = leida && afinacionPegada(leida, { texto: area.value, plantillas });
       lista = con && {
         instrumento: con.instrumento, afinacion: con.afinacion.nombre, cuerdas: con.afinacion.cuerdas,
-        compas, bpm: 90, contenido: escribirContenido(leida.compases),
+        compas, bpm: leida.bpm || 90, contenido: escribirContenido(leida.compases),
       };
       papel.hidden = !lista;
       if (lista) hoja.dibujar(new Editor(lista));
       d.querySelector("[role=status]").textContent = !area.value.trim() ? "" : !lista ? "No se reconoce una tablatura" : [
         `${INSTRUMENTOS.find((i) => i.id === con.instrumento).nombre}, ${con.afinacion.nombre} (${resumen(con.afinacion)})`,
         cuantos(leida.compases.length, "compás", "compases"),
+        leida.bpm ? `♩ = ${leida.bpm}` : "",
         leida.tecnicas.length ? `sin ${leida.tecnicas.join(", ")}` : "",
       ].filter(Boolean).join(" · ");
       listo();
     };
     const listo = () => { d.querySelector("[type=submit]").disabled = !lista || !de("titulo").value.trim(); };
     let reloj = 0;
-    area.oninput = () => { clearTimeout(reloj); reloj = setTimeout(revisar, 120); };
-    de("compas").onchange = revisar;
+    let aMano = false; // eligió el compás: ya no se cambia solo
+    area.oninput = () => {
+      clearTimeout(reloj);
+      reloj = setTimeout(() => {
+        if (!aMano) de("compas").value = compasPegado(area.value) || "4/4";
+        revisar();
+      }, 120);
+    };
+    de("compas").onchange = () => { aMano = true; revisar(); };
     de("titulo").oninput = listo;
     d.querySelector("form").onsubmit = (e) => {
       e.preventDefault();

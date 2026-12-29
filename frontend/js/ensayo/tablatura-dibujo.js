@@ -4,19 +4,25 @@
 // Cada fila de compases es un SVG aparte: al escribir se vuelve a dibujar solo la que cambió. El
 // cursor y la línea que marca lo que suena van encima, y moverlos no dibuja nada.
 import { capacidad, destinoDe, leerTecnica, partes, partesDe, tiemposDe } from "./tablatura.js";
+import { texto as escapar } from "../formato.js";
 
 export const ENTRE = 14;   // de una cuerda a la siguiente
 const ARRIBA = 32;         // para el número del compás y los bends de la 1ª cuerda
 const ABAJO = 46;          // para el ritmo
 const MARCAS = 14;         // más, si hay palm mute o notas que se dejan sonar
+export const CABEZA = 18;  // más arriba, si hay partes, casillas o cambios de tempo
 const IZQUIERDA = 30;      // para «TAB»
 const MARGEN = 20;         // de la barra del compás al primer pulso
 const LIBRE = 26;          // el lugar donde se escribe el próximo pulso
 const ANCHOS = { 1: 66, 2: 52, 4: 40, 8: 31, 16: 25, 32: 22 };
 
 const anchoPulso = (x) => ANCHOS[x.d] * (x.p ? 1.15 : 1);
-export const altoFila = (cuerdas, conMarcas = false) => ARRIBA + (cuerdas - 1) * ENTRE + ABAJO + (conMarcas ? MARCAS : 0);
-export const tieneMarcas = (ed) => ed.compases.some((c) => c.pulsos.some((p) => p.n.some((n) => /[md]/.test(n[2] || ""))));
+// Los renglones que solo ocupan lugar si la tablatura los usa: { marcas, cabeza }.
+export const extrasDe = (ed) => ({
+  marcas: ed.compases.some((c) => c.pulsos.some((p) => p.n.some((n) => /[md]/.test(n[2] || "")))),
+  cabeza: ed.compases.some((c) => c.parte || c.bpm || c.casilla),
+});
+export const altoFila = (cuerdas, { marcas = false, cabeza = false } = {}) => (cabeza ? CABEZA : 0) + ARRIBA + (cuerdas - 1) * ENTRE + ABAJO + (marcas ? MARCAS : 0);
 export const yCuerda = (c, cuerdas) => ARRIBA + (cuerdas - 1 - c) * ENTRE;
 
 // Reparte los compases en filas del ancho pedido: [[{ m, x, ancho, xs }]]. xs = el centro de cada
@@ -26,20 +32,23 @@ export function disponer(ed, ancho) {
   const util = Math.max(120, ancho - IZQUIERDA - 2);
   const filas = [[]];
   let usado = 0;
+  const conCompas = ed.compases.some((c) => c.compas); // si cambia, se escribe donde empieza cada uno
   ed.compases.forEach((c, m) => {
     const libre = ed.haySitio(m) || !c.pulsos.length;
-    const natural = Math.max(84, MARGEN + c.pulsos.reduce((s, x) => s + anchoPulso(x), 0) + (libre ? LIBRE : 0));
+    const cifra = conCompas && (c.compas || !m);
+    const antes = (cifra ? 18 : 0) + (c.abre ? 8 : 0);
+    const natural = Math.max(84, antes + (c.cierra ? 8 : 0) + MARGEN + c.pulsos.reduce((s, x) => s + anchoPulso(x), 0) + (libre ? LIBRE : 0));
     if (usado && usado + natural > util) { filas.push([]); usado = 0; }
-    filas.at(-1).push({ m, natural, libre });
+    filas.at(-1).push({ m, natural, libre, antes, cifra });
     usado += natural;
   });
   return filas.map((fila, f) => {
     const suma = fila.reduce((s, c) => s + c.natural, 0);
     const estira = f < filas.length - 1 || suma > util ? util / suma : 1;
     let x = IZQUIERDA;
-    return fila.map(({ m, natural, libre }) => {
-      const puesto = { m, x, ancho: natural * estira, xs: [] };
-      let en = x + MARGEN * estira;
+    return fila.map(({ m, natural, libre, antes, cifra }) => {
+      const puesto = { m, x, ancho: natural * estira, xs: [], cifra };
+      let en = x + (antes + MARGEN) * estira;
       for (const p of ed.compases[m].pulsos) { puesto.xs.push(en); en += anchoPulso(p) * estira; }
       if (libre) puesto.xs.push(en);
       x += puesto.ancho;
@@ -164,23 +173,57 @@ function marcas(ed, fila, y) {
   return s.join("");
 }
 
-// conMarcas: si la tablatura las tiene, todas sus filas son más altas.
-export function svgFila(ed, fila, ancho, conMarcas = tieneMarcas(ed)) {
+// Las barras de repetición, el compás donde cambia y lo que va arriba: parte, casilla y tempo.
+function estructura(ed, { m, x, ancho, cifra }, y0, y1, medio) {
+  const c = ed.compases[m];
+  const s = [];
+  const fin = x + ancho;
+  const puntos = (px) => `<circle class="tb-punto" cx="${red(px)}" cy="${red(medio - 7)}" r="2"/><circle class="tb-punto" cx="${red(px)}" cy="${red(medio + 7)}" r="2"/>`;
+  if (c.abre) s.push(linea(x + 1.5, y0, x + 1.5, y1, "tb-barra gruesa"), linea(x + 5, y0, x + 5, y1, "tb-barra"), puntos(x + 9));
+  if (c.cierra) {
+    s.push(linea(fin - 1.5, y0, fin - 1.5, y1, "tb-barra gruesa"), linea(fin - 5, y0, fin - 5, y1, "tb-barra"), puntos(fin - 9));
+    if (c.cierra > 2) s.push(`<text class="tb-veces" x="${red(fin - 9)}" y="${y0 - 9}">×${c.cierra}</text>`);
+  }
+  if (cifra) {
+    const [n, de] = ed.compasEn(m).split("/");
+    const px = x + (c.abre ? 22 : 13);
+    s.push(`<text class="tb-cifra" x="${red(px)}" y="${red(medio - 2)}">${n}</text><text class="tb-cifra" x="${red(px)}" y="${red(medio + 13)}">${de}</text>`);
+  }
+  let px = x + 3;
+  const arriba = y0 - 26;
+  if (c.casilla) {
+    // El corchete va cerrado donde termina la repetición.
+    s.push(`<path class="tb-casilla" d="M${red(px)} ${arriba + 7}v-16H${red(fin - 3)}${c.cierra ? "v16" : ""}"/><text class="tb-letrero" x="${red(px + 4)}" y="${arriba + 3}">${c.casilla.join(", ")}.</text>`);
+    px += 10 + c.casilla.length * 11;
+  }
+  if (c.parte) {
+    s.push(`<text class="tb-parte" x="${red(px)}" y="${arriba + 3}">${escapar(c.parte)}</text>`);
+    px += 10 + c.parte.length * 7.4;
+  }
+  if (c.bpm) s.push(`<text class="tb-letrero" x="${red(px)}" y="${arriba + 3}">♩ = ${c.bpm}</text>`);
+  return s.join("");
+}
+
+// extras: los de extrasDe(), para no calcularlos en cada fila.
+export function svgFila(ed, fila, ancho, extras = extrasDe(ed)) {
   const n = ed.cuerdas.length;
-  const alto = altoFila(n, conMarcas);
+  const alto = altoFila(n, extras);
   const y0 = ARRIBA, y1 = yCuerda(0, n), medio = (y0 + y1) / 2;
   const fin = fila.at(-1).x + fila.at(-1).ancho;
   const s = [];
   for (let c = 0; c < n; c++) s.push(linea(1, yCuerda(c, n), fin, yCuerda(c, n), "tb-cuerda"));
   s.push(linea(1, y0, 1, y1, "tb-barra"));
   ["T", "A", "B"].forEach((l, i) => s.push(`<text class="tb-tab" x="14" y="${red(medio + (i - 1) * 13 + 4.5)}">${l}</text>`));
-  for (const { m, x, ancho: w, xs } of fila) {
+  for (const puesto of fila) {
+    const { m, x, ancho: w, xs } = puesto;
     const { pulsos } = ed.compases[m];
-    const resto = capacidad(ed.compas) - partesDe(ed.compases[m]);
+    const compas = ed.compasEn(m);
+    const resto = capacidad(compas) - partesDe(ed.compases[m]);
     // Le falta o le sobra: su número se marca. Uno vacío todavía no está mal.
     const mal = pulsos.length && Math.abs(resto) > 1;
     s.push(`<text class="tb-numero${mal ? (resto < 0 ? " sobra" : " falta") : ""}" x="${red(x + 4)}" y="${y0 - 9}">${m + 1}</text>`);
     s.push(linea(x + w, y0, x + w, y1, "tb-barra"));
+    s.push(estructura(ed, puesto, y0, y1, medio));
     pulsos.forEach((p, i) => {
       if (!p.n.length) s.push(silencio(p.d, xs[i], medio));
       for (const nota of p.n) {
@@ -199,10 +242,11 @@ export function svgFila(ed, fila, ancho, conMarcas = tieneMarcas(ed)) {
         s.push(`<rect class="tb-fondo" x="${red(xs[i] - a / 2)}" y="${y - 7}" width="${a}" height="14"/><text class="tb-traste${unida ? " unida" : ""}" x="${red(xs[i])}" y="${y + 4.7}">${apagada ? "×" : unida ? `(${traste})` : traste}</text>`);
       }
     });
-    s.push(ritmo(pulsos, xs, ed.compas, y1 + 9));
+    s.push(ritmo(pulsos, xs, compas, y1 + 9));
   }
-  if (conMarcas) s.push(marcas(ed, fila, alto - 9));
-  return `<svg width="${ancho}" height="${alto}" viewBox="0 0 ${ancho} ${alto}" aria-hidden="true">${s.join("")}</svg>`;
+  const baja = extras.cabeza ? CABEZA : 0;
+  if (extras.marcas) s.push(marcas(ed, fila, alto - baja - 9));
+  return `<svg width="${ancho}" height="${alto}" viewBox="0 0 ${ancho} ${alto}" aria-hidden="true">${baja ? `<g transform="translate(0 ${baja})">${s.join("")}</g>` : s.join("")}</svg>`;
 }
 
 // Dónde está un pulso: { fila, x }, en píxeles dentro de su fila.
