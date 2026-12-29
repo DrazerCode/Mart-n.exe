@@ -14,6 +14,7 @@ import { reloj } from "../coleccion/canciones.js";
 import { conectarDiscos } from "../coleccion/elegir-disco.js";
 import { rutaMetadatos } from "../coleccion/editar-cancion.js";
 import { ir } from "../rutas.js";
+import { preguntarLista, elegirDeLista } from "./agregar-lista.js";
 
 const go = (metodo, ...datos) => llamar(`musica.Servicio.${metodo}`, ...datos);
 const mensaje = (e) => { const m = String(e?.message || e); return m.charAt(0).toUpperCase() + m.slice(1); };
@@ -33,7 +34,7 @@ export function paginaAgregar() {
     <h2 class="titulo-pagina">Agregar audio</h2>
     <div class="panel ag-para" id="ag-para" hidden></div>
     <form class="ag-pedir" id="ag-form">
-      <label class="buscador ag-enlace">${iconos.enlace}<input id="ag-enlace" type="text" placeholder="Pega uno o varios enlaces de YouTube" aria-label="Enlaces de YouTube" autocomplete="off" spellcheck="false"></label>
+      <label class="buscador ag-enlace">${iconos.enlace}<input id="ag-enlace" type="text" placeholder="Pega enlaces de videos o listas de YouTube" aria-label="Enlaces de YouTube" autocomplete="off" spellcheck="false"></label>
       <button type="button" class="boton con-icono" id="ag-archivos">${iconos.carpeta}Archivos del PC</button>
       <button type="submit" class="boton principal con-icono" id="ag-agregar">${iconos.mas}Agregar</button>
     </form>
@@ -110,9 +111,48 @@ export function activarAgregar(raiz, ruta) {
       $("ag-problema").textContent = "Ese enlace es una búsqueda: ábrelo en el navegador y copia el de la canción";
       return;
     }
-    const r = await agregar(go("AgregarEnlaces", campo.value, para?.id || 0), $("ag-agregar"));
-    if (vivo && r && !r.malos) campo.value = "";
+    if (mirando) return;
+    const { listas, resto } = await go("SepararEnlaces", campo.value).catch(() => ({ listas: [], resto: campo.value }));
+    let bien = true;
+    if (resto) {
+      const r = await agregar(go("AgregarEnlaces", resto, para?.id || 0), $("ag-agregar"));
+      bien = Boolean(r && !r.malos);
+      if (listas.length && bien) campo.value = campo.value.split(/[\s,;]+/).filter((e) => !resto.split(" ").includes(e)).join(" ");
+    }
+    for (const l of listas) if (!(await agregarLista(l))) bien = false;
+    if (vivo && bien) campo.value = "";
   };
+
+  // Una lista: se miran sus videos, Martin elige y entran a la cola. true si se agregó algo.
+  let mirando = false;
+  async function agregarLista(l) {
+    if (!vivo) return false;
+    if (l.video) {
+      const que = await preguntarLista(l.mix);
+      if (!que || !vivo) return false;
+      if (que === "video") {
+        const r = await agregar(go("AgregarEnlaces", `https://youtu.be/${l.video}`, para?.id || 0), $("ag-agregar"));
+        return Boolean(r);
+      }
+    }
+    mirando = true;
+    $("ag-agregar").disabled = true;
+    $("ag-problema").textContent = "Leyendo la lista…";
+    let lista, marcas;
+    try {
+      [lista, marcas] = await Promise.all([go("MirarLista", l.lista, l.video), go("MarcasDe", []).catch(() => [])]);
+      if (vivo) $("ag-problema").textContent = "";
+    } catch (e) {
+      if (vivo) $("ag-problema").textContent = mensaje(e);
+    } finally {
+      mirando = false;
+      if (vivo) $("ag-agregar").disabled = false;
+    }
+    if (!lista || !vivo) return false; // si se cambió de sección mientras leía, no se abre nada encima
+    const r = await elegirDeLista(lista, marcas.map((m) => m.nombre));
+    if (!r || !vivo) return false;
+    return Boolean(await agregar(go("AgregarDeLista", r.videos, r.marca, para?.id || 0), $("ag-agregar")));
+  }
   $("ag-archivos").onclick = (e) => agregar(go("ElegirArchivos", para?.id || 0), e.currentTarget);
 
   // ---------- Cola ----------
@@ -140,7 +180,7 @@ export function activarAgregar(raiz, ruta) {
     return `<li class="ag-fila ${a.estado === "revisar" ? "revisar" : ""}" data-id="${a.id}">
       <span class="ag-foto">${foto(a)}</span>
       <div class="ag-datos">
-        <div class="ag-nombre">${texto(nombre(a))}</div>
+        <div class="ag-nombre">${texto(nombre(a))}${a.marca ? `<span class="chip-marca">${texto(a.marca)}</span>` : ""}</div>
         <div class="ag-detalle">${quien ? `<span class="apagado">${quien} · </span>` : ""}<span class="ag-estado">${texto(estadoDe(a))}</span></div>
         ${aviso(a)}
         ${x ? `<div class="ag-barra ${conMedida(x.fase) ? "" : "sin-medida"}"><i style="${conMedida(x.fase) ? `width:${Math.round(x.avance * 100)}%` : ""}"></i></div>` : ""}
@@ -171,6 +211,7 @@ export function activarAgregar(raiz, ruta) {
     $("ag-cola").innerHTML = !cola.length ? "" : `
       <div class="ag-cabeza"><h3>En cola · ${cola.length}</h3>
         <button class="boton chico" id="ag-pausar">${datos.pausada ? iconos.reproducir : iconos.pausa}${datos.pausada ? "Continuar" : "Pausar"}</button></div>
+      ${datos.motivo ? `<p class="ag-problema">${texto(datos.motivo)}</p>` : ""}
       <ul class="panel ag-lista">${cola.map(filaCola).join("")}</ul>`;
     $("ag-historial").innerHTML = !historial.length ? "" : `
       <div class="ag-cabeza"><h3>Historial</h3><button class="boton chico" id="ag-vaciar">Vaciar</button></div>
@@ -233,6 +274,10 @@ export function activarAgregar(raiz, ruta) {
   }
 
   function avance(x) {
+    if (!x.id) { // las herramientas, para poder leer una lista
+      if (mirando) $("ag-problema").textContent = `${FASES[x.fase]} · ${Math.round(x.avance * 100)} %`;
+      return;
+    }
     const antes = datos.activos.find((y) => y.id === x.id);
     const a = datos.cola.find((y) => y.id === x.id);
     if (!antes || !a) return cargar();

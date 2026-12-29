@@ -36,6 +36,7 @@ sonido.addEventListener("salida-perdida", (e) => avisar(`${e.detail.nombre || "L
 escuchar("musica:entrada", (r) => avisar(`${r.movidas} ${r.movidas === 1 ? "canción nueva" : "canciones nuevas"} en tu Colección`));
 // Terminó algo de «Agregar»: se avisa si se está en otra sección (ahí mismo ya se ve).
 escuchar("musica:agregar-fin", (r) => {
+  if (r.pausa) return avisar("YouTube frenó las descargas: la cola quedó en pausa");
   if (leerRuta().seccion !== "agregar") avisar(r.problema ? `No se pudo agregar «${r.titulo || "un audio"}»` : `«${r.titulo}» ya está en tu Colección`);
 });
 // Una canción escuchada entera sale sola de «Pendientes por escuchar».

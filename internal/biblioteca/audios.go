@@ -40,14 +40,18 @@ type Audio struct {
 	Cancion    int64  `json:"cancion"` // 0 = no está, o ya se borró
 	Tamano     int64  `json:"tamano"`  // bytes del archivo en la Colección (0 si no está)
 	Fecha      int64  `json:"fecha"`
+	MarcaID    int64  `json:"marcaId"` // la que se le pondrá al agregarla (0 = ninguna)
+	Marca      string `json:"marca"`
+	Provisorio bool   `json:"provisorio"` // título y artista vienen de la lista de YouTube: aún no se mira el video
 }
 
 // Si la canción ya está en la Colección, se muestran sus datos de ahora (pudieron corregirse después).
 const columnasAudio = `a.id, a.video, a.ruta, COALESCE(c.titulo, a.titulo), COALESCE(c.artista, a.artista), COALESCE(d.titulo, a.disco), a.anio,
-	COALESCE(NULLIF(c.duracion_ms, 0), a.duracion_ms), COALESCE(NULLIF(d.portada, ''), a.portada), a.estado, a.problema, COALESCE(c.disco_id, a.disco_id, 0), COALESCE(c.id, 0), COALESCE(c.tamano, 0), a.fecha`
+	COALESCE(NULLIF(c.duracion_ms, 0), a.duracion_ms), COALESCE(NULLIF(d.portada, ''), a.portada), a.estado, a.problema, COALESCE(c.disco_id, a.disco_id, 0), COALESCE(c.id, 0), COALESCE(c.tamano, 0), a.fecha,
+	COALESCE(m.id, 0), COALESCE(m.nombre, ''), a.provisorio`
 
 func (b *Biblioteca) audios(resto string, args ...any) ([]Audio, error) {
-	filas, err := b.bd.Query(`SELECT `+columnasAudio+` FROM audios a LEFT JOIN canciones c ON c.id = a.cancion_id LEFT JOIN discos d ON d.id = c.disco_id `+resto, args...)
+	filas, err := b.bd.Query(`SELECT `+columnasAudio+` FROM audios a LEFT JOIN canciones c ON c.id = a.cancion_id LEFT JOIN discos d ON d.id = c.disco_id LEFT JOIN listas m ON m.id = a.marca_id `+resto, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +59,7 @@ func (b *Biblioteca) audios(resto string, args ...any) ([]Audio, error) {
 	lista := []Audio{}
 	for filas.Next() {
 		var a Audio
-		if err := filas.Scan(&a.ID, &a.Video, &a.Ruta, &a.Titulo, &a.Artista, &a.Disco, &a.Anio, &a.DuracionMs, &a.Portada, &a.Estado, &a.Problema, &a.DiscoID, &a.Cancion, &a.Tamano, &a.Fecha); err != nil {
+		if err := filas.Scan(&a.ID, &a.Video, &a.Ruta, &a.Titulo, &a.Artista, &a.Disco, &a.Anio, &a.DuracionMs, &a.Portada, &a.Estado, &a.Problema, &a.DiscoID, &a.Cancion, &a.Tamano, &a.Fecha, &a.MarcaID, &a.Marca, &a.Provisorio); err != nil {
 			return nil, err
 		}
 		lista = append(lista, a)
@@ -86,9 +90,9 @@ func (b *Biblioteca) Audio(id int64) (Audio, error) {
 
 // AgregarAudio lo pone al final de la cola. false si ya estaba en ella.
 func (b *Biblioteca) AgregarAudio(a Audio) (bool, error) {
-	r, err := b.bd.Exec(`INSERT INTO audios (video, ruta, titulo, artista, disco, anio, portada, estado, fecha) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, 'nuevo', ?8
+	r, err := b.bd.Exec(`INSERT INTO audios (video, ruta, titulo, artista, disco, anio, portada, estado, fecha, marca_id, provisorio) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, 'nuevo', ?8, NULLIF(?9, 0), ?10
 		WHERE NOT EXISTS (SELECT 1 FROM audios WHERE video = ?1 AND ruta = ?2 AND estado NOT IN ('listo', 'error'))`,
-		a.Video, a.Ruta, a.Titulo, a.Artista, a.Disco, a.Anio, a.Portada, time.Now().Unix())
+		a.Video, a.Ruta, a.Titulo, a.Artista, a.Disco, a.Anio, a.Portada, time.Now().Unix(), a.MarcaID, a.Provisorio)
 	if err != nil {
 		return false, err
 	}
@@ -96,9 +100,29 @@ func (b *Biblioteca) AgregarAudio(a Audio) (bool, error) {
 	return n > 0, err
 }
 
+// VideosConocidos: los videos que están en la cola (true) o que ya son una canción (false).
+func (b *Biblioteca) VideosConocidos() (map[string]bool, error) {
+	filas, err := b.bd.Query(`SELECT video, max(estado NOT IN ('listo', 'error')) FROM audios
+		WHERE video <> '' AND (estado NOT IN ('listo', 'error') OR cancion_id IS NOT NULL) GROUP BY video`)
+	if err != nil {
+		return nil, err
+	}
+	defer filas.Close()
+	r := map[string]bool{}
+	for filas.Next() {
+		var video string
+		var enCola bool
+		if err := filas.Scan(&video, &enCola); err != nil {
+			return nil, err
+		}
+		r[video] = enCola
+	}
+	return r, filas.Err()
+}
+
 // PonerDatosAudio guarda los datos de la canción (título, artista, disco…), no su estado.
 func (b *Biblioteca) PonerDatosAudio(a Audio) error {
-	_, err := b.bd.Exec(`UPDATE audios SET titulo = ?, artista = ?, disco = ?, anio = ?, duracion_ms = ?, portada = ?, disco_id = NULLIF(?, 0) WHERE id = ?`,
+	_, err := b.bd.Exec(`UPDATE audios SET titulo = ?, artista = ?, disco = ?, anio = ?, duracion_ms = ?, portada = ?, disco_id = NULLIF(?, 0), provisorio = 0 WHERE id = ?`,
 		strings.TrimSpace(a.Titulo), strings.TrimSpace(a.Artista), strings.TrimSpace(a.Disco), a.Anio, a.DuracionMs, a.Portada, a.DiscoID, a.ID)
 	return err
 }

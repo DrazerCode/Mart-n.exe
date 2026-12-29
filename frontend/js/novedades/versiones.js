@@ -24,6 +24,11 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.10.17", nombre: "Listas de YouTube", fecha: "2026-12-28", cambios: [
+    { icono: "lista", titulo: "Agrega listas de YouTube", texto: "Pega el enlace en Agregar y elige los videos. Los que ya tienes vienen desmarcados." },
+    { icono: "marca", titulo: "Con su marca", texto: "Ponles una marca a todos al agregarlos, como «Anime», y quedan juntos en Colección › Listas." },
+    { icono: "pausa", titulo: "Si YouTube frena las descargas", texto: "La cola se pausa sola y nada se pierde: sigue donde quedó cuando pulses Continuar." },
+  ] },
   { version: "0.10.16", nombre: "Marcas", fecha: "2026-12-28", cambios: [
     { icono: "marca", titulo: "Marca tus canciones", texto: "«Anime», «En vivo» o lo que quieras: con clic derecho en una canción o en un disco entero. Se ven junto al título." },
     { icono: "lista", titulo: "Cada marca es una lista", texto: "Aparece sola en Colección › Listas. Una lista que ya tenías se convierte en marca con un clic." },

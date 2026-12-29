@@ -1,7 +1,7 @@
 # Hoja de ruta
 
 Dónde va Martín.exe y qué sigue. El detalle técnico de lo ya hecho está en [README.md](README.md).
-Se actualiza al cerrar cada etapa. Última revisión: 28-12-2026, versión 0.10.16.
+Se actualiza al cerrar cada etapa. Última revisión: 28-12-2026, versión 0.10.17.
 
 ## Música
 
@@ -83,7 +83,7 @@ Decisiones de Martin (28-12-2026):
 1. **Marcas** (0.10.16, hecho): palabras propias para agrupar canciones («Anime», «En vivo»). Una canción puede tener
    varias, cada marca aparece sola como lista, y sirve de regla en las listas inteligentes y de filtro en la Colección.
    Van en la base de datos, no en los archivos de música.
-2. **Listas de YouTube en Agregar** (0.10.17): al pegar una lista se eligen los videos en una ventana con casillas, con
+2. **Listas de YouTube en Agregar** (0.10.17, hecho): al pegar una lista se eligen los videos en una ventana con casillas, con
    los repetidos desmarcados, y entran a la cola. Se les puede poner una marca a todos.
 
 ### Tiempo de ensayo en el inicio de Música (0.10.1, hecho)
