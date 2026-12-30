@@ -118,10 +118,12 @@ func (b *Biblioteca) Habitos(desde, hasta int64, zona *time.Location) (Habitos, 
 	return r, ensayos.Err()
 }
 
-// ArtistaOido: las escuchas de un artista. Disco es el del disco, que puede ser otro (compilados, invitados).
+// ArtistaOido: las escuchas de un artista en un disco. Disco es el artista del disco, que puede ser otro
+// (compilados, invitados), y Album, su título.
 type ArtistaOido struct {
 	Artista string `json:"artista"`
 	Disco   string `json:"disco"`
+	Album   string `json:"album"`
 	Veces   int    `json:"veces"`
 }
 
@@ -167,15 +169,15 @@ func (b *Biblioteca) Metas(ahora time.Time) (Metas, error) {
 	if err := filas.Err(); err != nil {
 		return r, err
 	}
-	artistas, err := b.bd.Query(`SELECT c.artista, a.nombre, count(*) FROM escuchas e JOIN canciones c ON c.id = e.cancion_id
-		JOIN discos d ON d.id = c.disco_id JOIN artistas a ON a.id = d.artista_id GROUP BY c.artista, a.id ORDER BY c.artista, a.nombre`)
+	artistas, err := b.bd.Query(`SELECT c.artista, a.nombre, d.titulo, count(*) FROM escuchas e JOIN canciones c ON c.id = e.cancion_id
+		JOIN discos d ON d.id = c.disco_id JOIN artistas a ON a.id = d.artista_id GROUP BY c.artista, d.id ORDER BY c.artista, a.nombre, d.titulo`)
 	if err != nil {
 		return r, err
 	}
 	defer artistas.Close()
 	for artistas.Next() {
 		var a ArtistaOido
-		if err := artistas.Scan(&a.Artista, &a.Disco, &a.Veces); err != nil {
+		if err := artistas.Scan(&a.Artista, &a.Disco, &a.Album, &a.Veces); err != nil {
 			return r, err
 		}
 		r.Artistas = append(r.Artistas, a)
