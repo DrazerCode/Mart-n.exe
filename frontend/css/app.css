@@ -54,7 +54,8 @@ nav.areas { display: flex; flex-direction: column; gap: 4px; }
 .seccion.actual { background: var(--sideAct); color: var(--sideTx); font-weight: 600; }
 .seccion svg { width: 17px; height: 17px; flex: 0 0 17px; }
 
-.pie-lateral { margin-top: auto; display: flex; flex-direction: column; gap: 2px; }
+.arriba-lateral { display: contents; }
+.pie-lateral { margin-top: auto; flex: none; display: flex; flex-direction: column; gap: 2px; }
 .version { font-family: var(--fuente-mono); font-size: 11px; color: var(--sideMut); padding: 6px 12px 0; }
 
 /* ---------- Página ---------- */

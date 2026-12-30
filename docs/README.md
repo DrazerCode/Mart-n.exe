@@ -125,6 +125,7 @@ Mart-n.exe/
       coleccion.test.js   pruebas de órdenes y filtros
       metadatos.js        lógica del editor de metadatos (qué falta, valores comunes, contar cambios, capas de la revisión, discos por arreglar; con pruebas)
     remoto/               la página del teléfono: index.html, remoto.js, remoto.css, íconos y manifest
+    js/mascota/           Maqui, el chucao de la barra lateral: bailes, avisos y menú (ver «Mascota»)
     js/novedades/         qué cambió en cada versión, la ventana al actualizar y el registro de Ajustes
     js/paginas/           una página por archivo (coleccion.js arma la Colección, inicio-area.js el inicio de cada área, sonido.js el ecualizador, metadatos.js el editor de metadatos)
   build/windows/          ícono (chucao) y manifiesto del .exe (la versión la pone herramientas/poner_version.py)
@@ -1816,3 +1817,23 @@ inventadas: en claro y oscuro, a 960 × 600, 1280 × 800 y maximizada, con mouse
   cuenta si suena algo con `EstadoBarra`. Los íconos se dibujan en Go, negros o blancos según el modo de Windows.
 
 No se probó lo que pide internet o aparatos: descargas de YouTube, la IA del karaoke, DeepL, los parlantes de la red y el teléfono.
+
+## Mascota (0.11.3)
+
+Maqui vive en la barra lateral. Es la primera etapa; las que siguen están en [hoja-de-ruta.md](hoja-de-ruta.md).
+Todo está en `frontend/js/mascota/`, sin cambios en Go ni en la base de datos:
+
+- **`mascota.js`**: la une con la app. `barra-lateral.js` la monta una sola vez, en su propia caja, porque el resto de la
+  barra se vuelve a dibujar en cada página y la animación saltaría.
+- **`animaciones.js`**: la fila de cada animación en la hoja `img/mascota/chucao.png` y qué baile le toca a cada género
+  (`baileDe`; lo que no calza baila cumbia). Un gesto corto manda sobre la música, y la música sobre el sueño. La hoja la
+  dibuja `maquetas/mascota/sprites.py`: si se agrega una fila, se copia la hoja y se agrega aquí (lo cuida la prueba).
+- **`avisos.js`**: las reglas. Un aviso cada media hora como mucho; cada tipo descansa sus días (`DESCANSO`), y el doble
+  por cada vez que se ignora, hasta 16 veces. Ignorar es cerrarlo o dejarlo pasar estando en el PC.
+- **`fuentes.js`**: de dónde sale cada aviso y qué hace su botón. Se pregunta de a una, y solo por las que podrían hablar
+  ahora. «Ensayo largo» y «Carpeta de entrada» no están aquí: se dicen cuando pasan (`contar`).
+- **`menu.js`**: las tres opciones al tocarla, distintas en un disco, en Ensayo y en el resto.
+- **No habla** en Karaoke, en el modo escenario, con una ventana abierta ni silenciada; ahí la carpeta de entrada usa el aviso corto de siempre.
+- **Se guarda** en `localStorage mascota`: si está callada, y cuándo se dijo e ignoró cada tipo.
+- **Costo**: un solo reloj cambia el cuadro (de 2 a 11 veces por segundo) y se apaga con la ventana minimizada. No es una
+  animación de CSS porque esa trabaja en cada cuadro de la pantalla. Medido: unos 3 ms de trabajo por segundo.

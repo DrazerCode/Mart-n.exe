@@ -1,0 +1,53 @@
+// animaciones.js: qué animación le toca a la mascota.
+//
+// Los dibujos están en una hoja (img/mascota/chucao.png): 8 cuadros de 40 × 34 por fila y una
+// fila por animación. La dibuja maquetas/mascota/sprites.py; si ahí se agrega una fila, se
+// agrega aquí. Sin pantalla ni Go: se prueba con node --test.
+import { plano } from "../formato.js";
+
+export const CUADROS = 8, ANCHO = 40, ALTO = 34;
+
+// nombre: [fila en la hoja, ms que dura la vuelta]
+export const ANIMACIONES = {
+  quieto: [0, 3600], habla: [1, 1300], duerme: [2, 4000], celebra: [3, 880], punk: [4, 720],
+  tranquila: [5, 3600], bailable: [6, 1300], rap: [7, 1500], urbano: [8, 1280], electronica: [9, 1400],
+  funk: [10, 1150], disco: [11, 1050], ska: [12, 1150], metal: [13, 900], jazz: [14, 3000],
+  clasica: [15, 3000], anime: [16, 1200], romantica: [17, 3200], folclor: [18, 1500], vuela: [19, 900],
+  come: [20, 2200], bano: [21, 2400], juega: [22, 1500], ordena: [23, 2600], pinta: [24, 3000],
+  lupa: [25, 3000], escucha: [26, 2000], regalon: [27, 1300], busca: [28, 1500], duda: [29, 2400],
+  carino: [30, 1500], huevo: [31, 3200], "huevo-musica": [32, 1500], "huevo-1": [33, 1800], "huevo-2": [34, 1800],
+  "huevo-3": [35, 1800], "huevo-4": [36, 1800], nace: [37, 2400], polluelo: [38, 2800], "polluelo-musica": [39, 1200],
+  volanton: [40, 2800], "volanton-musica": [41, 1300],
+};
+export const FILAS_HOJA = Object.keys(ANIMACIONES).length;
+
+// Un baile para cada música. Gana el primero que calza, así que lo específico va antes:
+// «ska punk» es ska, y «pop punk» es punk. Se compara sin tildes ni mayúsculas.
+const BAILES = [
+  ["anime", /\banim[ei]|\bj-?(pop|rock)\b|\bvocaloid/],
+  ["urbano", /\bregg?aeton|\burban|\btrap\b|\bdembow|\bperreo/],
+  ["rap", /\brap\b|\bhip[ -]?hop|\bboom bap/],
+  ["ska", /\bska\b|\breggae\b|\bdub\b|\brocksteady|\bdancehall/],
+  ["metal", /metal|\bdjent|\bgrindcore/],
+  ["electronica", /\belectr(o|onic|onica|onico)\b|\bedm\b|\bhouse\b|\btechno|\btrance\b|\bdubstep|\bdrum|\bsynth|\bdance\b|\brave\b/],
+  ["punk", /punk|\bhardcore|\bemo\b|\bgrunge/],
+  ["funk", /\bfunk|\bsoul\b|\bgroove|\br ?(&|and|n) ?b\b/],
+  ["disco", /\bdisco\b|\bcity pop/],
+  ["jazz", /\bjazz|\bblues|\bswing\b|\bbossa/],
+  ["folclor", /\bfol[ck]?k?lor|\bcueca|\bandin|\btrova|\bnueva cancion|\bcantautor|\bfolk\b|\bcountry|\branchera|\bcorrido|\btonada/],
+  ["romantica", /\bromant|\bbalad|\bballad|\bbolero/],
+  ["tranquila", /\bambient|\bchill|\blo-?fi\b|\bnew age|\bacustic|\bacoustic|\bindie folk|\bpiano/],
+  ["punk", /\brock\b/],
+  ["clasica", /\bclasic[ao]\b|\bclassical|\borquest|\borchest|\bopera\b|\bbarroc|\bbaroque|\bsinfon|\bbanda sonora|\bsoundtrack|\bscore\b/],
+];
+export function baileDe(genero) {
+  const g = plano(genero);
+  return BAILES.find(([, re]) => re.test(g))?.[0] || "bailable"; // cumbia, pop, salsa y lo que no dice género
+}
+
+// Lo que se ve ahora: un gesto corto manda sobre la música, y la música sobre el sueño.
+export function animacionDe({ gesto = "", suena = false, genero = "", duerme = false }) {
+  if (gesto) return gesto;
+  if (suena) return baileDe(genero);
+  return duerme ? "duerme" : "quieto";
+}

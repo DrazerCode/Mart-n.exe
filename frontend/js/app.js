@@ -20,6 +20,7 @@ import { sonido } from "./motor-audio/sonido.js";
 import { montarBarraReproduccion } from "./barra-reproduccion.js";
 import { reproductor } from "./motor-audio/reproductor.js";
 import { avisar } from "./aviso.js";
+import { llegaronCanciones } from "./mascota/mascota.js";
 import { activarTeclado } from "./teclado/atajos.js";
 import { mostrarNovedades } from "./novedades/ventana.js";
 import "./remoto-puente.js";
@@ -32,8 +33,8 @@ reproductor.registrar = (id) => llamar("musica.Servicio.RegistrarEscucha", id);
 // Si se desconecta la salida de audio elegida (audífonos, USB), se vuelve a la de Windows.
 sonido.addEventListener("salida-perdida", (e) => avisar(`${e.detail.nombre || "La salida elegida"} se desconectó: suena por la de Windows`));
 
-// Música que llegó por la carpeta de entrada (se avisa esté donde esté).
-escuchar("musica:entrada", (r) => avisar(`${r.movidas} ${r.movidas === 1 ? "canción nueva" : "canciones nuevas"} en tu Colección`));
+// Música que llegó por la carpeta de entrada (se avisa esté donde esté). Lo cuenta la mascota, si puede hablar.
+escuchar("musica:entrada", (r) => llegaronCanciones(r.movidas) || avisar(`${r.movidas} ${r.movidas === 1 ? "canción nueva" : "canciones nuevas"} en tu Colección`));
 // Terminó algo de «Agregar»: se avisa si se está en otra sección (ahí mismo ya se ve).
 escuchar("musica:agregar-fin", (r) => {
   if (r.pausa) return avisar("YouTube frenó las descargas: la cola quedó en pausa");
