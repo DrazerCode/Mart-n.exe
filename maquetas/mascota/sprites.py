@@ -205,8 +205,10 @@ def adulto(ojo='normal', pico='cerrado', ala='abajo', patas='normal', cola=(0, 0
     else:
         r = lienzo()
         if lleva and SITIO[ropa] in ocupa(lleva): return r  # ese humor ya trae algo ahí
+        if ropa in MANO_DE and cabeza[1] >= 4: return r  # come o baja la cabeza: lo deja a un lado
         r = sobre(r, *pegado(ROPA[ropa]))
         if ropa == 'guitarra': r = sobre(r, capa(["..nn\n.nNn\nnNn.", "..nn\n..Nn\n.nN.\n.nn."][ala == 'media'], 9, 11+b))
+        if ropa in MANO_DE: m2, dx, dy = MANO_DE[ropa]; r = sobre(r, capa(m2, dx, dy+b))
         if ropa == 'bufanda' and ala == 'arriba': r = np.where(la[0] != '.', '.', r)
     if ladeo: r = inclinar(r, ladeo, SUELO)
     if alto: r = correr(r, 0, -alto)
@@ -238,12 +240,25 @@ ROPA.update({
  'skate': [('..iii..\n.isssi.\nisssssi\nuisssiu\nisuuusi\nisssssi\nisssssi\nisuuusi\nisssssi\nisssssi\nisuuusi\nuisssiu\nisssssi\n.isssi.\n..iii..', -3, 2, 'cuerpo')],
  # Los Jaivas, además del poncho: zampoña
  'zampona': [('GHGHGH\nGHGHGH\nRaRaRa\nGHGHG.\nGHGH..\nGHG...\nGH....', 21, 7, 'cabeza')],
+ # Candelabro: uno de tres velas, encendido. La mano que lo sostiene es MANO_DE
+ 'candelabro': [('...x...\nx..a..x\na..o..a\no..u..o\nu..u..u\nu..a..u\naA.a.Aa\n.aaAaa.\n...a...\n..aAA..\n.aaaAA.', 22, 2, 'cuerpo')],
+ # Digimon: las antiparras de los niños elegidos, en la frente
+ 'antiparras': [('....iiii.iii\n...iuZZiiuZi\n..IiZZZiiZZi\nIIIIiii..ii.\nII..........', 7, -1, 'cabeza')],
+ # Mägo de Oz: violín con su arco
+ 'violin': [('................u\n...............u.\n..............u..\n.............u...\n.SSS..SS....u.SS.\nSOcOSSOcS..u.HaS.\nSOOKKaOOHHuHHHS..\nSOOOSSOOS.u......\n.SSS..SS.u.......\n........u........\n.......u.........', 10, 5, 'cuerpo')],
+ # Kendrick Lamar: corona de espinas, plateada
+ 'espinas': [('...Z.....Z...\nZ...Z...Z...Z\n.Z..ZZ.ZZ..Z.\n.uZZuZZuZZuZ.\n.IIIIIIIIIII.\nI...I....I...', 6, -3, 'cabeza')],
+ # The Beatles: chaqueta de Sgt. Pepper, con charreteras y alamares
+ 'pepper': [('..aaaPPPPPR...\n.aAaAaPPPPRRR.\nPaPaPaPaaaaaP.\nPPDPPPPPPaPPPP\nPPDPPPPaaaaaP.\n.RRDPPPPPaPPP.\n.RRPPPPaaaaaP.', 2, 9, 'cuerpo')],
 })
+# La mano (el ala o la pata) que sostiene lo que se lleva: (mapa, x, y sin la agachada).
+MANO_DE = {'candelabro': ("..nnnnN\nnnNNnn.", 16, 13), 'violin': ("..nn\n.nNn\nnNn.", 14, 14)}
 
 SITIO = dict(audifonos='cabeza', chupalla='cabeza', cresta='cabeza', gorra='cabeza', boina='cabeza', lentes='cara', bufanda='cuello', cadena='cuello', guitarra='manos',
-             trompeta='manos', zampona='manos', skate='espalda', franela='cuello', poncho='cuello', peluche='espalda')
+             trompeta='manos', zampona='manos', skate='espalda', franela='cuello', poncho='cuello', peluche='espalda',
+             candelabro='manos', antiparras='cabeza', violin='manos', espinas='cabeza', pepper='cuello')
 # Se toman con las manos o la boca, que cada mascota tiene en otro lugar: llevan una hoja por mascota.
-POR_MASCOTA = ('guitarra', 'trompeta', 'zampona')
+POR_MASCOTA = ('guitarra', 'trompeta', 'zampona', 'candelabro', 'violin')
 def ocupa(lleva):
     q = {id(GORRA[0]): 'cabeza', id(BOINA[0]): 'cabeza', id(PELO[0]): 'cabeza', id(PELO2[0]): 'cabeza', id(CINTA[0]): 'cabeza', id(LENTES[0]): 'cara', id(CADENA[0]): 'cuello', id(CORBATIN[0]): 'cuello', id(SAXO[0]): 'manos',
          id(AFRO[0]): 'cabeza', id(FLORES[0]): 'cabeza', id(TAM[0]): 'cabeza', id(LENTES2[0]): 'cara', id(LENTES3[0]): 'cara', id(BAJO[0]): 'manos', id(ELECTRICA[0]): 'manos', id(CONTRABAJO[0]): 'manos', id(ACUSTICA[0]): 'manos', id(JOPO[0]): 'cabeza', id(CHASQUILLA[0]): 'cabeza', id(CHAQUETA[0]): 'cuello', id(CHALECO[0]): 'cuello', id(PANUELO[0]): 'cuello', id(ROPA['audifonos'][0]): 'cabeza'}

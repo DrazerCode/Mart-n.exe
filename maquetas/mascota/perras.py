@@ -89,8 +89,10 @@ def perra(quien, ojo='normal', pico='cerrado', ala='abajo', patas='normal', cola
     if ropa is not None:
         r = lienzo()
         if lleva and s.SITIO[ropa] in s.ocupa(lleva): return r
+        if ropa in s.MANO_DE and cabeza[1] >= 4: return r  # come o baja la cabeza: lo deja a un lado
         r = sobre(r, *pegado(AL_HOCICO(ropa)))
         if ropa == 'guitarra': r = sobre(r, capa("..11\n.112\n22..", 9, 11+b+(ala == 'media')))
+        if ropa in s.MANO_DE: m, dx, dy = s.MANO_DE[ropa]; r = sobre(r, capa(m.replace('n', '1').replace('N', '2'), dx, dy+b))
     else:
         x, y, m = OJOS[ojo]; m = m.replace('e', '6') if quien == 'bodoca' and ojo == 'normal' else m; px, py, pm = HOCICO[pico]
         rasgo = [q for q in (s.FORMAS[forma]['rasgo'] if forma else ()) if q[3] == 'cabeza'] + (CASCO if forma == 'guardian' else [])
