@@ -27,6 +27,7 @@ export const ETAPAS = [
 export const VERSIONES = [
   { version: "0.11.6", nombre: "Baila de verdad", fecha: "2026-12-30", cambios: [
     { icono: "nota", titulo: "Cada música, su baile", texto: "Reconoce los géneros mal escritos («reguetón», «reggueton»), los que venían como número y los que traen varios. Si una canción no dice género, usa el de su artista." },
+    { icono: "aleatorio", titulo: "Las crías también bailan", texto: "Tocan una olla con el rock, se balancean con el rap, giran en la pista y se mecen con lo tranquilo." },
     { icono: "corazon", titulo: "Comida predilecta", texto: "La que más le gusta a cada mascota llena el doble. Es la que lleva un corazón." },
     { icono: "volver", titulo: "Volver atrás", texto: "Una flecha junto al logo, desde cualquier página." },
     { icono: "coleccion", titulo: "La carátula lleva a la canción", texto: "Púlsala en la barra de reproducción y se abre su disco, con la canción a la vista." },

@@ -19,6 +19,8 @@ export const ANIMACIONES = {
   carino: [30, 1500], huevo: [31, 3200], "huevo-musica": [32, 1500], "huevo-1": [33, 1800], "huevo-2": [34, 1800],
   "huevo-3": [35, 1800], "huevo-4": [36, 1800], nace: [37, 2400], polluelo: [38, 2800], "polluelo-musica": [39, 1200],
   volanton: [40, 2800], "volanton-musica": [41, 1300], "rock-chileno": [42, 1280], rocanrol: [43, 1280], "rock-indie": [44, 2560],
+  "polluelo-rock": [45, 1000], "polluelo-ritmo": [46, 1600], "polluelo-fiesta": [47, 1150], "polluelo-calma": [48, 3200],
+  "volanton-rock": [49, 1000], "volanton-ritmo": [50, 1600], "volanton-fiesta": [51, 1150], "volanton-calma": [52, 3200],
 };
 export const FILAS_HOJA = Object.keys(ANIMACIONES).length;
 
@@ -71,11 +73,22 @@ export function animacionDe({ gesto = "", suena = false, genero = "", artista = 
   return duerme ? "duerme" : "quieto";
 }
 
-// La fila que corresponde a la forma: el huevo y las crías solo saben estar quietas o contentas.
+// Las crías todavía no saben los bailes de las adultas: tienen cuatro, uno por familia de música
+// (Martin, 30-12-2026: que hagan algo más que saltar). Con lo demás, y en los cuidados, dan su salto.
+const DE_CRIA = {
+  rock: ["punk", "metal", "rock-chileno", "rocanrol", "rock-indie"],
+  ritmo: ["rap", "urbano"],
+  fiesta: ["electronica", "funk", "disco", "ska", "anime"],
+  calma: ["jazz", "clasica", "romantica", "tranquila"],
+};
+const familiaDe = (baile) => Object.keys(DE_CRIA).find((f) => DE_CRIA[f].includes(baile)) || "musica";
+
+// La fila que corresponde a la forma: el huevo solo sabe estar quieto o contento, y las crías, lo suyo.
 const CALMA = ["quieto", "habla", "duerme", "duda"];
 export function filaDe(forma, animacion, cantos = 0) {
   if (animacion === "nace") return "nace";
   if (forma === "huevo" && cantos) return `huevo-${Math.min(4, cantos)}`;
-  if (forma === "huevo" || forma === "polluelo" || forma === "volanton") return CALMA.includes(animacion) ? forma : `${forma}-musica`;
+  if (forma === "huevo") return CALMA.includes(animacion) ? forma : "huevo-musica";
+  if (forma === "polluelo" || forma === "volanton") return CALMA.includes(animacion) ? forma : `${forma}-${familiaDe(animacion)}`;
   return animacion;
 }

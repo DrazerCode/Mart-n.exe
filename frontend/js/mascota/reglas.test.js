@@ -38,6 +38,9 @@ test("qué fila se dibuja según la forma", () => {
   assert.equal(filaDe("huevo", "punk", 2), "huevo-2");
   assert.equal(filaDe("polluelo", "duerme"), "polluelo");
   assert.equal(filaDe("volanton", "come"), "volanton-musica");
+  assert.deepEqual(["punk", "urbano", "ska", "jazz", "bailable"].map((b) => filaDe("polluelo", b)), ["polluelo-rock", "polluelo-ritmo", "polluelo-fiesta", "polluelo-calma", "polluelo-musica"]);
+  assert.equal(filaDe("volanton", "rock-chileno"), "volanton-rock");
+  assert.equal(filaDe("huevo", "punk"), "huevo-musica");
   for (const f of ["huevo", "polluelo", "volanton", "chucao"]) for (const a of Object.keys(ANIMACIONES)) assert.ok(ANIMACIONES[filaDe(f, a)], `${f} ${a}`);
 });
 

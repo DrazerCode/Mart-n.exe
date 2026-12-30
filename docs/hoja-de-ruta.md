@@ -98,7 +98,7 @@ reproducción en la barra de tareas, y artista desde el nombre del archivo.
 Lo que Martin anotó al usar la app. Orden: arreglos, logros, bailes y lo más escuchado.
 
 1. **Arreglos** (0.11.6, hecho): géneros parecidos, comida predilecta, flecha de volver, carátula que lleva a la canción y buscar en Google.
-2. **Bailes de las crías**: que no solo salten. Dibujados, a la espera de su visto bueno.
+2. **Bailes de las crías** (0.11.6, hecho): uno por familia de música, para que no solo salten.
 3. **Logros**: por ordenar metadatos, puntuar canciones y escuchar géneros. Avisan al conseguirse, algunos dan premio y tienen un lugar
    donde verse. Con Daft Punk se gana su casco.
 4. **Bailes**: rock argentino y grunge.

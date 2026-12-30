@@ -1826,6 +1826,7 @@ No se probó lo que pide internet o aparatos: descargas de YouTube, la IA del ka
 - **Géneros como número** («17» es Rock, el código de los MP3 antiguos): `LimpiarGenero` al leer el archivo, y `nombrarGeneros` arregla
   los que ya estaban en la base.
 - **Canciones sin género**: `mascota/genero-artista.js` usa el más repetido entre los otros discos de su artista.
+- **Bailes de las crías**: `filaDe` lleva cada baile a su familia (`DE_CRIA`, `animaciones.js`). Las dibuja `bailes_de_cria()`, en `sprites.py`.
 - **Carátula de la barra**: `#/musica/coleccion/<disco>/<canción>` abre el disco con esa canción al centro (`verCancion()`).
 - **Flecha de volver** junto al logo: hace lo mismo que Alt + ←, así que Metadatos pregunta si hay cambios sin guardar.
 - **Buscar en Google** (`BuscarEnGoogle`): abre el navegador con la búsqueda escrita; la app no baja nada.
