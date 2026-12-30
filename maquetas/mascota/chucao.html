@@ -27,7 +27,7 @@
   .ch i {
     position: absolute; inset: 0; image-rendering: pixelated;
     background-image: url(sprites/chucao.png);
-    background-size: calc(320px * var(--p)) calc(884px * var(--p)); /* 8 cuadros × 26 filas */
+    background-size: calc(320px * var(--p)) calc(986px * var(--p)); /* 8 cuadros × 29 filas */
     background-position-y: calc(var(--fila) * -34px * var(--p));
     animation: cuadros var(--ms) steps(8, jump-none) infinite;
   }
@@ -64,22 +64,25 @@
   .rap { --fila: 7; --ms: 1500ms; }
   .urbano { --fila: 8; --ms: 1280ms; }
   .electronica { --fila: 9; --ms: 1400ms; }
-  .metal { --fila: 10; --ms: 900ms; }
-  .jazz { --fila: 11; --ms: 3000ms; }
-  .clasica { --fila: 12; --ms: 3000ms; }
-  .anime { --fila: 13; --ms: 1200ms; }
-  .romantica { --fila: 14; --ms: 3200ms; }
-  .folclor { --fila: 15; --ms: 1500ms; }
-  .busca { --fila: 16; --ms: 1500ms; }
-  .duda { --fila: 17; --ms: 2400ms; }
-  .carino { --fila: 18; --ms: 1500ms; }
-  .huevo { --fila: 19; --ms: 3200ms; }
-  .huevo-musica { --fila: 20; --ms: 1500ms; }
-  .nace { --fila: 21; --ms: 2400ms; }
-  .polluelo { --fila: 22; --ms: 2800ms; }
-  .polluelo-musica { --fila: 23; --ms: 1200ms; }
-  .volanton { --fila: 24; --ms: 2800ms; }
-  .volanton-musica { --fila: 25; --ms: 1300ms; }
+  .funk { --fila: 10; --ms: 1150ms; }
+  .disco { --fila: 11; --ms: 1050ms; }
+  .ska { --fila: 12; --ms: 1150ms; }
+  .metal { --fila: 13; --ms: 900ms; }
+  .jazz { --fila: 14; --ms: 3000ms; }
+  .clasica { --fila: 15; --ms: 3000ms; }
+  .anime { --fila: 16; --ms: 1200ms; }
+  .romantica { --fila: 17; --ms: 3200ms; }
+  .folclor { --fila: 18; --ms: 1500ms; }
+  .busca { --fila: 19; --ms: 1500ms; }
+  .duda { --fila: 20; --ms: 2400ms; }
+  .carino { --fila: 21; --ms: 1500ms; }
+  .huevo { --fila: 22; --ms: 3200ms; }
+  .huevo-musica { --fila: 23; --ms: 1500ms; }
+  .nace { --fila: 24; --ms: 2400ms; }
+  .polluelo { --fila: 25; --ms: 2800ms; }
+  .polluelo-musica { --fila: 26; --ms: 1200ms; }
+  .volanton { --fila: 27; --ms: 2800ms; }
+  .volanton-musica { --fila: 28; --ms: 1300ms; }
 </style>
 </head>
 <body>
@@ -96,6 +99,9 @@
 <figure><span class="ch rap"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Rap y hip hop</figcaption></figure>
 <figure><span class="ch urbano"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Reguetón y urbano</figcaption></figure>
 <figure><span class="ch electronica"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Electrónica</figcaption></figure>
+<figure><span class="ch funk"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Funk</figcaption></figure>
+<figure><span class="ch disco"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Disco</figcaption></figure>
+<figure><span class="ch ska"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Ska y reggae</figcaption></figure>
 <figure><span class="ch metal"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Metal</figcaption></figure>
 <figure><span class="ch jazz"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Jazz y blues</figcaption></figure>
 <figure><span class="ch clasica"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Clásica</figcaption></figure>
