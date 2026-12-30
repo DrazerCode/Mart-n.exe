@@ -73,6 +73,7 @@ export function conectarFilas(caja, alCambiar) {
     f.querySelector("[data-ignorar]")?.addEventListener("click", async (e) => {
       e.stopPropagation();
       await llamar("musica.Servicio.IgnorarArreglo", id).catch(() => {});
+      window.dispatchEvent(new CustomEvent("arreglo-a-mano")); // la mascota: hábito «Cuidar la colección»
       confirmar(null, "Quitado de la lista");
       alCambiar();
     });

@@ -1866,3 +1866,26 @@ Se abre con la casita que está junto a la mascota (`#/mascota`, `paginas/mascot
 - **Si no se puede leer**, se ve un huevo pero no se guarda nada: un fallo no borra lo que había.
 - **Nunca castiga**: con las barras en cero no pasa nada, y los días sin abrir la app no las bajan.
 - El tope de las tareas no estaba en las reglas de Martin: se puso porque una lista larga de «Agregar» daría una ración por canción.
+
+### Formas, álbum, accesorios, Juanito y tareas (0.11.5)
+
+- **Su forma adulta** sale de lo que hiciste **más que de costumbre** en su infancia, no de lo que más haces. Go cuenta géneros,
+  noche, artistas nuevos y ensayo (`Habitos`, `internal/biblioteca/mascota.go`) en esa vida y en los 90 días anteriores;
+  `compararHabitos` los compara (0,5 es lo de siempre) y gana el que llegue más arriba de 0,6. Si ninguno llega, es la clásica.
+  La Dorada sale cuando ya están las otras siete de esa mascota.
+- **Los arreglos hechos a mano** (letras, carátulas, datos) Go no los cuenta: avisan con el evento `arreglo-a-mano` y se guardan por
+  día en el estado de la mascota.
+- **Accesorios** (`ACCESORIOS` en `catalogo.js`): cada uno dice su sitio, su meta y cómo se cuenta con `Metas` (Go). Se revisan al
+  abrir la app, al escuchar una canción y al ensayar, y vale todo lo escuchado antes. **Para sumar otra banda** basta una línea con
+  `porBanda("Nombre", "sitio", "Banda")` y su hoja de dibujos.
+- **Reconocer a un artista** (`esArtista`, `animaciones.js`): sin tildes ni guiones, con invitados y en compilados. Con eso el artista
+  gana al género en los bailes: los que tienen uno propio están en `BAILE_DE_ARTISTA`.
+- **Juanito** está en `SECRETAS`. A las 300 canciones de Chancho en Piedra queda en `logros`, y `sortear` lo saca seguro mientras no
+  haya vivido nunca; después entra al azar como las otras. Si al ganarlo había un huevo, ese ya lo trae.
+- **Qué hojas se ponen encima** lo decide `hojas.js`. Lo que se toma con las manos o la boca tiene una hoja por mascota (`propia`).
+  Juanito tiene también las suyas para la cabeza y la cara, porque su cabeza baja menos, y su gorro verde es una capa aparte para
+  sacárselo cuando lleva otra cosa.
+- **Tareas** (`trabajos.js` tiene los datos y las reglas; `tareas.js` escucha a Go): cada tarea de fondo tiene su animación, sus
+  frases y su avance debajo de ella. Con música se turnan: 10 segundos trabaja y 30 baila. Al terminar celebra y cuenta qué
+  encontró, o duda si hubo un problema. Lo que dice se apaga en Avisos, «Tareas terminadas».
+- **Arreglado de paso**: el botón de un aviso ejecutaba su acción dos veces y no daba la ración por hacerle caso.

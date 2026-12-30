@@ -25,6 +25,14 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.5", nombre: "El álbum", fecha: "2026-12-30", cambios: [
+    { icono: "varita", titulo: "Ocho formas por mascota", texto: "Al crecer toma la forma de lo que hiciste más que de costumbre. La pestaña Vida muestra hacia dónde va." },
+    { icono: "coleccion", titulo: "El álbum", texto: "Guarda cada forma que consigues, con su historia y una estrella si la cuidaste bien." },
+    { icono: "corazon", titulo: "Accesorios como logros", texto: "Son 15. Cinco bandas tienen los suyos con 30 canciones: Chancho en Piedra, Ska-P, blink-182, Pearl Jam y Los Jaivas." },
+    { icono: "recuerdo", titulo: "Juanito", texto: "Con 300 canciones de Chancho en Piedra, el siguiente huevo lo trae a él." },
+    { icono: "nota", titulo: "Bailes de Concepción", texto: "Tocata penquista para el rock chileno, Rocanrol de bar para Los Tres y La Rata Blusera, y Bajo la lluvia para el rock indie chileno." },
+    { icono: "buscar", titulo: "Trabaja contigo", texto: "Busca letras, pinta carátulas, revisa datos, ordena lo que llega y escucha tus canciones. Debajo se ve cuánto falta." },
+  ] },
   { version: "0.11.4", nombre: "El rincón", fecha: "2026-12-30", cambios: [
     { icono: "casa", titulo: "Un rincón en el bosque", texto: "La casita junto a la mascota abre su página: cómo está, sus bailes, sus vidas anteriores y qué avisos da." },
     { icono: "nota", titulo: "Todo parte con un huevo", texto: "Eclosiona con 5 canciones, y 10 minutos de ensayo valen una. Puede nacer Maqui, Mamerta o Bodoca." },

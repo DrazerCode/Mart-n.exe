@@ -1,8 +1,8 @@
 package biblioteca
 
 import (
-	"slices"
 	"testing"
+	"time"
 )
 
 func TestMascotaGuardada(t *testing.T) {
@@ -29,7 +29,7 @@ func TestMascotaGuardada(t *testing.T) {
 	}
 }
 
-func TestGenerosOidos(t *testing.T) {
+func TestHabitosYMetas(t *testing.T) {
 	b := abrir(t)
 	if _, err := b.AgregarCarpeta(copiarMusica(t)); err != nil {
 		t.Fatal(err)
@@ -37,20 +37,46 @@ func TestGenerosOidos(t *testing.T) {
 	if _, err := b.Leer(nil); err != nil {
 		t.Fatal(err)
 	}
-	if g, err := b.GenerosOidos(); err != nil || g == nil || len(g) != 0 {
-		t.Fatalf("sin escuchas: %v, %v", g, err)
-	}
 	discos, _ := b.Discos()
-	b.bd.Exec(`UPDATE discos SET genero = 'Rap'`)
-	b.bd.Exec(`UPDATE discos SET genero = 'Punk' WHERE id = ?`, discos[0].ID)
-	b.bd.Exec(`UPDATE discos SET genero = 'Jazz' WHERE id = ?`, discos[1].ID)
-	for _, d := range []int64{discos[0].ID, discos[0].ID, discos[1].ID} {
-		c, _ := b.Canciones(d)
-		if err := b.RegistrarEscucha(c[0].ID); err != nil {
+	uno, otro := discos[0], discos[1]
+	b.bd.Exec(`UPDATE discos SET genero = 'Punk' WHERE id = ?`, uno.ID)
+	b.bd.Exec(`UPDATE discos SET genero = 'Jazz' WHERE id = ?`, otro.ID)
+	zona := time.FixedZone("Chile", -3*3600)
+	oir := func(disco int64, dia, hora int) {
+		t.Helper()
+		if _, err := b.bd.Exec(`INSERT INTO escuchas (cancion_id, fecha) SELECT id, ? FROM canciones WHERE disco_id = ? LIMIT 1`,
+			time.Date(2026, 12, dia, hora, 0, 0, 0, zona).Unix(), disco); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if g, _ := b.GenerosOidos(); !slices.Equal(g, []string{"Jazz", "Punk"}) {
-		t.Errorf("géneros: %v", g)
+	oir(uno.ID, 1, 12)  // primera vez de ese artista
+	oir(uno.ID, 20, 23) // de noche, y ya no es nuevo
+	oir(uno.ID, 21, 4)  // de noche
+	oir(otro.ID, 21, 5) // nuevo; a las 5 ya no es de noche
+	b.AnotarEnsayo([]TramoEnsayo{{Dia: "2026-12-19", Herramienta: "acordes", Segundos: 50}, {Dia: "2026-12-22", Herramienta: "acordes", Segundos: 600}})
+
+	r, err := b.Habitos(time.Date(2026, 12, 20, 0, 0, 0, 0, zona).Unix(), time.Date(2026, 12, 23, 0, 0, 0, 0, zona).Unix(), zona)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Generos) != 2 || r.Generos[0] != (GeneroOido{"Punk", 2, 2, 0}) || r.Generos[1] != (GeneroOido{"Jazz", 1, 0, 1}) {
+		t.Errorf("géneros: %+v", r.Generos)
+	}
+	if r.Ensayo != 600 || r.Dias != 3 {
+		t.Errorf("ensayo %d, días %d", r.Ensayo, r.Dias)
+	}
+	m, err := b.Metas(time.Date(2026, 12, 22, 20, 0, 0, 0, time.Local))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Canciones != 4 || m.Ensayo != 650 || m.Racha != 1 || m.Discos != 3 || len(m.Generos) != 2 {
+		t.Errorf("metas: %+v", m)
+	}
+	veces := 0
+	for _, a := range m.Artistas {
+		veces += a.Veces
+	}
+	if veces != m.Canciones || len(m.Artistas) < 2 {
+		t.Errorf("artistas: %+v", m.Artistas)
 	}
 }

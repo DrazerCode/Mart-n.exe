@@ -75,9 +75,13 @@ COLA = {'mamerta': "..222...\n.21112..\n.21111..\n..3111..\n...3111.\n....3111",
 HOCICO = {'cerrado': (16, 9, "555"), 'abierto': (15, 9, "KKKK\n.Kss\n..ss"), 'cantando': (14, 9, "KKKKK\nKKsss\n.Ksss\n..KK.")}
 OJOS = {**s.OJOS, 'normal': (14, 4, "eK\nKK"), 'pestaneo': (14, 5, "KK")}
 CASCO = [("...TTTT...\n.tTTTTTTt.\ntttttttttt", 8, -1, 'cabeza')]
-BAJA_HOCICO = lambda piezas: [(m, x+1, y+2, d) if any((m, x, y, d) == q for q in s.ROSA+s.SAXO+s.PINCEL) else (m, x, y, d) for m, x, y, d in piezas]
+PATITA = lambda m: m.replace('n', '3').replace('N', '1')
+BAJA_HOCICO = lambda piezas: [(PATITA(m), x, y, d) if any(m is q[0] for q in s.MANOS) else (m, x+1, y+2, d) if any((m, x, y, d) == q for q in s.ROSA+s.SAXO+s.PINCEL) else (m, x, y, d) for m, x, y, d in piezas]
 
-def perra(quien, ojo='normal', pico='cerrado', ala='abajo', patas='normal', cola=(0, 0), cabeza=(0, 0), cuerpo=0, alto=0, ladeo=0, gira=False, fx=(), lleva=(), ropa=None, forma=None):
+# Lo que se toca con la boca va a la altura del hocico, y no del pico.
+AL_HOCICO = lambda ropa, dx=1, dy=2: [(m, x+dx-2*(ropa == 'zampona'), y+dy, d) if ropa in ('trompeta', 'zampona') and d == 'cabeza' else (m, x, y, d) for m, x, y, d in s.ROPA[ropa]]
+
+def perra(quien, ojo='normal', pico='cerrado', ala='abajo', patas='normal', cola=(0, 0), cabeza=(0, 0), cuerpo=0, alto=0, ladeo=0, gira=False, fx=(), lleva=(), ropa=None, forma=None, fondo=()):
     """Igual que sprites.adulto, con los mismos nombres: ala = la pata de adelante; pico = el hocico."""
     def capa(m, dx=0, dy=0): return pon(lienzo(), m, OX+dx, OY+dy)
     b = cuerpo; hx, hy = cabeza
@@ -85,7 +89,7 @@ def perra(quien, ojo='normal', pico='cerrado', ala='abajo', patas='normal', cola
     if ropa is not None:
         r = lienzo()
         if lleva and s.SITIO[ropa] in s.ocupa(lleva): return r
-        r = sobre(r, *pegado(s.ROPA[ropa]))
+        r = sobre(r, *pegado(AL_HOCICO(ropa)))
         if ropa == 'guitarra': r = sobre(r, capa("..11\n.112\n22..", 9, 11+b+(ala == 'media')))
     else:
         x, y, m = OJOS[ojo]; m = m.replace('e', '6') if quien == 'bodoca' and ojo == 'normal' else m; px, py, pm = HOCICO[pico]
@@ -97,8 +101,7 @@ def perra(quien, ojo='normal', pico='cerrado', ala='abajo', patas='normal', cola
     if ladeo: r = inclinar(r, ladeo, SUELO)
     if alto: r = correr(r, 0, -alto)
     if gira: r = espejo(r)
-    if ropa is None:
-        for m, x, y in fx: r = pon(r, m, x, y)
+    if ropa is None: r = s.con_fondo(r, fondo, fx)
     return r
 
 # ---------- Las crías ----------
@@ -200,5 +203,5 @@ def main(sal):
     for q in PELAJE:
         s.guardar(hoja(q), f'{sal}/{q}.png', PELAJE[q])
         for f in s.FORMAS: s.guardar({k: [perra(q, **c, forma=f) for c in x] for k, x in s.C.items()}, f'{sal}/{q}-{f}.png', ropa_de(q, f))
-        s.guardar({k: [perra(q, **c, ropa='guitarra') for c in x] for k, x in s.C.items()}, f'{sal}/{q}-guitarra.png', PELAJE[q])
+        for r in s.POR_MASCOTA: s.guardar({k: [perra(q, **c, ropa=r) for c in x] for k, x in s.C.items()}, f'{sal}/{q}-{r}.png', PELAJE[q])
 if __name__ == '__main__': main(sys.argv[1])

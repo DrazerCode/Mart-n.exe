@@ -1,27 +1,29 @@
-// Página «Su rincón» (#/mascota): cuidar a la mascota y ver su vida, sus bailes y sus
-// avisos. Se abre con la casita que está junto a ella en la barra lateral.
+// Página «Su rincón» (#/mascota): cuidar a la mascota y ver su vida, el álbum, los accesorios, los
+// bailes y los avisos. Se abre con la casita que está junto a ella en la barra lateral.
 //
 // A la izquierda está ella y sus cuidados; a la derecha, una pestaña a la vez. Cada cambio del
 // estado (vida.js) vuelve a pintar solo lo que cambió, para no cortar animaciones ni perder el foco.
 import { iconos } from "../iconos.js";
 import { texto as escapar } from "../formato.js";
-import { BAILES, COMIDAS, nombreForma } from "../mascota/catalogo.js";
-import { baileDe } from "../mascota/animaciones.js";
+import { ACCESORIOS, BAILES, COMIDAS, FORMAS, HABITOS, MASCOTAS, SECRETAS, TEXTOS, cuantoVa, nombreForma } from "../mascota/catalogo.js";
+import { BAILE_DE_ARTISTA, baileDe, esArtista } from "../mascota/animaciones.js";
 import { DESCANSO } from "../mascota/avisos.js";
 import { Dibujo, animarTodo, cambiar, htmlDibujo } from "../mascota/dibujo.js";
 import { pixeles } from "../mascota/pixeles.js";
 import { animacionAhora, frecuencia, gesticular, ponerFrecuencia } from "../mascota/mascota.js";
-import { REGLAS, alimentar, bautizar, buscarEn, cuidar, etapaDe, formaDe, guardarNota, puedeBuscar } from "../mascota/reglas.js";
-import { llamar } from "../go.js";
-import { aspecto, hacer, nombreDe, sabeRegaloneo, vida } from "../mascota/vida.js";
+import {
+  REGLAS, alimentar, bautizar, buscarEn, cuidar, elegirForma, etapaDe, formaDe, guardarNota, obtenidas, puedeBuscar, vestir,
+} from "../mascota/reglas.js";
+import { tareas } from "../mascota/tareas.js";
+import { aspecto, habitos, hacer, metas, nombreDe, sabeRegaloneo, vida } from "../mascota/vida.js";
 
-const PESTANAS = { vida: "Vida", bailes: "Bailes", avisos: "Avisos" };
+const PESTANAS = { vida: "Vida", album: "Álbum", accesorios: "Accesorios", bailes: "Bailes", avisos: "Avisos" };
 const BARRAS = { barriga: "Barriga", animo: "Ánimo", limpieza: "Limpieza" };
 const CUIDADOS = { come: "Alimentar", juega: "Jugar", bano: "Bañar", carino: "Mimos" };
 const DURA = { come: 4400, juega: 4500, bano: 4800, carino: 3000 };
 const AVISOS = {
   olvidado: "Un disco olvidado", letras: "Faltan letras", ensayo: "Ensayo largo", descubridor: "Descubridor del día",
-  revisar: "Para revisar", entrada: "Carpeta de entrada", favorita: "Candidata a favorita", pendientes: "Pendientes",
+  revisar: "Para revisar", entrada: "Carpeta de entrada", tareas: "Tareas terminadas", favorita: "Candidata a favorita", pendientes: "Pendientes",
 };
 const FRECUENCIAS = { normal: "Normal", menos: "Menos", nunca: "Nunca" };
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -29,7 +31,9 @@ const corta = (dia) => `${Number(dia.slice(8))} ${MESES[Number(dia.slice(5, 7)) 
 
 const tramo = (v) => (v.desde === v.hasta ? corta(v.desde) : `${corta(v.desde)} al ${corta(v.hasta)}`);
 
-let pestana = "vida", plato = false;
+let pestana = "vida", plato = false, elegida = null; // elegida: { quien, forma } en el álbum
+export const abrirPestana = (cual) => { pestana = cual; };
+export const abrirAlbum = (quien) => { pestana = "album"; elegida = { quien, forma: "chucao" }; };
 export const abrirPlato = () => { plato = true; };
 
 export const paginaMascota = () => `
@@ -44,6 +48,7 @@ export const paginaMascota = () => `
       <div><div class="rc-nombre"><input id="rc-nombre" maxlength="14" aria-label="Nombre" autocomplete="off" spellcheck="false">${iconos.editar}</div><p class="apagado" id="rc-forma"></p></div>
       <div class="rc-caja rc-barras"></div>
       <div class="rc-cuidados"></div>
+      <div class="rc-caja rc-tareas" hidden></div>
     </section>
     <section class="rc-lado">
       <nav class="pestanas" role="tablist">${Object.entries(PESTANAS).map(([id, n]) => `<button role="tab" data-pestana="${id}">${n}</button>`).join("")}</nav>
@@ -94,6 +99,11 @@ export function activarMascota(raiz) {
     if (c.innerHTML !== html) c.innerHTML = html;
     c.classList.toggle("rc-plato", plato);
   }
+  function pintarTareas() {
+    const c = $(".rc-tareas");
+    c.hidden = !tareas.lista.length;
+    c.innerHTML = tareas.lista.map((t, i) => `${i || esHuevo() ? "" : `<h3>${t.frase}</h3>`}<a href="${t.ir}"><span>${t.nombre}</span><small>${t.enPorcentaje ? `${t.va} %` : `${t.va} de ${t.total}`}</small><i style="--va:${Math.round((100 * t.va) / t.total)}%"></i></a>`).join("");
+  }
   const moverse = () => { if (!enEscena) dibujo.poner(prueba || animacionAhora()); };
   function hallazgo(que) {
     const h = $(".rc-hallazgo");
@@ -137,23 +147,60 @@ export function activarMascota(raiz) {
   // ---------- Pestañas ----------
 
   const PINTAR = {
-    vida() {
+    async vida() {
       const v = e().vida, bien = v.bien.length;
-      const metaBien = bien < REGLAS.baile ? REGLAS.baile : Math.max(bien, REGLAS.estrella); // primero el baile, después la estrella
       const cabeza = esHuevo()
         ? `<div class="rc-caja"><h3>Van ${v.cantos} de ${REGLAS.cantos} canciones</h3><div class="rc-bloques rc-cantos">${cuadros(REGLAS.cantos, (i) => (i < v.cantos ? "acento" : ""))}</div></div>`
-        : `<div class="rc-caja"><div class="rc-titulo"><h3>Día ${v.dia} de ${REGLAS.vida}</h3><span class="rc-bien">${pixeles("estrella", 2)}${bien} de ${metaBien} días bien cuidados</span></div>
+        : `<div class="rc-caja"><div class="rc-titulo"><h3>Día ${v.dia} de ${REGLAS.vida}</h3><span class="rc-bien">${pixeles("estrella", 2)}${Math.min(bien, REGLAS.estrella)} de ${REGLAS.estrella} días bien cuidados</span></div>
           <div class="rc-dias"><span style="grid-column:span ${REGLAS.volanton - 1}" class="${de("polluelo")}">Cría</span><span style="grid-column:span ${REGLAS.adulto - REGLAS.volanton}" class="${de("volanton")}">Joven</span><span style="grid-column:span ${REGLAS.vida - REGLAS.adulto + 1}" class="${de("adulto")}">Adulto</span></div>
           <div class="rc-dias" role="img" aria-label="Día ${v.dia} de ${REGLAS.vida}">${cuadros(REGLAS.vida, (i) => (i >= v.dia ? "" : i < REGLAS.adulto - 1 ? "acento" : "ciruela"))}</div>
           <div class="rc-dias rc-buenos" role="img" aria-label="${bien} días bien cuidados">${cuadros(REGLAS.vida, (i) => (v.bien.includes(i + 1) ? "si" : ""))}</div></div>`;
+      const h = esHuevo() ? null : v.habitos || await habitos().catch(() => null);
+      const va = h && nombreForma(v.quien, esAdulta() ? v.forma : elegirForma(e(), h)).toLowerCase();
+      const mejor = h && (esAdulta() ? v.forma : elegirForma(e(), h));
+      const camino = !h ? "" : `<div class="rc-caja"><h3>${esAdulta() ? "Así llegó a" : "Va camino a"} ${va}</h3><div class="rc-habitos"><span></span><small>lo de siempre</small><span></span>
+        ${HABITOS.map((f) => `<span>${FORMAS[f].habito}</span><i class="${f === mejor ? "lider" : ""}" style="--va:${Math.round(h[f] * 100)}%"></i><span class="apagado">${nombreForma(v.quien, f)}</span>`).join("")}</div></div>`;
       const vidas = e().vidas.slice(-4).reverse();
-      return `${cabeza}${vidas.length ? `<div class="rc-caja rc-vidas"><h3>Vidas anteriores</h3><div>${vidas.map((x) => `<figure>${htmlDibujo({ quien: x.quien, forma: x.forma })}<figcaption>${escapar(nombreDe(x.quien))}${x.bien >= REGLAS.estrella ? pixeles("estrella", 2) : ""}<small>${tramo(x)}</small></figcaption></figure>`).join("")}</div></div>` : ""}`;
+      return `${cabeza}${camino}${vidas.length ? `<div class="rc-caja rc-vidas"><h3>Vidas anteriores</h3><div>${vidas.map((x) => `<figure>${htmlDibujo({ quien: x.quien, forma: x.forma })}<figcaption>${escapar(nombreDe(x.quien))}${FORMAS[x.forma] && x.forma !== "chucao" ? ` ${nombreForma(x.quien, x.forma).toLowerCase()}` : ""}<small>${tramo(x)}</small></figcaption></figure>`).join("")}</div></div>` : ""}`;
+    },
+
+    async album() {
+      const { vida: v, vidas } = e();
+      elegida ||= { quien: v.dia ? v.quien : "maqui", forma: esAdulta() ? v.forma : "chucao" };
+      const oculta = (q) => SECRETAS[q] && !e().logros[q];
+      const { quien } = elegida, tiene = obtenidas(e(), quien), alaVista = MASCOTAS.filter((q) => !oculta(q)), total = alaVista.reduce((n, q) => n + obtenidas(e(), q).size, 0);
+      const formas = Object.keys(FORMAS), numero = (f) => String(MASCOTAS.indexOf(quien) * formas.length + formas.indexOf(f) + 1).padStart(3, "0");
+      const suyas = (f) => [...vidas, ...(esAdulta() ? [{ ...v, bien: v.bien.length, ahora: true }] : [])].filter((x) => x.quien === quien && x.forma === f);
+      const estrella = (f) => suyas(f).some((x) => x.bien >= REGLAS.estrella);
+      const f = elegida.forma, si = tiene.has(f), veces = suyas(f), ultima = veces.at(-1);
+      const cuando = !si ? "" : `${veces.length > 1 ? `Obtenida ${veces.length} veces` : "Obtenida una vez"}${ultima.ahora ? ", es la de ahora" : `, ${tramo(ultima)}`}${estrella(f) ? ". Bien cuidada" : ""}`;
+      const ficha = si ? TEXTOS[quien][f] : f === "dorado" ? "Nadie ha visto esta forma todavía." : "";
+      const m = oculta(quien) ? await metas().catch(() => null) : null, va = m ? cuantoVa(SECRETAS[quien], m) : 0;
+      const pista = oculta(quien)
+        ? `<b>${SECRETAS[quien].texto}</b><i class="rc-avance" role="img" aria-label="${va} de 100" style="--va:${va}%"></i>`
+        : si || f !== "dorado" ? `<b>${FORMAS[f].como}</b>` : "";
+      return `<div class="rc-albumes">${MASCOTAS.map((q) => `<button class="chip ${q === quien ? "encendido" : ""}" data-album="${q}" aria-pressed="${q === quien}">${oculta(q) ? "Secreta" : escapar(nombreDe(q))}</button>`).join("")}<b>${total} de ${alaVista.length * formas.length}</b></div>
+        <div class="rc-rejilla cuatro">${formas.map((x) => `<button class="rc-ficha ${tiene.has(x) ? "" : "nose"}" data-forma="${x}" aria-pressed="${x === f}"><small>${numero(x)}</small>${estrella(x) ? pixeles("estrella", 2) : ""}${htmlDibujo({ quien, forma: x })}<span>${tiene.has(x) ? nombreForma(quien, x) : "Por descubrir"}</span></button>`).join("")}</div>
+        <div class="rc-caja rc-detalle ${si ? "" : "nose"}">${htmlDibujo({ quien, forma: f })}<div><small>${numero(f)}</small><h3>${si ? nombreForma(quien, f) : "Por descubrir"}</h3>${ficha && !oculta(quien) ? `<p>${ficha}</p>` : ""}${pista}<p class="apagado">${cuando}</p></div></div>`;
+    },
+
+    async accesorios() {
+      const m = await metas().catch(() => null), { vida: v, ropa, logros } = e();
+      const quien = v.dia ? v.quien : "maqui", forma = esAdulta() ? v.forma : "chucao"; // las crías aún no se visten
+      return `<div class="rc-rejilla tres">${Object.entries(ACCESORIOS).map(([id, a]) => {
+        const si = Boolean(logros[id]), puesto = ropa[a.sitio] === id;
+        const dentro = `${htmlDibujo({ quien, forma, ropa: { [a.sitio]: id } })}<span>${a.nombre}</span><small>${a.texto}</small>`;
+        if (si) return `<button class="rc-ficha" data-accesorio="${id}" aria-pressed="${puesto}">${dentro}</button>`;
+        const va = m ? cuantoVa(a, m) : 0;
+        return `<div class="rc-ficha nose">${dentro}<i class="rc-avance" role="img" aria-label="${va} de 100" style="--va:${va}%"></i></div>`;
+      }).join("")}</div>`;
     },
 
     async bailes() {
-      const generos = await llamar("musica.Servicio.GenerosOidos").catch(() => []), a = { ...aspecto(), cantos: 0 };
+      const m = await metas().catch(() => ({ generos: [], artistas: [] })), a = { ...aspecto(), ropa: {}, cantos: 0 };
       if (!esAdulta()) Object.assign(a, { quien: esHuevo() ? "maqui" : a.quien, forma: "chucao" });
-      const conoce = new Set(generos.map(baileDe));
+      const conoce = new Set(m.generos.map((g) => baileDe(g.genero)));
+      for (const [banda, baile] of Object.entries(BAILE_DE_ARTISTA)) if (m.artistas.some((x) => esArtista(x.artista, banda) || esArtista(x.disco, banda))) conoce.add(baile);
       const una = (id, nombre, si, falta) => si
         ? `<button class="rc-ficha" data-baile="${id}" aria-pressed="${prueba === id}">${htmlDibujo(a, id)}<span>${nombre}</span></button>`
         : `<div class="rc-ficha nose">${htmlDibujo(a)}<span>${falta}</span></div>`;
@@ -185,7 +232,10 @@ export function activarMascota(raiz) {
   panel.onclick = (ev) => {
     const b = ev.target.closest("button");
     if (!b) return;
-    const { baile, aviso, frecuencia: cuanto } = b.dataset;
+    const { album, forma, accesorio, baile, aviso, frecuencia: cuanto } = b.dataset;
+    if (album) elegida = { quien: album, forma: elegida.forma };
+    if (forma) elegida = { ...elegida, forma };
+    if (accesorio) return void hacer(vestir, accesorio);
     if (aviso) ponerFrecuencia(aviso, cuanto);
     if (baile) {
       prueba = prueba === baile ? "" : baile;
@@ -220,7 +270,9 @@ export function activarMascota(raiz) {
   }
   vida.addEventListener("cambio", alVivir);
   vida.addEventListener("animacion", moverse);
+  tareas.addEventListener("cambio", pintarTareas);
   pintarElla();
+  pintarTareas();
   pintarPanel();
 
   return () => {
@@ -234,6 +286,7 @@ export function activarMascota(raiz) {
     document.removeEventListener("keydown", cerrarPlato);
     vida.removeEventListener("cambio", alVivir);
     vida.removeEventListener("animacion", moverse);
+    tareas.removeEventListener("cambio", pintarTareas);
   };
 
   // La app se abrió directo aquí y la base todavía no responde.

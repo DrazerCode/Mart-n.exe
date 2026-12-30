@@ -119,6 +119,7 @@ export function activarMetadatos(raiz, ruta) {
     if (nueva === null || nueva === actual) return;
     try {
       await llamar("musica.Servicio.GuardarLetra", c.id, nueva);
+      window.dispatchEvent(new CustomEvent("arreglo-a-mano")); // la mascota: hábito «Cuidar la colección»
       c.tieneLetra = nueva.trim() !== "";
       raiz.querySelectorAll(`[data-letra="${i}"]`).forEach((x) => {
         x.classList.toggle("con-letra", c.tieneLetra);
@@ -908,6 +909,7 @@ export function activarMetadatos(raiz, ruta) {
       if (!vivo) return;
       if (!parcial) id = r.disco || disco; // si van solo algunas, se sigue en el disco de las demás
       ok = !r.errores?.length;
+      if (r.guardadas) window.dispatchEvent(new CustomEvent("arreglo-a-mano")); // la mascota: hábito «Cuidar la colección»
       recordarUsados(lista.map((x) => x.etiquetas), $("#md-sugerencias"));
       let mensaje = r.errores?.length ? r.errores[0] : `${r.guardadas} ${r.guardadas === 1 ? "canción guardada" : "canciones guardadas"}`;
       if (vista === "revision" && localStorage.getItem("metadatos.ordenar") === "si") {

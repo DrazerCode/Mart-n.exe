@@ -5,10 +5,10 @@
 @media (max-height: 800px) { #mascota { --p: 3; } }
 @media (max-height: 680px) { #mascota { --p: 2; } }
 
-.ms-ausente .ms-ave, .ms-ausente .ms-racion { visibility: hidden; }
+.ms-ausente .ms-ave, .ms-ausente .ms-racion, .ms-ausente .ms-tarea { visibility: hidden; }
 .ms-percha { position: relative; display: flex; justify-content: center; }
 .ms-ave { position: relative; width: calc(40px * var(--p)); height: calc(34px * var(--p)); padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; }
-/* El dibujo (js/mascota/dibujo.js). --fila y --cuadro dicen qué parte se ve. */
+/* El dibujo: capas de la misma hoja (js/mascota/dibujo.js). --fila y --cuadro dicen qué parte se ve. */
 .ms-dibujo { position: relative; display: block; flex: none; width: calc(40px * var(--p)); height: calc(34px * var(--p)); }
 .ms-dibujo i {
   position: absolute; inset: 0; image-rendering: pixelated; background-repeat: no-repeat; background-size: calc(320px * var(--p)) auto;
@@ -33,6 +33,11 @@
 .ms-cerrar { position: absolute; top: 5px; right: 5px; width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; opacity: .65; cursor: pointer; }
 .ms-cerrar:hover { opacity: 1; background: rgb(0 0 0 / .08); }
 .ms-cerrar svg { width: 14px; height: 14px; }
+.ms-tarea { display: grid; gap: 6px; margin-top: 6px; padding: 6px 10px 8px; border: 0; border-radius: 8px; background: none; color: var(--sideTx); font-size: 13px; text-align: center; cursor: pointer; }
+.ms-tarea[hidden] { display: none; }
+.ms-tarea:hover { background: var(--sideAct); }
+.ms-tarea i { height: 6px; background: linear-gradient(#DAA339 0 0) 0 / var(--va) 100% no-repeat var(--sideAct); }
+.ms-tarea:hover i { background-color: rgb(255 255 255 / .16); }
 .ms-racion { position: absolute; top: 0; padding: 4px 12px; border-radius: 999px; background: var(--sideTx); color: #24221A; font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; }
 
 /* Crecer e irse: dos dibujos encima del de siempre, que mientras tanto se esconde */
@@ -50,6 +55,19 @@
 @keyframes ms-llega { 0% { opacity: 0 } 45%, 100% { opacity: 1 } }
 @keyframes ms-vuela { 0%, 18% { transform: none; opacity: 1 } 85% { opacity: 1 } 100% { transform: translate(70%, -135%); opacity: 0 } }
 @keyframes ms-corre { 0%, 15% { transform: none; opacity: 1 } 90% { opacity: 1 } 100% { transform: translateX(230%); opacity: 0 } }
+
+/* Logro obtenido (js/mascota/logro.js): sobre la barra de reproducción. Oscuro en los dos modos. */
+.logro { position: absolute; z-index: 60; left: 50%; bottom: 100px; width: 440px; max-width: calc(100% - 32px); min-height: 88px; margin-left: min(-220px, 0px); display: flex; align-items: center; gap: 12px; padding-right: 20px; border: 3px solid #DAA339; border-radius: 46px; background: #311A33; color: #FAF7EF; animation: ms-logro .7s steps(12) both; }
+@keyframes ms-logro { 0% { transform: translateY(140px) scaleX(.2) } 45% { transform: translateY(-10px) scaleX(.2) } 60% { transform: scaleX(.2) } 100% { transform: none } }
+.logro-foto { --p: 2; flex: none; width: 82px; height: 82px; border-radius: 50%; background: #4B2A4E; display: grid; place-items: center; overflow: hidden; }
+.logro-foto .ms-dibujo { margin-top: -8px; }
+.logro-texto { flex: 1; min-width: 0; padding: 8px 0; }
+.logro-texto > * { display: block; }
+.logro-texto b { color: #E4B65C; font-size: 13px; }
+.logro-texto strong { font-family: var(--fuente-titulos); font-size: 22px; line-height: 1.15; }
+.logro-texto small { font-size: 13px; line-height: 1.3; color: #D9C7DB; }
+.logro button { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: #DAA339; color: #23190A; font-weight: 600; cursor: pointer; }
+.logro button:hover { background: #E4B65C; }
 
 /* ---------- Su rincón (js/paginas/mascota.js) ---------- */
 .rincon { display: grid; grid-template-columns: 372px minmax(0, 1fr); gap: 28px; align-items: start; }
@@ -94,6 +112,13 @@
 .rc-cuidados.rc-plato button { border-color: var(--acc); }
 .rc-cuidados button:not(:disabled):hover { background: var(--soft); }
 
+.rc-tareas { display: grid; gap: 10px; }
+.rc-tareas[hidden] { display: none; }
+.rc-tareas a { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; color: var(--tx); font-weight: 500; text-decoration: none; }
+.rc-tareas a:hover span { text-decoration: underline; }
+.rc-tareas small { color: var(--mut); font-size: 13px; }
+.rc-tareas i { grid-column: 1 / -1; height: 10px; background: linear-gradient(var(--acc) 0 0) 0 / var(--va) 100% no-repeat var(--soft); }
+
 .rincon .pestanas { flex-wrap: wrap; }
 .rc-pestana { display: flex; flex-direction: column; gap: 12px; }
 .rc-titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin-bottom: 8px; }
@@ -104,22 +129,43 @@
 .rc-dias i { height: 18px; background: var(--soft); }
 .rc-buenos i { height: 5px; background: none; }
 
+.rc-habitos { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 14px; align-items: center; line-height: 28px; font-weight: 500; }
+.rc-habitos small { font-size: 12px; font-weight: 400; color: var(--mut); text-align: center; line-height: 20px; }
+.rc-habitos .apagado { font-weight: 400; }
+.rc-habitos i { position: relative; height: 12px; background: linear-gradient(var(--pri) 0 0) 0 / var(--va) 100% no-repeat var(--soft); }
+.rc-habitos i.lider { background-image: linear-gradient(var(--acc) 0 0); }
+.rc-habitos i::after { content: ""; position: absolute; left: 50%; top: -4px; width: 2px; height: 20px; background: var(--mut); }
+
 .rc-vidas { --p: 3; padding-bottom: 0; overflow: hidden; }
 .rc-vidas > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .rc-vidas figure { margin: -16px 0 0; display: flex; flex-direction: column; align-items: center; text-align: center; font-weight: 600; }
-.rc-vidas figcaption svg { margin-left: 6px; }
 .rc-vidas small { display: block; margin-bottom: 12px; font-size: 13px; font-weight: 400; color: var(--mut); }
 
+.rc-albumes { display: flex; align-items: center; gap: 8px; }
+.rc-albumes b { margin-left: auto; font-weight: 600; }
 .rc-rejilla { --p: 3; display: grid; gap: 12px; }
 .rc-rejilla.cuatro { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.rc-rejilla.tres { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 .rc-ficha { position: relative; min-height: 138px; padding: 0 8px 12px; overflow: hidden; border: 2px solid var(--line); border-radius: 14px; background: var(--panel); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; font-weight: 600; }
 button.rc-ficha { cursor: pointer; }
 button.rc-ficha:hover { background: var(--soft); }
 .rc-ficha[aria-pressed="true"] { border-color: var(--acc); }
 div.rc-ficha { border-style: dashed; }
+.rc-ficha small { font-weight: 400; font-size: 13px; color: var(--mut); }
+.rc-ficha > small:first-child { position: absolute; left: 10px; top: 8px; font-family: var(--fuente-mono); font-size: 12px; }
+.rc-ficha > svg { position: absolute; right: 8px; top: 8px; }
 .rc-ficha .ms-dibujo { margin: -2px 0 6px; }
+.rc-avance { display: block; width: 70%; height: 8px; margin-top: 8px; background: linear-gradient(var(--acc) 0 0) 0 / var(--va) 100% no-repeat var(--soft); }
 .nose .ms-dibujo { filter: brightness(0); opacity: .28; }
 [data-modo="oscuro"] .nose .ms-dibujo { filter: brightness(0) invert(1); opacity: .16; }
+
+.rc-detalle { --p: 5; display: flex; align-items: center; gap: 22px; min-height: 214px; padding-left: 14px; }
+.rc-detalle .ms-dibujo { margin-top: -30px; }
+.rc-detalle small { font-family: var(--fuente-mono); font-size: 13px; color: var(--mut); }
+.rc-detalle h3 { margin-bottom: 8px; font-size: 28px; }
+.rc-detalle p { margin-bottom: 10px; font-size: 15px; }
+.rc-detalle b { font-weight: 600; }
+.rc-detalle .apagado { margin: 2px 0 0; font-size: 14px; }
 
 .rc-avisos { padding: 4px 18px; }
 .rc-avisos > div { min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-weight: 500; font-size: 15px; }
@@ -132,3 +178,4 @@ div.rc-ficha { border-style: dashed; }
   .rincon { grid-template-columns: 300px minmax(0, 1fr); gap: 20px; }
   .rc-lugar { --p: 7; margin-left: -140px; width: 280px; height: 238px; }
 }
+@media (prefers-reduced-motion: reduce) { .logro { animation: none; } }
