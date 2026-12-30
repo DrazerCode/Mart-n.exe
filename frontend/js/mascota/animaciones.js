@@ -1,7 +1,7 @@
 // animaciones.js: qué animación le toca a la mascota.
 //
-// Los dibujos están en una hoja (img/mascota/chucao.png): 8 cuadros de 40 × 34 por fila y una
-// fila por animación. La dibuja maquetas/mascota/sprites.py; si ahí se agrega una fila, se
+// Los dibujos están en hojas (img/mascota/), una por mascota, forma y accesorio: 8 cuadros de 40 × 34 por fila y una
+// fila por animación, la misma en todas. Las dibuja maquetas/mascota/; si ahí se agrega una fila, se
 // agrega aquí. Sin pantalla ni Go: se prueba con node --test.
 import { plano } from "../formato.js";
 
@@ -50,4 +50,13 @@ export function animacionDe({ gesto = "", suena = false, genero = "", duerme = f
   if (gesto) return gesto;
   if (suena) return baileDe(genero);
   return duerme ? "duerme" : "quieto";
+}
+
+// La fila que corresponde a la forma: el huevo y las crías solo saben estar quietas o contentas.
+const CALMA = ["quieto", "habla", "duerme", "duda"];
+export function filaDe(forma, animacion, cantos = 0) {
+  if (animacion === "nace") return "nace";
+  if (forma === "huevo" && cantos) return `huevo-${Math.min(4, cantos)}`;
+  if (forma === "huevo" || forma === "polluelo" || forma === "volanton") return CALMA.includes(animacion) ? forma : `${forma}-musica`;
+  return animacion;
 }

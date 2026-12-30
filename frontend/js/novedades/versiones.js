@@ -25,6 +25,13 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.4", nombre: "El rincón", fecha: "2026-12-30", cambios: [
+    { icono: "casa", titulo: "Un rincón en el bosque", texto: "La casita junto a la mascota abre su página: cómo está, sus bailes, sus vidas anteriores y qué avisos da." },
+    { icono: "nota", titulo: "Todo parte con un huevo", texto: "Eclosiona con 5 canciones, y 10 minutos de ensayo valen una. Puede nacer Maqui, Mamerta o Bodoca." },
+    { icono: "corazon", titulo: "Se la cuida", texto: "Come, juega, se baña y recibe mimos. Con 7 días bien cuidados aprende un baile propio, y un día sin cuidarla no resta." },
+    { icono: "buscar", titulo: "La comida se gana", texto: "Escuchando, ensayando, marcando favoritas, haciéndole caso a un aviso o buscando en los arbustos." },
+    { icono: "recuerdo", titulo: "Vive 21 días", texto: "Solo cuentan los días en que abres la app. Crece y, al final, se va al bosque y te deja otro huevo." },
+  ] },
   { version: "0.11.3", nombre: "Maqui", fecha: "2026-12-30", cambios: [
     { icono: "nota", titulo: "Llegó Maqui", texto: "Un chucao en píxel vive en la barra lateral: respira, se duerme si no pasa nada y baila distinto según el género que suena." },
     { icono: "campana", titulo: "Avisa lo útil", texto: "Discos olvidados, música nueva, pendientes, candidatas a favoritas y más. Habla poco, y menos de lo que ignoras. En Karaoke y en el modo escenario no habla." },

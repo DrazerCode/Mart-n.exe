@@ -1,4 +1,5 @@
-// mascota.js: Maqui, el chucao que vive en la barra lateral (0.11.3).
+// mascota.js: la mascota en la barra lateral (0.11.3). Desde la 0.11.4 es la que esté viva ahora
+// (Maqui, Mamerta o Bodoca): su estado lo lleva vida.js.
 //
 //   montarMascota(caja)   → la dibuja en su lugar (barra-lateral.js, una sola vez)
 //   contar(texto, gesto)  → que diga algo que acaba de pasar; false si ahora no puede hablar
@@ -7,21 +8,25 @@
 // (animaciones.js), avisa cosas útiles (avisos.js y fuentes.js) y ofrece tres opciones al
 // tocarla (menu.js). En Karaoke, en el modo escenario y con una ventana abierta no habla.
 //
-// Gasta lo mínimo: un solo reloj cambia el cuadro, de 2 a 11 veces por segundo, y se apaga con la
-// ventana minimizada. Con «reducir movimiento» de Windows queda quieta.
+// La casita abre su rincón (paginas/mascota.js). Estando ahí, aquí no se ve: está allá.
+// Gasta lo mínimo: un solo reloj cambia el cuadro (dibujo.js) y se apaga con la ventana minimizada.
+// Con «reducir movimiento» de Windows queda quieta.
 import { escuchar } from "../go.js";
 import { cuantos, texto as escapar } from "../formato.js";
 import { iconos } from "../iconos.js";
 import { menuEn, avisar } from "../aviso.js";
-import { leerRuta } from "../rutas.js";
+import { ir, leerRuta } from "../rutas.js";
 import { reproductor } from "../motor-audio/reproductor.js";
-import { ANIMACIONES, CUADROS, animacionDe } from "./animaciones.js";
-import { MEMORIA_VACIA, anotarDicho, anotarHecho, anotarIgnorado, anotarVisto, sumarEnsayo, tiposAhora } from "./avisos.js";
+import { animacionDe } from "./animaciones.js";
+import { MEMORIA_VACIA, anotarDicho, anotarHecho, anotarIgnorado, anotarVisto, frecuenciaDe, anotarFrecuencia, sumarEnsayo, tiposAhora } from "./avisos.js";
 import { FUENTES } from "./fuentes.js";
 import { opcionesDe } from "./menu.js";
+import { COMIDAS, nombreForma } from "./catalogo.js";
+import { Dibujo, cambiar } from "./dibujo.js";
+import { aspecto, hacer, iniciar, nombreDe, revisarDia, vida } from "./vida.js";
+import { premiar } from "./reglas.js";
 
 const CLAVE = "mascota";
-const NOMBRE = "Maqui";
 const DUERME = 4 * 60_000;       // sin música, mouse ni teclado
 const PRIMERO = 45_000;          // el primer aviso, después de abrir la app
 const REVISA = 5 * 60_000;       // cada cuánto mira si tiene algo que decir
@@ -31,13 +36,15 @@ const ENCIMA = ".karaoke, .escenario, dialog[open]";
 
 let memoria = leer();
 let caja = null, dibujo = null, globo = null;
-let cual = "", cuadro = 0, relojCuadro = 0;
+let relojRacion = 0, enEscena = false;
+let porContar = []; // lo que pasó mientras no podía hablar
 let gesto = "", relojGesto = 0;
 let duerme = false, ultima = Date.now(), relojSueno = 0;
 let dicho = null, relojGlobo = 0; // lo que está diciendo: { tipo, hacer }
 let buscando = false;
 let ensayo = null;
-const quieta = matchMedia("(prefers-reduced-motion: reduce)");
+const nombre = () => (vida.estado.vida.dia ? nombreDe(vida.estado.vida.quien) : "El huevo");
+export const enSuRincon = () => leerRuta().area === "mascota";
 
 function leer() {
   try { return { ...MEMORIA_VACIA, ...JSON.parse(localStorage.getItem(CLAVE)) }; } catch { return MEMORIA_VACIA; }
@@ -47,16 +54,22 @@ function recordar(m) {
   localStorage.setItem(CLAVE, JSON.stringify(m));
 }
 
-export function montarMascota(lugar) {
+export async function montarMascota(lugar) {
+  lugar.hidden = true;
+  await iniciar();
+  lugar.hidden = false;
   caja = lugar;
   caja.innerHTML = `
     <div class="ms-globo" role="status" hidden></div>
     <div class="ms-percha">
-      <button class="ms-ave" aria-haspopup="menu" aria-label="${NOMBRE}" title="${NOMBRE}"><i></i></button>
+      <button class="ms-ave" aria-haspopup="menu"><span class="ms-dibujo"></span></button>
+      <span class="ms-racion" role="status" hidden></span>
+      <button class="ms-casa" title="Su rincón" aria-label="Su rincón">${iconos.casa}</button>
       <button class="ms-callar"></button>
     </div>`;
   globo = caja.querySelector(".ms-globo");
-  dibujo = caja.querySelector(".ms-ave i");
+  dibujo = new Dibujo(caja.querySelector(".ms-dibujo"));
+  caja.querySelector(".ms-casa").onclick = () => ir("#/mascota");
   const ave = caja.querySelector(".ms-ave");
   ave.onclick = (e) => { e.stopPropagation(); abrirMenu(ave); };
   ave.oncontextmenu = (e) => { e.preventDefault(); abrirMenu(ave); };
@@ -64,7 +77,7 @@ export function montarMascota(lugar) {
     recordar({ ...memoria, callado: !memoria.callado });
     if (memoria.callado) cerrarGlobo();
     pintarCallar();
-    avisar(memoria.callado ? `${NOMBRE} no dará avisos` : `${NOMBRE} vuelve a avisar`);
+    avisar(memoria.callado ? `${nombre()} no dará avisos` : `${nombre()} vuelve a avisar`);
   };
   globo.onmouseenter = () => clearTimeout(relojGlobo);
   globo.onmouseleave = () => { if (dicho) relojGlobo = setTimeout(vencer, DURA_FRASE); };
@@ -72,11 +85,10 @@ export function montarMascota(lugar) {
 
   reproductor.addEventListener("cambio", pintar);
   reproductor.addEventListener("estado", pintar);
-  document.addEventListener("visibilitychange", pintar);
-  quieta.addEventListener("change", () => { cual = ""; pintar(); });
+  vida.addEventListener("cambio", (e) => alVivir(e.detail));
   for (const e of ["pointermove", "pointerdown", "keydown", "wheel"]) window.addEventListener(e, seMovio, { capture: true, passive: true });
   relojSueno = setTimeout(verSueno, DUERME);
-  pintar();
+  vestir();
 
   escuchar("musica:agregar-fin", (r) => { if (!r.pausa && !r.problema) gesticular("celebra", 2600); });
   window.addEventListener("favoritas", () => gesticular("carino", 2200));
@@ -84,6 +96,9 @@ export function montarMascota(lugar) {
   window.addEventListener("hashchange", alCambiarPagina);
   alCambiarPagina();
   setTimeout(() => { buscarAviso(); setInterval(buscarAviso, REVISA); }, PRIMERO);
+  setTimeout(revisarDia, 1500); // que se alcance a ver si crece o se va
+  // Pasada la medianoche, el día nuevo cuenta solo si Martin sigue ahí.
+  setInterval(() => { if (!document.hidden && Date.now() - ultima < REVISA) revisarDia(); }, 60_000);
 }
 
 function pintarCallar() {
@@ -96,22 +111,25 @@ function pintarCallar() {
 
 // ---------- El dibujo ----------
 
-function pintar() {
+// La animación de ahora. La usa también su rincón, para que las dos hagan lo mismo.
+export function animacionAhora() {
   if (reproductor.sonando) duerme = false;
-  const nueva = animacionDe({ gesto, suena: reproductor.sonando, genero: reproductor.actual?.genero, duerme });
-  const andando = !document.hidden && !quieta.matches;
-  if (nueva === cual && andando === Boolean(relojCuadro)) return;
-  clearInterval(relojCuadro);
-  relojCuadro = 0;
-  if (nueva !== cual) cuadro = 0;
-  cual = nueva;
-  const [fila, ms] = ANIMACIONES[cual];
-  dibujo.style.setProperty("--fila", fila);
-  dibujo.style.setProperty("--cuadro", cuadro);
-  if (andando) relojCuadro = setInterval(() => dibujo.style.setProperty("--cuadro", cuadro = (cuadro + 1) % CUADROS), ms / CUADROS);
+  return animacionDe({ gesto, suena: reproductor.sonando, genero: reproductor.actual?.genero, duerme });
+}
+function pintar() {
+  if (caja) dibujo.poner(animacionAhora());
+  vida.dispatchEvent(new Event("animacion"));
+}
+function vestir() {
+  if (enEscena) return;
+  dibujo.vestir(aspecto());
+  const ave = caja.querySelector(".ms-ave");
+  ave.title = vida.estado.vida.dia ? nombre() : "¿Quién será?";
+  ave.setAttribute("aria-label", ave.title);
+  pintar();
 }
 
-function gesticular(nombre, ms) {
+export function gesticular(nombre, ms) {
   clearTimeout(relojGesto);
   duerme = false;
   gesto = nombre;
@@ -138,9 +156,49 @@ function verSueno() {
   pintar();
 }
 
+// ---------- Lo que le pasa (vida.js) ----------
+
+async function alVivir(sucesos) {
+  const escena = sucesos.find((s) => ["nace", "crece", "adios", "ausencia"].includes(s.tipo));
+  for (const s of sucesos) if (s.tipo === "racion") mostrarRacion(s.comida);
+  if (!escena) return vestir();
+
+  const v = escena.vida, quien = v?.quien || escena.quien;
+  const frase = {
+    nace: () => ({ texto: `¡Nació ${nombreDe(quien)}!`, gesto: "celebra" }),
+    crece: () => ({ texto: `¡${nombreDe(quien)} creció! Ya es ${nombreForma(quien, escena.forma).toLowerCase()}.`, gesto: "celebra" }),
+    adios: () => ({ texto: `${nombreDe(quien)} se fue al bosque y te dejó un huevo.` }),
+    ausencia: () => ({ texto: `${nombreDe(quien)} se fue al bosque. Te dejó una nota y un huevo.` }),
+  }[escena.tipo]();
+  if (!enSuRincon() && !tapada() && escena.tipo !== "ausencia") {
+    enEscena = true;
+    cerrarGlobo();
+    await cambiar(caja.querySelector(".ms-ave"), dibujo, { tipo: escena.tipo, antes: { ...aspecto(), quien, forma: escena.antes || v?.forma, cantos: 0 }, despues: aspecto() });
+    enEscena = false;
+  }
+  vestir();
+  contarLuego(() => enSuRincon() || memoria.callado || (puedeHablar() && (mostrar({ ...frase, boton: "Ver", hacer: () => ir("#/mascota") }, DURA_AVISO), true)));
+}
+function mostrarRacion(comida) {
+  if (enSuRincon()) return; // allá se ve más grande
+  const r = caja.querySelector(".ms-racion");
+  r.textContent = COMIDAS[comida].una;
+  r.hidden = false;
+  clearTimeout(relojRacion);
+  relojRacion = setTimeout(() => { r.hidden = true; }, 3000);
+}
+// Lo intenta ahora y, si no puede, al cambiar de página o en la próxima vuelta.
+function contarLuego(contar) { porContar.push(contar); contarPendientes(); }
+function contarPendientes() {
+  if (dicho && porContar.length) return; // de a una cosa
+  const [primera] = porContar;
+  if (primera?.()) { porContar.shift(); contarPendientes(); }
+}
+
 // ---------- Lo que dice ----------
 
-const puedeHablar = () => !memoria.callado && !document.hidden && !document.querySelector(ENCIMA);
+const tapada = () => document.hidden || Boolean(document.querySelector(ENCIMA));
+const puedeHablar = () => !memoria.callado && !tapada() && !enSuRincon() && !enEscena;
 
 function mostrar({ texto, boton = "", hacer = null, tipo = "", gesto: g = "habla" }, dura) {
   cerrarGlobo();
@@ -158,25 +216,35 @@ function cerrarGlobo() {
   dicho = null;
   globo.hidden = true;
 }
+// Cómo está la memoria de los avisos, para la pestaña «Avisos» de su rincón.
+export const frecuencia = (tipo) => frecuenciaDe(memoria, tipo);
+export const ponerFrecuencia = (tipo, cuanto) => recordar(anotarFrecuencia(memoria, tipo, cuanto));
 // Se acabó el tiempo. Cuenta como ignorado solo si Martin estaba ahí para verlo.
-const vencer = () => (Date.now() - ultima < DURA_AVISO ? terminar(false) : cerrarGlobo());
+const vencer = () => {
+  if (Date.now() - ultima < DURA_AVISO) return terminar(false);
+  cerrarGlobo();
+  setTimeout(contarPendientes, 600);
+};
 
 function terminar(si) {
   const { tipo, hacer } = dicho || {};
   cerrarGlobo();
+  setTimeout(contarPendientes, 600);
   if (tipo) recordar(si ? anotarHecho(memoria, tipo) : anotarIgnorado(memoria, tipo));
+  if (tipo && si) hacer(premiar, "aviso");
   if (!si) return;
   gesticular("celebra", 1800);
   Promise.resolve(hacer?.()).catch(() => {}); // si Go falla, ya quedó anotado (go.js)
 }
 
-export function contar(texto, g = "celebra") {
-  if (!caja || !puedeHablar()) return false;
+export function contar(texto, g = "celebra", tipo = "") {
+  if (!caja || !puedeHablar() || frecuencia(tipo) === "nunca") return false;
   mostrar({ texto, gesto: g }, DURA_FRASE);
   return true;
 }
 
 async function buscarAviso() {
+  contarPendientes();
   if (buscando || dicho || duerme || !puedeHablar()) return;
   buscando = true;
   try {
@@ -191,16 +259,23 @@ async function buscarAviso() {
 }
 
 function alCambiarPagina() {
+  const alla = enSuRincon();
+  caja.classList.toggle("ms-ausente", alla);
+  caja.querySelector(".ms-casa").setAttribute("aria-pressed", String(alla));
+  dibujo.pausar(alla);
+  if (alla) cerrarGlobo();
+  vestir();
+  contarPendientes();
   if (leerRuta().seccion === "descubridor") recordar(anotarVisto(memoria, "descubridor", Date.now()));
 }
 
 function alEnsayar(tramos) {
   const r = sumarEnsayo(ensayo, tramos);
   ensayo = r.ensayo;
-  if (r.llego && contar("Llevas 20 minutos ensayando. ¡Buena!")) ensayo.dicho = true;
+  if (r.llego && contar("Llevas 20 minutos ensayando. ¡Buena!", "celebra", "ensayo")) ensayo.dicho = true;
 }
 
-export const llegaronCanciones = (n) => contar(`${n === 1 ? "Llegó" : "Llegaron"} ${cuantos(n, "canción nueva", "canciones nuevas")} a tu Colección.`);
+export const llegaronCanciones = (n) => contar(`${n === 1 ? "Llegó" : "Llegaron"} ${cuantos(n, "canción nueva", "canciones nuevas")} a tu Colección.`, "celebra", "entrada");
 
 function abrirMenu(ave) {
   cerrarGlobo();

@@ -6,7 +6,9 @@ import { reproductor } from "../motor-audio/reproductor.js";
 import { elegirDisco } from "../motor-audio/continuar.js";
 import { abrirHoja } from "../ensayo/abrir-cancionero.js";
 import { opcionKaraoke } from "../coleccion/preparar-karaoke.js";
-import { discoOlvidado, tocarDisco } from "./fuentes.js";
+import { tocarDisco } from "./fuentes.js";
+import { abrirPlato } from "../paginas/mascota.js";
+import { vida } from "./vida.js";
 
 const MUSICA = "musica.Servicio.";
 const alAzar = (lista) => lista[Math.floor(Math.random() * lista.length)];
@@ -28,14 +30,14 @@ const enInicio = (decir) => [
     reproductor.reproducir([c]);
     decir(olvidada ? `Va «${c.titulo}», que hace rato no suena.` : `Va «${c.titulo}».`, "celebra");
   } },
-  { texto: "Un disco olvidado", icono: iconos.recuerdo, accion: async () => {
-    const d = await discoOlvidado(Math.floor(Math.random() * 1000));
-    if (!d) return decir("No tienes discos olvidados.", "carino");
-    await tocarDisco(d);
-    decir(`Va «${d.titulo}», de ${d.artista}.`, "celebra");
-  } },
   { texto: "Qué hay de nuevo", icono: iconos.descubridor, accion: () => ir("#/musica/descubridor") },
+  darleDeComer(decir),
 ];
+const darleDeComer = (decir) => ({ texto: "Darle de comer", icono: iconos.corazon, accion: () => {
+  if (vida.estado.vida.dia < 1) return decir("Todavía es un huevo.", "quieto");
+  abrirPlato();
+  ir("#/mascota");
+} });
 
 const enDisco = (id, decir) => [
   { texto: "Poner algo parecido", icono: iconos.reproducir, accion: async () => {

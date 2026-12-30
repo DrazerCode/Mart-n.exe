@@ -125,7 +125,7 @@ Mart-n.exe/
       coleccion.test.js   pruebas de órdenes y filtros
       metadatos.js        lógica del editor de metadatos (qué falta, valores comunes, contar cambios, capas de la revisión, discos por arreglar; con pruebas)
     remoto/               la página del teléfono: index.html, remoto.js, remoto.css, íconos y manifest
-    js/mascota/           Maqui, el chucao de la barra lateral: bailes, avisos y menú (ver «Mascota»)
+    js/mascota/           Maqui, Mamerta y Bodoca: bailes, avisos, menú y las reglas de su vida (ver «Mascota»)
     js/novedades/         qué cambió en cada versión, la ventana al actualizar y el registro de Ajustes
     js/paginas/           una página por archivo (coleccion.js arma la Colección, inicio-area.js el inicio de cada área, sonido.js el ecualizador, metadatos.js el editor de metadatos)
   build/windows/          ícono (chucao) y manifiesto del .exe (la versión la pone herramientas/poner_version.py)
@@ -174,7 +174,7 @@ Borrar esa carpeta deja la app como nueva (tus archivos de música no se tocan n
 | `canciones` | Ruta (relativa a su carpeta), título, pista, duración, tamaño y fecha del archivo, escuchas, calificación, si tiene letra o acordes. |
 | `escuchas` | Cada vez que se escuchó una canción (servirá al Descubridor). |
 | `listas` | Nombre y tipo de cada lista: `manual`, `pendientes` (una sola, fija) o `inteligente` (con reglas). |
-| `ajustes` | Ajustes guardados en la base (clave → valor): la carpeta de entrada y su destino. |
+| `ajustes` | Ajustes guardados en la base (clave → valor): la carpeta de entrada y su destino, y el estado de la mascota. |
 | `lista_canciones` | Qué canciones tiene cada lista y en qué posición (una canción no se repite en la misma lista). |
 
 Para cambiar la estructura **no se edita** la migración 1 de `bd.go`: se agrega una nueva al final de la lista.
@@ -1834,6 +1834,35 @@ Todo está en `frontend/js/mascota/`, sin cambios en Go ni en la base de datos:
   ahora. «Ensayo largo» y «Carpeta de entrada» no están aquí: se dicen cuando pasan (`contar`).
 - **`menu.js`**: las tres opciones al tocarla, distintas en un disco, en Ensayo y en el resto.
 - **No habla** en Karaoke, en el modo escenario, con una ventana abierta ni silenciada; ahí la carpeta de entrada usa el aviso corto de siempre.
-- **Se guarda** en `localStorage mascota`: si está callada, y cuándo se dijo e ignoró cada tipo.
+- **Se guarda** en `localStorage mascota`: si está callada, cuándo se dijo e ignoró cada tipo, y cuánto quiere Martin de cada uno.
 - **Costo**: un solo reloj cambia el cuadro (de 2 a 11 veces por segundo) y se apaga con la ventana minimizada. No es una
   animación de CSS porque esa trabaja en cada cuadro de la pantalla. Medido: unos 3 ms de trabajo por segundo.
+
+### El rincón, el huevo y los cuidados (0.11.4)
+
+Se abre con la casita que está junto a la mascota (`#/mascota`, `paginas/mascota.js`). Mientras se ve ahí, no se ve en la barra.
+
+- **`reglas.js`**: su vida entera, sin pantalla ni Go. Cada función recibe el estado y devuelve el nuevo y lo que pasó
+  (`sucesos`). **Todos los números están juntos en `REGLAS`**: para que el huevo pida 8 canciones o la vida dure 30 días,
+  se cambian ahí.
+- **`vida.js`**: guarda el estado y lo une con la app. Escucha eventos de la ventana: `escucha` (sonó más de la mitad de una
+  canción, también en el teléfono), `ensayo`, `favoritas` y `calificada`, más las tareas que avisa Go.
+- **`dibujo.js`**: la dibuja y la anima, en la barra y en su rincón, y muestra las escenas de nacer, crecer e irse.
+- **`catalogo.js`**: nombres, comida y bailes. **`pixeles.js`**: los dibujos chicos (comida, arbustos, estrella).
+
+| Regla | Cómo quedó |
+| --- | --- |
+| Huevo | 5 canciones; 10 minutos de ensayo valen una. No cuenta como día. |
+| Vida | 21 días en que se abre la app: cría 4, joven 5, adulta 12. Dejarla abierta sin nadie en el PC no cuenta. |
+| Quién nace | Al azar, sin repetir la última; pesa más la que lleva más vidas sin salir. La primera es al azar entre las tres. |
+| Barras | Por día bajan barriga 2, ánimo 1 y limpieza 1. Comer +1 barriga; jugar +2 ánimo y -1 limpieza; baño, limpieza llena; mimos +1 ánimo. |
+| Día bien cuidado | Las tres barras en 3 de 5 o más. 7 días dan el baile Regaloneo; 14, la estrella. No tienen que ser seguidos. |
+| Comida, sin tope | 3 canciones; 10 minutos de ensayo. |
+| Comida, con tope por día | Abrir la app (1), arbustos (3), favorita o nota (2), muestras del Descubridor (3), hacerle caso a un aviso (2), tarea terminada (3). |
+| Ausencia | A los 6 meses sin abrir la app se va al bosque y deja una nota y un huevo. Sus vidas anteriores quedan. |
+
+- **Dónde se guarda**: en la tabla `ajustes`, clave `mascota`, como un texto JSON (`internal/biblioteca/mascota.go`). No tiene
+  tabla propia porque es un solo dato que se lee y se escribe entero; así tampoco hizo falta una migración.
+- **Si no se puede leer**, se ve un huevo pero no se guarda nada: un fallo no borra lo que había.
+- **Nunca castiga**: con las barras en cero no pasa nada, y los días sin abrir la app no las bajan.
+- El tope de las tareas no estaba en las reglas de Martin: se puso porque una lista larga de «Agregar» daría una ración por canción.
