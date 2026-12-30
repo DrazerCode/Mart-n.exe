@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mascota chucao</title>
+<!-- La mascota de la app, estilo Color (elegido por Martin el 30-12-2026).
+     Para llevarla a la app se copian dos cosas: el <svg> y las reglas que parten con «.ch» (más sus @keyframes).
+     El estado es una clase junto a «ch»: quieto, musica, avisa, celebra o dormido. -->
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 32px; background: #151E05; font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+  button { font: inherit; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #A3B77B; background: transparent; color: #ECE8D9; cursor: pointer; }
+  button[aria-pressed="true"] { background: #A3B77B; color: #151B0B; }
+
+  /* ---------- El chucao ---------- */
+  .ch { width: 220px; height: 220px; --acento-chucao: #DAA339; } /* las notas y las z */
+  .ch g,.ch path{transform-box:view-box}
+  .ch .zz,.ch .notas,.ch .cerrado{opacity:0}
+  .ch .salto,.ch .cuerpo{transform-origin:100px 186px}.ch .cola{transform-origin:56px 94px}.ch .ala{transform-origin:78px 102px}
+  .ch .patas{transform-origin:100px 187px}.ch .pico-a,.ch .pico-b{transform-origin:157px 73px}.ch .ojo{transform-origin:140px 68px}
+  .ch .cuerpo{animation:ch-resp 4s ease-in-out infinite}.ch .cola{animation:ch-cola 7s ease-in-out infinite}.ch .ojo{animation:ch-ojo 5s linear infinite}
+  .musica .cuerpo{animation:ch-ritmo .6s ease-in-out infinite}.musica .cola{animation:ch-meneo .6s ease-in-out infinite}.musica .notas{opacity:1}
+  .musica .n1{animation:ch-sube 2.4s ease-out infinite}.musica .n2{animation:ch-sube 2.4s ease-out 1.2s infinite both}
+  .avisa .cuerpo{animation:ch-asoma 2.4s ease-in-out infinite}.avisa .cola{animation:none;transform:rotate(10deg)}
+  .avisa .pico-a{animation:ch-pa .4s ease-in-out 6}.avisa .pico-b{animation:ch-pb .4s ease-in-out 6}
+  .celebra .salto{animation:ch-salto .55s ease-in-out infinite}.celebra .ala{animation:ch-ala .18s ease-in-out infinite alternate}.celebra .pico-a{transform:rotate(-12deg)}.celebra .pico-b{transform:rotate(14deg)}.celebra .cola{animation:ch-meneo .28s ease-in-out infinite}
+  .dormido .cuerpo{animation:ch-duerme 4.5s ease-in-out infinite;transform:translateY(20px)}.dormido .cola{animation:none;transform:rotate(-14deg)}.dormido .ojo{animation:none;opacity:0}.dormido .cerrado{opacity:1}
+  .dormido .zz{opacity:1}.dormido .z1{animation:ch-z 4.5s ease-in-out infinite}.dormido .z2{animation:ch-z 4.5s ease-in-out .7s infinite both}
+  @keyframes ch-resp{50%{transform:scale(1.015,.98)}}
+  @keyframes ch-cola{0%,80%,100%{transform:rotate(0)}85%,93%{transform:rotate(-9deg)}89%{transform:rotate(5deg)}}
+  @keyframes ch-ojo{0%,95%,100%{transform:scaleY(1)}97.5%{transform:scaleY(.1)}}
+  @keyframes ch-ritmo{0%,100%{transform:rotate(-3deg) scale(1.03,.95)}50%{transform:rotate(4deg) scale(.99,1.03)}}
+  @keyframes ch-meneo{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+  @keyframes ch-sube{0%{opacity:0;transform:translateY(10px)}25%{opacity:1}100%{opacity:0;transform:translateY(-22px)}}
+  @keyframes ch-asoma{0%,100%{transform:rotate(0)}50%{transform:rotate(5deg)}}
+  @keyframes ch-pa{50%{transform:rotate(-16deg)}}@keyframes ch-pb{50%{transform:rotate(20deg)}}
+  @keyframes ch-salto{0%,100%{transform:scale(1.06,.9)}50%{transform:translateY(-22px) scale(.97,1.04)}}
+  @keyframes ch-ala{to{transform:rotate(-48deg)}}
+  @keyframes ch-duerme{0%,100%{transform:translateY(20px)}50%{transform:translateY(20px) scale(1.03,.95)}}
+  @keyframes ch-z{0%,100%{opacity:.15}50%{opacity:1}}
+  @media (prefers-reduced-motion:reduce){.ch *{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="ch quieto" id="chucao">
+<svg viewBox="14 14 180 176" aria-hidden="true" style="display:block;width:100%;height:100%;overflow:visible">
+<g class="zz" fill="none" stroke="var(--acento-chucao)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<path class="z1" d="M166 50h10l-10 12h10"></path>
+<path class="z2" d="M178 26h13l-13 15h13"></path></g>
+<g class="notas" fill="var(--acento-chucao)">
+<path class="n1" d="M176 50a6 5 0 1 1-4-4.6V24l13 5v6l-9-3.4z"></path>
+<path class="n2" d="M22 70a6 5 0 1 1-4-4.6V44l13 5v6l-9-3.4z"></path></g>
+<g class="salto">
+<g class="patas">
+<path d="M90 152L86 184H99" fill="none" stroke="#A98A5C" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"></path>
+<path d="M114 152L117 184H130" fill="none" stroke="#A98A5C" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"></path></g>
+<g class="cuerpo">
+<g class="cola">
+<path d="M50.0 108.0L51.0 107.7L52.0 107.3L53.0 106.9L54.0 106.4L54.9 105.8L55.9 105.1L56.9 104.4L57.8 103.6L58.7 102.8L59.6 101.9L60.4 101.0L61.2 100.0L62.0 99.0L62.8 97.9L63.5 96.8L64.2 95.7L64.9 94.6L65.5 93.4L66.0 92.2L66.5 91.0L67.0 89.7L67.4 88.5L67.7 87.2L68.0 86.0L67.0 83.5L66.0 80.9L64.9 78.4L63.9 75.8L62.8 73.2L61.7 70.6L60.6 68.0L59.5 65.4L58.4 62.9L57.3 60.4L56.2 58.0L55.1 55.6L54.0 53.3L53.0 51.1L51.9 48.9L50.8 46.9L49.8 44.9L48.7 43.1L47.7 41.4L46.7 39.8L45.8 38.4L44.8 37.1L43.9 36.0L43.0 35.0L42.8 35.1L42.5 35.3L42.3 35.5L42.1 35.7L41.9 36.0L41.7 36.3L41.5 36.6L41.3 37.0L41.2 37.3L41.0 37.7L40.9 38.2L40.8 38.6L40.6 39.1L40.5 39.6L40.4 40.1L40.3 40.7L40.3 41.3L40.2 41.9L40.1 42.5L40.1 43.2L40.0 43.8L40.0 44.5L40.0 45.3L40.0 46.0L40.0 48.1L40.1 50.2L40.3 52.4L40.5 54.8L40.7 57.2L41.0 59.6L41.3 62.2L41.7 64.7L42.1 67.4L42.5 70.1L43.0 72.8L43.5 75.5L44.0 78.3L44.5 81.0L45.1 83.8L45.6 86.6L46.2 89.4L46.8 92.1L47.3 94.9L47.9 97.6L48.4 100.2L49.0 102.9L49.5 105.5Z" fill="#6E4B30"></path></g>
+<path d="M58.0 82.0L57.3 82.6L56.6 83.3L55.9 84.1L55.3 84.8L54.6 85.6L54.1 86.4L53.5 87.3L53.0 88.1L52.5 89.0L52.1 90.0L51.6 90.9L51.2 91.9L50.9 92.9L50.6 93.8L50.3 94.8L50.0 95.9L49.8 96.9L49.6 97.9L49.4 98.9L49.3 99.9L49.1 101.0L49.1 102.0L49.0 103.0L49.0 104.0L49.0 107.5L49.2 111.0L49.6 114.4L50.2 117.9L51.1 121.2L52.1 124.6L53.4 127.8L54.8 131.0L56.5 134.0L58.3 137.0L60.4 139.8L62.6 142.5L65.1 145.1L67.7 147.4L70.5 149.7L73.5 151.7L76.7 153.5L80.1 155.2L83.6 156.6L87.4 157.8L91.3 158.7L95.3 159.4L99.6 159.9L104.0 160.0L108.4 159.8L112.7 159.3L116.7 158.4L120.7 157.2L124.4 155.7L128.0 154.0L131.3 151.9L134.6 149.6L137.6 147.0L140.4 144.2L143.1 141.1L145.6 137.9L147.9 134.4L150.1 130.8L152.0 127.0L153.8 123.1L155.4 119.0L156.7 114.9L157.9 110.6L158.9 106.2L159.7 101.7L160.4 97.2L160.8 92.6L161.0 88.0L161.0 86.0L160.9 84.1L160.9 82.2L160.7 80.4L160.6 78.6L160.4 76.9L160.1 75.2L159.9 73.6L159.5 72.0L159.1 70.5L158.7 69.0L158.2 67.5L157.7 66.1L157.1 64.7L156.5 63.4L155.8 62.1L155.1 60.8L154.2 59.6L153.4 58.4L152.4 57.3L151.4 56.1L150.4 55.1L149.2 54.0L148.0 53.0L146.2 51.7L144.4 50.6L142.6 49.7L140.7 48.9L138.8 48.2L136.9 47.8L135.0 47.4L133.1 47.3L131.2 47.2L129.3 47.3L127.4 47.5L125.5 47.9L123.6 48.3L121.8 48.9L120.0 49.6L118.2 50.4L116.5 51.3L114.8 52.3L113.2 53.4L111.6 54.6L110.1 55.8L108.7 57.1L107.3 58.5L106.0 60.0L104.2 61.4L102.4 62.7L100.6 63.9L98.8 65.0L96.9 65.9L95.0 66.8L93.1 67.6L91.1 68.4L89.1 69.1L87.2 69.7L85.1 70.4L83.1 71.0L81.1 71.6L79.0 72.3L77.0 72.9L74.9 73.6L72.8 74.4L70.7 75.2L68.6 76.1L66.5 77.0L64.4 78.1L62.2 79.3L60.1 80.6Z" fill="#8A6240"></path>
+<path d="M139.8 50.0L137.4 50.8L135.0 51.6L132.8 52.5L130.7 53.5L128.6 54.6L126.7 55.8L124.9 57.1L123.2 58.5L121.7 60.1L120.3 61.9L119.1 63.9L118.0 66.0L116.8 68.7L115.9 71.5L115.1 74.1L114.5 76.8L114.1 79.4L113.8 81.9L113.8 84.4L113.9 86.9L114.2 89.3L114.7 91.6L115.4 93.8L116.2 96.0L117.3 98.1L118.5 100.1L119.9 102.0L121.4 103.8L123.1 105.5L125.0 107.1L127.1 108.5L129.3 109.9L131.8 111.1L134.3 112.2L137.1 113.2L140.0 114.0L141.9 114.4L143.7 114.8L145.6 115.0L147.5 115.2L149.3 115.2L151.1 115.2L152.9 115.0L154.7 114.8L156.4 114.5L156.9 114.4L157.9 110.6L158.9 106.2L159.7 101.7L160.4 97.2L160.8 92.6L161.0 88.0L161.0 86.0L160.9 84.1L160.9 82.2L160.7 80.4L160.6 78.6L160.4 76.9L160.1 75.2L159.9 73.6L159.5 72.0L159.1 70.5L158.7 69.0L158.2 67.5L157.7 66.1L157.1 64.7L156.5 63.4L155.8 62.1L155.1 60.8L154.2 59.6L153.4 58.4L152.4 57.3L151.4 56.1L150.4 55.1L149.2 54.0L148.0 53.0L146.2 51.7L144.4 50.6L142.6 49.7L141.9 49.4Z" fill="#CF6A35"></path>
+<path d="M125.9 109.2L123.7 109.3L121.6 109.6L119.6 109.9L117.7 110.4L115.8 111.1L114.0 112.0L111.3 113.6L108.8 115.2L106.4 117.0L104.2 118.8L102.1 120.7L100.1 122.8L98.3 124.9L96.6 127.0L95.1 129.3L93.6 131.6L92.4 134.0L91.2 136.5L90.3 139.0L89.4 141.6L88.7 144.3L88.1 147.0L87.6 149.7L87.3 152.5L87.1 155.3L87.0 157.7L87.4 157.8L91.3 158.7L95.3 159.4L99.6 159.9L104.0 160.0L108.4 159.8L112.7 159.3L116.7 158.4L120.7 157.2L124.4 155.7L128.0 154.0L131.3 151.9L134.6 149.6L137.6 147.0L140.4 144.2L143.1 141.1L145.6 137.9L147.9 134.4L150.1 130.8L152.0 127.0L153.8 123.1L155.4 119.0L156.7 114.9L156.9 114.4L156.4 114.5L154.7 114.8L152.9 115.0L151.1 115.2L149.3 115.2L147.5 115.2L145.6 115.0L143.7 114.8L141.9 114.4L140.0 114.0L137.1 113.2L134.3 112.2L131.8 111.1L129.3 109.9L128.1 109.2Z" fill="#EFE7D6"></path>
+<path d="M98.8 126.9L102.6 127.5L106.4 127.9L110.2 128.1L114.0 128.1L117.9 128.0L121.7 127.6L125.6 127.0L129.5 126.2L133.5 125.2L137.5 124.0L141.5 122.6L145.5 120.9L149.6 119.0L153.7 116.9L154.6 116.4L154.7 116.3L153.1 116.5L153.0 116.5L151.2 116.7L151.1 116.7L149.3 116.7L149.3 116.7L148.2 116.7L145.5 117.7L141.5 119.1L137.5 120.3L133.5 121.3L129.5 122.1L125.6 122.8L121.7 123.2L117.9 123.5L114.0 123.6L110.2 123.6L106.4 123.4L102.6 123.0L102.0 122.9L101.2 123.8L99.4 125.8L98.6 126.8ZM95.0 137.1L98.8 137.9L102.6 138.5L106.4 138.9L110.2 139.1L114.0 139.1L117.9 139.0L121.7 138.6L125.6 138.0L129.5 137.2L133.5 136.2L137.5 135.0L141.5 133.6L145.5 131.9L148.5 130.5L148.8 130.1L150.5 126.8L149.6 127.2L145.5 128.7L141.5 130.1L137.5 131.3L133.5 132.3L129.5 133.1L125.6 133.8L121.7 134.2L117.9 134.5L114.0 134.6L110.2 134.6L106.4 134.4L102.6 134.0L98.8 133.4L95.0 132.7L94.8 132.6L93.7 134.7L92.9 136.5ZM91.3 147.1L95.0 148.1L98.8 148.9L102.6 149.5L106.4 149.9L110.2 150.1L114.0 150.1L117.9 150.0L121.7 149.6L125.6 149.0L129.5 148.2L133.5 147.2L135.9 146.5L136.6 145.9L139.4 143.1L141.1 141.2L137.5 142.3L133.5 143.3L129.5 144.1L125.6 144.8L121.7 145.2L117.9 145.5L114.0 145.6L110.2 145.6L106.4 145.4L102.6 145.0L98.8 144.4L95.0 143.7L91.3 142.7L90.7 142.6L90.1 144.6L89.7 146.6ZM114.0 156.6L110.2 156.6L106.4 156.4L102.6 156.0L98.8 155.4L95.0 154.7L91.3 153.7L88.7 153.0L88.6 155.4L88.6 156.5L91.6 157.3L95.5 157.9L99.7 158.4L104.0 158.5L108.3 158.3L112.4 157.8L116.4 157.0L117.8 156.5Z" fill="#6B6253"></path>
+<path d="M117.7 61.3L119.5 60.6L121.2 60.0L122.8 59.4L124.5 58.9L126.1 58.4L127.7 58.0L129.3 57.6L130.9 57.2L132.5 56.9L134.0 56.6L135.5 56.4L137.0 56.2L138.5 56.0L139.9 55.9L141.3 55.8L142.7 55.7L144.1 55.7L145.5 55.7L146.8 55.7L148.2 55.7L149.5 55.8L150.7 55.9L151.2 55.9L150.4 55.1L149.5 54.3L149.4 54.2L148.0 53.5L146.6 52.8L145.1 52.3L143.6 51.9L142.0 51.6L140.4 51.3L138.9 51.2L137.2 51.2L135.6 51.3L134.0 51.5L132.4 51.8L130.8 52.2L129.1 52.7L127.6 53.3L126.0 54.1L124.4 54.9L122.9 55.8L121.4 56.8L120.0 58.0L118.6 59.2L117.3 60.6L116.0 62.0Z" fill="#E9A15F"></path>
+<g class="pico-b">
+<path d="M157 73L174 73.4Q166 79 158 81Z" fill="#75654F"></path></g>
+<g class="pico-a">
+<path d="M156 62Q168 65 178 73.6L157 73.6Z" fill="#75654F"></path></g>
+<g class="ala">
+<path d="M66.0 100.0L67.1 103.4L68.3 106.7L69.6 109.8L71.1 112.8L72.7 115.7L74.3 118.3L76.1 120.9L78.0 123.3L80.0 125.5L82.0 127.6L84.1 129.5L86.2 131.2L88.5 132.9L90.7 134.3L93.0 135.6L95.3 136.7L97.7 137.7L100.0 138.5L102.4 139.2L104.8 139.7L107.1 140.0L109.4 140.2L111.7 140.2L114.0 140.0L114.2 139.2L114.5 138.5L114.7 137.7L114.8 136.8L115.0 136.0L115.1 135.1L115.2 134.2L115.3 133.3L115.3 132.4L115.3 131.5L115.3 130.5L115.2 129.5L115.2 128.5L115.1 127.5L114.9 126.4L114.7 125.3L114.5 124.2L114.3 123.1L114.0 122.0L113.7 120.8L113.3 119.7L112.9 118.5L112.5 117.2L112.0 116.0L110.9 113.8L109.7 111.8L108.4 109.8L106.9 108.0L105.4 106.3L103.7 104.8L101.9 103.4L100.1 102.1L98.1 100.9L96.2 99.9L94.1 99.0L92.0 98.2L89.9 97.6L87.7 97.1L85.5 96.8L83.3 96.6L81.0 96.5L78.8 96.6L76.6 96.8L74.4 97.2L72.2 97.7L70.1 98.3L68.0 99.1Z" fill="#6E4B30"></path>
+<path d="M80 110Q98 112 107 130" fill="none" stroke="#8A6240" stroke-width="3.4" stroke-linecap="round"></path></g>
+<g class="ojo"><circle cx="140" cy="68" r="6.6" fill="#211A12"></circle><circle cx="142.4" cy="65.6" r="2" fill="#FFFFFF"></circle></g>
+<path class="cerrado" d="M133 68q7 6 14 0" fill="none" stroke="#211A12" stroke-width="3.6" stroke-linecap="round"></path></g></g></svg>
+</div>
+<div><button data-estado="quieto" aria-pressed="true">Tranquilo</button> <button data-estado="musica" aria-pressed="false">Con música</button> <button data-estado="avisa" aria-pressed="false">Avisa</button> <button data-estado="celebra" aria-pressed="false">Celebra</button> <button data-estado="dormido" aria-pressed="false">Duerme</button> </div>
+<script>
+  const botones = document.querySelectorAll("button");
+  botones.forEach((b) => {
+    b.onclick = () => {
+      document.getElementById("chucao").className = "ch " + b.dataset.estado;
+      botones.forEach((x) => x.setAttribute("aria-pressed", x === b));
+    };
+  });
+</script>
+</body>
+</html>
