@@ -31,7 +31,32 @@ def pintar(cuadro, propios):
             if cuadro[y, x] != '.': im.putpixel((x, y), tinta[str(cuadro[y, x])][:3])
     return im.resize((s.W*P, s.H*P), Image.NEAREST)
 
+def hojas():
+    """nombre → (sus cuadros de cría, sus colores propios)."""
+    h = {'maqui': (s.HOJA, {})}
+    for q in p.PELAJE: h[q] = p.hoja(q), p.PELAJE[q]
+    import juanito as j
+    h['juanito'] = j.hoja(), j.COLORES
+    return h
+
+def crias(salida, animacion):
+    """Arriba la cría y abajo la joven, en las cuatro mascotas: python3 muestra.py ritmo.gif crias ritmo"""
+    todas, w, h = hojas(), s.W*P, s.H*P
+    filas = [[[pintar(c, propios) for c in cuadros[f'{e}-{animacion}']] for cuadros, propios in todas.values()] for e in ('polluelo', 'volanton')]
+    gif = []
+    for k in range(s.N):
+        im = Image.new('RGB', (w*len(todas), h*2), FONDO)
+        for y, fila in enumerate(filas):
+            for x, f in enumerate(fila): im.paste(f[k], (x*w, y*h))
+        gif.append(im)
+    gif[0].save(salida, save_all=True, append_images=gif[1:], duration=round(s.MS[f'polluelo-{animacion}']/s.N), loop=0, disposal=1)
+    tira = Image.new('RGB', (w*s.N, h*8), FONDO)
+    for i, f in enumerate(filas[0]+filas[1]):
+        for k, im in enumerate(f): tira.paste(im, (k*w, i*h))
+    tira.save(salida.rsplit('.', 1)[0] + '.png')
+
 def main(salida, animacion, *ropa):
+    if animacion == 'crias': return crias(salida, *ropa)
     if animacion not in s.C: sys.exit(f'No existe «{animacion}». Hay: {", ".join(s.C)}')
     for r in ropa:
         if r not in s.ROPA: sys.exit(f'No existe «{r}». Hay: {", ".join(s.ROPA)}')

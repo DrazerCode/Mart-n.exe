@@ -449,7 +449,7 @@ def volanton(ojo='normal', pico=0, ala=0, alto=0, abajo=0, ladeo=0, patas=0, gir
     x0, y0 = 10, SUELO-18; im = lienzo()
     pon(im, ["l..l\nl..l\nLl.Ll", "l..l\nl..Ll\nLl...", "l..l\nLl.l\n...Ll"][patas], x0+7, y0+16)
     pon(im, VOLANTON, x0, y0+abajo)
-    x, y, m = {'normal': (12, 5, "eE\nEE"), 'pestaneo': (12, 6, "EE"), 'feliz': (11, 5, ".EE.\nE..E")}[ojo]; pon(im, m, x0+x, y0+y+abajo)
+    x, y, m = {'normal': (12, 5, "eE\nEE"), 'pestaneo': (12, 6, "EE"), 'feliz': (11, 5, ".EE.\nE..E"), 'cerrado': (11, 5, "E..E\n.EE.")}[ojo]; pon(im, m, x0+x, y0+y+abajo)
     pon(im, ["yyy\nzz.", ".yy\nyrr\nzr.\n.zz"][pico], x0+16, y0+[6, 5][pico]+abajo)
     pon(im, ["nNnn..\nnnNnn.\n.nnnNn\n...nn.", "nn....\nnNnn..\n.nNNnn\n..nnnn"][ala], x0+[2, 0][ala], y0+[9, 6][ala]+abajo)
     if ladeo: im = inclinar(im, ladeo, SUELO)
@@ -485,7 +485,29 @@ def crias():
     HOJA['volanton'] = [volanton(), volanton(), volanton(abajo=1), volanton(abajo=1, ojo='pestaneo'), volanton(), volanton(ala=1, alto=1), volanton(ala=0, alto=1), volanton(ala=1)]
     HOJA['volanton-musica'] = [volanton(ojo='feliz', patas=p, abajo=b, ala=a, gira=g, pico=q, fx=f) for p, b, a, g, q, f in
       [(1, 0, 1, 0, 1, [(NOTA, 32, 12)]), (0, 1, 0, 0, 0, [(NOTA, 33, 10)]), (2, 0, 1, 0, 1, [(NOTA, 33, 8)]), (0, 1, 0, 0, 0, ()), (1, 0, 1, 1, 1, [(NOTA, 3, 12)]), (0, 1, 0, 1, 0, [(NOTA, 3, 10)]), (2, 0, 1, 1, 1, [(NOTA, 2, 8)]), (0, 1, 0, 1, 0, ())]]
+    HOJA.update(bailes_de_cria())
     return HOJA
+# ---------- Los bailes de las crías: cuatro familias de música, además de su salto de siempre ----------
+OLLA = ["jjjjjjj\n.IIIII.\n.IjIII.\n.IIIII.\n..III..", "ZZZZZZZ\n.IIIII.\n.IjIII.\n.IIIII.\n..III.."]  # quieta y al golpearla
+HOJITA = ["vv.\n.Vv", ".vv\nvV."]
+def bailes_de_cria():
+    """Los dos bailan lo mismo, cada uno con su cuerpo. Cada baile trae un juguete y un paso propio."""
+    H_ = {}
+    for quien, baila in (('polluelo', polluelo), ('volanton', volanton)):
+        joven = quien == 'volanton'; p = lambda a, b: a if joven else b
+        # Rock: toca una olla como si fuera un tambor, cabeceando.
+        H_[f'{quien}-rock'] = [baila(ojo='feliz' if k % 4 == 1 else 'normal', abajo=[0, 2, 0, 2, 0, 2, 0, 1][k], ala=(k+1) % 2, pico=int(k in (1, 5)), ladeo=[0, 1, 0, 1, 0, 1, 0, 0][k], alto=[0, 0, 0, 0, 0, 0, 3, 0][k], patas=p([0, 1][k == 6], 1),
+          fx=[(OLLA[k % 2], 29, 28)]+([(CHISPA, 34, 24), (RAYO, 3, [8, 12][k % 4 == 3])] if k % 2 else [])) for k in range(8)]
+        # Ritmo (rap, urbano): se balancea de lado a lado junto a la radio.
+        H_[f'{quien}-ritmo'] = [baila(ojo=['normal', 'normal', 'pestaneo', 'normal'][k % 4], abajo=[0, 1, 2, 1][k % 4], ladeo=[-2, -3, 0, 2, 3, 2, 0, -1][k], ala=int(k in (1, 4)), patas=p([1, 1, 0, 2, 2, 2, 0, 1][k], 1),
+          fx=[(RADIO[k % 2], 31, 27)]+[(NOTA, [5, 4, 3, 2][k % 4], [14, 11, 8, 5][k % 4])]) for k in range(8)]
+        # Fiesta (electrónica, disco, funk, ska, anime): da vueltas sobre una pista que se prende.
+        H_[f'{quien}-fiesta'] = [baila(ojo='feliz', gira=bool(k//2 % 2), abajo=[1, 0][k % 2], alto=[0, 2][k % 2], ala=k % 2, pico=int(k % 4 == 3), patas=p([0, 1, 0, 2][k % 4], 1),
+          fx=[(PISTA(k), 0, 33)]+[("ZZ\nZZ".replace('Z', c), x, y) for i, (x, y, c) in enumerate(LUCES) if (i+k//2) % 2]) for k in range(8)]
+        # Calma (jazz, clásica, romántica, tranquila): se mece con los ojos cerrados mientras caen hojas.
+        H_[f'{quien}-calma'] = [baila(ojo='cerrado', ladeo=[0, 1, 2, 1, 0, -1, -2, -1][k], abajo=[1, 1, 0, 1, 1, 1, 0, 1][k], patas=p(0, 1),
+          fx=[(HOJITA[k//2 % 2], 33+[0, 1, 1, 0, 0, -1, -1, 0][k], (4*k) % 32), (HOJITA[(k//2+1) % 2], 3+[0, -1, -1, 0, 0, 1, 1, 0][k], (4*k+16) % 32)]) for k in range(8)]
+    return H_
 # ---------- Concepción: rock chileno, rocanrol de bar y rock indie chileno ----------
 CAMPANIL = """
 ...QQ...
@@ -545,10 +567,11 @@ CONCE = ['rock-chileno', 'rocanrol', 'rock-indie']
 
 HOJA = {k: [adulto(**f) for f in v] for k, v in C.items()}
 HOJA.update(crias())
-HOJA.update({k: HOJA.pop(k) for k in CONCE})  # al final, para no correr las filas de antes
+DE_CRIA = [f'{q}-{b}' for q in ('polluelo', 'volanton') for b in ('rock', 'ritmo', 'fiesta', 'calma')]
+HOJA.update({k: HOJA.pop(k) for k in CONCE+DE_CRIA})  # al final, para no correr las filas de antes
 FILAS = list(HOJA)
 MS = dict(**{'rock-chileno': 1280, 'rocanrol': 1280, 'rock-indie': 2560}, quieto=3600, habla=1300, duerme=4000, celebra=880, punk=720, tranquila=3600, bailable=1300, folclor=1500, rap=1500, urbano=1280, electronica=1400, metal=900, funk=1150, disco=1050, ska=1150, vuela=900, come=2200, bano=2400, juega=1500, ordena=2600, pinta=3000, lupa=3000, escucha=2000, jazz=3000, clasica=3000, anime=1200, romantica=3200, busca=1500, duda=2400, carino=1500, regalon=1300,
-          huevo=3200, nace=2400, polluelo=2800, volanton=2800, **{f'huevo-{n}': 1800 for n in (1, 2, 3, 4)}, **{'huevo-musica': 1500, 'polluelo-musica': 1200, 'volanton-musica': 1300})
+          huevo=3200, nace=2400, polluelo=2800, volanton=2800, **{f'huevo-{n}': 1800 for n in (1, 2, 3, 4)}, **{'huevo-musica': 1500, 'polluelo-musica': 1200, 'volanton-musica': 1300}, **{f'{q}-{b}': ms for q in ('polluelo', 'volanton') for b, ms in (('rock', 1000), ('ritmo', 1600), ('fiesta', 1150), ('calma', 3200))})
 
 def guardar(cuadros, ruta, otros={}):
     """otros = colores que cambian respecto a COLOR (las formas adultas)."""
