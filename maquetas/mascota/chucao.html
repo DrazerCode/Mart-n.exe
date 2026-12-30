@@ -27,16 +27,26 @@
   .ch i {
     position: absolute; inset: 0; image-rendering: pixelated;
     background-image: url(sprites/chucao.png);
-    background-size: calc(320px * var(--p)) calc(612px * var(--p)); /* 8 cuadros × 18 filas */
+    background-size: calc(320px * var(--p)) calc(986px * var(--p)); /* 8 cuadros × 29 filas */
     background-position-y: calc(var(--fila) * -34px * var(--p));
     animation: cuadros var(--ms) steps(8, jump-none) infinite;
   }
   @keyframes cuadros { from { background-position-x: 0; } to { background-position-x: calc(-280px * var(--p)); } }
   @media (prefers-reduced-motion: reduce) { .ch i { animation: none; } }
 
+  /* Formas del adulto: otra hoja con los mismos cuadros, en la capa «base» */
+  .f-rockero .base { background-image: url(sprites/rockero.png); }
+  .f-trovador .base { background-image: url(sprites/trovador.png); }
+  .f-explorador .base { background-image: url(sprites/explorador.png); }
+  .f-guardian .base { background-image: url(sprites/guardian.png); }
+  .f-nocturno .base { background-image: url(sprites/nocturno.png); }
+
   /* Accesorios (solo el adulto) */
   .audifonos { background-image: url(sprites/audifonos.png) !important; opacity: 0; }
   .lentes { background-image: url(sprites/lentes.png) !important; opacity: 0; }
+  .gorra { background-image: url(sprites/gorra.png) !important; opacity: 0; }
+  .boina { background-image: url(sprites/boina.png) !important; opacity: 0; }
+  .cadena { background-image: url(sprites/cadena.png) !important; opacity: 0; }
   .chupalla { background-image: url(sprites/chupalla.png) !important; opacity: 0; }
   .cresta { background-image: url(sprites/cresta.png) !important; opacity: 0; }
   .bufanda { background-image: url(sprites/bufanda.png) !important; opacity: 0; }
@@ -51,43 +61,76 @@
   .punk { --fila: 4; --ms: 720ms; }
   .tranquila { --fila: 5; --ms: 3600ms; }
   .bailable { --fila: 6; --ms: 1300ms; }
-  .folclor { --fila: 7; --ms: 1500ms; }
-  .busca { --fila: 8; --ms: 1500ms; }
-  .duda { --fila: 9; --ms: 2400ms; }
-  .carino { --fila: 10; --ms: 1500ms; }
-  .huevo { --fila: 11; --ms: 3200ms; }
-  .huevo-musica { --fila: 12; --ms: 1500ms; }
-  .nace { --fila: 13; --ms: 2400ms; }
-  .polluelo { --fila: 14; --ms: 2800ms; }
-  .polluelo-musica { --fila: 15; --ms: 1200ms; }
-  .volanton { --fila: 16; --ms: 2800ms; }
-  .volanton-musica { --fila: 17; --ms: 1300ms; }
+  .rap { --fila: 7; --ms: 1500ms; }
+  .urbano { --fila: 8; --ms: 1280ms; }
+  .electronica { --fila: 9; --ms: 1400ms; }
+  .funk { --fila: 10; --ms: 1150ms; }
+  .disco { --fila: 11; --ms: 1050ms; }
+  .ska { --fila: 12; --ms: 1150ms; }
+  .metal { --fila: 13; --ms: 900ms; }
+  .jazz { --fila: 14; --ms: 3000ms; }
+  .clasica { --fila: 15; --ms: 3000ms; }
+  .anime { --fila: 16; --ms: 1200ms; }
+  .romantica { --fila: 17; --ms: 3200ms; }
+  .folclor { --fila: 18; --ms: 1500ms; }
+  .busca { --fila: 19; --ms: 1500ms; }
+  .duda { --fila: 20; --ms: 2400ms; }
+  .carino { --fila: 21; --ms: 1500ms; }
+  .huevo { --fila: 22; --ms: 3200ms; }
+  .huevo-musica { --fila: 23; --ms: 1500ms; }
+  .nace { --fila: 24; --ms: 2400ms; }
+  .polluelo { --fila: 25; --ms: 2800ms; }
+  .polluelo-musica { --fila: 26; --ms: 1200ms; }
+  .volanton { --fila: 27; --ms: 2800ms; }
+  .volanton-musica { --fila: 28; --ms: 1300ms; }
 </style>
 </head>
 <body>
-<p><button data-ropa="audifonos" aria-pressed="false">Audífonos</button><button data-ropa="lentes" aria-pressed="false">Lentes</button><button data-ropa="chupalla" aria-pressed="false">Chupalla</button><button data-ropa="cresta" aria-pressed="false">Mohicano</button><button data-ropa="bufanda" aria-pressed="false">Bufanda</button><button data-ropa="guitarra" aria-pressed="false">Guitarrita</button></p>
+<p><button data-forma="chucao" aria-pressed="true">Chucao</button><button data-forma="rockero" aria-pressed="false">Rockero</button><button data-forma="trovador" aria-pressed="false">Trovador</button><button data-forma="explorador" aria-pressed="false">Explorador</button><button data-forma="guardian" aria-pressed="false">Guardián</button><button data-forma="nocturno" aria-pressed="false">Nocturno</button></p>
+<p><button data-ropa="audifonos" aria-pressed="false">Audífonos</button><button data-ropa="lentes" aria-pressed="false">Lentes</button><button data-ropa="gorra" aria-pressed="false">Gorra</button><button data-ropa="boina" aria-pressed="false">Boina</button><button data-ropa="cadena" aria-pressed="false">Cadena</button><button data-ropa="chupalla" aria-pressed="false">Chupalla</button><button data-ropa="cresta" aria-pressed="false">Mohicano</button><button data-ropa="bufanda" aria-pressed="false">Bufanda</button><button data-ropa="guitarra" aria-pressed="false">Guitarrita</button></p>
 <div class="todos">
-<figure><span class="ch quieto"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Quieto</figcaption></figure>
-<figure><span class="ch habla"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Habla</figcaption></figure>
-<figure><span class="ch duerme"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Duerme</figcaption></figure>
-<figure><span class="ch celebra"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Celebra</figcaption></figure>
-<figure><span class="ch punk"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Punk y rock</figcaption></figure>
-<figure><span class="ch tranquila"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Tranquila</figcaption></figure>
-<figure><span class="ch bailable"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Bailable</figcaption></figure>
-<figure><span class="ch folclor"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Folclor</figcaption></figure>
-<figure><span class="ch busca"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Busca</figcaption></figure>
-<figure><span class="ch duda"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Duda</figcaption></figure>
-<figure><span class="ch carino"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Cariño</figcaption></figure>
-<figure><span class="ch huevo"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Huevo</figcaption></figure>
-<figure><span class="ch huevo-musica"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Huevo con música</figcaption></figure>
-<figure><span class="ch nace"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Nace</figcaption></figure>
-<figure><span class="ch polluelo"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Polluelo</figcaption></figure>
-<figure><span class="ch polluelo-musica"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Polluelo con música</figcaption></figure>
-<figure><span class="ch volanton"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Volantón</figcaption></figure>
-<figure><span class="ch volanton-musica"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Volantón con música</figcaption></figure>
+<figure><span class="ch quieto"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Quieto</figcaption></figure>
+<figure><span class="ch habla"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Habla</figcaption></figure>
+<figure><span class="ch duerme"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Duerme</figcaption></figure>
+<figure><span class="ch celebra"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Celebra</figcaption></figure>
+<figure><span class="ch punk"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Punk y rock</figcaption></figure>
+<figure><span class="ch tranquila"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Tranquila</figcaption></figure>
+<figure><span class="ch bailable"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Cumbia y pop</figcaption></figure>
+<figure><span class="ch rap"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Rap y hip hop</figcaption></figure>
+<figure><span class="ch urbano"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Reguetón y urbano</figcaption></figure>
+<figure><span class="ch electronica"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Electrónica</figcaption></figure>
+<figure><span class="ch funk"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Funk</figcaption></figure>
+<figure><span class="ch disco"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Disco</figcaption></figure>
+<figure><span class="ch ska"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Ska y reggae</figcaption></figure>
+<figure><span class="ch metal"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Metal</figcaption></figure>
+<figure><span class="ch jazz"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Jazz y blues</figcaption></figure>
+<figure><span class="ch clasica"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Clásica</figcaption></figure>
+<figure><span class="ch anime"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Anime y J-pop</figcaption></figure>
+<figure><span class="ch romantica"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Romántica</figcaption></figure>
+<figure><span class="ch folclor"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Folclor</figcaption></figure>
+<figure><span class="ch busca"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Busca</figcaption></figure>
+<figure><span class="ch duda"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Duda</figcaption></figure>
+<figure><span class="ch carino"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Cariño</figcaption></figure>
+<figure><span class="ch huevo"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Huevo</figcaption></figure>
+<figure><span class="ch huevo-musica"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Huevo con música</figcaption></figure>
+<figure><span class="ch nace"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Nace</figcaption></figure>
+<figure><span class="ch polluelo"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Polluelo</figcaption></figure>
+<figure><span class="ch polluelo-musica"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Polluelo con música</figcaption></figure>
+<figure><span class="ch volanton"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Volantón</figcaption></figure>
+<figure><span class="ch volanton-musica"><i class="base"></i><i class="audifonos"></i><i class="lentes"></i><i class="gorra"></i><i class="boina"></i><i class="cadena"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Volantón con música</figcaption></figure>
 </div>
 <script>
-  document.querySelectorAll("button").forEach((b) => {
+  const formas = document.querySelectorAll("[data-forma]");
+  formas.forEach((b) => {
+    b.onclick = () => {
+      formas.forEach((x) => x.setAttribute("aria-pressed", x === b));
+      document.querySelectorAll(".ch:not([class*=huevo], .nace, [class*=polluelo], [class*=volanton])").forEach((c) => {
+        formas.forEach((x) => c.classList.remove("f-" + x.dataset.forma));
+        c.classList.add("f-" + b.dataset.forma);
+      });
+    };
+  });
+  document.querySelectorAll("[data-ropa]").forEach((b) => {
     b.onclick = () => {
       const puesto = b.getAttribute("aria-pressed") !== "true";
       b.setAttribute("aria-pressed", puesto);

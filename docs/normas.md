@@ -30,7 +30,7 @@ Si una maqueta antigua dice otra cosa, manda este archivo.
 - Acentos: Música mostaza `#B5820A`, Videojuegos morado `#865988`, Biblioteca piedra `#89867D`, Cartelera teja `#A74D39`.
 - Tipografías: IBM Plex Sans y Mono, y Bricolage Grotesque; van dentro del .exe.
 - Logo del chucao en blanco y negro: blanco sobre oscuro, negro sobre claro. A color, solo si Martin lo pide.
-- Mascota: un chucao en píxel, con sus colores reales y movimiento a saltos. Es un dibujo aparte; el logo sigue en blanco y negro (30-12-2026: le recuerda a los Digimon).
+- Mascota: Maqui, un chucao en píxel, con sus colores reales y movimiento a saltos. Es un dibujo aparte; el logo sigue en blanco y negro (30-12-2026: le recuerda a los Digimon).
 - Íconos de trazo 2 (`frontend/js/iconos.js`).
 - La portada que suena puede teñir la barra o la app, sin reemplazar el mostaza de la identidad.
 - Las [maquetas](../maquetas/README.md) del repositorio son de la primera etapa de diseño: sirven de referencia visual, pero su navegación quedó antigua.
