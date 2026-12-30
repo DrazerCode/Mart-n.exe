@@ -5,15 +5,16 @@
 //   animarTodo(raiz)                → anima los [data-animacion] que haya; devuelve cómo parar
 //   cambiar(caja, dibujo, suceso)   → la escena de nacer, crecer o irse, una vez
 //
-// aspecto = { quien, forma, cantos }. El tamaño lo pone el CSS con --p (píxeles por punto).
+// aspecto = { quien, forma, cantos, ropa: { sitio: accesorio } }. Son capas de la misma hoja: abajo
+// la mascota y encima cada accesorio. El tamaño lo pone el CSS con --p (píxeles por punto).
 //
 // Un reloj por dibujo cambia el cuadro, y solo con la ventana a la vista. No es una animación de
 // CSS porque esa trabaja en cada cuadro de la pantalla.
 import { ANIMACIONES, CUADROS, filaDe } from "./animaciones.js";
+import { hojasDe } from "./hojas.js";
 
 const quieta = matchMedia("(prefers-reduced-motion: reduce)");
-const hojaDe = (quien) => `/img/mascota/${quien === "maqui" ? "chucao" : quien}.png`;
-const capas = ({ quien }) => `<i style="background-image:url(${hojaDe(quien)})"></i>`;
+const capas = (aspecto) => hojasDe(aspecto).map((h) => `<i style="background-image:url(${h})"></i>`).join("");
 
 export function htmlDibujo(aspecto, animacion = "quieto", clase = "") {
   const fila = filaDe(aspecto.forma, animacion, aspecto.cantos);

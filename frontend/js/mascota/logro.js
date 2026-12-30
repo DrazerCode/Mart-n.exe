@@ -1,0 +1,64 @@
+// logro.js: el aviso de «Logro obtenido», sobre la barra de reproducción: un accesorio, con
+// «Ponérselo», o una mascota secreta. Se muestra de a uno.
+import { ir } from "../rutas.js";
+import { cuantos } from "../formato.js";
+import { ACCESORIOS, NOMBRES } from "./catalogo.js";
+import { htmlDibujo } from "./dibujo.js";
+import { gesticular } from "./mascota.js";
+import { etapaDe, vestir } from "./reglas.js";
+import { aspecto, hacer, vida } from "./vida.js";
+import { abrirAlbum, abrirPestana } from "../paginas/mascota.js";
+
+const DURA = 8_000;
+let caja = null, reloj = 0, alCerrar = () => {};
+export const hayLogro = () => Boolean(caja);
+function cerrar() {
+  clearTimeout(reloj);
+  caja?.remove();
+  caja = null;
+  alCerrar();
+}
+
+function mostrar({ dibujo, titulo, nombre, texto, boton, accion }, despues) {
+  alCerrar = despues;
+  caja = document.createElement("div");
+  caja.className = "logro";
+  caja.setAttribute("role", "status");
+  caja.innerHTML = `<span class="logro-foto">${dibujo}</span>
+    <span class="logro-texto"><b>${titulo}</b><strong>${nombre}</strong><small>${texto}</small></span>
+    <button>${boton}</button>`;
+  caja.querySelector("button").onclick = () => { accion(); cerrar(); };
+  document.querySelector(".columna").append(caja);
+  gesticular("celebra", 2600);
+  const partir = () => { clearTimeout(reloj); reloj = setTimeout(cerrar, DURA); };
+  caja.onmouseenter = () => clearTimeout(reloj);
+  caja.onmouseleave = partir;
+  partir();
+}
+
+// despues() se llama al cerrarse, por si hay otro esperando.
+export function mostrarLogro(nuevos, despues) {
+  const [uno] = nuevos, solo = nuevos.length === 1, adulta = etapaDe(vida.estado.vida.dia) === "adulto";
+  const a = ACCESORIOS[uno], ahora = aspecto();
+  // Las crías todavía no se visten: el accesorio se ve puesto en el dibujo de adulta.
+  const conEl = { ...ahora, forma: adulta ? ahora.forma : "chucao", ropa: Object.fromEntries(nuevos.map((x) => [ACCESORIOS[x].sitio, x])) };
+  mostrar({
+    dibujo: htmlDibujo(vida.estado.vida.dia ? conEl : { ...conEl, quien: "maqui" }, "celebra"),
+    titulo: "Logro obtenido", nombre: solo ? a.nombre : cuantos(nuevos.length, "accesorio", "accesorios"),
+    texto: solo ? a.texto : nuevos.map((x) => ACCESORIOS[x].nombre).join(", "),
+    boton: solo && adulta ? "Ponérselo" : "Ver",
+    accion: () => {
+      if (solo && adulta) {
+        if (vida.estado.ropa[a.sitio] !== uno) hacer(vestir, uno);
+        return gesticular("carino", 2600);
+      }
+      abrirPestana("accesorios");
+      ir("#/mascota");
+    },
+  }, despues);
+}
+export const mostrarSecreta = (quien, { texto }, despues) => mostrar({
+  dibujo: htmlDibujo({ quien, forma: "chucao" }, "celebra"),
+  titulo: "Mascota secreta", nombre: NOMBRES[quien], texto: `${texto}. Viene en el próximo huevo.`, boton: "Ver",
+  accion: () => { abrirAlbum(quien); ir("#/mascota"); },
+}, despues);

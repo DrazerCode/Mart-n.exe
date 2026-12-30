@@ -1,11 +1,12 @@
-// reglas.js: la vida de la mascota. Huevo, días, cuidados y comida.
+// reglas.js: la vida de la mascota. Huevo, días, cuidados, comida, formas y logros.
 //
 // Cada función recibe el estado y devuelve { estado, sucesos }: el estado nuevo (el de antes no se
 // toca) y lo que pasó, para que la pantalla lo muestre. Sin pantalla, relojes ni Go: la hora entra
 // desde afuera y se prueba con node --test. Lo guarda vida.js.
 //
 // Los números de las reglas están todos en REGLAS: se cambian ahí.
-import { COMIDAS, MASCOTAS } from "./catalogo.js";
+import { baileDe } from "./animaciones.js";
+import { ACCESORIOS, COMIDAS, FORMAS, HABITOS, MASCOTAS, SECRETAS } from "./catalogo.js";
 
 export const REGLAS = {
   cantos: 5,                 // canciones para que el huevo eclosione
@@ -20,6 +21,7 @@ export const REGLAS = {
   tope: { gusto: 2, descubridor: 3, aviso: 2, tarea: 3 }, // raciones de cada tipo por día
   arbustos: 3,
   ausencia: 182,             // días de calendario sin abrir la app: se fue al bosque
+  habito: 0.6,               // desde aquí, algo se hizo «más que de costumbre» (0,5 = igual que siempre)
 };
 export const CUIDADOS = {
   juega: { animo: 2, limpieza: -1 },
@@ -30,25 +32,28 @@ const BARRAS = Object.keys(REGLAS.baja);
 const VERSION = 1;
 
 const HOY = { arbustos: [], gusto: 0, descubridor: 0, aviso: 0, tarea: 0 };
-const huevo = (quien) => ({ quien, dia: 0, cantos: 0, forma: "", bien: [], desde: "", nacio: 0, ...REGLAS.alNacer });
+const huevo = (quien) => ({ quien, dia: 0, cantos: 0, forma: "", bien: [], desde: "", nacio: 0, habitos: null, ...REGLAS.alNacer });
 
 export const estadoNuevo = (azar = Math.random) => ({
   version: VERSION, dia: "", vida: huevo(sortear([], azar)), vidas: [], hoy: { ...HOY },
   despensa: Object.fromEntries(Object.keys(COMIDAS).map((c) => [c, 0])), raciones: 0, canciones: 0, ensayo: 0,
-  apodos: {}, nota: "",
+  apodos: {}, logros: {}, ropa: {}, cuidados: {}, nota: "",
 });
 // Un estado guardado por una versión anterior puede no traer todos los campos.
 export const completar = (e) => ({ ...estadoNuevo(() => 0), ...e });
 
-// Azar con memoria: nunca repite la última, y pesa más la que lleva más vidas sin salir.
-export function sortear(ultimas, azar = Math.random) {
+// Azar con memoria: nunca repite la última, y pesa más la que lleva más vidas sin salir. Una secreta
+// solo entra si ya se ganó (logros), y la primera vez sale seguro.
+export function sortear(ultimas, azar = Math.random, logros = {}) {
+  const recien = Object.keys(SECRETAS).find((q) => logros[q] && !ultimas.includes(q));
+  if (recien) return recien;
   const peso = (q) => { const i = [...ultimas].reverse().indexOf(q); return i < 0 ? ultimas.length + 1 : i; };
-  const bolsa = MASCOTAS.flatMap((q) => Array(peso(q)).fill(q));
+  const bolsa = MASCOTAS.filter((q) => !SECRETAS[q] || logros[q]).flatMap((q) => Array(peso(q)).fill(q));
   return bolsa[Math.floor(azar() * bolsa.length)];
 }
 
 export const etapaDe = (dia) => (dia < 1 ? "huevo" : dia < REGLAS.volanton ? "polluelo" : dia < REGLAS.adulto ? "volanton" : "adulto");
-// La forma que se ve ahora: su etapa o, si es adulta, la que le tocó (por ahora, siempre la clásica).
+// La forma que se ve ahora: su etapa o, si es adulta, la que le tocó.
 export const formaDe = (v) => (etapaDe(v.dia) === "adulto" ? v.forma : etapaDe(v.dia));
 
 const con = (e, hacer) => {
@@ -130,17 +135,20 @@ const diasEntre = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400_0
 export const sumarDias = (dia, n) => new Date(Date.parse(dia) + n * 86400_000).toISOString().slice(0, 10);
 
 const seFue = (e, hoy) => e.vida.dia > 0 && e.dia && diasEntre(e.dia, hoy) >= REGLAS.ausencia;
+// ¿Hay que decidir su forma adulta al pasar a hoy? (vida.js pide antes los hábitos a Go)
+export const vaACrecer = (e, hoy) => hoy > e.dia && !seFue(e, hoy) && e.vida.dia + 1 === REGLAS.adulto;
 
 function partir(e, hasta, azar) {
   const { quien, forma, desde, bien } = e.vida;
   const vida = { quien, forma: formaDe({ ...e.vida, forma }), desde, hasta, bien: bien.length };
   e.vidas.push(vida);
-  e.vida = huevo(sortear(e.vidas.map((v) => v.quien), azar));
+  e.vida = huevo(sortear(e.vidas.map((v) => v.quien), azar, e.logros));
   return vida;
 }
 
-// Se abrió la app (o pasó la medianoche con Martin ahí). Los días sin abrirla no cuentan ni bajan las barras.
-export const pasarDia = (e, { hoy, azar = Math.random }) => con(e, (n, pasa) => {
+// Se abrió la app (o pasó la medianoche con Martin ahí). crece = { forma, habitos }: solo hace
+// falta si vaACrecer. Los días sin abrirla no cuentan ni bajan las barras.
+export const pasarDia = (e, { hoy, crece = null, azar = Math.random }) => con(e, (n, pasa) => {
   if (hoy <= n.dia) { // el mismo día, o alguien atrasó el reloj del PC
     if (hoy < n.dia) n.dia = hoy;
     return;
@@ -157,14 +165,85 @@ export const pasarDia = (e, { hoy, azar = Math.random }) => con(e, (n, pasa) => 
     const era = formaDe(v);
     v.dia++;
     for (const b of BARRAS) v[b] = entre(v[b] - REGLAS.baja[b]);
-    if (v.dia === REGLAS.adulto) v.forma = "chucao";
+    if (v.dia === REGLAS.adulto) Object.assign(v, crece);
     if (formaDe(v) !== era) pasa("crece", { quien: v.quien, antes: era, forma: formaDe(v) });
   }
   racion(n, pasa); // por abrir la app
 });
 
-// ---------- Nombre y nota ----------
+// ---------- Su forma ----------
 
+const RITMOS = { rockero: ["punk", "metal", "rock-chileno", "rocanrol", "rock-indie"], bailarin: ["rap", "urbano", "funk", "disco"] };
+const suma = (lista, de) => lista.reduce((n, x) => n + de(x), 0);
+
+// Cuánto se hizo de cada hábito: parte de las escuchas, o minutos y arreglos por día.
+function medir(h, cuidados) {
+  const total = suma(h.generos, (g) => g.veces), dias = Math.max(1, h.dias);
+  const ritmo = (f) => suma(h.generos, (g) => (RITMOS[f].includes(baileDe(g.genero)) ? g.veces : 0));
+  return {
+    total,
+    partes: { rockero: ritmo("rockero"), bailarin: ritmo("bailarin"), explorador: suma(h.generos, (g) => g.nuevas), nocturno: suma(h.generos, (g) => g.noche) },
+    porDia: { trovador: h.ensayo / 60 / dias, guardian: cuidados / dias },
+  };
+}
+const POCAS = 15;  // con pocas escuchas no se sacan conclusiones: pesan como si hubiera 15 más, iguales a las de siempre
+const BASE = 0.05; // para que pasar de nada a casi nada no parezca un gran cambio
+const BASE_DIA = { trovador: 3, guardian: 1 };
+const NUEVAS = 0.3; // recién instalada la app todo artista es nuevo: lo de siempre no pasa de aquí
+
+// De 0 a 1 por hábito; 0,5 es lo de siempre. ahora y antes: { generos, ensayo, dias, cuidados }.
+export function compararHabitos(ahora, antes) {
+  const a = medir(ahora, ahora.cuidados), s = medir(antes, antes.cuidados), r = {};
+  for (const f of HABITOS) {
+    if (f in BASE_DIA) { r[f] = (a.porDia[f] + BASE_DIA[f]) / (a.porDia[f] + s.porDia[f] + 2 * BASE_DIA[f]); continue; }
+    let siempre = s.total ? s.partes[f] / s.total : 0;
+    if (f === "explorador") siempre = Math.min(siempre, NUEVAS);
+    const parte = (a.partes[f] + POCAS * siempre) / (a.total + POCAS);
+    r[f] = (parte + BASE) / (parte + siempre + 2 * BASE);
+  }
+  return r;
+}
+// Las formas que ya salieron de una mascota, con la de ahora.
+export const obtenidas = (e, quien) => new Set([...e.vidas, e.vida.dia >= REGLAS.adulto ? e.vida : {}].filter((v) => v.quien === quien && FORMAS[v.forma]).map((v) => v.forma));
+
+export const haciaDonde = (habitos) => {
+  const mejor = HABITOS.reduce((a, b) => (habitos[b] > habitos[a] ? b : a));
+  return habitos[mejor] >= REGLAS.habito ? mejor : "chucao";
+};
+export function elegirForma(e, habitos) {
+  const suyas = obtenidas(e, e.vida.quien);
+  const faltan = Object.keys(FORMAS).filter((f) => !suyas.has(f));
+  return faltan.length === 1 && faltan[0] === "dorado" ? "dorado" : haciaDonde(habitos);
+}
+
+// Los arreglos a la colección, por día (Go no los cuenta). Se guardan los de unos cuatro meses.
+export const anotarArreglo = (e, hoy) => con(e, (n) => {
+  n.cuidados[hoy] = (n.cuidados[hoy] || 0) + 1;
+  const viejo = sumarDias(hoy, -120);
+  for (const d of Object.keys(n.cuidados)) if (d < viejo) delete n.cuidados[d];
+});
+export const arreglosEntre = (e, desde, hasta) => suma(Object.entries(e.cuidados), ([d, n]) => (d >= desde && d < hasta ? n : 0));
+
+// ---------- Logros ----------
+
+// Los accesorios y las mascotas secretas que se alcanzaron con estos totales (Metas de Go) y todavía no
+// se tenían. Si todavía hay un huevo, ese ya trae a la secreta: nadie sabía quién venía.
+export const revisarLogros = (e, metas, hoy) => con(e, (n, pasa) => {
+  const nuevos = Object.keys(ACCESORIOS).filter((a) => !n.logros[a] && ACCESORIOS[a].van(metas) >= ACCESORIOS[a].meta);
+  for (const a of nuevos) n.logros[a] = hoy;
+  if (nuevos.length) pasa("logro", { nuevos });
+  for (const q of Object.keys(SECRETAS)) {
+    if (n.logros[q] || SECRETAS[q].van(metas) < SECRETAS[q].meta) continue;
+    n.logros[q] = hoy;
+    if (n.vida.dia < 1) n.vida.quien = q;
+    pasa("secreta", { quien: q });
+  }
+});
+export const vestir = (e, accesorio) => con(e, (n) => {
+  if (!n.logros[accesorio]) return;
+  const { sitio } = ACCESORIOS[accesorio];
+  if (n.ropa[sitio] === accesorio) delete n.ropa[sitio]; else n.ropa[sitio] = accesorio;
+});
 export const bautizar = (e, quien, nombre) => con(e, (n) => {
   const limpio = nombre.trim().slice(0, 14);
   if (limpio) n.apodos[quien] = limpio; else delete n.apodos[quien];

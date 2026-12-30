@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ANIMACIONES, ALTO, ANCHO, CUADROS, FILAS_HOJA, animacionDe, baileDe } from "./animaciones.js";
+import { ANIMACIONES, ALTO, ANCHO, CUADROS, FILAS_HOJA, animacionDe, baileDe, esArtista } from "./animaciones.js";
+import { TAREAS, alAvisar, comoLista, turnoDe } from "./trabajos.js";
 import { DESCANSO, ENTRE_AVISOS, MEMORIA_VACIA, anotarDicho, anotarHecho, anotarIgnorado, anotarVisto, haceCuanto, sumarEnsayo, tiposAhora } from "./avisos.js";
 
 const DIA = 24 * 3600_000, HOY = Date.UTC(2026, 11, 30);
@@ -18,12 +19,38 @@ test("un baile para cada género", () => {
     "Hip-Hop": "rap", "Rap Chileno": "rap", "Reggaetón": "urbano", "Latin Urban": "urbano", Trap: "urbano", Reggae: "ska", "Ska Punk": "ska",
     "Pop Punk": "punk", "Rock Clásico": "punk", "Alternative Rock": "punk", "Classic Rock": "punk", "Heavy Metal": "metal", Metalcore: "metal",
     "Electrónica": "electronica", House: "electronica", "Funk / Soul": "funk", "R&B": "funk", Disco: "disco", Jazz: "jazz", "Música Clásica": "clasica", Classical: "clasica",
+    "Rock Chileno": "rock-chileno", "Rock Indie Chileno": "rock-indie", "Indie Chileno": "rock-indie", "Punk Rock Chileno": "punk", "Folclor Chileno": "folclor",
     Folclor: "folclor", "Folklore": "folclor", "Nueva Canción Chilena": "folclor", "Balada": "romantica", "Lo-Fi": "tranquila", Anime: "anime", "J-Pop": "anime",
     Cumbia: "bailable", Pop: "bailable", "": "bailable", Discografia: "bailable",
   };
   for (const [g, b] of Object.entries(casos)) assert.equal(baileDe(g), b, g);
   assert.equal(baileDe(undefined), "bailable");
   for (const b of new Set(Object.values(casos))) assert.ok(ANIMACIONES[b], b);
+});
+
+test("el artista gana al género", () => {
+  const casos = { "Los Tres": "rocanrol", "LOS TRES": "rocanrol", "La Rata Blusera": "rocanrol", "Chancho en Piedra": "funk", "Los Tres feat. Otro": "rocanrol", "Los Tres Ases": "punk", "Los Prisioneros": "punk", "": "punk" };
+  for (const [a, b] of Object.entries(casos)) assert.equal(baileDe("Rock", a), b, a);
+  assert.ok(esArtista("Ska‐P", "Ska-P") && esArtista("Otro, Ska-P", "Ska-P") && !esArtista("Ska Punk", "Ska-P"));
+});
+
+test("las tareas: avance, fin, frase y turnos con la música", () => {
+  let r = alAvisar({}, "letras", { andando: true, hechas: 0, total: 0 });
+  assert.deepEqual(r, { andando: {}, fin: null }, "sin nada que hacer no aparece");
+  r = alAvisar(r.andando, "letras", { andando: true, hechas: 7, total: 10 });
+  r = alAvisar(r.andando, "volumen", { pendientes: 8 });
+  r = alAvisar(r.andando, "volumen", { pendientes: 6 });
+  const lista = comoLista(r.andando);
+  assert.deepEqual(lista.map((t) => [t.id, t.va, t.total]), [["letras", 7, 10], ["volumen", 2, 8]]);
+  assert.equal(lista[0].frase, TAREAS.letras.frases[2]);
+  assert.deepEqual([0, 1, 2].map((v) => turnoDe(lista, v, false).trabaja), ["busca", "escucha", "busca"]);
+  assert.deepEqual([0, 1, 3, 4, 8].map((v) => animacionDe({ suena: true, genero: "Rap", ...turnoDe(lista, v, true) })), ["busca", "rap", "rap", "escucha", "busca"]);
+  r = alAvisar(r.andando, "letras", { andando: false, encontradas: 5 });
+  assert.deepEqual(r.fin, { id: "letras", texto: "¡Encontré 5 letras!", problema: false });
+  assert.ok(alAvisar({ letras: {} }, "letras", { andando: false, encontradas: 1, problema: "sin internet" }).fin.problema);
+  assert.deepEqual(alAvisar(r.andando, "volumen", { pendientes: 0 }), { andando: {}, fin: { id: "volumen", texto: "", problema: false } });
+  assert.equal(animacionDe({ gesto: "celebra", trabaja: "busca" }), "celebra");
+  for (const t of Object.values(TAREAS)) assert.ok(ANIMACIONES[t.anim] && t.frases.length === 3, t.nombre);
 });
 
 test("qué se ve: el gesto manda, después la música y después el sueño", () => {

@@ -37,7 +37,9 @@ def main(salida, animacion, *ropa):
         if r not in s.ROPA: sys.exit(f'No existe «{r}». Hay: {", ".join(s.ROPA)}')
     cuadros = s.C[animacion]
     if len(cuadros) != s.N: sys.exit(f'«{animacion}» tiene {len(cuadros)} cuadros y deben ser {s.N}')
-    filas = [[pintar(s.sobre(dibuja(**c), *[dibuja(**c, ropa=r) for r in ropa]), propios) for c in cuadros] for dibuja, propios in mascotas().values()]
+    def puesta(quien):  # Juanito lleva su gorro verde si nada le ocupa la cabeza
+        return ('gorro',)*(quien == 'juanito' and all(s.SITIO[r] != 'cabeza' for r in ropa)) + ropa
+    filas = [[pintar(s.sobre(dibuja(**c), *[dibuja(**c, ropa=r) for r in puesta(q)]), propios) for c in cuadros] for q, (dibuja, propios) in mascotas().items()]
     w, h = s.W*P, s.H*P
     gif = []
     for k in range(s.N):

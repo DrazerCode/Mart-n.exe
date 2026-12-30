@@ -17,7 +17,7 @@ export const ANIMACIONES = {
   lupa: [25, 3000], escucha: [26, 2000], regalon: [27, 1300], busca: [28, 1500], duda: [29, 2400],
   carino: [30, 1500], huevo: [31, 3200], "huevo-musica": [32, 1500], "huevo-1": [33, 1800], "huevo-2": [34, 1800],
   "huevo-3": [35, 1800], "huevo-4": [36, 1800], nace: [37, 2400], polluelo: [38, 2800], "polluelo-musica": [39, 1200],
-  volanton: [40, 2800], "volanton-musica": [41, 1300],
+  volanton: [40, 2800], "volanton-musica": [41, 1300], "rock-chileno": [42, 1280], rocanrol: [43, 1280], "rock-indie": [44, 2560],
 };
 export const FILAS_HOJA = Object.keys(ANIMACIONES).length;
 
@@ -31,6 +31,8 @@ const BAILES = [
   ["metal", /metal|\bdjent|\bgrindcore/],
   ["electronica", /\belectr(o|onic|onica|onico)\b|\bedm\b|\bhouse\b|\btechno|\btrance\b|\bdubstep|\bdrum|\bsynth|\bdance\b|\brave\b/],
   ["punk", /punk|\bhardcore|\bemo\b|\bgrunge/],
+  ["rock-indie", /\brock indie chilen|\bindie (rock )?chilen/],
+  ["rock-chileno", /\brock chilen|\bchilean rock/],
   ["funk", /\bfunk|\bsoul\b|\bgroove|\br ?(&|and|n) ?b\b/],
   ["disco", /\bdisco\b|\bcity pop/],
   ["jazz", /\bjazz|\bblues|\bswing\b|\bbossa/],
@@ -40,15 +42,28 @@ const BAILES = [
   ["punk", /\brock\b/],
   ["clasica", /\bclasic[ao]\b|\bclassical|\borquest|\borchest|\bopera\b|\bbarroc|\bbaroque|\bsinfon|\bbanda sonora|\bsoundtrack|\bscore\b/],
 ];
-export function baileDe(genero) {
+// Artistas con baile propio, diga lo que diga el género. Se escriben como en esArtista.
+export const BAILE_DE_ARTISTA = { "los tres": "rocanrol", "la rata blusera": "rocanrol", "chancho en piedra": "funk" };
+
+// ¿«artista» es esa banda? Sin importar tildes ni guiones («blink‐182», «Blink 182»), y también si va
+// con otros («Ska-P feat. X»). «Los Tres Ases» no es Los Tres.
+const nombreSimple = (s) => plano(s).replace(/[^a-z0-9]+/g, " ").trim();
+const partes = (artista) => [artista, ...plano(artista).split(/[,;/&(]| (?:feat|ft|featuring|con|y|x)\b\.? /)].map(nombreSimple);
+export const esArtista = (artista, banda) => partes(artista).includes(nombreSimple(banda));
+
+export function baileDe(genero, artista = "") {
+  const suyo = artista && partes(artista).find((p) => BAILE_DE_ARTISTA[p]);
+  if (suyo) return BAILE_DE_ARTISTA[suyo];
   const g = plano(genero);
   return BAILES.find(([, re]) => re.test(g))?.[0] || "bailable"; // cumbia, pop, salsa y lo que no dice género
 }
 
-// Lo que se ve ahora: un gesto corto manda sobre la música, y la música sobre el sueño.
-export function animacionDe({ gesto = "", suena = false, genero = "", duerme = false }) {
+// Lo que se ve ahora: un gesto corto manda sobre la música, y la música sobre el sueño. trabaja es la
+// animación de una tarea de fondo (tareas.js); con música se turnan, y descansa dice que toca bailar.
+export function animacionDe({ gesto = "", suena = false, genero = "", artista = "", trabaja = "", descansa = false, duerme = false }) {
   if (gesto) return gesto;
-  if (suena) return baileDe(genero);
+  if (trabaja && !(suena && descansa)) return trabaja;
+  if (suena) return baileDe(genero, artista);
   return duerme ? "duerme" : "quieto";
 }
 

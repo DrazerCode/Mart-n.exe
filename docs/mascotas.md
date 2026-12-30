@@ -67,7 +67,8 @@ Las fotos y carátulas de referencia **no se suben** al repositorio, que es púb
 - **Tres edades que se distingan**: la cría es pura cabeza; la joven es más chica y cabezona, con un detalle propio; la adulta, completa. La joven no es una adulta encogida: la primera de Juanito no convenció (M).
 - **Trae todo**: las mismas filas, las formas adultas, su nombre y cómo se consigue.
 - **Cómo llega**: las de siempre salen al azar del huevo, sin repetir la última (M). Una secreta se desbloquea con algo difícil y suyo: Juanito, con 300 canciones de Chancho en Piedra (M).
-- Agrégala a `mascotas()` en `muestra.py`, a `MASCOTAS` y `NOMBRES` en `catalogo.js`, y a las pruebas.
+- Agrégala a `mascotas()` en `muestra.py`, a `MASCOTAS`, `NOMBRES` y `TEXTOS` en `catalogo.js` (y a `SECRETAS` si hay que ganársela), y a las pruebas.
+- Si lleva siempre algo en la cabeza, va en una capa aparte, como el gorro de Juanito: así se lo saca al ponerse un accesorio ahí.
 
 ## Una interacción o un aviso nuevo
 

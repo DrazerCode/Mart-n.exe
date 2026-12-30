@@ -7,14 +7,18 @@
 //   hacer(regla, ...)      → aplica una regla, guarda y avisa
 //
 // Si no se pudo leer lo guardado, la mascota se ve igual pero no se guarda nada: así un fallo no
-// borra sus vidas.
+// borra el álbum.
 import { llamar, escuchar, anotarError } from "../go.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 import { diaDe } from "../ensayo/tiempo.js";
 import { NOMBRES } from "./catalogo.js";
-import { REGLAS, completar, ensayar, estadoNuevo, formaDe, oir, pasarDia, premiar } from "./reglas.js";
+import {
+  REGLAS, anotarArreglo, arreglosEntre, compararHabitos, completar, elegirForma, ensayar, estadoNuevo, formaDe,
+  oir, pasarDia, premiar, revisarLogros, sumarDias, vaACrecer,
+} from "./reglas.js";
 
 const MUSICA = "musica.Servicio.";
+const SIEMPRE = 90; // días hacia atrás que son «lo de siempre»
 
 export const vida = new EventTarget();
 vida.estado = null;
@@ -24,7 +28,7 @@ let guardando = Promise.resolve();
 export const hoy = () => diaDe(Date.now());
 const ahora = () => ({ ahora: Math.floor(Date.now() / 1000), hoy: hoy() });
 export const nombreDe = (quien) => vida.estado?.apodos[quien] || NOMBRES[quien];
-export const aspecto = (v = vida.estado.vida) => ({ quien: v.quien, forma: formaDe(v), cantos: v.cantos });
+export const aspecto = (v = vida.estado.vida) => ({ quien: v.quien, forma: formaDe(v), cantos: v.cantos, ropa: vida.estado.ropa });
 
 export async function iniciar() {
   let texto = "";
@@ -62,10 +66,11 @@ const oidas = new Set(); // muestras del Descubridor de esta sesión
 const premio = (tipo) => hacer(premiar, tipo);
 
 function escucharLaApp() {
-  window.addEventListener("escucha", () => hacer(oir, ahora())); // app.js y remoto-puente.js
-  window.addEventListener("ensayo", (e) => hacer(ensayar, e.detail.reduce((n, t) => n + t.segundos, 0), ahora()));
+  window.addEventListener("escucha", () => { hacer(oir, ahora()); mirarLogros(); }); // app.js y remoto-puente.js
+  window.addEventListener("ensayo", (e) => { hacer(ensayar, e.detail.reduce((n, t) => n + t.segundos, 0), ahora()); mirarLogros(); });
   window.addEventListener("favoritas", (e) => { if (e.detail?.si) premio("gusto"); });
   window.addEventListener("calificada", (e) => { if (e.detail.n) premio("gusto"); });
+  window.addEventListener("arreglo-a-mano", () => hacer(anotarArreglo, hoy())); // letras, carátulas y datos
   reproductor.addEventListener("muestra", (e) => {
     if (!e.detail.sonando || oidas.has(e.detail.url)) return;
     oidas.add(e.detail.url);
@@ -88,9 +93,46 @@ function alTerminar(evento, sirvio) {
 
 // ---------- Los días ----------
 
-// Se llama con Martin en el PC: un día en que nadie miró la app no cuenta.
-export function revisarDia() {
-  if (vida.estado && hoy() !== vida.estado.dia) hacer(pasarDia, { hoy: hoy() });
+const mediodia = (dia) => Date.parse(`${dia}T12:00:00`) / 1000;
+const medianoche = (dia) => Date.parse(`${dia}T00:00:00`) / 1000;
+
+// Cuánto va de cada hábito en esta vida, comparado con los tres meses de antes de que naciera.
+export async function habitos() {
+  const e = vida.estado, { nacio, desde } = e.vida, manana = sumarDias(hoy(), 1), antes = sumarDias(desde, -SIEMPRE);
+  const [a, s] = await Promise.all([
+    llamar(`${MUSICA}HabitosMascota`, nacio, Math.floor(mediodia(manana))),
+    llamar(`${MUSICA}HabitosMascota`, medianoche(antes), nacio),
+  ]);
+  return compararHabitos({ ...a, cuidados: arreglosEntre(e, desde, manana) }, { ...s, cuidados: arreglosEntre(e, antes, desde) });
 }
 
-export const sabeRegaloneo = () => vida.estado.vida.bien.length >= REGLAS.baile;
+let revisando = false;
+// Se llama con Martin en el PC: un día en que nadie miró la app no cuenta.
+export async function revisarDia() {
+  if (!vida.estado || revisando || hoy() === vida.estado.dia) return;
+  revisando = true;
+  try {
+    let crece = null;
+    if (vaACrecer(vida.estado, hoy())) {
+      const h = await habitos();
+      crece = { forma: elegirForma(vida.estado, h), habitos: h };
+    }
+    hacer(pasarDia, { hoy: hoy(), crece });
+  } catch {
+    // Go no pudo contar los hábitos (go.js lo anotó): el día queda para la próxima vuelta.
+  } finally { revisando = false; }
+  mirarLogros();
+}
+
+// ---------- Logros ----------
+
+export const metas = () => llamar(`${MUSICA}MetasMascota`);
+let mirando = false;
+export async function mirarLogros() {
+  if (mirando || !vida.estado) return;
+  mirando = true;
+  try { hacer(revisarLogros, await metas(), hoy()); } catch {} finally { mirando = false; }
+}
+
+export const diasBien = () => vida.estado.vida.bien.length;
+export const sabeRegaloneo = () => diasBien() >= REGLAS.baile;

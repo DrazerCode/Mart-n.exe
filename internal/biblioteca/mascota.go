@@ -1,14 +1,15 @@
 package biblioteca
 
-// Mascota (0.11.4): lo que la interfaz necesita de la base para Maqui, Mamerta y Bodoca.
+// Mascota (0.11.4 y 0.11.5): lo que la interfaz necesita de la base para Maqui, Mamerta y Bodoca.
 //
-// Las reglas (huevo, vidas, cuidados) están en frontend/js/mascota/reglas.js. Aquí solo
-// se guarda su estado, un texto JSON en `ajustes`.
+// Las reglas (huevo, vidas, cuidados, logros) están en frontend/js/mascota/reglas.js. Aquí solo
+// se guarda su estado, un texto JSON en `ajustes`, y se cuentan las escuchas y el ensayo.
 // Va en `ajustes` y no en una tabla propia porque es un solo dato que se lee y se escribe entero.
 
 import (
 	"encoding/json"
 	"errors"
+	"time"
 )
 
 const claveMascota = "mascota"
@@ -16,7 +17,7 @@ const claveMascota = "mascota"
 var ErrMascotaInvalida = errors.New("el estado de la mascota no es JSON")
 
 // LeerMascota devuelve el estado guardado ("" = todavía no hay). Un error no es lo mismo que "":
-// si se confundieran, la interfaz partiría de cero y borraría sus vidas.
+// si se confundieran, la interfaz partiría de cero y borraría el álbum.
 func (b *Biblioteca) LeerMascota() (string, error) {
 	var v string
 	err := b.bd.QueryRow(`SELECT coalesce(max(valor), '') FROM ajustes WHERE clave = ?`, claveMascota).Scan(&v)
@@ -31,21 +32,151 @@ func (b *Biblioteca) GuardarMascota(estado string) error {
 	return b.ponerAjuste(claveMascota, estado)
 }
 
-// GenerosOidos: los géneros que se han escuchado alguna vez. Cada uno descubre su baile.
-func (b *Biblioteca) GenerosOidos() ([]string, error) {
-	filas, err := b.bd.Query(`SELECT DISTINCT d.genero FROM escuchas e JOIN canciones c ON c.id = e.cancion_id
-		JOIN discos d ON d.id = c.disco_id ORDER BY d.genero`)
+// GeneroOido: las escuchas de un género en un periodo.
+type GeneroOido struct {
+	Genero string `json:"genero"`
+	Veces  int    `json:"veces"`
+	Noche  int    `json:"noche"`  // de noche: entre las 22 y las 5
+	Nuevas int    `json:"nuevas"` // de un artista que se empezó a escuchar hace poco
+}
+
+// Habitos: qué se hizo en un periodo. Compararlo con el anterior decide la forma adulta.
+type Habitos struct {
+	Generos []GeneroOido `json:"generos"`
+	Ensayo  int64        `json:"ensayo"` // segundos
+	Dias    int          `json:"dias"`   // con alguna escucha o ensayo
+}
+
+const (
+	nocheDesde = 22
+	nocheHasta = 5
+	// Un artista es «nuevo» durante los primeros 9 días desde que se escuchó por primera vez:
+	// lo que dura la infancia de la mascota, para que los dos periodos se midan igual.
+	artistaNuevo = 9 * 24 * 60 * 60
+)
+
+// Habitos cuenta desde (incluido) hasta (sin incluir), en hora Unix. El ensayo se guarda por día.
+func (b *Biblioteca) Habitos(desde, hasta int64, zona *time.Location) (Habitos, error) {
+	r := Habitos{Generos: []GeneroOido{}}
+	dias := map[string]bool{}
+	filas, err := b.bd.Query(`SELECT d.genero, e.fecha, e.fecha - p.primera < ?
+		FROM escuchas e JOIN canciones c ON c.id = e.cancion_id JOIN discos d ON d.id = c.disco_id
+		JOIN (SELECT d2.artista_id, min(e2.fecha) primera FROM escuchas e2 JOIN canciones c2 ON c2.id = e2.cancion_id
+			JOIN discos d2 ON d2.id = c2.disco_id GROUP BY d2.artista_id) p ON p.artista_id = d.artista_id
+		WHERE e.fecha >= ? AND e.fecha < ? ORDER BY e.fecha, e.id`, artistaNuevo, desde, hasta)
 	if err != nil {
-		return nil, err
+		return r, err
 	}
 	defer filas.Close()
-	lista := []string{}
+	lugar := map[string]int{}
 	for filas.Next() {
-		var g string
-		if err := filas.Scan(&g); err != nil {
-			return nil, err
+		var genero string
+		var fecha int64
+		var nueva bool
+		if err := filas.Scan(&genero, &fecha, &nueva); err != nil {
+			return r, err
 		}
-		lista = append(lista, g)
+		i, ok := lugar[genero]
+		if !ok {
+			i = len(r.Generos)
+			lugar[genero] = i
+			r.Generos = append(r.Generos, GeneroOido{Genero: genero})
+		}
+		g := &r.Generos[i]
+		g.Veces++
+		// La hora se calcula en Go: el «localtime» de SQLite no sabe de zonas en Windows.
+		cuando := time.Unix(fecha, 0).In(zona)
+		if h := cuando.Hour(); h >= nocheDesde || h < nocheHasta {
+			g.Noche++
+		}
+		if nueva {
+			g.Nuevas++
+		}
+		dias[cuando.Format(formatoDia)] = true
 	}
-	return lista, filas.Err()
+	if err := filas.Err(); err != nil {
+		return r, err
+	}
+
+	dia := func(unix int64) string { return time.Unix(unix, 0).In(zona).Format(formatoDia) }
+	ensayos, err := b.bd.Query(`SELECT dia, sum(segundos) s FROM ensayo WHERE dia >= ? AND dia < ? GROUP BY dia HAVING s > 0`,
+		dia(desde), dia(hasta))
+	if err != nil {
+		return r, err
+	}
+	defer ensayos.Close()
+	for ensayos.Next() {
+		var d string
+		var s int64
+		if err := ensayos.Scan(&d, &s); err != nil {
+			return r, err
+		}
+		r.Ensayo += s
+		dias[d] = true
+	}
+	r.Dias = len(dias)
+	return r, ensayos.Err()
+}
+
+// ArtistaOido: las escuchas de un artista. Disco es el del disco, que puede ser otro (compilados, invitados).
+type ArtistaOido struct {
+	Artista string `json:"artista"`
+	Disco   string `json:"disco"`
+	Veces   int    `json:"veces"`
+}
+
+// Metas: los totales de siempre, para lo que se gana por logros.
+type Metas struct {
+	Generos   []GeneroOido  `json:"generos"`
+	Artistas  []ArtistaOido `json:"artistas"`
+	Canciones int           `json:"canciones"` // escuchadas
+	Ensayo    int64         `json:"ensayo"`    // segundos
+	Racha     int           `json:"racha"`     // días seguidos de ensayo
+	Discos    int           `json:"discos"`
+}
+
+func (b *Biblioteca) Metas(ahora time.Time) (Metas, error) {
+	r := Metas{Generos: []GeneroOido{}, Artistas: []ArtistaOido{}}
+	filas, err := b.bd.Query(`SELECT d.genero, count(*) FROM escuchas e JOIN canciones c ON c.id = e.cancion_id
+		JOIN discos d ON d.id = c.disco_id GROUP BY d.genero ORDER BY d.genero`)
+	if err != nil {
+		return r, err
+	}
+	defer filas.Close()
+	for filas.Next() {
+		var g GeneroOido
+		if err := filas.Scan(&g.Genero, &g.Veces); err != nil {
+			return r, err
+		}
+		r.Generos = append(r.Generos, g)
+		r.Canciones += g.Veces
+	}
+	if err := filas.Err(); err != nil {
+		return r, err
+	}
+	artistas, err := b.bd.Query(`SELECT c.artista, a.nombre, count(*) FROM escuchas e JOIN canciones c ON c.id = e.cancion_id
+		JOIN discos d ON d.id = c.disco_id JOIN artistas a ON a.id = d.artista_id GROUP BY c.artista, a.id ORDER BY c.artista, a.nombre`)
+	if err != nil {
+		return r, err
+	}
+	defer artistas.Close()
+	for artistas.Next() {
+		var a ArtistaOido
+		if err := artistas.Scan(&a.Artista, &a.Disco, &a.Veces); err != nil {
+			return r, err
+		}
+		r.Artistas = append(r.Artistas, a)
+	}
+	if err := artistas.Err(); err != nil {
+		return r, err
+	}
+	if err := b.bd.QueryRow(`SELECT coalesce(sum(segundos), 0) FROM ensayo`).Scan(&r.Ensayo); err != nil {
+		return r, err
+	}
+	if r.Racha, err = b.racha(ahora); err != nil {
+		return r, err
+	}
+	total, err := b.Resumen()
+	r.Discos = total.Discos
+	return r, err
 }
