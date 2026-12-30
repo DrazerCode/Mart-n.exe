@@ -28,7 +28,10 @@ export const VERSIONES = [
   { version: "0.11.7", nombre: "Logros", fecha: "2026-12-30", cambios: [
     { icono: "varita", titulo: "Logros con premio", texto: "Por ordenar la Colección, escuchar y tocar. Dan comida para tu mascota y, al completarlos, una medalla dorada. Lo que ya hiciste cuenta." },
     { icono: "casa", titulo: "Dónde verlos", texto: "En su rincón, pestaña Logros: qué llevas ganado y cuánto falta para el siguiente." },
-    { icono: "microfono", titulo: "Los cascos de Daft Punk", texto: "El dorado a las 30 canciones y el plateado a las 60." },
+    { icono: "microfono", titulo: "Accesorios de tus bandas", texto: "Los dos cascos de Daft Punk, el candelabro de Candelabro, el violín de Mägo de Oz, la corona de Kendrick Lamar y la chaqueta de Sgt. Pepper." },
+    { icono: "nota", titulo: "Y por género", texto: "Rastas con ska y reggae, tachas con metal, keytar con electrónica y un afro con funk y disco, a las 50 canciones." },
+    { icono: "corazon", titulo: "Los animes", texto: "Antiparras de Digimon, sombrero de paja, chaleco y bandana ninja, y un espadón enorme. Se ganan escuchando canciones que tengan de artista el nombre del anime." },
+    { icono: "buscar", titulo: "La lupa, también en «Más campos»", texto: "Buscar una canción en Google desde las dos vistas de Metadatos." },
     { icono: "marca", titulo: "La marca también dice qué bailar", texto: "Con las canciones marcadas «Anime» que no dicen género, ahora baila anime." },
   ] },
   { version: "0.11.6", nombre: "Baila de verdad", fecha: "2026-12-30", cambios: [

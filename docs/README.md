@@ -1886,6 +1886,7 @@ Se abre con la casita que está junto a la mascota (`#/mascota`, `paginas/mascot
   una función («todas» depende de cuántas canciones haya). Lo que se cuenta sale de `Metas`, en Go (`contarLogros`).
 - **`revisarLogros`** (`reglas.js`) guarda en `medallas[id]` la fecha de cada nivel, da las raciones (`REGLAS.premios`) y avisa una sola vez
   con el suceso `medallas`, aunque se ganen varios. Lo ganado no se pierde si después el número baja.
+- **Animes**: `oidasDeAnime` (`animes.js`) cuenta por el artista; el logro «Opening tras opening», por la marca «Anime» (`Metas.Anime`).
 - **Cuándo se miran**: al abrir, al escuchar, ensayar, puntuar, marcar una favorita o arreglar datos.
 - **Se ven** en su rincón, pestaña «Logros» (`paginas/mascota.js`); las medallas doradas, además, bajo su nombre.
 - **Una marca dice el género** si la canción no lo trae y la marca tiene baile («Anime»): `generoDe`.
@@ -1900,7 +1901,8 @@ Se abre con la casita que está junto a la mascota (`#/mascota`, `paginas/mascot
   día en el estado de la mascota.
 - **Accesorios** (`ACCESORIOS` en `catalogo.js`): cada uno dice su sitio, su meta y cómo se cuenta con `Metas` (Go). Se revisan al
   abrir la app, al escuchar una canción y al ensayar, y vale todo lo escuchado antes. **Para sumar otra banda** basta una línea con
-  `porBanda("Nombre", "sitio", "Banda")` y su hoja de dibujos.
+  `porBanda("Nombre", "sitio", "Banda")` y su hoja de dibujos. Si la banda aparece con varios nombres, `van: deBanda("Uno", "Otro")` los suma (Digimon y Wada Kouji).
+  El candelabro y el violín se sostienen con la mano (`MANO_DE`, `sprites.py`) y se sueltan al bajar la cabeza para comer.
 - **Reconocer a un artista** (`esArtista`, `animaciones.js`): sin tildes ni guiones, con invitados y en compilados. Con eso el artista
   gana al género en los bailes: los que tienen uno propio están en `BAILE_DE_ARTISTA`.
 - **Juanito** está en `SECRETAS`. A las 300 canciones de Chancho en Piedra queda en `logros`, y `sortear` lo saca seguro mientras no

@@ -20,12 +20,12 @@ const crece = { forma: "rockero", habitos: {} };
 const vivir = (e, n) => { for (let i = 0; i < n; i++) e = pasarDia(e, { hoy: sumarDias(e.dia, 1), crece, azar: cero }).estado; return e; };
 
 // Lo que cuenta Go cuando todavía no hay nada.
-const NADA = { generos: [], artistas: [], canciones: 0, ensayo: 0, racha: 0, discos: 0, total: 0, calificadas: 0, letras: 0, completos: 0, favoritas: 0, distintos: 0, dias: 0, decadas: [], hojas: 0, tablaturas: 0 };
+const NADA = { generos: [], artistas: [], anime: 0, canciones: 0, ensayo: 0, racha: 0, discos: 0, total: 0, calificadas: 0, letras: 0, completos: 0, favoritas: 0, distintos: 0, dias: 0, decadas: [], hojas: 0, tablaturas: 0 };
 
 test("hay una hoja de dibujos para cada mascota, forma y accesorio, todas iguales", () => {
   const hojas = new Set(["huevo", "polluelo", "volanton", ...Object.keys(FORMAS)].flatMap((forma) => MASCOTAS.flatMap((quien) =>
     [{}, ...Object.entries(ACCESORIOS).map(([a, { sitio }]) => ({ [sitio]: a }))].flatMap((ropa) => hojasDe({ quien, forma, ropa })))));
-  assert.equal(hojas.size, 4 * 8 + 14 + 4 * 3 + 9); // formas, comunes, propias y las de la cabeza de Juanito
+  assert.equal(hojas.size, 4 * 8 + 23 + 4 * 7 + 15); // formas, comunes, propias y las de la cabeza de Juanito
   for (const h of hojas) {
     const png = new URL(`../..${h}`, import.meta.url);
     assert.ok(existsSync(png), h);
@@ -175,6 +175,8 @@ const oidas = (...artistas) => ({ ...NADA, artistas: artistas.map(([artista, vec
 test("los accesorios de bandas: 30 canciones, también en compilados y con el guion raro", () => {
   const r = revisarLogros(estadoNuevo(cero), oidas(["Los Jaivas", 20], ["Los Jaivas feat. Otro", 10, "Varios"], ["blink\u2010182", 30], ["Pearl Jam", 29]), HOY);
   assert.deepEqual(r.sucesos, [{ tipo: "logro", nuevos: ["skate", "poncho", "zampona"] }]);
+  const mas = revisarLogros(estadoNuevo(cero), oidas(["Candelabro, Matías Ávila", 30], ["Mago de Oz", 30], ["Digimon Adventure", 12], ["Wada Kouji", 18, "Varios"], ["Kendrick Lamar", 29], ["The Beatles", 30]), HOY);
+  assert.deepEqual(mas.sucesos, [{ tipo: "logro", nuevos: ["pepper", "candelabro", "violin", "antiparras"] }]);
 });
 
 test("Juanito: a las 300 de Chancho en Piedra, el huevo siguiente lo trae y después sale al azar", () => {
@@ -197,6 +199,7 @@ test("Juanito: a las 300 de Chancho en Piedra, el huevo siguiente lo trae y desp
 test("qué hojas lleva puestas", () => {
   const h = (quien, forma, ropa) => hojasDe({ quien, forma, ropa }).map((x) => x.match(/([\w-]+)\.png/)[1]);
   assert.deepEqual(h("mamerta", "chucao", { cuello: "poncho", manos: "zampona" }), ["mamerta", "poncho", "mamerta-zampona"]);
+  assert.deepEqual(h("juanito", "chucao", { cabeza: "espinas", cuello: "pepper", manos: "violin" }), ["juanito", "pepper", "juanito-violin", "juanito-espinas"]);
   assert.deepEqual(h("maqui", "dorado", { manos: "trompeta" }), ["dorado", "trompeta"]);
   assert.deepEqual(h("juanito", "chucao", {}), ["juanito", "juanito-gorro"]);
   assert.deepEqual(h("juanito", "chucao", { cabeza: "boina" }), ["juanito", "juanito-boina"], "se saca el gorro");

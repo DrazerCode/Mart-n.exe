@@ -145,6 +145,7 @@ type Metas struct {
 	Decadas     []int `json:"decadas"`   // de las canciones escuchadas: 1990, 2000…
 	Hojas       int   `json:"hojas"`     // canciones en el Cancionero
 	Tablaturas  int   `json:"tablaturas"`
+	Anime       int   `json:"anime"` // escuchas de canciones con la marca «Anime»
 }
 
 func (b *Biblioteca) Metas(ahora time.Time) (Metas, error) {
@@ -205,8 +206,10 @@ func (b *Biblioteca) contarLogros(r *Metas, zona *time.Location) error {
 			AND EXISTS (SELECT 1 FROM canciones c WHERE c.disco_id = d.id AND c.oculta = 0)),
 		(SELECT count(*) FROM lista_canciones x JOIN listas l ON l.id = x.lista_id WHERE l.tipo = 'favoritas'),
 		(SELECT count(DISTINCT c.artista COLLATE NOCASE) FROM escuchas e JOIN canciones c ON c.id = e.cancion_id WHERE c.artista <> ''),
-		(SELECT count(*) FROM hojas), (SELECT count(*) FROM tablaturas)`).
-		Scan(&r.Calificadas, &r.Letras, &r.Completos, &r.Favoritas, &r.Distintos, &r.Hojas, &r.Tablaturas); err != nil {
+		(SELECT count(*) FROM hojas), (SELECT count(*) FROM tablaturas),
+		(SELECT count(*) FROM escuchas e WHERE e.cancion_id IN (SELECT x.cancion_id FROM lista_canciones x
+			JOIN listas l ON l.id = x.lista_id WHERE l.tipo = 'marca' AND l.nombre = 'Anime' COLLATE NOCASE))`).
+		Scan(&r.Calificadas, &r.Letras, &r.Completos, &r.Favoritas, &r.Distintos, &r.Hojas, &r.Tablaturas, &r.Anime); err != nil {
 		return err
 	}
 	decadas, err := b.bd.Query(`SELECT DISTINCT d.anio / 10 * 10 FROM escuchas e JOIN canciones c ON c.id = e.cancion_id

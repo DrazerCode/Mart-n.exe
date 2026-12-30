@@ -2,6 +2,7 @@
 // Solo datos: las reglas están en reglas.js. Un accesorio nuevo se agrega aquí, con su hoja de
 // dibujos en img/mascota/ (la dibuja maquetas/mascota/sprites.py).
 import { baileDe, esArtista } from "./animaciones.js";
+import { ANIMES, oidasDeAnime } from "./animes.js";
 
 export const MASCOTAS = ["maqui", "mamerta", "bodoca", "juanito"];
 export const NOMBRES = { maqui: "Maqui", mamerta: "Mamerta", bodoca: "Bodoca", juanito: "Juanito" };
@@ -79,9 +80,12 @@ export const PREDILECTA = { maqui: "maqui", mamerta: "hueso", bodoca: "croqueta"
 
 // Cuántas canciones que bailan así (o de esos bailes) hay en las Metas de Go.
 const deBaile = (...bailes) => (m) => m.generos.reduce((n, g) => n + (bailes.includes(baileDe(g.genero)) ? g.veces : 0), 0);
-// Cuántas canciones de esa banda se escucharon. En un compilado puede estar solo en la canción.
-const deBanda = (banda) => (m) => m.artistas.reduce((n, a) => n + (esArtista(a.artista, banda) || esArtista(a.disco, banda) ? a.veces : 0), 0);
+// Cuántas canciones de esa banda (o de varios nombres) se escucharon. En un compilado puede estar solo en la canción.
+const deBanda = (...bandas) => (m) => m.artistas.reduce((n, a) => n + (bandas.some((b) => esArtista(a.artista, b) || esArtista(a.disco, b)) ? a.veces : 0), 0);
 const porBanda = (nombre, sitio, banda, mas = {}) => ({ nombre, sitio, texto: `30 canciones de ${banda}`, meta: 30, van: deBanda(banda), ...mas });
+
+const porAnime = (nombre, sitio, id, mas = {}) => { const meta = mas.meta || 20; return { nombre, sitio, texto: `${meta} canciones de ${ANIMES[id].nombre}`, meta, van: (m) => oidasDeAnime(m, id), ...mas }; };
+const porGenero = (nombre, sitio, texto, bailes, mas = {}) => ({ nombre, sitio, texto: `50 canciones de ${texto}`, meta: 50, van: deBaile(...bailes), ...mas });
 
 // Los accesorios, del que va más abajo al que va encima. Uno por sitio. van(metas) dice cuánto va.
 // propia: se toma con las manos o la boca, así que cada mascota tiene su hoja (dibujo.js).
@@ -90,17 +94,30 @@ export const ACCESORIOS = {
   skate: porBanda("Skate", "espalda", "blink-182"),
   franela: porBanda("Camisa de franela", "cuello", "Pearl Jam"),
   poncho: porBanda("Poncho", "cuello", "Los Jaivas"),
+  pepper: porBanda("Chaqueta de Pepper", "cuello", "The Beatles"),
+  jounin: porAnime("Chaleco jounin", "cuello", "naruto"),
+  tachas: porGenero("Collar de tachas", "cuello", "metal", ["metal"]),
   bufanda: { nombre: "Bufanda", sitio: "cuello", texto: "7 días seguidos de ensayo", meta: 7, van: (m) => m.racha },
   cadena: { nombre: "Cadena", sitio: "cuello", texto: "100 canciones urbanas", meta: 100, van: deBaile("urbano") },
   guitarra: { nombre: "Guitarrita", sitio: "manos", texto: "10 horas de ensayo", meta: 36000, van: (m) => m.ensayo, propia: true },
   trompeta: porBanda("Trompeta", "manos", "Ska-P", { propia: true }),
   zampona: porBanda("Zampoña", "manos", "Los Jaivas", { propia: true }),
+  candelabro: porBanda("Candelabro", "manos", "Candelabro", { propia: true }),
+  violin: porBanda("Violín", "manos", "Mägo de Oz", { propia: true }),
+  teclado: porGenero("Keytar", "manos", "electrónica", ["electronica"], { propia: true }),
+  espadon: porAnime("Espadón", "manos", "bleach", { propia: true }),
   lentes: { nombre: "Lentes", sitio: "cara", texto: "100 discos en la Colección", meta: 100, van: (m) => m.discos },
+  antiparras: porBanda("Antiparras", "cabeza", "Digimon", { van: (m) => Math.max(deBanda("Digimon Adventure", "Digimon", "Wada Kouji", "Kouji Wada")(m), oidasDeAnime(m, "digimon")) }),
+  espinas: porBanda("Corona de espinas", "cabeza", "Kendrick Lamar"),
   audifonos: { nombre: "Audífonos", sitio: "cabeza", texto: "1.000 canciones escuchadas", meta: 1000, van: (m) => m.canciones },
   chupalla: { nombre: "Chupalla", sitio: "cabeza", texto: "100 canciones de folclor", meta: 100, van: deBaile("folclor") },
   cresta: { nombre: "Mohicano", sitio: "cabeza", texto: "200 canciones de punk y rock", meta: 200, van: deBaile("punk", "rock-chileno", "rocanrol", "rock-indie") },
   gorra: { nombre: "Gorra", sitio: "cabeza", texto: "100 canciones de rap", meta: 100, van: deBaile("rap") },
   boina: { nombre: "Boina", sitio: "cabeza", texto: "50 canciones de jazz", meta: 50, van: deBaile("jazz") },
+  rastas: porGenero("Rastas", "cabeza", "ska y reggae", ["ska"]),
+  afro: porGenero("Afro", "cabeza", "funk y disco", ["funk", "disco"]),
+  paja: porAnime("Sombrero de paja", "cabeza", "onepiece"),
+  bandana: porAnime("Bandana ninja", "cabeza", "naruto", { meta: 40 }),
   "casco-dorado": porBanda("Casco dorado", "cabeza", "Daft Punk"),
   "casco-plateado": porBanda("Casco plateado", "cabeza", "Daft Punk", { texto: "60 canciones de Daft Punk", meta: 60 }),
 };
@@ -120,6 +137,7 @@ export const LOGROS = {
   artistas: { grupo: "escuchar", nombre: "Caras nuevas", que: "artistas distintos", metas: [100, 250, 500], va: (m) => m.distintos },
   dias: { grupo: "escuchar", nombre: "Todos los días", que: "días con música", metas: [30, 100, 365], va: (m) => m.dias },
   decadas: { grupo: "escuchar", nombre: "Viaje en el tiempo", que: "décadas, de los 60 a los 2020", metas: [DECADAS.length], va: (m) => DECADAS.filter((d) => m.decadas.includes(d)).length },
+  anime: { grupo: "escuchar", nombre: "Opening tras opening", que: "canciones de anime", metas: [50, 150, 300], va: (m) => m.anime },
   ensayo: { grupo: "tocar", nombre: "Manos a la obra", que: "horas de ensayo", metas: [1, 10, 50], va: (m) => Math.floor(m.ensayo / 360) / 10 },
   hojas: { grupo: "tocar", nombre: "Mi cancionero", que: "canciones en el Cancionero", metas: [10, 25, 50], va: (m) => m.hojas },
   tablaturas: { grupo: "tocar", nombre: "Seis líneas", que: "tablaturas", metas: [5, 15], va: (m) => m.tablaturas },

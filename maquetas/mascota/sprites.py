@@ -205,8 +205,10 @@ def adulto(ojo='normal', pico='cerrado', ala='abajo', patas='normal', cola=(0, 0
     else:
         r = lienzo()
         if lleva and SITIO[ropa] in ocupa(lleva): return r  # ese humor ya trae algo ahí
+        if ropa in MANO_DE and cabeza[1] >= 4: return r  # come o baja la cabeza: lo deja a un lado
         r = sobre(r, *pegado(ROPA[ropa]))
         if ropa == 'guitarra': r = sobre(r, capa(["..nn\n.nNn\nnNn.", "..nn\n..Nn\n.nN.\n.nn."][ala == 'media'], 9, 11+b))
+        if ropa in MANO_DE: m2, dx, dy = MANO_DE[ropa]; r = sobre(r, capa(m2, dx, dy+b))
         if ropa == 'bufanda' and ala == 'arriba': r = np.where(la[0] != '.', '.', r)
     if ladeo: r = inclinar(r, ladeo, SUELO)
     if alto: r = correr(r, 0, -alto)
@@ -238,17 +240,50 @@ ROPA.update({
  'skate': [('..iii..\n.isssi.\nisssssi\nuisssiu\nisuuusi\nisssssi\nisssssi\nisuuusi\nisssssi\nisssssi\nisuuusi\nuisssiu\nisssssi\n.isssi.\n..iii..', -3, 2, 'cuerpo')],
  # Los Jaivas, además del poncho: zampoña
  'zampona': [('GHGHGH\nGHGHGH\nRaRaRa\nGHGHG.\nGHGH..\nGHG...\nGH....', 21, 7, 'cabeza')],
+ # Candelabro: uno de tres velas, encendido. La mano que lo sostiene es MANO_DE
+ 'candelabro': [('...x...\nx..a..x\na..o..a\no..u..o\nu..u..u\nu..a..u\naA.a.Aa\n.aaAaa.\n...a...\n..aAA..\n.aaaAA.', 22, 2, 'cuerpo')],
+ # Digimon: las antiparras de los niños elegidos, en la frente
+ 'antiparras': [('....iiii.iii\n...iuZZiiuZi\n..IiZZZiiZZi\nIIIIiii..ii.\nII..........', 7, -1, 'cabeza')],
+ # Mägo de Oz: violín con su arco
+ 'violin': [('................u\n...............u.\n..............u..\n.............u...\n.SSS..SS....u.SS.\nSOcOSSOcS..u.HaS.\nSOOKKaOOHHuHHHS..\nSOOOSSOOS.u......\n.SSS..SS.u.......\n........u........\n.......u.........', 10, 5, 'cuerpo')],
+ # Kendrick Lamar: corona de espinas, plateada
+ 'espinas': [('...Z.....Z...\nZ...Z...Z...Z\n.Z..ZZ.ZZ..Z.\n.uZZuZZuZZuZ.\n.IIIIIIIIIII.\nI...I....I...', 6, -3, 'cabeza')],
+ # The Beatles: chaqueta de Sgt. Pepper, con charreteras y alamares
+ 'pepper': [('..aaaPPPPPR...\n.aAaAaPPPPRRR.\nPaPaPaPaaaaaP.\nPPDPPPPPPaPPPP\nPPDPPPPaaaaaP.\n.RRDPPPPPaPPP.\n.RRPPPPaaaaaP.', 2, 9, 'cuerpo')],
 })
+# La mano (el ala o la pata) que sostiene lo que se lleva: (mapa, x, y sin la agachada).
+MANO_DE = {'candelabro': ("..nnnnN\nnnNNnn.", 16, 13), 'violin': ("..nn\n.nNn\nnNn.", 14, 14)}
 
 # Daft Punk: los cascos, el dorado y el plateado
 ROPA.update({
  'casco-dorado': [("....aaaaaa...\n...axxaaaaa..\n..axxaaaaaaa.\n.aaxaaaaaaaaa\n.aaaaKKKKKKK.\n.aAAaKRavZDK.\n.aAAaKRavZDK.\n.aAAaKKKKKKK.\n..AAAAaaaaa..", 7, -2, 'cabeza')],
  'casco-plateado': [("...jjjjjjj...\n..juujjjjjj..\n.juujjjjjjjj.\n.jujjjjjjjjj.\n.jjKKKKKKKKK.\n.IIKRKRKRKRK.\n.IIKKKKKKKKK.\n.IIjjjjjjjjj.\n..IIIIjjjj...", 7, -2, 'cabeza')],
 })
-SITIO = dict(audifonos='cabeza', **{'casco-dorado': 'cabeza', 'casco-plateado': 'cabeza'}, chupalla='cabeza', cresta='cabeza', gorra='cabeza', boina='cabeza', lentes='cara', bufanda='cuello', cadena='cuello', guitarra='manos',
-             trompeta='manos', zampona='manos', skate='espalda', franela='cuello', poncho='cuello', peluche='espalda')
+# Por género y por anime (Martin, 30-12-2026)
+ROPA.update({
+ # Ska y reggae: rastas con los colores de Jamaica
+ 'rastas': [('...RRRRRRR...\n..RRsRRRsRRR.\n.aaaaaaaaaaaa\n.vvVvvVvvVvvv\nTT.TT.....T.T\nRT.TT.......T\naa.RR........\nvT.aa........\nTT.vT........\nTT.TT........\nRR.TT........\naa.RR........\nvv.aa........\n...vv........', 5, -3, 'cabeza')],
+ # Funk y disco: afro
+ 'afro': [('....KTTTTK.....\n..KTTNTTTNTTK..\n.KTNTTTNTTTNTK.\n.TTTTNTTTTNTTT.\nKTNTTTTNTTTTTNK\nTTTTNTTTTNTTTTT\nTNTTTTTNTTTTNTT\nTTTNTTTTTTNTTTK\nKTTTTNTT.....K.\nTTNTTTT........\nKTTTTNK........\n.KTNTT.........\n..KTK..........', 4, -6, 'cabeza')],
+ # Metal: collar de tachas
+ 'tachas': [('.j..j..j..j\nKuKKuKKuKKu\n.KKKKKKKKK.', 8, 9, 'cuerpo')],
+ # Electrónica: keytar
+ 'teclado': [('..................KK\n................KKPK\n..............KKPPK.\n............KKPPK...\n......KKKKKKDDPK....\n...KKKuKuuKuKDK.....\n..KDuuKuKuuKuK......\n..KDuKuuKuuKK.......\n..KPDDDaDvDK........\n...KKKKKKKK.........', 4, 8, 'cuerpo')],
+ # One Piece: el sombrero de paja de Luffy
+ 'paja': [('....xxxxx.....\n...xaxaxaxa...\n..xaxaxaxaxa..\n..axaxaxaxaA..\n..RRRRRRRRRR..\n..SRRRRRRRRS..\nxaxaxaxaxaxaxa\n.AAAAAAAAAAAA.', 5, -5, 'cabeza')],
+ # Naruto, en dos piezas: el chaleco verde de los jounin y la bandana
+ 'jounin': [('.......vvvvvv.\n..iiiivvvvvKv.\n.iiiivvvvvvKvv\niiIivuMuMuvKvv\niiIivMMMMMvKvv\niiiivvvvvvvKv.\n.iiivvvvvvvKv.\n..iiiiiiiiii..', 2, 7, 'cuerpo')],
+ 'bandana': [('....iiiiiiiii\n.iiiiijjjjjji\niIi.iijuKjjjj\n.Ii...jjjjjj.\niI...........\nI............', 5, 0, 'cabeza')],
+ # Bleach: un espadón desproporcionado, como tiene que ser
+ 'espadon': [('...................jjj.\n.................jjuuuj\n...............jjuuuZZK\n.............jjuuuZZZK.\n...........jjuuuZZZZK..\n.........jjuuuZZZZKK...\n.......jjuuuZZZZKK.....\n......juuuZZZZKK.......\n......juuuZZKK.........\n......jjuuKK...........\n......ujKK.............\n....uZu................\n...uZu.................\n..uZu..................\n.jZu...................\njj.....................', 4, 5, 'cuerpo')],
+})
+MANO_DE.update(teclado=("..nn\n.nNn\nnNn.", 10, 13), espadon=("..nn\n.nNn\nnNn.", 8, 15))
+SITIO = dict(audifonos='cabeza', chupalla='cabeza', cresta='cabeza', gorra='cabeza', boina='cabeza', lentes='cara', bufanda='cuello', cadena='cuello', guitarra='manos',
+             trompeta='manos', zampona='manos', skate='espalda', franela='cuello', poncho='cuello', peluche='espalda',
+             candelabro='manos', antiparras='cabeza', violin='manos', espinas='cabeza', pepper='cuello', **{'casco-dorado': 'cabeza', 'casco-plateado': 'cabeza'},
+             rastas='cabeza', afro='cabeza', paja='cabeza', bandana='cabeza', tachas='cuello', jounin='cuello', teclado='manos', espadon='manos')
 # Se toman con las manos o la boca, que cada mascota tiene en otro lugar: llevan una hoja por mascota.
-POR_MASCOTA = ('guitarra', 'trompeta', 'zampona')
+POR_MASCOTA = ('guitarra', 'trompeta', 'zampona', 'candelabro', 'violin', 'teclado', 'espadon')
 def ocupa(lleva):
     q = {id(GORRA[0]): 'cabeza', id(BOINA[0]): 'cabeza', id(PELO[0]): 'cabeza', id(PELO2[0]): 'cabeza', id(CINTA[0]): 'cabeza', id(LENTES[0]): 'cara', id(CADENA[0]): 'cuello', id(CORBATIN[0]): 'cuello', id(SAXO[0]): 'manos',
          id(AFRO[0]): 'cabeza', id(FLORES[0]): 'cabeza', id(TAM[0]): 'cabeza', id(LENTES2[0]): 'cara', id(LENTES3[0]): 'cara', id(BAJO[0]): 'manos', id(ELECTRICA[0]): 'manos', id(CONTRABAJO[0]): 'manos', id(ACUSTICA[0]): 'manos', id(JOPO[0]): 'cabeza', id(CHASQUILLA[0]): 'cabeza', id(CHAQUETA[0]): 'cuello', id(CHALECO[0]): 'cuello', id(PANUELO[0]): 'cuello', id(ROPA['audifonos'][0]): 'cabeza'}

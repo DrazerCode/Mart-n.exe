@@ -760,7 +760,8 @@ export function activarMetadatos(raiz, ruta) {
     $("#md-titulo-cancion").textContent = una
       ? `Canción ${editado[idx[0]].pista || ""}${editado[idx[0]].pista ? " · " : ""}${editado[idx[0]].titulo || una.archivo}`
       : `${idx.length} canciones`;
-    $("#md-letra-detalle").innerHTML = una ? botonLetra(una, idx[0], true) : "";
+    $("#md-letra-detalle").innerHTML = una
+      ? `<button type="button" class="boton chico" data-google="${idx[0]}" title="Buscar en Google">${iconos.buscar}Buscar</button>${botonLetra(una, idx[0], true)}` : "";
     $("#md-estrellas").innerHTML = una ? htmlEstrellas({ id: una.id, calificacion: una.calificacion }) : "";
     if (una) conectarEstrellas($("#md-estrellas"));
     const faltan = una ? faltantes(editado[idx[0]], portadaPara(idx[0])).faltan : [];
