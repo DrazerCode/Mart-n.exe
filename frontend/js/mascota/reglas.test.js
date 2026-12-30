@@ -216,3 +216,14 @@ test("ninguna regla cambia el estado que recibe", () => {
   oir(e, T); ensayar(e, 900, T); premiar(e, "aviso"); buscarEn(e, 0); cuidar(e, "juega"); pasarDia(e, { hoy: "2027-01-01" });
   assert.equal(JSON.stringify(e), antes);
 });
+
+test("la comida predilecta llena el doble", () => {
+  const con = (quien, comida) => {
+    const e = estadoNuevo(() => 0);
+    Object.assign(e.vida, { quien, dia: 3, barriga: 1 });
+    e.despensa[comida] = 1;
+    return alimentar(e, comida).estado.vida.barriga;
+  };
+  assert.deepEqual([con("bodoca", "croqueta"), con("mamerta", "hueso"), con("maqui", "maqui"), con("juanito", "sandia")], [3, 3, 3, 3]);
+  assert.equal(con("bodoca", "hueso"), 2);
+});

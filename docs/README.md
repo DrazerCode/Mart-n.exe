@@ -1818,6 +1818,18 @@ inventadas: en claro y oscuro, a 960 × 600, 1280 × 800 y maximizada, con mouse
 
 No se probó lo que pide internet o aparatos: descargas de YouTube, la IA del karaoke, DeepL, los parlantes de la red y el teléfono.
 
+## Géneros mal escritos (0.11.6)
+
+- **`js/generos.js`** interpreta un género sin cambiar lo guardado: quita tildes y mayúsculas, y una palabra que se parece mucho a una
+  conocida (`PALABRAS`) se toma por ella, sin contar letras dobles. Así «reguetón» y «reggueton» son reggaeton. Hasta 4 letras no
+  adivina. Lo usan los bailes (`baileDe`) y el ecualizador. Si un género no se reconoce, se agrega su palabra ahí.
+- **Géneros como número** («17» es Rock, el código de los MP3 antiguos): `LimpiarGenero` al leer el archivo, y `nombrarGeneros` arregla
+  los que ya estaban en la base.
+- **Canciones sin género**: `mascota/genero-artista.js` usa el más repetido entre los otros discos de su artista.
+- **Carátula de la barra**: `#/musica/coleccion/<disco>/<canción>` abre el disco con esa canción al centro (`verCancion()`).
+- **Flecha de volver** junto al logo: hace lo mismo que Alt + ←, así que Metadatos pregunta si hay cambios sin guardar.
+- **Buscar en Google** (`BuscarEnGoogle`): abre el navegador con la búsqueda escrita; la app no baja nada.
+
 ## Mascota (0.11.3)
 
 Maqui vive en la barra lateral. Es la primera etapa; las que siguen están en [hoja-de-ruta.md](hoja-de-ruta.md).

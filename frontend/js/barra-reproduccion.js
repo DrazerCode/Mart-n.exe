@@ -152,7 +152,7 @@ export function montarBarraReproduccion() {
       else document.documentElement.style.removeProperty("--tono");
     });
     $("br-cancion").innerHTML = c
-      ? `${portadaHTML(c, "br-portada")}
+      ? `<button class="br-ver" id="br-ver-cancion" title="Ver la canción en su disco">${portadaHTML(c, "br-portada")}</button>
          <div class="br-textos"><div class="br-titulo">${texto(c.titulo)}${reproductor.tieneFlac
            ? ` <button class="marca-flac boton-flac ${reproductor.suenaFlac ? "encendido" : ""}" id="br-flac" aria-pressed="${reproductor.suenaFlac}" title="${reproductor.suenaFlac ? "Sonando en FLAC" : "Sonando en MP3 · pulsa para FLAC"}">FLAC</button>`
            : reproductor.suenaFlac ? ` <span class="marca-flac">FLAC</span>` : ""}</div>
@@ -167,6 +167,9 @@ export function montarBarraReproduccion() {
     // Artista y disco llevan a la Colección: el disco abierto, o la lista filtrada por el artista.
     const verArtista = $("br-cancion").querySelector("#br-ver-artista");
     if (verArtista) verArtista.onclick = () => ir(rutaArtista(c.artista));
+    // La carátula lleva a la canción, dentro de su disco.
+    const verCancion = $("br-cancion").querySelector("#br-ver-cancion");
+    if (verCancion) verCancion.onclick = () => ir(`#/musica/coleccion/${c.discoId}/${c.id}`);
     const verDisco = $("br-cancion").querySelector("#br-ver-disco");
     if (verDisco) verDisco.onclick = () => ir(`#/musica/coleccion/${c.discoId}`);
     $("br-aleatorio").classList.toggle("encendido", reproductor.aleatorio);

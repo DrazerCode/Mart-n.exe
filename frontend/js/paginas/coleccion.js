@@ -145,6 +145,17 @@ export function activarColeccion(raiz, ruta) {
 
   // En una ventana baja la tabla queda bajo el borde: la página baja sola hasta ella (Martin,
   // 29-12-2026). Solo lo que haga falta, y sin pasar el comienzo de la tabla.
+  // #/musica/coleccion/12/345: además del disco, su canción 345 queda al centro y destella.
+  function verCancion() {
+    const id = Number(ruta.cancion), i = id ? tabla.filas().findIndex((c) => c.id === id) : -1;
+    ruta.cancion = "";
+    if (i < 0) return false;
+    const fila = $("tabla-detalle").querySelector(`.fila[data-i="${i}"]`);
+    const p = document.getElementById("pagina"), f = fila.getBoundingClientRect(), caja = p.getBoundingClientRect();
+    p.scrollBy({ top: f.top + f.height / 2 - caja.top - caja.height / 2, behavior: "smooth" });
+    confirmar(fila);
+    return true;
+  }
   function bajarHastaDetalle() {
     const p = document.getElementById("pagina").getBoundingClientRect(), d = $("detalle").getBoundingClientRect();
     const falta = Math.min(d.bottom + 16 - p.bottom, d.top - 12 - p.top);
@@ -189,7 +200,7 @@ export function activarColeccion(raiz, ruta) {
     tabla = tablaCanciones($("tabla-detalle"), d, canciones);
     accionesDisco(caja, d, () => tabla.filas());
     caja.querySelector('[data-accion="volver"]').onclick = () => alternarDetalle();
-    if (mostrar) bajarHastaDetalle();
+    if (mostrar && !verCancion()) bajarHastaDetalle();
     caja.querySelector('[data-accion="metadatos"]').onclick = () => ir(`#/musica/metadatos/${d.id}`);
   }
 

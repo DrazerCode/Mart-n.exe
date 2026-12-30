@@ -4,6 +4,7 @@
 // fila por animación, la misma en todas. Las dibuja maquetas/mascota/; si ahí se agrega una fila, se
 // agrega aquí. Sin pantalla ni Go: se prueba con node --test.
 import { plano } from "../formato.js";
+import { generosDe } from "../generos.js";
 
 export const CUADROS = 8, ANCHO = 40, ALTO = 34;
 
@@ -22,7 +23,8 @@ export const ANIMACIONES = {
 export const FILAS_HOJA = Object.keys(ANIMACIONES).length;
 
 // Un baile para cada música. Gana el primero que calza, así que lo específico va antes:
-// «ska punk» es ska, y «pop punk» es punk. Se compara sin tildes ni mayúsculas.
+// «ska punk» es ska, y «pop punk» es punk. Se compara con el género ya bien escrito (generos.js).
+const ROCK = /rock\b|\balternativ/; // el general: cede ante cualquier otro
 const BAILES = [
   ["anime", /\banim[ei]|\bj-?(pop|rock)\b|\bvocaloid/],
   ["urbano", /\bregg?aeton|\burban|\btrap\b|\bdembow|\bperreo/],
@@ -39,7 +41,7 @@ const BAILES = [
   ["folclor", /\bfol[ck]?k?lor|\bcueca|\bandin|\btrova|\bnueva cancion|\bcantautor|\bfolk\b|\bcountry|\branchera|\bcorrido|\btonada/],
   ["romantica", /\bromant|\bbalad|\bballad|\bbolero/],
   ["tranquila", /\bambient|\bchill|\blo-?fi\b|\bnew age|\bacustic|\bacoustic|\bindie folk|\bpiano/],
-  ["punk", /\brock\b/],
+  ["punk", ROCK],
   ["clasica", /\bclasic[ao]\b|\bclassical|\borquest|\borchest|\bopera\b|\bbarroc|\bbaroque|\bsinfon|\bbanda sonora|\bsoundtrack|\bscore\b/],
 ];
 // Artistas con baile propio, diga lo que diga el género. Se escriben como en esArtista.
@@ -54,8 +56,10 @@ export const esArtista = (artista, banda) => partes(artista).includes(nombreSimp
 export function baileDe(genero, artista = "") {
   const suyo = artista && partes(artista).find((p) => BAILE_DE_ARTISTA[p]);
   if (suyo) return BAILE_DE_ARTISTA[suyo];
-  const g = plano(genero);
-  return BAILES.find(([, re]) => re.test(g))?.[0] || "bailable"; // cumbia, pop, salsa y lo que no dice género
+  // «Funk/Rock Chileno»: manda el primero que tenga baile. «Rock» a secas es muy general y espera a
+  // los demás: «Rock/Hip-Hop» es rap, y «Rock Progresivo/Rock Chileno», rock chileno.
+  const cada = generosDe(genero).map((g) => BAILES.find(([, re]) => re.test(g))).filter(Boolean);
+  return (cada.find(([, re]) => re !== ROCK) || cada[0])?.[0] || "bailable"; // cumbia, pop, salsa y lo que no dice género
 }
 
 // Lo que se ve ahora: un gesto corto manda sobre la música, y la música sobre el sueño. trabaja es la

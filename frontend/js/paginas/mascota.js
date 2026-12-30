@@ -5,7 +5,7 @@
 // estado (vida.js) vuelve a pintar solo lo que cambió, para no cortar animaciones ni perder el foco.
 import { iconos } from "../iconos.js";
 import { texto as escapar } from "../formato.js";
-import { ACCESORIOS, BAILES, COMIDAS, FORMAS, HABITOS, MASCOTAS, SECRETAS, TEXTOS, cuantoVa, nombreForma } from "../mascota/catalogo.js";
+import { ACCESORIOS, BAILES, COMIDAS, FORMAS, HABITOS, MASCOTAS, PREDILECTA, SECRETAS, TEXTOS, cuantoVa, nombreForma } from "../mascota/catalogo.js";
 import { BAILE_DE_ARTISTA, baileDe, esArtista } from "../mascota/animaciones.js";
 import { DESCANSO } from "../mascota/avisos.js";
 import { Dibujo, animarTodo, cambiar, htmlDibujo } from "../mascota/dibujo.js";
@@ -94,7 +94,7 @@ export function activarMascota(raiz) {
     if (esHuevo()) plato = false;
     const c = $(".rc-cuidados"), boton = (id, dibujo_, nombre, apagado) => `<button data-${plato ? "comida" : "cuidado"}="${id}" ${apagado ? "disabled" : ""}>${pixeles(dibujo_)}<span>${nombre}</span></button>`;
     const html = plato
-      ? Object.keys(COMIDAS).map((k) => boton(k, k, `${COMIDAS[k].nombre} ${e().despensa[k]}`, !e().despensa[k])).join("")
+      ? Object.keys(COMIDAS).map((k) => boton(k, k, `${COMIDAS[k].nombre} ${e().despensa[k]}${PREDILECTA[e().vida.quien] === k ? " ♥" : ""}`, !e().despensa[k])).join("")
       : Object.keys(CUIDADOS).map((k) => boton(k, k, CUIDADOS[k], esHuevo())).join("");
     if (c.innerHTML !== html) c.innerHTML = html;
     c.classList.toggle("rc-plato", plato);

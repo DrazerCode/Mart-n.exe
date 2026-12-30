@@ -25,6 +25,13 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.6", nombre: "Baila de verdad", fecha: "2026-12-30", cambios: [
+    { icono: "nota", titulo: "Cada música, su baile", texto: "Reconoce los géneros mal escritos («reguetón», «reggueton»), los que venían como número y los que traen varios. Si una canción no dice género, usa el de su artista." },
+    { icono: "corazon", titulo: "Comida predilecta", texto: "La que más le gusta a cada mascota llena el doble. Es la que lleva un corazón." },
+    { icono: "volver", titulo: "Volver atrás", texto: "Una flecha junto al logo, desde cualquier página." },
+    { icono: "coleccion", titulo: "La carátula lleva a la canción", texto: "Púlsala en la barra de reproducción y se abre su disco, con la canción a la vista." },
+    { icono: "buscar", titulo: "Buscar en Google desde Metadatos", texto: "Cada canción tiene su lupa, y «Buscar carátula» abre Google Imágenes." },
+  ] },
   { version: "0.11.5", nombre: "El álbum", fecha: "2026-12-30", cambios: [
     { icono: "varita", titulo: "Ocho formas por mascota", texto: "Al crecer toma la forma de lo que hiciste más que de costumbre. La pestaña Vida muestra hacia dónde va." },
     { icono: "coleccion", titulo: "El álbum", texto: "Guarda cada forma que consigues, con su historia y una estrella si la cuidaste bien." },

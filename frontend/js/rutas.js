@@ -2,6 +2,7 @@
 //   #/musica              → inicio de Música
 //   #/musica/coleccion    → sección Colección de Música
 //   #/musica/coleccion/12 → dentro de Colección, el disco 12 (el "detalle")
+//   #/musica/coleccion/12/345 → lo mismo, con su canción 345 a la vista
 //   #/musica/coleccion/artista:Los%20Jaivas → Colección filtrada por ese artista
 //   #/musica/metadatos/12/345 → metadatos del disco 12, solo la canción 345
 //   …/12/345/agregar     → lo mismo, y «Volver» lleva a Agregar
