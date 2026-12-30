@@ -10,6 +10,7 @@ Todo en español: respuestas, código, comentarios, commits, PR y textos de la a
 - `docs/README.md`: cómo está hecho el código. Es largo: busca la sección con `grep -n '^#' docs/README.md`.
 - `docs/hoja-de-ruta.md`: qué está hecho, qué sigue y qué quedó postergado. Léelo al empezar una versión o etapa.
 - `docs/normas.md`: normas de diseño y de producto. Léelo antes de tocar la interfaz.
+- `docs/mascotas.md`: normas de las mascotas. Léelo antes de crear o cambiar una mascota, un baile, un accesorio o una interacción.
 - `docs/claude-code.md`: preparar el PC con Windows (para Martin).
 
 ## Comandos
