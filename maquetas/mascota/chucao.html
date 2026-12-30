@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mascota chucao</title>
+<!-- La mascota de la app, en píxel (elegida por Martin el 30-12-2026). Doble clic para verla.
+
+     Cada animación es una FILA de 8 cuadros de 40×34 píxeles en sprites/chucao.png, y el CSS va pasando de cuadro en cuadro.
+     Cada accesorio es otra hoja con los mismos cuadros, que se pone encima: por eso lo sigue en todos los movimientos.
+     Los dibujos se cambian en sprites.py (mapas de letras: una letra = un píxel) y se vuelven a armar con:
+         python3 sprites.py sprites
+
+     Para llevarla a la app: las imágenes de sprites/ y el CSS de «El chucao».
+     - La animación es la clase junto a «ch» (quieto, punk, busca…). El tamaño es --p: cuántos píxeles de pantalla mide cada píxel.
+     - Los accesorios van siempre puestos, y la clase «puesto» los muestra. Si se agregaran después, quedarían a destiempo.
+     - Con la ventana minimizada conviene pausarla (animation-play-state: paused), para no gastar de más. -->
+<style>
+  body { margin: 0; padding: 32px; background: #151E05; color: #ECE8D9; font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+  .todos { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 16px; }
+  figure { margin: 0; display: grid; justify-items: center; gap: 8px; }
+  p { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; }
+  button { font: inherit; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #A3B77B; background: transparent; color: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { background: #A3B77B; color: #151B0B; }
+
+  /* ---------- El chucao ---------- */
+  .ch { --p: 4; position: relative; display: block; width: calc(40px * var(--p)); height: calc(34px * var(--p)); }
+  .ch i {
+    position: absolute; inset: 0; image-rendering: pixelated;
+    background-image: url(sprites/chucao.png);
+    background-size: calc(320px * var(--p)) calc(612px * var(--p)); /* 8 cuadros × 18 filas */
+    background-position-y: calc(var(--fila) * -34px * var(--p));
+    animation: cuadros var(--ms) steps(8, jump-none) infinite;
+  }
+  @keyframes cuadros { from { background-position-x: 0; } to { background-position-x: calc(-280px * var(--p)); } }
+  @media (prefers-reduced-motion: reduce) { .ch i { animation: none; } }
+
+  /* Accesorios (solo el adulto) */
+  .audifonos { background-image: url(sprites/audifonos.png) !important; opacity: 0; }
+  .lentes { background-image: url(sprites/lentes.png) !important; opacity: 0; }
+  .chupalla { background-image: url(sprites/chupalla.png) !important; opacity: 0; }
+  .cresta { background-image: url(sprites/cresta.png) !important; opacity: 0; }
+  .bufanda { background-image: url(sprites/bufanda.png) !important; opacity: 0; }
+  .guitarra { background-image: url(sprites/guitarra.png) !important; opacity: 0; }
+  .ch .puesto { opacity: 1; }
+
+  /* Animaciones: su fila en la hoja y cuánto dura la vuelta. «nace» en la app va una sola vez. */
+  .quieto { --fila: 0; --ms: 3600ms; }
+  .habla { --fila: 1; --ms: 1300ms; }
+  .duerme { --fila: 2; --ms: 4000ms; }
+  .celebra { --fila: 3; --ms: 880ms; }
+  .punk { --fila: 4; --ms: 720ms; }
+  .tranquila { --fila: 5; --ms: 3600ms; }
+  .bailable { --fila: 6; --ms: 1300ms; }
+  .folclor { --fila: 7; --ms: 1500ms; }
+  .busca { --fila: 8; --ms: 1500ms; }
+  .duda { --fila: 9; --ms: 2400ms; }
+  .carino { --fila: 10; --ms: 1500ms; }
+  .huevo { --fila: 11; --ms: 3200ms; }
+  .huevo-musica { --fila: 12; --ms: 1500ms; }
+  .nace { --fila: 13; --ms: 2400ms; }
+  .polluelo { --fila: 14; --ms: 2800ms; }
+  .polluelo-musica { --fila: 15; --ms: 1200ms; }
+  .volanton { --fila: 16; --ms: 2800ms; }
+  .volanton-musica { --fila: 17; --ms: 1300ms; }
+</style>
+</head>
+<body>
+<p><button data-ropa="audifonos" aria-pressed="false">Audífonos</button><button data-ropa="lentes" aria-pressed="false">Lentes</button><button data-ropa="chupalla" aria-pressed="false">Chupalla</button><button data-ropa="cresta" aria-pressed="false">Mohicano</button><button data-ropa="bufanda" aria-pressed="false">Bufanda</button><button data-ropa="guitarra" aria-pressed="false">Guitarrita</button></p>
+<div class="todos">
+<figure><span class="ch quieto"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Quieto</figcaption></figure>
+<figure><span class="ch habla"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Habla</figcaption></figure>
+<figure><span class="ch duerme"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Duerme</figcaption></figure>
+<figure><span class="ch celebra"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Celebra</figcaption></figure>
+<figure><span class="ch punk"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Punk y rock</figcaption></figure>
+<figure><span class="ch tranquila"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Tranquila</figcaption></figure>
+<figure><span class="ch bailable"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Bailable</figcaption></figure>
+<figure><span class="ch folclor"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Folclor</figcaption></figure>
+<figure><span class="ch busca"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Busca</figcaption></figure>
+<figure><span class="ch duda"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Duda</figcaption></figure>
+<figure><span class="ch carino"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Cariño</figcaption></figure>
+<figure><span class="ch huevo"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Huevo</figcaption></figure>
+<figure><span class="ch huevo-musica"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Huevo con música</figcaption></figure>
+<figure><span class="ch nace"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Nace</figcaption></figure>
+<figure><span class="ch polluelo"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Polluelo</figcaption></figure>
+<figure><span class="ch polluelo-musica"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Polluelo con música</figcaption></figure>
+<figure><span class="ch volanton"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Volantón</figcaption></figure>
+<figure><span class="ch volanton-musica"><i></i><i class="audifonos"></i><i class="lentes"></i><i class="chupalla"></i><i class="cresta"></i><i class="bufanda"></i><i class="guitarra"></i></span><figcaption>Volantón con música</figcaption></figure>
+</div>
+<script>
+  document.querySelectorAll("button").forEach((b) => {
+    b.onclick = () => {
+      const puesto = b.getAttribute("aria-pressed") !== "true";
+      b.setAttribute("aria-pressed", puesto);
+      document.querySelectorAll(".ch ." + b.dataset.ropa).forEach((x) => x.classList.toggle("puesto", puesto));
+    };
+  });
+</script>
+</body>
+</html>

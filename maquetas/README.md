@@ -2,7 +2,9 @@
 
 Aquí se guardan las **maquetas visuales** (diseños de pantalla) de la app. No son la app: son dibujos en HTML que muestran cómo se verá cada pantalla, para decidir colores, distribución y textos antes de programar.
 
-Por ahora solo está el área **Música**, con la **paleta A · Musgo y mostaza** (elegida el 10-12-2026), en modo claro y oscuro.
+De las áreas, por ahora solo está **Música**, con la **paleta A · Musgo y mostaza** (elegida el 10-12-2026), en modo claro y oscuro.
+
+También está la **mascota** ([`mascota/chucao.html`](mascota/chucao.html)): el chucao en píxel con todas sus animaciones, etapas y accesorios. Doble clic para verlo en el navegador. Las imágenes están en `mascota/sprites/`, se dibujan con `mascota/sprites.py`, y el archivo explica cómo funcionan y qué copiar para llevarlo a la app.
 
 Desde el 10-12-2026 las maquetas llevan la **identidad gráfica de Martin** (repo privado `DrazerCode/Identidad`): sus colores, sus tipografías, el logo del chucao y sus íconos. La identidad ya era musgo y mostaza, así que la paleta elegida no cambió de idea: solo se ajustó cada color al tono exacto de la identidad (diferencias casi invisibles).
 
