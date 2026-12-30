@@ -25,12 +25,15 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.8", nombre: "Animes por disco", fecha: "2026-12-30", cambios: [
+    { icono: "coleccion", titulo: "Los animes van por su disco", texto: "Junta los openings y endings en un disco con el nombre del anime y deja al artista real en cada canción: los accesorios se cuentan por el disco." },
+  ] },
   { version: "0.11.7", nombre: "Logros", fecha: "2026-12-30", cambios: [
     { icono: "varita", titulo: "Logros con premio", texto: "Por ordenar la Colección, escuchar y tocar. Dan comida para tu mascota y, al completarlos, una medalla dorada. Lo que ya hiciste cuenta." },
     { icono: "casa", titulo: "Dónde verlos", texto: "En su rincón, pestaña Logros: qué llevas ganado y cuánto falta para el siguiente." },
     { icono: "microfono", titulo: "Accesorios de tus bandas", texto: "Los dos cascos de Daft Punk, el candelabro de Candelabro, el violín de Mägo de Oz, la corona de Kendrick Lamar y la chaqueta de Sgt. Pepper." },
     { icono: "nota", titulo: "Y por género", texto: "Rastas con ska y reggae, tachas con metal, keytar con electrónica y un afro con funk y disco, a las 50 canciones." },
-    { icono: "corazon", titulo: "Los animes", texto: "Antiparras de Digimon, sombrero de paja, chaleco y bandana ninja, y un espadón enorme. Se ganan escuchando las canciones del disco que lleva el nombre del anime." },
+    { icono: "corazon", titulo: "Los animes", texto: "Antiparras de Digimon, sombrero de paja, chaleco y bandana ninja, y un espadón enorme. Se ganan escuchando canciones que tengan de artista el nombre del anime." },
     { icono: "buscar", titulo: "La lupa, también en «Más campos»", texto: "Buscar una canción en Google desde las dos vistas de Metadatos." },
     { icono: "marca", titulo: "La marca también dice qué bailar", texto: "Con las canciones marcadas «Anime» que no dicen género, ahora baila anime." },
   ] },
