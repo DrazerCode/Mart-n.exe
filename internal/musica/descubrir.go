@@ -136,6 +136,20 @@ func (s *Servicio) AbrirGratis(id int64) error {
 	return application.Get().Browser.OpenURL(p.String())
 }
 
+// BuscarEnGoogle abre el navegador con la búsqueda ya escrita; imagenes = Google Imágenes, para
+// las carátulas (Martin, 30-12-2026). Lo que encuentre lo copia o lo guarda él.
+func (s *Servicio) BuscarEnGoogle(que string, imagenes bool) error {
+	return application.Get().Browser.OpenURL(urlGoogle(que, imagenes))
+}
+
+func urlGoogle(que string, imagenes bool) string {
+	v := url.Values{"q": {que}}
+	if imagenes {
+		v.Set("udm", "2")
+	}
+	return "https://www.google.com/search?" + v.Encode()
+}
+
 // portadaApple baja la portada de una recomendación, en 600 px. nil si no se puede.
 var portadaApple = func(ctx context.Context, u string) []byte {
 	p, err := url.Parse(u)

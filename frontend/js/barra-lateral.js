@@ -26,7 +26,8 @@ export function dibujarBarraLateral(ruta, version) {
     montarMascota(barra.querySelector("#mascota"));
   }
   barra.querySelector(".arriba-lateral").innerHTML = `
-    <div class="marca"><img src="/img/logo-blanco.svg" alt=""><span>Martín.exe</span></div>
+    <div class="marca"><img src="/img/logo-blanco.svg" alt=""><span>Martín.exe</span>
+      <button class="atras" title="Atrás" aria-label="Atrás" ${window.navigation?.canGoBack === false ? "disabled" : ""}>${iconos.volver}</button></div>
     <nav class="areas" aria-label="Áreas">
       <div class="titulo-grupo">Áreas</div>
       ${areas.map((a) => filaArea(a, ruta)).join("")}
@@ -36,6 +37,7 @@ export function dibujarBarraLateral(ruta, version) {
       <button class="indicador" id="indicador-actualizacion" hidden></button>
       <div class="version">${version}</div>`;
 
+  barra.querySelector(".atras").onclick = () => history.back(); // lo mismo que Alt + ←
   pintarIndicador();
   activarMover(barra, () => dibujarBarraLateral(ruta, version));
 

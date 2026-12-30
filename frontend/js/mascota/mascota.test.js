@@ -22,6 +22,8 @@ test("un baile para cada género", () => {
     "Rock Chileno": "rock-chileno", "Rock Indie Chileno": "rock-indie", "Indie Chileno": "rock-indie", "Punk Rock Chileno": "punk", "Folclor Chileno": "folclor",
     Folclor: "folclor", "Folklore": "folclor", "Nueva Canción Chilena": "folclor", "Balada": "romantica", "Lo-Fi": "tranquila", Anime: "anime", "J-Pop": "anime",
     Cumbia: "bailable", Pop: "bailable", "": "bailable", Discografia: "bailable",
+    "Reguetón": "urbano", Reggueton: "urbano", Regge: "ska", "Funk/Rock Chileno": "funk", "Rock/hip-Hop": "rap", "Rock Progresivo/Rock Chileno": "rock-chileno",
+    "Pop/Rock": "punk", "Pop/Soundtrack": "clasica", "Indie Rock Argentino/Regge": "ska",
   };
   for (const [g, b] of Object.entries(casos)) assert.equal(baileDe(g), b, g);
   assert.equal(baileDe(undefined), "bailable");

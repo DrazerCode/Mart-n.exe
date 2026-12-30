@@ -6,7 +6,7 @@
 //
 // Los números de las reglas están todos en REGLAS: se cambian ahí.
 import { baileDe } from "./animaciones.js";
-import { ACCESORIOS, COMIDAS, FORMAS, HABITOS, MASCOTAS, SECRETAS } from "./catalogo.js";
+import { ACCESORIOS, COMIDAS, FORMAS, HABITOS, MASCOTAS, PREDILECTA, SECRETAS } from "./catalogo.js";
 
 export const REGLAS = {
   cantos: 5,                 // canciones para que el huevo eclosione
@@ -15,6 +15,7 @@ export const REGLAS = {
   vida: 21,                  // días en que se abre la app
   baja: { barriga: 2, animo: 1, limpieza: 1 }, // por día
   alNacer: { barriga: 2, animo: 3, limpieza: 3 },
+  comida: 1, predilecta: 2,  // cuánta barriga llena una ración
   lleno: 5, bien: 3,         // un día está bien cuidado con las tres barras en 3 de 5
   baile: 7, estrella: 14,    // días bien cuidados
   canciones: 3,              // para una ración
@@ -118,7 +119,7 @@ function revisarBien(e, pasa) {
 export const alimentar = (e, comida) => con(e, (n, pasa) => {
   if (n.vida.dia < 1 || !n.despensa[comida]) return;
   n.despensa[comida]--;
-  n.vida.barriga = entre(n.vida.barriga + 1);
+  n.vida.barriga = entre(n.vida.barriga + (PREDILECTA[n.vida.quien] === comida ? REGLAS.predilecta : REGLAS.comida));
   pasa("cuidado", { gesto: "come" });
   revisarBien(n, pasa);
 });

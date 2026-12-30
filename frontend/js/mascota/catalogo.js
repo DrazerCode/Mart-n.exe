@@ -74,6 +74,8 @@ export const COMIDAS = {
   hueso: { nombre: "Hueso", una: "+1 hueso" },
   sandia: { nombre: "Sandía", una: "+1 sandía" },
 };
+// La que más le gusta a cada una llena el doble (Martin, 30-12-2026).
+export const PREDILECTA = { maqui: "maqui", mamerta: "hueso", bodoca: "croqueta", juanito: "sandia" };
 
 // Cuántas canciones que bailan así (o de esos bailes) hay en las Metas de Go.
 const deBaile = (...bailes) => (m) => m.generos.reduce((n, g) => n + (bailes.includes(baileDe(g.genero)) ? g.veces : 0), 0);
