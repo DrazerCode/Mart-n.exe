@@ -4,20 +4,20 @@
 // A la izquierda está ella y sus cuidados; a la derecha, una pestaña a la vez. Cada cambio del
 // estado (vida.js) vuelve a pintar solo lo que cambió, para no cortar animaciones ni perder el foco.
 import { iconos } from "../iconos.js";
-import { texto as escapar } from "../formato.js";
-import { ACCESORIOS, BAILES, COMIDAS, FORMAS, HABITOS, MASCOTAS, PREDILECTA, SECRETAS, TEXTOS, cuantoVa, nombreForma } from "../mascota/catalogo.js";
+import { numero as cifra, texto as escapar } from "../formato.js";
+import { ACCESORIOS, BAILES, COMIDAS, FORMAS, GRUPOS, HABITOS, LOGROS, MASCOTAS, PREDILECTA, SECRETAS, TEXTOS, colorMedalla, cuantoVa, metaDe, nombreForma } from "../mascota/catalogo.js";
 import { BAILE_DE_ARTISTA, baileDe, esArtista } from "../mascota/animaciones.js";
 import { DESCANSO } from "../mascota/avisos.js";
 import { Dibujo, animarTodo, cambiar, htmlDibujo } from "../mascota/dibujo.js";
-import { pixeles } from "../mascota/pixeles.js";
+import { medalla, pixeles } from "../mascota/pixeles.js";
 import { animacionAhora, frecuencia, gesticular, ponerFrecuencia } from "../mascota/mascota.js";
 import {
-  REGLAS, alimentar, bautizar, buscarEn, cuidar, elegirForma, etapaDe, formaDe, guardarNota, obtenidas, puedeBuscar, vestir,
+  REGLAS, alimentar, bautizar, buscarEn, cuidar, doradas, elegirForma, etapaDe, formaDe, guardarNota, obtenidas, puedeBuscar, vestir,
 } from "../mascota/reglas.js";
 import { tareas } from "../mascota/tareas.js";
 import { aspecto, habitos, hacer, metas, nombreDe, sabeRegaloneo, vida } from "../mascota/vida.js";
 
-const PESTANAS = { vida: "Vida", album: "Álbum", accesorios: "Accesorios", bailes: "Bailes", avisos: "Avisos" };
+const PESTANAS = { vida: "Vida", album: "Álbum", logros: "Logros", accesorios: "Accesorios", bailes: "Bailes", avisos: "Avisos" };
 const BARRAS = { barriga: "Barriga", animo: "Ánimo", limpieza: "Limpieza" };
 const CUIDADOS = { come: "Alimentar", juega: "Jugar", bano: "Bañar", carino: "Mimos" };
 const DURA = { come: 4400, juega: 4500, bano: 4800, carino: 3000 };
@@ -45,7 +45,7 @@ export const paginaMascota = () => `
         <div class="rc-hallazgo" role="status" hidden></div>
         <div class="rc-nota" hidden></div>
       </div>
-      <div><div class="rc-nombre"><input id="rc-nombre" maxlength="14" aria-label="Nombre" autocomplete="off" spellcheck="false">${iconos.editar}</div><p class="apagado" id="rc-forma"></p></div>
+      <div><div class="rc-nombre"><input id="rc-nombre" maxlength="14" aria-label="Nombre" autocomplete="off" spellcheck="false">${iconos.editar}</div><p class="apagado" id="rc-forma"></p><div class="rc-medallas"></div></div>
       <div class="rc-caja rc-barras"></div>
       <div class="rc-cuidados"></div>
       <div class="rc-caja rc-tareas" hidden></div>
@@ -77,6 +77,7 @@ export function activarMascota(raiz) {
     entrada.disabled = esHuevo();
     if (document.activeElement !== entrada) entrada.value = esHuevo() ? "¿Quién será?" : nombreDe(v.quien);
     $("#rc-forma").textContent = `${nombreForma(v.quien, formaDe(v))}, vida ${n}`;
+    $(".rc-medallas").innerHTML = doradas(e()).map((id) => `<span title="${LOGROS[id].nombre}">${medalla("oro", 3)}</span>`).join("");
     raiz.querySelectorAll("[data-arbusto]").forEach((b) => { b.disabled = !puedeBuscar(e(), Number(b.dataset.arbusto)); });
     $(".rc-barras").innerHTML = Object.entries(BARRAS).map(([k, nombre]) => {
       const van = esHuevo() ? 0 : v[k];
@@ -182,6 +183,19 @@ export function activarMascota(raiz) {
       return `<div class="rc-albumes">${MASCOTAS.map((q) => `<button class="chip ${q === quien ? "encendido" : ""}" data-album="${q}" aria-pressed="${q === quien}">${oculta(q) ? "Secreta" : escapar(nombreDe(q))}</button>`).join("")}<b>${total} de ${alaVista.length * formas.length}</b></div>
         <div class="rc-rejilla cuatro">${formas.map((x) => `<button class="rc-ficha ${tiene.has(x) ? "" : "nose"}" data-forma="${x}" aria-pressed="${x === f}"><small>${numero(x)}</small>${estrella(x) ? pixeles("estrella", 2) : ""}${htmlDibujo({ quien, forma: x })}<span>${tiene.has(x) ? nombreForma(quien, x) : "Por descubrir"}</span></button>`).join("")}</div>
         <div class="rc-caja rc-detalle ${si ? "" : "nose"}">${htmlDibujo({ quien, forma: f })}<div><small>${numero(f)}</small><h3>${si ? nombreForma(quien, f) : "Por descubrir"}</h3>${ficha && !oculta(quien) ? `<p>${ficha}</p>` : ""}${pista}<p class="apagado">${cuando}</p></div></div>`;
+    },
+
+    async logros() {
+      const m = await metas().catch(() => null), { medallas } = e();
+      const uno = ([id, l]) => {
+        const suyas = medallas[id] || [], n = suyas.length, listo = n === l.metas.length;
+        const meta = m ? metaDe(id, Math.min(n, l.metas.length - 1), m) : 0, va = m ? l.va(m) : 0;
+        const puntos = l.metas.length > 1 ? `<span class="rc-niveles" role="img" aria-label="Nivel ${n} de ${l.metas.length}">${l.metas.map((_, i) => `<i class="${i < n ? colorMedalla(id, i) : ""}"></i>`).join("")}</span>` : "";
+        const falta = listo || !m ? "" : `<i class="rc-avance" role="img" aria-label="${cifra(va)} de ${cifra(meta)}" style="--va:${Math.min(100, Math.floor((100 * va) / meta))}%"></i>`;
+        return `<div class="rc-ficha rc-logro ${n ? "" : "nose"}">${medalla(colorMedalla(id, n - 1), 5)}${puntos}<span>${l.nombre}</span>
+          <small>${m ? `${listo ? cifra(va) : `${cifra(va)} de ${cifra(meta)}`} ${l.que}` : l.que}</small>${falta}<small>${n ? corta(suyas.at(-1)) : ""}</small></div>`;
+      };
+      return Object.entries(GRUPOS).map(([g, nombre]) => `<h3 class="rc-grupo">${nombre}</h3><div class="rc-rejilla tres">${Object.entries(LOGROS).filter(([, l]) => l.grupo === g).map(uno).join("")}</div>`).join("");
     },
 
     async accesorios() {

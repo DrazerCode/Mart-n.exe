@@ -59,6 +59,9 @@ Las fotos y carátulas de referencia **no se suben** al repositorio, que es púb
 - Si va a la altura de la boca o se toma con las manos, necesita **una hoja por mascota** (como la guitarra).
 - **Compara los colores con cada mascota**, sobre todo con Mamerta (dorada), Bodoca (blanca) y Juanito (amarillo).
 - **Se gana como un logro (M)**, con el aviso de «Logro obtenido». La meta se dice en pocas palabras y se cuenta con datos que ya existen; lo escuchado antes también vale.
+- **Los logros con niveles (M, 30-12-2026)** son otra cosa: se ganan por ordenar, escuchar y tocar; los dos primeros niveles dan comida (3 y 6
+  raciones) y el último, una medalla dorada que se ve en su rincón. Se agregan en `LOGROS` (`catalogo.js`).
+- **Daft Punk (M, 30-12-2026)**: los dos cascos, el dorado a las 30 canciones y el plateado a las 60. Tapan los ojos, como los lentes, pero no el pico.
 - **De bandas**: sirve algo propio de la banda o de su estilo (un instrumento, una prenda, su mascota), no el logo copiado. Las que Martin escucha mucho merecen uno hecho a mano (M). Se ganan escuchándola: la referencia son unas 30 canciones (M).
 
 ## Una mascota nueva

@@ -23,7 +23,7 @@ import { FUENTES } from "./fuentes.js";
 import { opcionesDe } from "./menu.js";
 import { COMIDAS, SECRETAS, nombreForma } from "./catalogo.js";
 import { Dibujo, cambiar } from "./dibujo.js";
-import { hayLogro, mostrarLogro, mostrarSecreta } from "./logro.js";
+import { hayLogro, mostrarLogro, mostrarMedallas, mostrarSecreta } from "./logro.js";
 import { escucharTareas, tareas } from "./tareas.js";
 import { turnoDe } from "./trabajos.js";
 import { generoDe } from "./genero-artista.js";
@@ -207,6 +207,8 @@ async function alVivir(sucesos) {
   if (logro) contarLuego(() => !tapada() && !hayLogro() && (mostrarLogro(logro.nuevos, contarPendientes), true));
   const secreta = sucesos.find((s) => s.tipo === "secreta");
   if (secreta) contarLuego(() => !tapada() && !hayLogro() && (mostrarSecreta(secreta.quien, SECRETAS[secreta.quien], contarPendientes), true));
+  const medallas = sucesos.find((s) => s.tipo === "medallas");
+  if (medallas) contarLuego(() => !tapada() && !hayLogro() && (mostrarMedallas(medallas, contarPendientes), true));
   if (!escena) return vestir();
 
   const v = escena.vida, quien = v?.quien || escena.quien;

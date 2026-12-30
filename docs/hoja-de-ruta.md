@@ -99,8 +99,9 @@ Lo que Martin anotó al usar la app. Orden: arreglos, logros, bailes y lo más e
 
 1. **Arreglos** (0.11.6, hecho): géneros parecidos, comida predilecta, flecha de volver, carátula que lleva a la canción y buscar en Google.
 2. **Bailes de las crías** (0.11.6, hecho): uno por familia de música, para que no solo salten.
-3. **Logros**: por ordenar metadatos, puntuar canciones y escuchar géneros. Avisan al conseguirse, algunos dan premio y tienen un lugar
-   donde verse. Con Daft Punk se gana su casco.
+3. **Logros** (0.11.7, hecho): por ordenar, escuchar y tocar, con aviso, premio y pestaña propia. Con Daft Punk se ganan sus dos cascos.
+   Falta: accesorios por género (metal, electrónica, funk y disco, y rastas para ska y reggae, que Martin prefirió al sombrero) y por
+   anime, porque tiene unas 200 canciones y le gustarían logros y accesorios de esos animes. Dibujados, a la espera de su visto bueno.
 4. **Bailes**: rock argentino y grunge.
 5. **Artistas favoritos**: Bersuit Vergarabat y The Smashing Pumpkins, cada uno con su accesorio.
 6. **Lo más escuchado** por mes, semestre y año en el Inicio, con una presentación para el semestre y el año.

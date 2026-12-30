@@ -1880,6 +1880,16 @@ Se abre con la casita que está junto a la mascota (`#/mascota`, `paginas/mascot
 - **Nunca castiga**: con las barras en cero no pasa nada, y los días sin abrir la app no las bajan.
 - El tope de las tareas no estaba en las reglas de Martin: se puso porque una lista larga de «Agregar» daría una ración por canción.
 
+### Logros (0.11.7)
+
+- **La lista** está en `LOGROS` (`catalogo.js`): grupo, nombre, hasta tres metas y `va(metas)`, que dice cuánto llevas. Una meta puede ser
+  una función («todas» depende de cuántas canciones haya). Lo que se cuenta sale de `Metas`, en Go (`contarLogros`).
+- **`revisarLogros`** (`reglas.js`) guarda en `medallas[id]` la fecha de cada nivel, da las raciones (`REGLAS.premios`) y avisa una sola vez
+  con el suceso `medallas`, aunque se ganen varios. Lo ganado no se pierde si después el número baja.
+- **Cuándo se miran**: al abrir, al escuchar, ensayar, puntuar, marcar una favorita o arreglar datos.
+- **Se ven** en su rincón, pestaña «Logros» (`paginas/mascota.js`); las medallas doradas, además, bajo su nombre.
+- **Una marca dice el género** si la canción no lo trae y la marca tiene baile («Anime»): `generoDe`.
+
 ### Formas, álbum, accesorios, Juanito y tareas (0.11.5)
 
 - **Su forma adulta** sale de lo que hiciste **más que de costumbre** en su infancia, no de lo que más haces. Go cuenta géneros,

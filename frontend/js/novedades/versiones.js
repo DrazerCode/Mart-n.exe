@@ -25,6 +25,12 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.7", nombre: "Logros", fecha: "2026-12-30", cambios: [
+    { icono: "varita", titulo: "Logros con premio", texto: "Por ordenar la Colección, escuchar y tocar. Dan comida para tu mascota y, al completarlos, una medalla dorada. Lo que ya hiciste cuenta." },
+    { icono: "casa", titulo: "Dónde verlos", texto: "En su rincón, pestaña Logros: qué llevas ganado y cuánto falta para el siguiente." },
+    { icono: "microfono", titulo: "Los cascos de Daft Punk", texto: "El dorado a las 30 canciones y el plateado a las 60." },
+    { icono: "marca", titulo: "La marca también dice qué bailar", texto: "Con las canciones marcadas «Anime» que no dicen género, ahora baila anime." },
+  ] },
   { version: "0.11.6", nombre: "Baila de verdad", fecha: "2026-12-30", cambios: [
     { icono: "nota", titulo: "Cada música, su baile", texto: "Reconoce los géneros mal escritos («reguetón», «reggueton»), los que venían como número y los que traen varios. Si una canción no dice género, usa el de su artista." },
     { icono: "aleatorio", titulo: "Las crías también bailan", texto: "Tocan una olla con el rock, se balancean con el rap, giran en la pista y se mecen con lo tranquilo." },

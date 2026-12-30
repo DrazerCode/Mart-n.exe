@@ -68,9 +68,9 @@ const premio = (tipo) => hacer(premiar, tipo);
 function escucharLaApp() {
   window.addEventListener("escucha", () => { hacer(oir, ahora()); mirarLogros(); }); // app.js y remoto-puente.js
   window.addEventListener("ensayo", (e) => { hacer(ensayar, e.detail.reduce((n, t) => n + t.segundos, 0), ahora()); mirarLogros(); });
-  window.addEventListener("favoritas", (e) => { if (e.detail?.si) premio("gusto"); });
-  window.addEventListener("calificada", (e) => { if (e.detail.n) premio("gusto"); });
-  window.addEventListener("arreglo-a-mano", () => hacer(anotarArreglo, hoy())); // letras, carátulas y datos
+  window.addEventListener("favoritas", (e) => { if (e.detail?.si) premio("gusto"); mirarLogros(); });
+  window.addEventListener("calificada", (e) => { if (e.detail.n) premio("gusto"); mirarLogros(); });
+  window.addEventListener("arreglo-a-mano", () => { hacer(anotarArreglo, hoy()); mirarLogros(); }); // letras, carátulas y datos
   reproductor.addEventListener("muestra", (e) => {
     if (!e.detail.sonando || oidas.has(e.detail.url)) return;
     oidas.add(e.detail.url);

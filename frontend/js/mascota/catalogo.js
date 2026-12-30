@@ -101,7 +101,33 @@ export const ACCESORIOS = {
   cresta: { nombre: "Mohicano", sitio: "cabeza", texto: "200 canciones de punk y rock", meta: 200, van: deBaile("punk", "rock-chileno", "rocanrol", "rock-indie") },
   gorra: { nombre: "Gorra", sitio: "cabeza", texto: "100 canciones de rap", meta: 100, van: deBaile("rap") },
   boina: { nombre: "Boina", sitio: "cabeza", texto: "50 canciones de jazz", meta: 50, van: deBaile("jazz") },
+  "casco-dorado": porBanda("Casco dorado", "cabeza", "Daft Punk"),
+  "casco-plateado": porBanda("Casco plateado", "cabeza", "Daft Punk", { texto: "60 canciones de Daft Punk", meta: 60 }),
 };
+
+// Los logros (0.11.7, metas aprobadas por Martin el 30-12-2026), con hasta tres niveles. va(metas) dice
+// cuánto lleva; una meta puede depender de la Colección (función). El último nivel da la medalla dorada
+// y los otros, comida: REGLAS.premios. Uno nuevo se agrega aquí, y si hay que contar algo más, en Metas (Go).
+export const GRUPOS = { coleccion: "Cuidar la Colección", escuchar: "Escuchar", tocar: "Tocar" };
+const hasta = (desde, a) => Array.from({ length: (a - desde) / 10 + 1 }, (_, i) => desde + 10 * i);
+const DECADAS = hasta(1960, 2020);
+export const LOGROS = {
+  puntuar: { grupo: "coleccion", nombre: "Buen oído", que: "canciones puntuadas", metas: [25, 100, 500], va: (m) => m.calificadas },
+  completos: { grupo: "coleccion", nombre: "Todo en su lugar", que: "discos con carátula, año y género", metas: [400, 600, 800], va: (m) => m.completos },
+  letras: { grupo: "coleccion", nombre: "Con todas sus letras", que: "canciones con letra", metas: [2000, 2200, (m) => Math.max(2201, m.total)], va: (m) => m.letras },
+  favoritas: { grupo: "coleccion", nombre: "Del corazón", que: "favoritas", metas: [10, 50, 100], va: (m) => m.favoritas },
+  escuchas: { grupo: "escuchar", nombre: "Sin parar", que: "canciones escuchadas", metas: [1000, 5000], va: (m) => m.canciones },
+  artistas: { grupo: "escuchar", nombre: "Caras nuevas", que: "artistas distintos", metas: [100, 250, 500], va: (m) => m.distintos },
+  dias: { grupo: "escuchar", nombre: "Todos los días", que: "días con música", metas: [30, 100, 365], va: (m) => m.dias },
+  decadas: { grupo: "escuchar", nombre: "Viaje en el tiempo", que: "décadas, de los 60 a los 2020", metas: [DECADAS.length], va: (m) => DECADAS.filter((d) => m.decadas.includes(d)).length },
+  ensayo: { grupo: "tocar", nombre: "Manos a la obra", que: "horas de ensayo", metas: [1, 10, 50], va: (m) => Math.floor(m.ensayo / 360) / 10 },
+  hojas: { grupo: "tocar", nombre: "Mi cancionero", que: "canciones en el Cancionero", metas: [10, 25, 50], va: (m) => m.hojas },
+  tablaturas: { grupo: "tocar", nombre: "Seis líneas", que: "tablaturas", metas: [5, 15], va: (m) => m.tablaturas },
+};
+export const metaDe = (id, nivel, m) => { const x = LOGROS[id].metas[nivel]; return typeof x === "function" ? x(m) : x; };
+export const esUltimo = (id, nivel) => nivel === LOGROS[id].metas.length - 1;
+// De qué color es la medalla de un nivel: la última siempre es dorada.
+export const colorMedalla = (id, nivel) => (nivel < 0 ? "gris" : esUltimo(id, nivel) ? "oro" : nivel ? "plata" : "bronce");
 
 // Mascotas que hay que ganarse. Al lograrlo, el huevo siguiente la trae seguro y después entra al azar.
 export const SECRETAS = {

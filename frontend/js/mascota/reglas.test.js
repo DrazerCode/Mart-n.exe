@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { ALTO, ANCHO, ANIMACIONES, CUADROS, FILAS_HOJA, filaDe } from "./animaciones.js";
-import { ACCESORIOS, BAILES, COMIDAS, FORMAS, HABITOS, MASCOTAS, TEXTOS } from "./catalogo.js";
+import { ACCESORIOS, BAILES, COMIDAS, FORMAS, GRUPOS, HABITOS, LOGROS, MASCOTAS, TEXTOS } from "./catalogo.js";
 import { hojasDe } from "./hojas.js";
 import {
-  REGLAS, alimentar, anotarArreglo, arreglosEntre, bautizar, buscarEn, compararHabitos, completar, cuidar, elegirForma, ensayar, estadoNuevo,
+  REGLAS, alimentar, anotarArreglo, arreglosEntre, bautizar, buscarEn, compararHabitos, completar, cuidar, doradas, elegirForma, ensayar, estadoNuevo,
   etapaDe, formaDe, haciaDonde, obtenidas, oir, pasarDia, premiar, revisarLogros, sortear, sumarDias, vaACrecer, vestir,
 } from "./reglas.js";
 
@@ -19,10 +19,13 @@ const crece = { forma: "rockero", habitos: {} };
 // Pasan n días seguidos en que se abre la app.
 const vivir = (e, n) => { for (let i = 0; i < n; i++) e = pasarDia(e, { hoy: sumarDias(e.dia, 1), crece, azar: cero }).estado; return e; };
 
+// Lo que cuenta Go cuando todavía no hay nada.
+const NADA = { generos: [], artistas: [], canciones: 0, ensayo: 0, racha: 0, discos: 0, total: 0, calificadas: 0, letras: 0, completos: 0, favoritas: 0, distintos: 0, dias: 0, decadas: [], hojas: 0, tablaturas: 0 };
+
 test("hay una hoja de dibujos para cada mascota, forma y accesorio, todas iguales", () => {
   const hojas = new Set(["huevo", "polluelo", "volanton", ...Object.keys(FORMAS)].flatMap((forma) => MASCOTAS.flatMap((quien) =>
     [{}, ...Object.entries(ACCESORIOS).map(([a, { sitio }]) => ({ [sitio]: a }))].flatMap((ropa) => hojasDe({ quien, forma, ropa })))));
-  assert.equal(hojas.size, 4 * 8 + 12 + 4 * 3 + 7); // formas, comunes, propias y las de la cabeza de Juanito
+  assert.equal(hojas.size, 4 * 8 + 14 + 4 * 3 + 9); // formas, comunes, propias y las de la cabeza de Juanito
   for (const h of hojas) {
     const png = new URL(`../..${h}`, import.meta.url);
     assert.ok(existsSync(png), h);
@@ -98,7 +101,7 @@ test("una vida: cría, joven, adulta, 21 días y otro huevo", () => {
 });
 
 test("los días sin abrir la app no cuentan; a los 6 meses se va y no se pierde nada", () => {
-  const e = revisarLogros(vivir(nacida(), 11), { generos: [], artistas: [], canciones: 0, ensayo: 0, racha: 0, discos: 100 }, HOY).estado;
+  const e = revisarLogros(vivir(nacida(), 11), { ...NADA, discos: 100 }, HOY).estado;
   const casi = pasarDia(e, { hoy: sumarDias(e.dia, REGLAS.ausencia - 1) });
   assert.equal(casi.estado.vida.dia, e.vida.dia + 1);
   const r = pasarDia(e, { hoy: sumarDias(e.dia, REGLAS.ausencia) });
@@ -157,9 +160,9 @@ test("la Dorada sale cuando ya están las otras siete de esa mascota", () => {
 });
 
 test("los accesorios se ganan una vez y va uno por sitio", () => {
-  const metas = { generos: [{ genero: "Hip-Hop", veces: 60 }, { genero: "Rap", veces: 40 }, { genero: "Trap", veces: 99 }], artistas: [], canciones: 1000, ensayo: 0, racha: 6, discos: 5 };
+  const metas = { generos: [{ genero: "Hip-Hop", veces: 60 }, { genero: "Rap", veces: 40 }, { genero: "Trap", veces: 99 }], artistas: [], canciones: 1000, ensayo: 0, racha: 6, discos: 5, decadas: [] };
   const r = revisarLogros(estadoNuevo(cero), metas, HOY);
-  assert.deepEqual(r.sucesos, [{ tipo: "logro", nuevos: ["audifonos", "gorra"] }]);
+  assert.deepEqual(r.sucesos[0], { tipo: "logro", nuevos: ["audifonos", "gorra"] });
   assert.deepEqual(tipos(revisarLogros(r.estado, metas, HOY)), []);
   let e = vestir(vestir(r.estado, "audifonos").estado, "gorra").estado;
   assert.deepEqual(e.ropa, { cabeza: "gorra" });
@@ -167,7 +170,7 @@ test("los accesorios se ganan una vez y va uno por sitio", () => {
   assert.deepEqual(vestir(e, "gorra").estado.ropa, {});
 });
 
-const oidas = (...artistas) => ({ generos: [], artistas: artistas.map(([artista, veces, disco = artista]) => ({ artista, disco, veces })), canciones: 0, ensayo: 0, racha: 0, discos: 0 });
+const oidas = (...artistas) => ({ ...NADA, artistas: artistas.map(([artista, veces, disco = artista]) => ({ artista, disco, veces })) });
 
 test("los accesorios de bandas: 30 canciones, también en compilados y con el guion raro", () => {
   const r = revisarLogros(estadoNuevo(cero), oidas(["Los Jaivas", 20], ["Los Jaivas feat. Otro", 10, "Varios"], ["blink\u2010182", 30], ["Pearl Jam", 29]), HOY);
@@ -229,4 +232,22 @@ test("la comida predilecta llena el doble", () => {
   };
   assert.deepEqual([con("bodoca", "croqueta"), con("mamerta", "hueso"), con("maqui", "maqui"), con("juanito", "sandia")], [3, 3, 3, 3]);
   assert.equal(con("bodoca", "hueso"), 2);
+});
+
+test("los logros: niveles, comida por los primeros y medalla dorada por el último", () => {
+  const e = estadoNuevo(cero), hay = (x) => Object.values(x.despensa).reduce((a, b) => a + b, 0);
+  let r = revisarLogros(e, { ...NADA, calificadas: 24 }, HOY);
+  assert.deepEqual(r.sucesos, []);
+  r = revisarLogros(e, { ...NADA, calificadas: 120 }, HOY); // dos niveles de una vez
+  assert.deepEqual(r.sucesos, [{ tipo: "medallas", ganados: [{ id: "puntuar", nivel: 0, meta: 25 }, { id: "puntuar", nivel: 1, meta: 100 }], raciones: 9 }]);
+  assert.equal(hay(r.estado), hay(e) + 9);
+  assert.deepEqual(revisarLogros(r.estado, { ...NADA, calificadas: 120 }, HOY).sucesos, [], "se gana una vez");
+  assert.deepEqual(revisarLogros(r.estado, NADA, HOY).estado.medallas.puntuar.length, 2, "no se pierde si después baja");
+  r = revisarLogros(r.estado, { ...NADA, calificadas: 500 }, HOY);
+  assert.deepEqual([r.sucesos[0].raciones, doradas(r.estado)], [0, ["puntuar"]]);
+  const letras = (n, total) => revisarLogros(e, { ...NADA, letras: n, total }, HOY).estado.medallas.letras.length;
+  assert.deepEqual([letras(2200, 2347), letras(2346, 2347), letras(2347, 2347)], [2, 2, 3], "la última es toda la Colección");
+  const epocas = (...decadas) => revisarLogros(e, { ...NADA, decadas }, HOY).estado.medallas.decadas.length;
+  assert.deepEqual([epocas(1950, 1960, 1970, 1980, 1990, 2000, 2010), epocas(1960, 1970, 1980, 1990, 2000, 2010, 2020)], [0, 1]);
+  assert.ok(Object.values(LOGROS).every((l) => GRUPOS[l.grupo] && l.metas.length <= 3));
 });
