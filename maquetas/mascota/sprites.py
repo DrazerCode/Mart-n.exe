@@ -221,7 +221,7 @@ ROPA['guitarra'][0] = (ROPA['guitarra'][0][0].replace('h', 'N'), 5, 7, 'cuerpo')
 SITIO = dict(audifonos='cabeza', chupalla='cabeza', cresta='cabeza', gorra='cabeza', boina='cabeza', lentes='cara', bufanda='cuello', cadena='cuello', guitarra='manos')
 def ocupa(lleva):
     q = {id(GORRA[0]): 'cabeza', id(BOINA[0]): 'cabeza', id(PELO[0]): 'cabeza', id(PELO2[0]): 'cabeza', id(CINTA[0]): 'cabeza', id(LENTES[0]): 'cara', id(CADENA[0]): 'cuello', id(CORBATIN[0]): 'cuello', id(SAXO[0]): 'manos',
-         id(AFRO[0]): 'cabeza', id(TAM[0]): 'cabeza', id(LENTES2[0]): 'cara', id(LENTES3[0]): 'cara', id(BAJO[0]): 'manos', id(ROPA['audifonos'][0]): 'cabeza'}
+         id(AFRO[0]): 'cabeza', id(FLORES[0]): 'cabeza', id(TAM[0]): 'cabeza', id(LENTES2[0]): 'cara', id(LENTES3[0]): 'cara', id(BAJO[0]): 'manos', id(ROPA['audifonos'][0]): 'cabeza'}
     return {q.get(id(x)) for x in lleva} | ({'manos'} if any(x is SAXO[0] for x in lleva) else set())
 
 NOTA = "..aa\n..a.\n..a.\naaa.\naa.."; NOTA2 = ".aaaa\n.a..a\n.a..a\naa.aa\naa.aa"; ZZ = "ZZZZ\n..Z.\n.Z..\nZZZZ"; Z1 = "ZZZ\n.Z.\nZZZ"
@@ -333,6 +333,11 @@ C['lupa'] = [dict(ojo=o, cabeza=h, cuerpo=c, ladeo=l, cola=(k % 2, 0), fx=[(FICH
 CASCO = list(ROPA['audifonos'])
 def ONDA(k): return '\n'.join(''.join('av'[(x//2) % 2] if x % 2 == 0 and 9-y <= [2, 5, 8, 4, 7, 3][(x//2+k) % 6] else '.' for x in range(11)) for y in range(1, 9))
 C['escucha'] = [dict(lleva=CASCO, ojo='cerrado' if k % 4 else 'normal', cabeza=(0, k % 2), cuerpo=k % 2, cola=(k % 2, 0), fx=[(ONDA(k), 29, 25)]+([(NOTA, 32+k % 2, 16-k)] if k > 2 else [])) for k in range(8)]
+# Regalona: el baile que solo hace si la cuidas bien. Corona de flores, saltos y corazones.
+FLORES = [("..D...a..D.\n.DaD.aDaDaD\nmmDmmmamDmm.", 6, -1, 'cabeza')]
+C['regalon'] = [dict(lleva=FLORES, ojo='feliz', alto=h, cuerpo=c, ala=a, patas=q, pico=p, gira=g, ladeo=l, cola=(-1, 1) if k % 2 else (1, 0), fx=[(CORAZON, [33, 2][g], 16-3*(k % 4)), (CORAZON, [1, 34][g], 9+2*(k % 4))] + ([(CHISPA, [34, 3][g], 24)] if h > 3 else [])) for k, (h, c, a, q, p, g, l) in enumerate(
+  [(0, 2, 'abajo', 'normal', 'cerrado', 0, 0), (4, 0, 'arriba', 'salto', 'abierto', 0, 1), (5, 0, 'media', 'salto', 'cantando', 0, 0), (0, 1, 'arriba', 'paso1', 'cerrado', 0, -1),
+   (0, 2, 'abajo', 'normal', 'cerrado', 1, 0), (4, 0, 'arriba', 'salto', 'abierto', 1, 1), (5, 0, 'media', 'salto', 'cantando', 1, 0), (0, 1, 'arriba', 'paso2', 'cerrado', 1, -1)])]
 # Trabajo: escarba, picotea y saca letras del suelo
 C['busca'] = [dict(patas='paso1', cabeza=(1, 1)), dict(cuerpo=1, cabeza=(2, 4), cola=(1, -1), ojo='normal'), dict(cuerpo=2, cabeza=(3, 8), cola=(1, -2), ojo='pestaneo', fx=[(POLVO, 34, 29)]),
   dict(cuerpo=1, cabeza=(2, 5), cola=(1, -1), fx=[(POLVO, 35, 28), ("w", 33, 31)]), dict(cuerpo=2, cabeza=(3, 8), cola=(1, -2), ojo='pestaneo', fx=[(POLVO, 33, 29), ("W", 37, 27)]),
@@ -360,6 +365,7 @@ qqqqqqmqqqqqqqQQ
 ...QQqqqqQQQQ...
 .....QQQQQQ....."""
 GRIETA = [[], [(8, 4), (9, 5), (8, 6)], [(8, 4), (9, 5), (8, 6), (7, 7), (6, 6), (5, 7), (4, 6)], [(8, 4), (9, 5), (8, 6), (7, 7), (6, 6), (5, 7), (4, 6), (3, 7), (2, 6), (10, 6), (11, 7), (12, 6), (13, 7), (1, 7)]]
+GRIETA.append(GRIETA[2][:5])  # la cuarta es un paso entre la primera y la segunda
 def huevo(dx=0, ladeo=0, g=0, alto=0, abajo=0, fx=()):
     im = pon(lienzo(), HUEVO, 12, SUELO-15)
     for x, y in GRIETA[g]: im[SUELO-15+y, 12+x] = 'h'
@@ -445,6 +451,8 @@ def crias():
     HOJA = {}
     HOJA['huevo'] = [huevo(), huevo(), huevo(ladeo=1), huevo(), huevo(ladeo=-1), huevo(), huevo(), huevo(fx=[(CHISPA, 28, 17)])]
     HOJA['huevo-musica'] = [huevo(ladeo=l, alto=a, fx=f) for l, a, f in [(2, 0, [(NOTA, 32, 14)]), (0, 1, [(NOTA, 33, 12)]), (-2, 0, [(NOTA, 33, 10)]), (0, 1, [(NOTA, 34, 8)]), (2, 0, [(NOTA, 4, 13)]), (0, 1, [(NOTA, 3, 11)]), (-2, 0, [(NOTA, 3, 9)]), (0, 1, [(NOTA, 2, 7)])]]
+    for n, g in enumerate([1, 4, 2, 3], 1):  # una grieta más por cada canción
+        HOJA[f'huevo-{n}'] = [huevo(g=g, ladeo=l, dx=d, fx=f) for l, d, f in [(0, 0, ()), (1, 0, [(NOTA, 32, 14)]), (0, 0, [(NOTA, 33, 11)]), (-1, 0, [(NOTA, 33, 8)]), (0, 0, ()), (0, int(n > 2), ()), (0, -int(n > 2), ()), (0, 0, ())]]
     HOJA['nace'] = [nacer(k) for k in range(8)]
     HOJA['polluelo'] = [polluelo(), polluelo(), polluelo(abajo=1), polluelo(abajo=1, ojo='pestaneo'), polluelo(), polluelo(pico=1), polluelo(), polluelo(ladeo=1)]
     HOJA['polluelo-musica'] = [polluelo(ojo='feliz', abajo=1), polluelo(ojo='feliz', alto=3, ala=1, pico=1, fx=[(NOTA, 32, 12)]), polluelo(ojo='feliz', alto=4, ala=1, pico=1, fx=[(NOTA, 33, 10)]), polluelo(ojo='feliz', alto=1, fx=[(NOTA, 33, 8)]),
@@ -456,8 +464,8 @@ def crias():
 HOJA = {k: [adulto(**f) for f in v] for k, v in C.items()}
 HOJA.update(crias())
 FILAS = list(HOJA)
-MS = dict(quieto=3600, habla=1300, duerme=4000, celebra=880, punk=720, tranquila=3600, bailable=1300, folclor=1500, rap=1500, urbano=1280, electronica=1400, metal=900, funk=1150, disco=1050, ska=1150, vuela=900, come=2200, bano=2400, juega=1500, ordena=2600, pinta=3000, lupa=3000, escucha=2000, jazz=3000, clasica=3000, anime=1200, romantica=3200, busca=1500, duda=2400, carino=1500,
-          huevo=3200, nace=2400, polluelo=2800, volanton=2800, **{'huevo-musica': 1500, 'polluelo-musica': 1200, 'volanton-musica': 1300})
+MS = dict(quieto=3600, habla=1300, duerme=4000, celebra=880, punk=720, tranquila=3600, bailable=1300, folclor=1500, rap=1500, urbano=1280, electronica=1400, metal=900, funk=1150, disco=1050, ska=1150, vuela=900, come=2200, bano=2400, juega=1500, ordena=2600, pinta=3000, lupa=3000, escucha=2000, jazz=3000, clasica=3000, anime=1200, romantica=3200, busca=1500, duda=2400, carino=1500, regalon=1300,
+          huevo=3200, nace=2400, polluelo=2800, volanton=2800, **{f'huevo-{n}': 1800 for n in (1, 2, 3, 4)}, **{'huevo-musica': 1500, 'polluelo-musica': 1200, 'volanton-musica': 1300})
 
 def guardar(cuadros, ruta, otros={}):
     """otros = colores que cambian respecto a COLOR (las formas adultas)."""
