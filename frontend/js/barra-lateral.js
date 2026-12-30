@@ -13,23 +13,28 @@ import { enfocar } from "./teclado/foco.js";
 import { iconos } from "./iconos.js";
 import { ir } from "./rutas.js";
 import { pintarIndicador } from "./actualizador.js";
+import { montarMascota } from "./mascota/mascota.js";
 
 const abiertas = new Set(); // áreas desplegadas
 cargarOrden();
 
 export function dibujarBarraLateral(ruta, version) {
   const barra = document.getElementById("barra-lateral");
-  barra.innerHTML = `
+  // La mascota se dibuja una sola vez: si se rehiciera en cada página, su animación saltaría.
+  if (!barra.firstElementChild) {
+    barra.innerHTML = `<div class="arriba-lateral"></div><div id="mascota"></div><div class="pie-lateral"></div>`;
+    montarMascota(barra.querySelector("#mascota"));
+  }
+  barra.querySelector(".arriba-lateral").innerHTML = `
     <div class="marca"><img src="/img/logo-blanco.svg" alt=""><span>Martín.exe</span></div>
     <nav class="areas" aria-label="Áreas">
       <div class="titulo-grupo">Áreas</div>
       ${areas.map((a) => filaArea(a, ruta)).join("")}
-    </nav>
-    <div class="pie-lateral">
+    </nav>`;
+  barra.querySelector(".pie-lateral").innerHTML = `
       <a class="seccion ${ruta.area === "ajustes" ? "actual" : ""}" href="#/ajustes">${iconos.ajustes}Ajustes</a>
       <button class="indicador" id="indicador-actualizacion" hidden></button>
-      <div class="version">${version}</div>
-    </div>`;
+      <div class="version">${version}</div>`;
 
   pintarIndicador();
   activarMover(barra, () => dibujarBarraLateral(ruta, version));

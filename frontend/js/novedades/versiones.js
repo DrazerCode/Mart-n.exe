@@ -10,6 +10,7 @@
 
 // Etapas del registro: cada una parte en la versión que dice.
 export const ETAPAS = [
+  { desde: "0.11.3", nombre: "Mascota" },
   { desde: "0.10.10", nombre: "Tablaturas" },
   { desde: "0.9.1", nombre: "Cancionero" },
   { desde: "0.8.1", nombre: "Ensayo" },
@@ -24,6 +25,12 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.3", nombre: "Maqui", fecha: "2026-12-30", cambios: [
+    { icono: "nota", titulo: "Llegó Maqui", texto: "Un chucao en píxel vive en la barra lateral: respira, se duerme si no pasa nada y baila distinto según el género que suena." },
+    { icono: "campana", titulo: "Avisa lo útil", texto: "Discos olvidados, música nueva, pendientes, candidatas a favoritas y más. Habla poco, y menos de lo que ignoras. En Karaoke y en el modo escenario no habla." },
+    { icono: "varita", titulo: "Tócalo", texto: "Te ofrece tres cosas según dónde estés: sorprenderte con una canción, poner algo parecido, afinar…" },
+    { icono: "campanaNo", titulo: "Se silencia con un clic", texto: "La campana que tiene al lado apaga los avisos. Sigue bailando." },
+  ] },
   { version: "0.11.2", nombre: "Revisión general", fecha: "2026-12-29", cambios: [
     { icono: "buscar", titulo: "Buscar sin tildes", texto: "En la Colección, «ultimo» encuentra «Último», y «nandu», «Ñandú»." },
     { icono: "lista", titulo: "Títulos que se leen", texto: "En una ventana baja o angosta, las tablas de canciones ya no cortan el título: los botones de la fila aparecen encima al pasar el mouse." },

@@ -2,4 +2,7 @@
 import { llamar } from "../go.js";
 import { TiempoEnsayo } from "./tiempo.js";
 
-export const tiempoEnsayo = new TiempoEnsayo((tramos) => llamar("musica.Servicio.AnotarEnsayo", tramos));
+export const tiempoEnsayo = new TiempoEnsayo((tramos) => {
+  window.dispatchEvent(new CustomEvent("ensayo", { detail: tramos })); // la mascota celebra los 20 minutos
+  return llamar("musica.Servicio.AnotarEnsayo", tramos);
+});

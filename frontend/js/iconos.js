@@ -49,6 +49,8 @@ export const iconos = {
   chincheta: svg('<path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/>'),
   abajo: svg('<path d="M6 9l6 6 6-6"/>'),
   corazon: svg('<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/>'),
+  campana: svg('<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21.5h4"/>'),
+  campanaNo: svg('<path d="M6 17V11a6 6 0 0 1 9-5.2M18 11v6l2 2H6M10 21.5h4M4 4l16 16"/>'),
   // Listas
   marca: svg('<path d="M4 4h7l9 9-7 7-9-9z"/><path d="M8.5 8.5h.01"/>'),
   lista: svg('<path d="M4 6h11M4 11h11M4 16h7"/><path d="M19 13v6"/><circle cx="17" cy="19" r="2"/><path d="M19 13l2 1"/>'),

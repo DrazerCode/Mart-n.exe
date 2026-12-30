@@ -4,6 +4,6 @@ package app
 // Sus novedades se escriben en frontend/js/novedades/versiones.js (sin eso fallan las pruebas).
 // El flujo «Publicar» de GitHub lee estas dos líneas con esos nombres exactos.
 const (
-	versionNum = "0.11.2"           // números: se compara con la publicada
-	version    = "Revisión general" // lo que se muestra
+	versionNum = "0.11.3"           // números: se compara con la publicada
+	version    = "Maqui"            // lo que se muestra
 )

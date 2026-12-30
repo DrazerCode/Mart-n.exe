@@ -1,0 +1,29 @@
+/* La mascota en la barra lateral (js/mascota/). --p: cuántos píxeles de pantalla mide uno del dibujo.
+   La barra es oscura en los dos modos, y el globo es claro en los dos. */
+#mascota { --p: 4; margin-top: auto; flex: none; display: flex; flex-direction: column; }
+#mascota + .pie-lateral { margin-top: 0; }
+@media (max-height: 800px) { #mascota { --p: 3; } }
+@media (max-height: 680px) { #mascota { --p: 2; } }
+
+.ms-percha { position: relative; display: flex; justify-content: center; }
+.ms-ave { width: calc(40px * var(--p)); height: calc(34px * var(--p)); padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; }
+.ms-ave i {
+  display: block; width: 100%; height: 100%; image-rendering: pixelated;
+  background: url(/img/mascota/chucao.png) calc(var(--cuadro, 0) * -40px * var(--p)) calc(var(--fila, 0) * -34px * var(--p)) / calc(320px * var(--p)) auto no-repeat;
+}
+.ms-callar {
+  position: absolute; right: 0; bottom: 0; width: 32px; height: 32px; display: grid; place-items: center;
+  padding: 0; border: 0; border-radius: 50%; background: none; color: var(--sideMut); cursor: pointer; opacity: 0; transition: opacity .15s;
+}
+.ms-callar svg { width: 16px; height: 16px; }
+.ms-percha:hover .ms-callar, .ms-callar:focus-visible, .ms-callar[aria-pressed="true"] { opacity: 1; }
+.ms-callar:hover { background: var(--sideAct); color: var(--sideTx); }
+
+.ms-globo { position: relative; z-index: 1; margin-bottom: calc(-6px * var(--p)); /* sobre el aire que deja el dibujo */ padding: 12px 34px 12px 14px; border-radius: 14px; background: var(--sideTx); color: #24221A; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.ms-globo[hidden] { display: none; }
+.ms-globo::after { content: ""; position: absolute; left: calc(50% - 8px); top: 100%; border: 8px solid transparent; border-bottom: 0; border-top-color: var(--sideTx); }
+.ms-hacer { margin-top: 10px; min-height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: #4C5E2B; color: #FFFFFF; font-weight: 600; font-size: 13px; cursor: pointer; }
+.ms-hacer:hover { background: #37461C; }
+.ms-cerrar { position: absolute; top: 5px; right: 5px; width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; opacity: .65; cursor: pointer; }
+.ms-cerrar:hover { opacity: 1; background: rgb(0 0 0 / .08); }
+.ms-cerrar svg { width: 14px; height: 14px; }
