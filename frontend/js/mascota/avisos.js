@@ -16,13 +16,18 @@ export const DESCANSO = { descubridor: 1, favorita: 1, olvidado: 2, revisar: 3, 
 export const MEMORIA_VACIA = { ultimo: 0, callado: false, tipos: {} };
 const de = (m, tipo) => m.tipos?.[tipo] || { fecha: 0, ignorados: 0 };
 
-const descansa = (m, tipo) => DESCANSO[tipo] * DIA * 2 ** Math.min(de(m, tipo).ignorados, MAX_DOBLES);
+const descansa = (m, tipo) => DESCANSO[tipo] * DIA * 2 ** Math.min(de(m, tipo).ignorados, MAX_DOBLES) * (frecuenciaDe(m, tipo) === "menos" ? MENOS : 1);
+
+// Lo que Martin eligió en su rincón: "normal", "menos" (descansa el cuádruple) o "nunca".
+const MENOS = 4;
+export const frecuenciaDe = (m, tipo) => m.frecuencia?.[tipo] || "normal";
+export const anotarFrecuencia = (m, tipo, cuanto) => ({ ...m, frecuencia: { ...m.frecuencia, [tipo]: cuanto } });
 
 // Los tipos que puede decir ahora, en orden. Vacío = callado.
 export function tiposAhora(m, ahora) {
   if (m.callado || Math.abs(ahora - m.ultimo) < ENTRE_AVISOS) return [];
   return Object.keys(DESCANSO)
-    .filter((t) => Math.abs(ahora - de(m, t).fecha) >= descansa(m, t)) // abs: por si se cambió la hora del PC
+    .filter((t) => frecuenciaDe(m, t) !== "nunca" && Math.abs(ahora - de(m, t).fecha) >= descansa(m, t)) // abs: por si se cambió la hora del PC
     .sort((a, b) => de(m, a).fecha - de(m, b).fecha);
 }
 

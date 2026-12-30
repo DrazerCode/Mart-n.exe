@@ -15,6 +15,7 @@ import { paginaSonido, activarSonido } from "./paginas/sonido.js";
 import { paginaAgregar, activarAgregar } from "./paginas/agregar.js";
 import { paginaMetadatos, activarMetadatos } from "./paginas/metadatos.js";
 import { paginaArreglos, activarArreglos } from "./paginas/arreglos.js";
+import { paginaMascota, activarMascota } from "./paginas/mascota.js";
 import { paginaEnsayo, activarEnsayo } from "./paginas/ensayo.js";
 import { sonido } from "./motor-audio/sonido.js";
 import { montarBarraReproduccion } from "./barra-reproduccion.js";
@@ -29,7 +30,10 @@ aplicarModo();
 aplicarAlcance();
 montarBarraReproduccion();
 activarTeclado(); // antes que el «hashchange» de abajo: así sabe que la página va a cambiar
-reproductor.registrar = (id) => llamar("musica.Servicio.RegistrarEscucha", id);
+reproductor.registrar = async (id) => {
+  await llamar("musica.Servicio.RegistrarEscucha", id);
+  window.dispatchEvent(new CustomEvent("escucha")); // la mascota lleva la cuenta (mascota/vida.js)
+};
 // Si se desconecta la salida de audio elegida (audífonos, USB), se vuelve a la de Windows.
 sonido.addEventListener("salida-perdida", (e) => avisar(`${e.detail.nombre || "La salida elegida"} se desconectó: suena por la de Windows`));
 
@@ -61,6 +65,9 @@ function mostrar() {
   if (ruta.area === "ajustes") {
     pagina.innerHTML = paginaAjustes();
     salirDePagina = activarAjustes(pagina);
+  } else if (ruta.area === "mascota") {
+    pagina.innerHTML = paginaMascota();
+    salirDePagina = activarMascota(pagina);
   } else {
     const area = buscarArea(ruta.area) || buscarArea("musica");
     ruta.area = area.id;

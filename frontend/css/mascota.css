@@ -5,19 +5,25 @@
 @media (max-height: 800px) { #mascota { --p: 3; } }
 @media (max-height: 680px) { #mascota { --p: 2; } }
 
+.ms-ausente .ms-ave, .ms-ausente .ms-racion { visibility: hidden; }
 .ms-percha { position: relative; display: flex; justify-content: center; }
-.ms-ave { width: calc(40px * var(--p)); height: calc(34px * var(--p)); padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; }
-.ms-ave i {
-  display: block; width: 100%; height: 100%; image-rendering: pixelated;
-  background: url(/img/mascota/chucao.png) calc(var(--cuadro, 0) * -40px * var(--p)) calc(var(--fila, 0) * -34px * var(--p)) / calc(320px * var(--p)) auto no-repeat;
+.ms-ave { position: relative; width: calc(40px * var(--p)); height: calc(34px * var(--p)); padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; }
+/* El dibujo (js/mascota/dibujo.js). --fila y --cuadro dicen qué parte se ve. */
+.ms-dibujo { position: relative; display: block; flex: none; width: calc(40px * var(--p)); height: calc(34px * var(--p)); }
+.ms-dibujo i {
+  position: absolute; inset: 0; image-rendering: pixelated; background-repeat: no-repeat; background-size: calc(320px * var(--p)) auto;
+  background-position: calc(var(--cuadro, 0) * -40px * var(--p)) calc(var(--fila, 0) * -34px * var(--p));
 }
-.ms-callar {
-  position: absolute; right: 0; bottom: 0; width: 32px; height: 32px; display: grid; place-items: center;
-  padding: 0; border: 0; border-radius: 50%; background: none; color: var(--sideMut); cursor: pointer; opacity: 0; transition: opacity .15s;
+.ms-casa { left: 0; }
+.ms-callar { right: 0; }
+.ms-casa, .ms-callar {
+  position: absolute; bottom: 0; width: 32px; height: 32px; display: grid; place-items: center;
+  padding: 0; border: 0; border-radius: 50%; background: none; color: var(--sideMut); cursor: pointer; transition: opacity .15s;
 }
-.ms-callar svg { width: 16px; height: 16px; }
+.ms-callar { opacity: 0; }
+.ms-casa svg, .ms-callar svg { width: 16px; height: 16px; }
 .ms-percha:hover .ms-callar, .ms-callar:focus-visible, .ms-callar[aria-pressed="true"] { opacity: 1; }
-.ms-callar:hover { background: var(--sideAct); color: var(--sideTx); }
+.ms-casa:hover, .ms-casa[aria-pressed="true"], .ms-callar:hover { background: var(--sideAct); color: var(--sideTx); }
 
 .ms-globo { position: relative; z-index: 1; margin-bottom: calc(-6px * var(--p)); /* sobre el aire que deja el dibujo */ padding: 12px 34px 12px 14px; border-radius: 14px; background: var(--sideTx); color: #24221A; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .ms-globo[hidden] { display: none; }
@@ -27,3 +33,102 @@
 .ms-cerrar { position: absolute; top: 5px; right: 5px; width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; opacity: .65; cursor: pointer; }
 .ms-cerrar:hover { opacity: 1; background: rgb(0 0 0 / .08); }
 .ms-cerrar svg { width: 14px; height: 14px; }
+.ms-racion { position: absolute; top: 0; padding: 4px 12px; border-radius: 999px; background: var(--sideTx); color: #24221A; font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+
+/* Crecer e irse: dos dibujos encima del de siempre, que mientras tanto se esconde */
+.ms-escena { position: absolute; inset: 0; overflow: clip; overflow-clip-margin: 40px; pointer-events: none; }
+.ms-escena .ms-dibujo { position: absolute; inset: 0; }
+.ms-cambiando > .ms-dibujo { visibility: hidden; }
+.ms-crece .ms-dibujo { filter: brightness(0) invert(1); }
+.ms-antes { animation: ms-antes 2.6s step-end both; }
+.ms-despues { animation: ms-despues 2.6s step-end both; }
+.ms-llega { animation: ms-llega 3.6s step-end both; }
+.ms-vuela { animation: ms-vuela 3.6s steps(28) both; }
+.ms-corre { animation: ms-corre 3.6s steps(28) both; }
+@keyframes ms-antes { 0% { opacity: 1 } 20% { opacity: 0 } 30% { opacity: 1 } 42% { opacity: 0 } 50% { opacity: 1 } 59% { opacity: 0 } 65% { opacity: 1 } 72% { opacity: 0 } 77% { opacity: 1 } 82% { opacity: 0 } 86% { opacity: 1 } 90%, 100% { opacity: 0 } }
+@keyframes ms-despues { 0% { opacity: 0 } 20% { opacity: 1 } 30% { opacity: 0 } 42% { opacity: 1 } 50% { opacity: 0 } 59% { opacity: 1 } 65% { opacity: 0 } 72% { opacity: 1 } 77% { opacity: 0 } 82% { opacity: 1 } 86% { opacity: 0 } 90%, 100% { opacity: 1 } }
+@keyframes ms-llega { 0% { opacity: 0 } 45%, 100% { opacity: 1 } }
+@keyframes ms-vuela { 0%, 18% { transform: none; opacity: 1 } 85% { opacity: 1 } 100% { transform: translate(70%, -135%); opacity: 0 } }
+@keyframes ms-corre { 0%, 15% { transform: none; opacity: 1 } 90% { opacity: 1 } 100% { transform: translateX(230%); opacity: 0 } }
+
+/* ---------- Su rincón (js/paginas/mascota.js) ---------- */
+.rincon { display: grid; grid-template-columns: 372px minmax(0, 1fr); gap: 28px; align-items: start; }
+.rc-ella { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 0; }
+.rc-caja { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 12px 18px; }
+.rincon h3 { margin: 0; font-family: var(--fuente-titulos); font-weight: 700; font-size: 20px; }
+.rincon p { margin: 0; }
+.rincon button:disabled { cursor: default; opacity: .4; }
+
+.rc-escena { position: relative; height: 312px; border-radius: 14px; overflow: hidden; background: #151E05 url(/img/mascota/bosque.png) center bottom / 1280px auto repeat-x; image-rendering: pixelated; }
+.rc-lugar { --p: 8; position: absolute; left: 50%; bottom: 46px; margin-left: -160px; width: 320px; height: 272px; }
+.rc-escena .ms-escena { overflow: visible; }
+.rc-arbusto { position: absolute; z-index: 1; bottom: 0; padding: 0 0 4px; border: 0; background: none; cursor: pointer; }
+.rc-arbusto svg { display: block; }
+.rc-arbusto[data-arbusto="0"] { left: 14px; }
+.rc-arbusto[data-arbusto="1"] { left: calc(50% - 28px); }
+.rc-arbusto[data-arbusto="2"] { right: 14px; }
+.rc-arbusto:not(:disabled):hover svg, .rc-arbusto:focus-visible svg { transform: translateY(-4px); }
+.rc-hallazgo { position: absolute; left: 14px; top: 14px; padding: 8px 14px; border-radius: 999px; background: #FAF7EF; color: #24221A; font-weight: 600; }
+.rc-nota { position: absolute; z-index: 2; left: 24px; right: 24px; top: 24px; padding: 18px 20px; background: #FAF7EF; color: #24221A; font-size: 16px; line-height: 1.45; }
+.rc-nota p + p { margin-top: 8px; font-family: var(--fuente-titulos); font-weight: 700; }
+
+.rc-nombre { display: flex; align-items: center; gap: 8px; border-bottom: 2px solid var(--line); }
+.rc-nombre:focus-within { border-color: var(--acc); }
+.rc-nombre input { flex: 1; min-width: 0; padding: 2px 0; border: 0; outline: 0; background: none; color: var(--tx); font-family: var(--fuente-titulos); font-weight: 700; font-size: 36px; user-select: text; }
+.rc-nombre input:disabled { opacity: 1; -webkit-text-fill-color: var(--tx); }
+.rc-nombre input:disabled + svg { display: none; }
+.rc-nombre svg { width: 20px; height: 20px; flex: none; color: var(--mut); }
+#rc-forma { margin-top: 6px; font-size: 15px; }
+
+.rc-barras { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; align-items: center; font-weight: 500; }
+.rc-bloques, .rc-dias { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 4px; }
+.rc-bloques i { height: 14px; background: var(--soft); }
+.rc-bloques .si, .rc-buenos .si { background: var(--pri); }
+.rc-bloques.poco .si, .rincon i.acento { background: var(--acc); }
+.rincon i.ciruela { background: var(--area-videojuegos); }
+.rc-cantos { padding: 14px 0 8px; }
+.rc-cantos i { height: 18px; }
+
+.rc-cuidados { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.rc-cuidados button { height: 76px; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 13px; cursor: pointer; }
+.rc-cuidados.rc-plato button { border-color: var(--acc); }
+.rc-cuidados button:not(:disabled):hover { background: var(--soft); }
+
+.rincon .pestanas { flex-wrap: wrap; }
+.rc-pestana { display: flex; flex-direction: column; gap: 12px; }
+.rc-titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin-bottom: 8px; }
+.rc-bien { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--pri); }
+.rc-dias { grid-template-columns: repeat(21, minmax(0, 1fr)); gap: 3px; margin-top: 4px; }
+.rc-dias span { font-weight: 600; color: var(--mut); }
+.rc-dias .ahora { color: var(--tx); }
+.rc-dias i { height: 18px; background: var(--soft); }
+.rc-buenos i { height: 5px; background: none; }
+
+.rc-vidas { --p: 3; padding-bottom: 0; overflow: hidden; }
+.rc-vidas > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rc-vidas figure { margin: -16px 0 0; display: flex; flex-direction: column; align-items: center; text-align: center; font-weight: 600; }
+.rc-vidas figcaption svg { margin-left: 6px; }
+.rc-vidas small { display: block; margin-bottom: 12px; font-size: 13px; font-weight: 400; color: var(--mut); }
+
+.rc-rejilla { --p: 3; display: grid; gap: 12px; }
+.rc-rejilla.cuatro { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.rc-ficha { position: relative; min-height: 138px; padding: 0 8px 12px; overflow: hidden; border: 2px solid var(--line); border-radius: 14px; background: var(--panel); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; font-weight: 600; }
+button.rc-ficha { cursor: pointer; }
+button.rc-ficha:hover { background: var(--soft); }
+.rc-ficha[aria-pressed="true"] { border-color: var(--acc); }
+div.rc-ficha { border-style: dashed; }
+.rc-ficha .ms-dibujo { margin: -2px 0 6px; }
+.nose .ms-dibujo { filter: brightness(0); opacity: .28; }
+[data-modo="oscuro"] .nose .ms-dibujo { filter: brightness(0) invert(1); opacity: .16; }
+
+.rc-avisos { padding: 4px 18px; }
+.rc-avisos > div { min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-weight: 500; font-size: 15px; }
+.rc-avisos > div + div { border-top: 1px solid var(--line); }
+.rc-opciones { display: flex; gap: 4px; padding: 3px; border-radius: 8px; background: var(--soft); }
+.rc-opciones button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 6px; background: none; font-weight: 500; font-size: 14px; cursor: pointer; }
+.rc-opciones button[aria-pressed="true"] { background: var(--pri); color: var(--onPri); }
+
+@media (max-width: 1240px) {
+  .rincon { grid-template-columns: 300px minmax(0, 1fr); gap: 20px; }
+  .rc-lugar { --p: 7; margin-left: -140px; width: 280px; height: 238px; }
+}
