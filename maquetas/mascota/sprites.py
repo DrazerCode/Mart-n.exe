@@ -240,7 +240,12 @@ ROPA.update({
  'zampona': [('GHGHGH\nGHGHGH\nRaRaRa\nGHGHG.\nGHGH..\nGHG...\nGH....', 21, 7, 'cabeza')],
 })
 
-SITIO = dict(audifonos='cabeza', chupalla='cabeza', cresta='cabeza', gorra='cabeza', boina='cabeza', lentes='cara', bufanda='cuello', cadena='cuello', guitarra='manos',
+# Daft Punk: los cascos, el dorado y el plateado
+ROPA.update({
+ 'casco-dorado': [("....aaaaaa...\n...axxaaaaa..\n..axxaaaaaaa.\n.aaxaaaaaaaaa\n.aaaaKKKKKKK.\n.aAAaKRavZDK.\n.aAAaKRavZDK.\n.aAAaKKKKKKK.\n..AAAAaaaaa..", 7, -2, 'cabeza')],
+ 'casco-plateado': [("...jjjjjjj...\n..juujjjjjj..\n.juujjjjjjjj.\n.jujjjjjjjjj.\n.jjKKKKKKKKK.\n.IIKRKRKRKRK.\n.IIKKKKKKKKK.\n.IIjjjjjjjjj.\n..IIIIjjjj...", 7, -2, 'cabeza')],
+})
+SITIO = dict(audifonos='cabeza', **{'casco-dorado': 'cabeza', 'casco-plateado': 'cabeza'}, chupalla='cabeza', cresta='cabeza', gorra='cabeza', boina='cabeza', lentes='cara', bufanda='cuello', cadena='cuello', guitarra='manos',
              trompeta='manos', zampona='manos', skate='espalda', franela='cuello', poncho='cuello', peluche='espalda')
 # Se toman con las manos o la boca, que cada mascota tiene en otro lugar: llevan una hoja por mascota.
 POR_MASCOTA = ('guitarra', 'trompeta', 'zampona')
