@@ -174,6 +174,10 @@ FORMAS = {
    cola="\ntt.tt.................\ntTttTt................\ntTttTtt...............\n.tTtTTt...............\n.tTttTt...............\n..tTtTt...............\n..ttTtt...............\n...tttt...............", rasgo=[("..u..u..u..\nuuuuuuuuuu.\n.uQuuQuuQuu\n..u.uu.uu..", 7, 8, 'cuello')]),
  'nocturno': dict(color=dict(b='#51396B', B='#7D5C97', d='#3B2850', n='#2B1C3C', N='#604679', t='#3B2850', T='#DAA339', o='#B089C4', O='#865E9C', c='#EBDDF0', y='#C79A4A', z='#8E6A2C'),
    cola="\n......................\n.tt...................\nttTt..................\ntTtt..................\ntttTt.................\n.tTtt.................\n..ttTt................\n..tttt................", rasgo=[("tt......tt\ntTt....tTt\nttTt..tTtt\n.ttt..ttt.", 8, -2, 'cabeza'), ("x....x\n......\n..x...", 3, 11, 'cuerpo')]),
+ 'bailarin': dict(color=dict(b='#2F7A74', B='#5DB0A6', d='#215A55', n='#173F3C', N='#3C8F87', t='#215A55', T='#E57FA6', o='#E0689A', O='#B34E79', c='#F9D8A8'),
+   cola="t..tt.................\ntT.tTt................\ntTttTt.tt.............\n.tTtTttTt.............\n.tTtTtTt..............\n..tTtTTt..............\n..tTtTt...............\n...tttt...............", rasgo=[("...T...T..\n..TTt.TTt.\n...t...t..\n...tt.tt..\n....ttt...", 7, -4, 'cabeza')]),
+ 'dorado': dict(color=dict(b='#D9A53A', B='#F5D67E', d='#B5820A', n='#8F6408', N='#C79322', t='#A87508', T='#FBE7A6', o='#F0C45C', O='#CF9A2B', c='#FFFBF0', l='#C2412F', L='#8E2C20'),
+   cola="tT....................\nttT..tT...............\n.tT.tTt...............\n.tTttT................\n..tTtTt...............\n..tTtTt...............\n..ttTtt...............\n...tttt...............", rasgo=[("T...T...T\nTT.TTT.TT\nTTTTRTTTT\nttttttttt", 8, -3, 'cabeza'), ("T....T\n......\n..T...", 3, 11, 'cuerpo')]),
 }
 
 def adulto(ojo='normal', pico='cerrado', ala='abajo', patas='normal', cola=(0, 0), cabeza=(0, 0), cuerpo=0, alto=0, ladeo=0, gira=False, fx=(), lleva=(), ropa=None, forma=None):
@@ -294,6 +298,8 @@ PAN = ["uuuu\nuQuu\nuuu.\nuu..", ".uuu\nuuQu\n.uuu\n..uu", "..uu\n.uuu\nuuQu\nuu
 C['folclor'] = [dict(ala='arriba', ojo=o, pico=p, patas=q, cuerpo=c, gira=g, cola=(0, 0), fx=[(PAN[k % 4], x, y)]) for k, (o, p, q, c, g, x, y) in enumerate(
   [('normal', 'cerrado', 'paso1', 0, 0, 5, 11), ('feliz', 'abierto', 'normal', 1, 0, 3, 13), ('normal', 'cerrado', 'paso2', 0, 0, 6, 9), ('feliz', 'abierto', 'normal', 1, 0, 8, 12),
    ('normal', 'cerrado', 'paso1', 0, 1, 31, 11), ('feliz', 'abierto', 'normal', 1, 1, 33, 13), ('normal', 'cerrado', 'paso2', 0, 1, 30, 9), ('feliz', 'abierto', 'normal', 1, 1, 28, 12)])]
+# La despedida: aletea en el aire, y la pantalla lo lleva hacia arriba
+C['vuela'] = [dict(ala='arriba' if k % 2 else 'media', alto=[3, 5, 4, 6][k % 4], ojo='feliz', pico='cantando' if k % 4 == 1 else 'cerrado', patas='salto', cola=(-1, 1), fx=[(CHISPA, [2, 34, 4, 33][k % 4], [24, 20, 28, 27][k % 4])]) for k in range(8)]
 # Trabajo: escarba, picotea y saca letras del suelo
 C['busca'] = [dict(patas='paso1', cabeza=(1, 1)), dict(cuerpo=1, cabeza=(2, 4), cola=(1, -1), ojo='normal'), dict(cuerpo=2, cabeza=(3, 8), cola=(1, -2), ojo='pestaneo', fx=[(POLVO, 34, 29)]),
   dict(cuerpo=1, cabeza=(2, 5), cola=(1, -1), fx=[(POLVO, 35, 28), ("w", 33, 31)]), dict(cuerpo=2, cabeza=(3, 8), cola=(1, -2), ojo='pestaneo', fx=[(POLVO, 33, 29), ("W", 37, 27)]),
@@ -413,7 +419,7 @@ HOJA['volanton'] = [volanton(), volanton(), volanton(abajo=1), volanton(abajo=1,
 HOJA['volanton-musica'] = [volanton(ojo='feliz', patas=p, abajo=b, ala=a, gira=g, pico=q, fx=f) for p, b, a, g, q, f in
   [(1, 0, 1, 0, 1, [(NOTA, 32, 12)]), (0, 1, 0, 0, 0, [(NOTA, 33, 10)]), (2, 0, 1, 0, 1, [(NOTA, 33, 8)]), (0, 1, 0, 0, 0, ()), (1, 0, 1, 1, 1, [(NOTA, 3, 12)]), (0, 1, 0, 1, 0, [(NOTA, 3, 10)]), (2, 0, 1, 1, 1, [(NOTA, 2, 8)]), (0, 1, 0, 1, 0, ())]]
 FILAS = list(HOJA)
-MS = dict(quieto=3600, habla=1300, duerme=4000, celebra=880, punk=720, tranquila=3600, bailable=1300, folclor=1500, rap=1500, urbano=1280, electronica=1400, metal=900, funk=1150, disco=1050, ska=1150, jazz=3000, clasica=3000, anime=1200, romantica=3200, busca=1500, duda=2400, carino=1500,
+MS = dict(quieto=3600, habla=1300, duerme=4000, celebra=880, punk=720, tranquila=3600, bailable=1300, folclor=1500, rap=1500, urbano=1280, electronica=1400, metal=900, funk=1150, disco=1050, ska=1150, vuela=900, jazz=3000, clasica=3000, anime=1200, romantica=3200, busca=1500, duda=2400, carino=1500,
           huevo=3200, nace=2400, polluelo=2800, volanton=2800, **{'huevo-musica': 1500, 'polluelo-musica': 1200, 'volanton-musica': 1300})
 
 def guardar(cuadros, ruta, otros={}):
