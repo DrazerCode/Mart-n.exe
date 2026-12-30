@@ -145,7 +145,33 @@ OJOS = {'normal': (14, 5, "Ee\nEE"), 'pestaneo': (14, 6, "EE"), 'feliz': (13, 5,
  'arriba': (14, 4, "eE\nEE"), 'duda': (14, 4, "eee\neEE\n"), 'rudo': (13, 4, "EE..\n.EEE\n.EeE"), 'medio': (13, 5, "EEEE\n.eE.")}
 PICOS = {'cerrado': (18, 6, "yyy\nzz."), 'abierto': (18, 5, ".yyy\nyrr.\nzrr.\n.zz."), 'cantando': (18, 4, "..yy\nyyr.\nyrr.\nzrz.\n.zz.")}
 
-def adulto(ojo='normal', pico='cerrado', ala='abajo', patas='normal', cola=(0, 0), cabeza=(0, 0), cuerpo=0, alto=0, ladeo=0, gira=False, fx=(), ropa=None):
+# ---------- Lo que se pone solo en algunos humores: (mapa, x, y, a qué va pegado) ----------
+GORRA = [("....RRRRR...\n...RsRRRRR..\n..RRRRRRRRR.\nSSSRRRRRRRR.\nSSS.........", 6, -1, 'cabeza')]
+CADENA = [("a........a\n.a......a.\n..aa.aaa..\n....aa....\n....aa....", 9, 8, 'cuerpo')]
+BOINA = [("......P.....\n..DDPPPPPP..\n.DDPPPPPPPP.\nPPPPPPPPPPP.\n.PPP........", 6, -2, 'cabeza')]
+LENTES = [("KKKKKKKKK\n..KjKKjKK\n..KKKKKKK\n...KK.KK.", 9, 4, 'cabeza')]
+PELO = [("....iiii....\n..iiiIiiii..\n.iiIiiiiIii.\niiIii...iii.\niIii........\niiIi........\niIi.........\niiI.........\n.ii.........\n.i..........", 6, 0, 'cabeza')]
+PELO2 = [("....iiiiii..\n..iiiIiiiiii\n.iiIiiiiIiii\niiIii...iiIi\niIi......iIi\n.i.......iii\n.........iIi\n.........ii.\n.........i..", 6, 0, 'cabeza')]
+SAXO = [("...aa\n..a..\n..a..\n.xa..\n.aa.a\n.xa.aa\n.aaaaa\n..aaa.", 17, 7, 'cabeza')]
+CORBATIN = [("P...P\nPPDPP\nP...P", 13, 11, 'cuerpo')]
+CINTA = [(".uuuuuuuu\nuuuuuuRuu\nuu.......\nu........", 8, 2, 'cabeza')]
+ROSA = [("..RR.\n.RsRR\n..RRS\nvvv..", 18, 4, 'cabeza')]
+
+# ---------- Las formas adultas: otros colores, otra cola y un rasgo propio en la cabeza o el pecho ----------
+FORMAS = {
+ 'rockero': dict(color=dict(b='#453C4B', B='#6A5D73', d='#322B37', n='#241E29', N='#524758', t='#241E29', T='#C2412F', o='#C2412F', O='#8E2C20', c='#F08A6C', l='#8C7A60', L='#66573F'),
+   cola="\nt.....................\ntt..t.................\ntTt.t.................\n.tTttt................\n.ttTtt................\n..tTtt................\n..ttTtt...............\n...tTtt...............\n...ttt................", rasgo=[("...t...t....\n..tT..tT.t..\n..tTt.tTtTt.\n.tTTtTTTTTt.\ntT..........", 6, -2, 'cabeza')]),
+ 'trovador': dict(color=dict(b='#647A38', B='#8CA558', d='#4C5E2B', n='#3A4A20', N='#5C7032', t='#4C5E2B', T='#A3B77B', o='#DAA339', O='#B5820A', c='#F7E6B0'),
+   cola="\n..tttt................\n.tT..Tt...............\ntT....................\ntT....................\ntTt...................\n.tTt..................\n..tTt.................\n..ttTt................\n...ttt................", rasgo=[("....tt....\n..tTTt....\n.tTTt.....\n..tt......\n...t......", 9, -3, 'cabeza')]),
+ 'explorador': dict(color=dict(b='#3F6B80', B='#6C9DB3', d='#2D4F60', n='#223C49', N='#4E7F96', t='#2D4F60', T='#6C9DB3', c='#F4F1E6'),
+   cola="tt....................\n.ttt..................\n..tTtt................\n...tTtt...............\ntttttTt...............\n.tttTTtt..............\n...ttTtt..............\n....tTtt..............\n....ttt...............", rasgo=[("ttt.........\n.tTttt......\n..tTTttt....\n....tTTtt...", 3, 0, 'cabeza')]),
+ 'guardian': dict(color=dict(b='#85827A', B='#B3AFA3', d='#66635C', n='#504D47', N='#77746B', t='#66635C', T='#EFE7D6', o='#A74D39', O='#863C2B', c='#EFE7D6'),
+   cola="\ntt.tt.................\ntTttTt................\ntTttTtt...............\n.tTtTTt...............\n.tTttTt...............\n..tTtTt...............\n..ttTtt...............\n...tttt...............", rasgo=[("..u..u..u..\nuuuuuuuuuu.\n.uQuuQuuQuu\n..u.uu.uu..", 7, 8, 'cuello')]),
+ 'nocturno': dict(color=dict(b='#51396B', B='#7D5C97', d='#3B2850', n='#2B1C3C', N='#604679', t='#3B2850', T='#DAA339', o='#B089C4', O='#865E9C', c='#EBDDF0', y='#C79A4A', z='#8E6A2C'),
+   cola="\n......................\n.tt...................\nttTt..................\ntTtt..................\ntttTt.................\n.tTtt.................\n..ttTt................\n..tttt................", rasgo=[("tt......tt\ntTt....tTt\nttTt..tTtt\n.ttt..ttt.", 8, -2, 'cabeza'), ("x....x\n......\n..x...", 3, 11, 'cuerpo')]),
+}
+
+def adulto(ojo='normal', pico='cerrado', ala='abajo', patas='normal', cola=(0, 0), cabeza=(0, 0), cuerpo=0, alto=0, ladeo=0, gira=False, fx=(), lleva=(), ropa=None, forma=None):
     """Un cuadro. cuerpo = px que baja al agacharse; alto = px que salta; cabeza y cola = (dx, dy).
     Con ropa='nombre' devuelve solo ese accesorio, en la misma pose."""
     def capa(m, dx=0, dy=0): return pon(lienzo(), m, OX+dx, OY+dy)
@@ -154,13 +180,15 @@ def adulto(ojo='normal', pico='cerrado', ala='abajo', patas='normal', cola=(0, 0
     alas = {'abajo': ALA, 'arriba': ALA_ARRIBA, 'media': ALA_MEDIA}
     tronco = CUERPO if hy < 4 else CUERPO.replace('o', 'b').replace('O', 'd').replace('bbwwbbbbdww', 'bbbbbbbbdww')
     piernas = capa(PATAS[patas], 9, 17)
-    partes = [capa(COLA, cola[0], cola[1]+b), capa(tronco, 0, b), capa(CABEZA, hx, hy+b), capa(m, x+hx, y+hy+b), capa(pm, px+hx, py+hy+b)]
+    cola_ = FORMAS[forma]['cola'] if forma else COLA
+    pegado = lambda piezas: [capa(m2, dx+(hx if d == 'cabeza' else 0), dy+b+(hy if d == 'cabeza' else 0)) for m2, dx, dy, d in piezas]
+    partes = [capa(cola_, cola[0], cola[1]+b), capa(tronco, 0, b), *pegado([x for x in (FORMAS[forma]['rasgo'] if forma else ()) if x[3] == 'cuello']), capa(CABEZA, hx, hy+b), capa(m, x+hx, y+hy+b), capa(pm, px+hx, py+hy+b)]
     la = [capa(alas[ala], 0, b)] if ala else []
-    if ropa is None: r = sobre(piernas, *partes, *la)
+    if ropa is None: r = sobre(piernas, *partes, *la, *pegado([x for x in (FORMAS[forma]['rasgo'] if forma else ()) if x[3] != 'cuello']), *pegado(lleva))
     else:
         r = lienzo()
-        for m2, dx, dy, donde in ROPA[ropa]:
-            r = sobre(r, capa(m2, dx+(hx if donde == 'cabeza' else 0), dy+b+(hy if donde == 'cabeza' else 0)))
+        if lleva and SITIO[ropa] in ocupa(lleva): return r  # ese humor ya trae algo ahí
+        r = sobre(r, *pegado(ROPA[ropa]))
         if ropa == 'guitarra': r = sobre(r, capa(["..nn\n.nNn\nnNn.", "..nn\n..Nn\n.nN.\n.nn."][ala == 'media'], 9, 11+b))
         if ropa == 'bufanda' and ala == 'arriba': r = np.where(la[0] != '.', '.', r)
     if ladeo: r = inclinar(r, ladeo, SUELO)
@@ -173,13 +201,18 @@ def adulto(ojo='normal', pico='cerrado', ala='abajo', patas='normal', cola=(0, 0
 # ---------- Accesorios: (mapa, x, y, a qué va pegado) sobre la rejilla del adulto ----------
 ROPA = {
  'audifonos': [("..iiiII\n.iiI...\n.iI....", 9, 0, 'cabeza'), ("RRR\nRsRR\nRsRR\nRRRR\n.RR", 8, 3, 'cabeza')],
- 'lentes': [("KKKKKKKKK\n..KjKKjKK\n..KKKKKKK\n...KK.KK.", 9, 4, 'cabeza')],
+ 'lentes': LENTES, 'gorra': GORRA, 'boina': BOINA, 'cadena': CADENA,
  'chupalla': [("....GGGGGG....\n....GxGGGH....\n....KKKKKK....\nGGxGGGGGGGGGHH\n.HHHHHHHHHHHH.", 5, -2, 'cabeza')],
  'cresta': [("......P..P...\n...P.DP.DP...\n.P.DPDPPDPP..\n.DPDPPPPPPDP.\nP.DPPPPPPPPD.\nDPPPP....PP..\n.DPP.........\nDPP..........", 6, -3, 'cabeza')],
  'bufanda': [("RRRRRRRRRR\nsRRsRRsRRs\n.SRRRRRRS.", 8, 8, 'cuerpo'), (".RRR\n.sRR\n.RRS\n.RsR\n.R.R", 8, 11, 'cuerpo')],
  'guitarra': [("................hH\n..............HHhH\n.............HH...\n............HH....\n....AAA...HHH.....\n...AaaaAAHHA......\n..AaaaKKaaaaA.....\n..AaaKKKKaaaA.....\n..AaaaKKaaaA......\n...AaaaaaAA.......\n....AAAAA.........", 5, 7, 'cuerpo')],
 }
 ROPA['guitarra'][0] = (ROPA['guitarra'][0][0].replace('h', 'N'), 5, 7, 'cuerpo')
+
+SITIO = dict(audifonos='cabeza', chupalla='cabeza', cresta='cabeza', gorra='cabeza', boina='cabeza', lentes='cara', bufanda='cuello', cadena='cuello', guitarra='manos')
+def ocupa(lleva):
+    q = {id(GORRA[0]): 'cabeza', id(BOINA[0]): 'cabeza', id(PELO[0]): 'cabeza', id(PELO2[0]): 'cabeza', id(CINTA[0]): 'cabeza', id(LENTES[0]): 'cara', id(CADENA[0]): 'cuello', id(CORBATIN[0]): 'cuello', id(SAXO[0]): 'manos'}
+    return {q.get(id(x)) for x in lleva} | ({'manos'} if any(x is SAXO[0] for x in lleva) else set())
 
 NOTA = "..aa\n..a.\n..a.\naaa.\naa.."; NOTA2 = ".aaaa\n.a..a\n.a..a\naa.aa\naa.aa"; ZZ = "ZZZZ\n..Z.\n.Z..\nZZZZ"; Z1 = "ZZZ\n.Z.\nZZZ"
 DUDA = ".aaa.\naa.aa\n...aa\n..aa.\n.....\n..aa."; GOTA = ".Z\nZZ\nZZ"; CHISPA = ".x.\nxax\n.x."; PUNTO = "a"
@@ -204,6 +237,34 @@ C['tranquila'] = [dict(ojo='cerrado', ladeo=k, cuerpo=c, cola=t, fx=f) for k, c,
 C['bailable'] = [dict(patas=p, ala=a, ojo='feliz', cuerpo=c, gira=g, ladeo=l, fx=f) for p, a, c, g, l, f in
   [('paso1', 'media', 0, 0, 1, [(NOTA2, 33, 8)]), ('normal', 'abajo', 1, 0, 0, [(NOTA2, 34, 6)]), ('paso2', 'media', 0, 0, -1, [(NOTA2, 34, 4)]), ('normal', 'abajo', 1, 0, 0, ()),
    ('paso1', 'media', 0, 1, 1, [(NOTA, 2, 9)]), ('normal', 'abajo', 1, 1, 0, [(NOTA, 2, 7)]), ('paso2', 'media', 0, 1, -1, [(NOTA, 2, 5)]), ('normal', 'abajo', 1, 1, 0, ())]]
+# Rap: la gorra, la radio y el cabeceo con el ala marcando
+RADIO = ["IIIIIIIII\nIiiiaiiiI\nIjKiaiKjI\nIKKiiiKKI\nIjKiiiKjI\nIIIIIIIII", "IIIIIIIII\nIiaiaiaiI\nIKKiiiKKI\nIKjiaijKI\nIKKiiiKKI\nIIIIIIIII"]
+C['rap'] = [dict(lleva=GORRA+CADENA, cabeza=h, cuerpo=c, ala=a, ojo=o, pico=p, cola=(-1, 0), patas='abiertas' if k in (0, 1, 2, 3) else 'normal', fx=[(RADIO[k % 2], 31, 27)]+f) for k, (h, c, a, o, p, f) in enumerate(
+  [((0, 0), 0, 'media', 'medio', 'cerrado', []), ((1, 2), 1, 'media', 'medio', 'abierto', [(NOTA, 34, 20)]), ((0, 0), 0, 'abajo', 'medio', 'abierto', [(NOTA, 34, 17)]), ((1, 2), 1, 'media', 'medio', 'cerrado', [(NOTA, 35, 14)]),
+   ((-1, 0), 0, 'arriba', 'medio', 'cantando', [(NOTA, 35, 11)]), ((0, 2), 1, 'arriba', 'medio', 'abierto', []), ((-1, 0), 0, 'arriba', 'medio', 'cantando', []), ((0, 2), 1, 'media', 'medio', 'cerrado', [])])]
+# Reguetón: abajo, con la cola marcando el dembow
+LUZ = "DD\nPD"
+C['urbano'] = [dict(lleva=LENTES+CADENA, cuerpo=c, cola=t, patas='abiertas', ladeo=l, ala=a, gira=g, pico=p, fx=f) for c, t, l, a, g, p, f in
+  [(1, (0, -1), 1, 'media', 0, 'cerrado', [(LUZ, 3, 8)]), (3, (-1, 1), 1, 'media', 0, 'abierto', [(LUZ, 35, 12)]), (2, (1, -2), 0, 'abajo', 0, 'cerrado', [(LUZ, 5, 4)]), (3, (-1, 1), -1, 'abajo', 0, 'cerrado', [(LUZ, 33, 5)]),
+   (1, (0, -1), 1, 'media', 1, 'cerrado', [(LUZ, 34, 8)]), (3, (-1, 1), 1, 'media', 1, 'abierto', [(LUZ, 3, 12)]), (2, (1, -2), 0, 'abajo', 1, 'cerrado', [(LUZ, 33, 4)]), (3, (-1, 1), -1, 'abajo', 1, 'cerrado', [(LUZ, 5, 5)])]]
+# Electrónica: piso de luces y movimientos de robot
+PISO = lambda k: ''.join('aRPZv'[(i+k) % 5]*4 for i in range(10))
+C['electronica'] = [dict(ala=a, cabeza=h, gira=g, patas=p, ojo='normal' if k % 4 else 'pestaneo', fx=[(PISO(k), 0, 33), (["Z\nZ\nZ", "a\na\na", "R\nR\nR", "v\nv\nv"][k % 4], [3, 36, 6, 33][k % 4], 4)]) for k, (a, h, g, p) in enumerate(
+  [('arriba', (0, 0), 0, 'normal'), ('arriba', (1, 1), 0, 'paso1'), ('abajo', (1, 1), 0, 'normal'), ('media', (0, 0), 0, 'paso2'), ('arriba', (0, 0), 1, 'normal'), ('arriba', (1, 1), 1, 'paso1'), ('abajo', (1, 1), 1, 'normal'), ('media', (0, 0), 1, 'paso2')])]
+# Metal: melena al viento
+C['metal'] = [dict(lleva=PELO2 if h[1] > 2 else PELO, cabeza=h, cuerpo=c, ojo='rudo' if h[1] < 3 else 'cerrado', ala=a, patas='abiertas', pico=p, cola=t, fx=f) for h, c, a, p, t, f in
+  [((0, 0), 0, 'arriba', 'cantando', (0, 0), [(RAYO, 34, 6)]), ((1, 2), 1, 'media', 'abierto', (0, 0), []), ((2, 5), 2, 'abajo', 'cerrado', (-1, 1), [(POLVO, 11, 31)]), ((1, 2), 1, 'media', 'cerrado', (0, 0), []),
+   ((0, 0), 0, 'arriba', 'cantando', (0, 0), [(RAYO, 2, 7)]), ((1, 2), 1, 'media', 'abierto', (0, 0), []), ((2, 5), 2, 'abajo', 'cerrado', (-1, 1), [(POLVO, 25, 31)]), ((1, 2), 1, 'media', 'cerrado', (0, 0), [])]]
+C['jazz'] = [dict(lleva=BOINA+SAXO, ojo='cerrado', ladeo=l, cabeza=h, cuerpo=c, cola=t, fx=f) for l, h, c, t, f in
+  [(0, (0, 0), 0, (0, 0), [(NOTA, 34, 10)]), (1, (0, -0), 0, (0, 0), [(NOTA, 35, 8)]), (1, (0, 1), 1, (0, 1), [(NOTA, 34, 6)]), (0, (0, 1), 1, (0, 1), [(NOTA2, 34, 4)]), (0, (0, 0), 0, (0, 0), [(NOTA2, 33, 2)]), (-1, (0, 0), 0, (1, 0), []), (-1, (0, 1), 1, (1, 0), [(NOTA, 33, 13)]), (0, (0, 1), 1, (0, 0), [(NOTA, 34, 12)])]]
+C['clasica'] = [dict(lleva=CORBATIN, ojo=o, ala=a, ladeo=l, cola=(0, 0), pico='cerrado', fx=f) for o, a, l, f in
+  [('cerrado', 'arriba', 0, [("u.\n.u\n.u\n..u", 6, 12)]), ('cerrado', 'arriba', 1, [("...u\n..u.\n.u..", 11, 11)]), ('normal', 'media', 1, [("uuuu", 3, 20), (NOTA, 33, 12)]), ('normal', 'media', 0, [("u...\n.uuu", 3, 20), (NOTA, 34, 9)]),
+   ('cerrado', 'arriba', 0, [("..u\n.u.\nu..", 10, 11), (NOTA2, 34, 6)]), ('cerrado', 'arriba', -1, [("u.\n.u\n.u\n..u", 4, 12), (NOTA2, 33, 3)]), ('normal', 'media', -1, [("uuuu", 1, 20)]), ('normal', 'media', 0, [("u...\n.uuu", 3, 20)])]]
+# Anime: cinta en la cabeza y barras de luz
+BARRA = ["ZZ..\n.ZZ.\n..ZZ", "ssssss", "..ZZ\n.ZZ.\nZZ..", "s\ns\ns\ns\ns"]
+C['anime'] = [dict(lleva=CINTA, ojo='feliz' if k % 2 else 'normal', pico='abierto' if k % 2 else 'cerrado', ala='arriba' if k % 4 < 2 else 'media', alto=[0, 2, 0, 0][k % 4], cuerpo=[1, 0, 1, 0][k % 4], patas='salto' if k % 4 == 1 else 'normal', gira=k > 3,
+  fx=[(BARRA[k % 4], [5, 3, 4, 7][k % 4] if k < 4 else [31, 31, 32, 32][k % 4], [10, 9, 19, 14][k % 4]), (BARRA[(k+2) % 4], [32, 32, 33, 33][k % 4] if k < 4 else [3, 3, 4, 5][k % 4], [20, 12, 14, 8][k % 4])]) for k in range(8)]
+C['romantica'] = [dict(lleva=ROSA, ojo='cerrado' if 2 <= k <= 5 else 'normal', ladeo=[0, 1, 1, 0, 0, -1, -1, 0][k], cuerpo=[0, 0, 1, 1, 0, 0, 1, 1][k], cola=(0, 0), fx=[(CORAZON, 32+k % 2, 13-k)] + ([(CORAZON, 3, 16-k)] if k > 3 else [])) for k in range(8)]
 PAN = ["uuuu\nuQuu\nuuu.\nuu..", ".uuu\nuuQu\n.uuu\n..uu", "..uu\n.uuu\nuuQu\nuuu.", "uu..\nuuu.\nuQuu\n.uuu"]
 C['folclor'] = [dict(ala='arriba', ojo=o, pico=p, patas=q, cuerpo=c, gira=g, cola=(0, 0), fx=[(PAN[k % 4], x, y)]) for k, (o, p, q, c, g, x, y) in enumerate(
   [('normal', 'cerrado', 'paso1', 0, 0, 5, 11), ('feliz', 'abierto', 'normal', 1, 0, 3, 13), ('normal', 'cerrado', 'paso2', 0, 0, 6, 9), ('feliz', 'abierto', 'normal', 1, 0, 8, 12),
@@ -327,18 +388,21 @@ HOJA['volanton'] = [volanton(), volanton(), volanton(abajo=1), volanton(abajo=1,
 HOJA['volanton-musica'] = [volanton(ojo='feliz', patas=p, abajo=b, ala=a, gira=g, pico=q, fx=f) for p, b, a, g, q, f in
   [(1, 0, 1, 0, 1, [(NOTA, 32, 12)]), (0, 1, 0, 0, 0, [(NOTA, 33, 10)]), (2, 0, 1, 0, 1, [(NOTA, 33, 8)]), (0, 1, 0, 0, 0, ()), (1, 0, 1, 1, 1, [(NOTA, 3, 12)]), (0, 1, 0, 1, 0, [(NOTA, 3, 10)]), (2, 0, 1, 1, 1, [(NOTA, 2, 8)]), (0, 1, 0, 1, 0, ())]]
 FILAS = list(HOJA)
-MS = dict(quieto=3600, habla=1300, duerme=4000, celebra=880, punk=720, tranquila=3600, bailable=1300, folclor=1500, busca=1500, duda=2400, carino=1500,
+MS = dict(quieto=3600, habla=1300, duerme=4000, celebra=880, punk=720, tranquila=3600, bailable=1300, folclor=1500, rap=1500, urbano=1280, electronica=1400, metal=900, jazz=3000, clasica=3000, anime=1200, romantica=3200, busca=1500, duda=2400, carino=1500,
           huevo=3200, nace=2400, polluelo=2800, volanton=2800, **{'huevo-musica': 1500, 'polluelo-musica': 1200, 'volanton-musica': 1300})
 
-def guardar(cuadros, ruta):
+def guardar(cuadros, ruta, otros={}):
+    """otros = colores que cambian respecto a COLOR (las formas adultas)."""
+    tinta = {**RGBA, **{k: tuple(int(v[i:i+2], 16) for i in (1, 3, 5)) + (255,) for k, v in otros.items()}}
     im = Image.new('RGBA', (W*N, H*len(FILAS)))
     px = im.load()
     for f, fila in enumerate(FILAS):
         for c, cu in enumerate(cuadros.get(fila, [])):
-            for y, x in zip(*np.nonzero(cu != '.')): px[c*W+int(x), f*H+int(y)] = RGBA[str(cu[y, x])]
+            for y, x in zip(*np.nonzero(cu != '.')): px[c*W+int(x), f*H+int(y)] = tinta[str(cu[y, x])]
     im.save(ruta, optimize=True)
 def main(sal):
     os.makedirs(sal, exist_ok=True)
     guardar(HOJA, f'{sal}/chucao.png')
+    for f in FORMAS: guardar({k: [adulto(**c, forma=f) for c in v] for k, v in C.items()}, f'{sal}/{f}.png', FORMAS[f]['color'])
     for r in ROPA: guardar({k: [adulto(**f, ropa=r) for f in v] for k, v in C.items()}, f'{sal}/{r}.png')
 if __name__ == '__main__': main(sys.argv[1])
