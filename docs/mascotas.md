@@ -56,9 +56,15 @@ Las fotos y carátulas de referencia **no se suben** al repositorio, que es púb
 - **Un sitio cada uno**: cabeza, cara, cuello, manos o espalda. Se lleva uno por sitio. Si el baile ya trae algo ahí, el accesorio se esconde.
 - **Calza en todas las mascotas y en todas las poses.** Revísalo al menos en `quieto`, `celebra`, `duerme`, `come` y un baile que gire.
 - **No tapa la cara.** Lo que se toca con la boca toca apenas el borde del pico o del hocico: la zampoña de Los Jaivas quedó mal cuando el pico se metía encima (M).
-- Si va a la altura de la boca o se toma con las manos, necesita **una hoja por mascota** (como la guitarra).
+- Si va a la altura de la boca o se toma con las manos, necesita **una hoja por mascota** (como la guitarra). La mano que lo sostiene se agrega a `MANO_DE`.
 - **Compara los colores con cada mascota**, sobre todo con Mamerta (dorada), Bodoca (blanca) y Juanito (amarillo).
 - **Se gana como un logro (M)**, con el aviso de «Logro obtenido». La meta se dice en pocas palabras y se cuenta con datos que ya existen; lo escuchado antes también vale.
+- **Los logros con niveles (M, 30-12-2026)** son otra cosa: se ganan por ordenar, escuchar y tocar; los dos primeros niveles dan comida (3 y 6
+  raciones) y el último, una medalla dorada que se ve en su rincón. Se agregan en `LOGROS` (`catalogo.js`).
+- **Daft Punk (M, 30-12-2026)**: los dos cascos, el dorado a las 30 canciones y el plateado a las 60. Tapan los ojos, como los lentes, pero no el pico.
+- **De animes (M, 30-12-2026)**: una canción es de un anime si su **artista** es el nombre del anime, sea opening, ending, banda sonora o
+  música incidental. Van en `ANIMES` (`animes.js`), a las 20 canciones, y son para los animes con más de 3 canciones en la Colección.
+- **Por género (M)**: a las 50 canciones. Los que van en la cabeza se esconden en los bailes que ya traen algo ahí.
 - **De bandas**: sirve algo propio de la banda o de su estilo (un instrumento, una prenda, su mascota), no el logo copiado. Las que Martin escucha mucho merecen uno hecho a mano (M). Se ganan escuchándola: la referencia son unas 30 canciones (M).
 
 ## Una mascota nueva

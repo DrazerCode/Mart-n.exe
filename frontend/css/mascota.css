@@ -155,6 +155,20 @@ div.rc-ficha { border-style: dashed; }
 .rc-ficha > small:first-child { position: absolute; left: 10px; top: 8px; font-family: var(--fuente-mono); font-size: 12px; }
 .rc-ficha > svg { position: absolute; right: 8px; top: 8px; }
 .rc-ficha .ms-dibujo { margin: -2px 0 6px; }
+/* Logros: la medalla, sus niveles y cuánto falta */
+.rc-grupo { font-family: var(--fuente-titulos); font-size: 17px; margin: 18px 0 10px; }
+.rc-grupo:first-child { margin-top: 0; }
+.rc-ficha.rc-logro { justify-content: flex-start; padding-top: 16px; gap: 3px; }
+.rc-ficha.rc-logro > svg { position: static; margin-bottom: 4px; }
+.rc-ficha.rc-logro.nose > svg { opacity: .55; }
+.rc-logro .rc-avance { margin: 5px 0 2px; }
+.rc-niveles { display: flex; gap: 5px; margin-bottom: 3px; }
+.rc-niveles i { width: 8px; height: 8px; background: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
+.rc-niveles .bronce { background: #B8683A; }
+.rc-niveles .plata { background: #A9B8CC; }
+.rc-niveles .oro { background: #DAA339; }
+.rc-medallas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.rc-medallas:empty { display: none; }
 .rc-avance { display: block; width: 70%; height: 8px; margin-top: 8px; background: linear-gradient(var(--acc) 0 0) 0 / var(--va) 100% no-repeat var(--soft); }
 .nose .ms-dibujo { filter: brightness(0); opacity: .28; }
 [data-modo="oscuro"] .nose .ms-dibujo { filter: brightness(0) invert(1); opacity: .16; }

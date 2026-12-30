@@ -133,10 +133,23 @@ type Metas struct {
 	Ensayo    int64         `json:"ensayo"`    // segundos
 	Racha     int           `json:"racha"`     // días seguidos de ensayo
 	Discos    int           `json:"discos"`
+
+	// Para los logros (0.11.7). Total son las canciones de la Colección.
+	Total       int   `json:"total"`
+	Calificadas int   `json:"calificadas"`
+	Letras      int   `json:"letras"`    // con letra, o que son instrumentales
+	Completos   int   `json:"completos"` // discos con carátula, año y género
+	Favoritas   int   `json:"favoritas"`
+	Distintos   int   `json:"distintos"` // artistas escuchados
+	Dias        int   `json:"dias"`      // días con alguna canción
+	Decadas     []int `json:"decadas"`   // de las canciones escuchadas: 1990, 2000…
+	Hojas       int   `json:"hojas"`     // canciones en el Cancionero
+	Tablaturas  int   `json:"tablaturas"`
+	Anime       int   `json:"anime"` // escuchas de canciones con la marca «Anime»
 }
 
 func (b *Biblioteca) Metas(ahora time.Time) (Metas, error) {
-	r := Metas{Generos: []GeneroOido{}, Artistas: []ArtistaOido{}}
+	r := Metas{Generos: []GeneroOido{}, Artistas: []ArtistaOido{}, Decadas: []int{}}
 	filas, err := b.bd.Query(`SELECT d.genero, count(*) FROM escuchas e JOIN canciones c ON c.id = e.cancion_id
 		JOIN discos d ON d.id = c.disco_id GROUP BY d.genero ORDER BY d.genero`)
 	if err != nil {
@@ -177,6 +190,58 @@ func (b *Biblioteca) Metas(ahora time.Time) (Metas, error) {
 		return r, err
 	}
 	total, err := b.Resumen()
-	r.Discos = total.Discos
-	return r, err
+	if err != nil {
+		return r, err
+	}
+	r.Discos, r.Total = total.Discos, total.Canciones
+	return r, b.contarLogros(&r, ahora.Location())
+}
+
+// contarLogros: lo que no sale de las escuchas por género y artista.
+func (b *Biblioteca) contarLogros(r *Metas, zona *time.Location) error {
+	if err := b.bd.QueryRow(`SELECT
+		(SELECT count(*) FROM canciones WHERE oculta = 0 AND calificacion > 0),
+		(SELECT count(*) FROM canciones WHERE oculta = 0 AND (tiene_letra = 1 OR letra_buscada = 1)),
+		(SELECT count(*) FROM discos d WHERE d.portada <> '' AND d.anio > 0 AND d.genero <> ''
+			AND EXISTS (SELECT 1 FROM canciones c WHERE c.disco_id = d.id AND c.oculta = 0)),
+		(SELECT count(*) FROM lista_canciones x JOIN listas l ON l.id = x.lista_id WHERE l.tipo = 'favoritas'),
+		(SELECT count(DISTINCT c.artista COLLATE NOCASE) FROM escuchas e JOIN canciones c ON c.id = e.cancion_id WHERE c.artista <> ''),
+		(SELECT count(*) FROM hojas), (SELECT count(*) FROM tablaturas),
+		(SELECT count(*) FROM escuchas e WHERE e.cancion_id IN (SELECT x.cancion_id FROM lista_canciones x
+			JOIN listas l ON l.id = x.lista_id WHERE l.tipo = 'marca' AND l.nombre = 'Anime' COLLATE NOCASE))`).
+		Scan(&r.Calificadas, &r.Letras, &r.Completos, &r.Favoritas, &r.Distintos, &r.Hojas, &r.Tablaturas, &r.Anime); err != nil {
+		return err
+	}
+	decadas, err := b.bd.Query(`SELECT DISTINCT d.anio / 10 * 10 FROM escuchas e JOIN canciones c ON c.id = e.cancion_id
+		JOIN discos d ON d.id = c.disco_id WHERE d.anio > 0 ORDER BY 1`)
+	if err != nil {
+		return err
+	}
+	defer decadas.Close()
+	for decadas.Next() {
+		var d int
+		if err := decadas.Scan(&d); err != nil {
+			return err
+		}
+		r.Decadas = append(r.Decadas, d)
+	}
+	if err := decadas.Err(); err != nil {
+		return err
+	}
+	// Los días se cuentan en la hora local, que SQLite no sabe con horario de verano.
+	fechas, err := b.bd.Query(`SELECT fecha FROM escuchas`)
+	if err != nil {
+		return err
+	}
+	defer fechas.Close()
+	dias := map[string]bool{}
+	for fechas.Next() {
+		var f int64
+		if err := fechas.Scan(&f); err != nil {
+			return err
+		}
+		dias[time.Unix(f, 0).In(zona).Format(formatoDia)] = true
+	}
+	r.Dias = len(dias)
+	return fechas.Err()
 }

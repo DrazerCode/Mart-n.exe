@@ -72,6 +72,25 @@ func TestHabitosYMetas(t *testing.T) {
 	if m.Canciones != 4 || m.Ensayo != 650 || m.Racha != 1 || m.Discos != 3 || len(m.Generos) != 2 {
 		t.Errorf("metas: %+v", m)
 	}
+	// Lo de los logros: días (en la hora de aquí), décadas, calificadas, completos…
+	b.bd.Exec(`UPDATE discos SET anio = 1987, portada = 'x' WHERE id = ?`, uno.ID)
+	b.bd.Exec(`UPDATE discos SET anio = 0 WHERE id = ?`, otro.ID)
+	todas, _ := b.TodasLasCanciones()
+	b.Calificar(todas[0].ID, 4)
+	b.MarcarFavoritas([]int64{todas[0].ID, todas[1].ID}, true)
+	var oida int64 // la del disco que se escuchó 3 veces
+	b.bd.QueryRow(`SELECT cancion_id FROM escuchas GROUP BY cancion_id ORDER BY count(*) DESC LIMIT 1`).Scan(&oida)
+	if _, err := b.CrearMarca("anime"); err != nil {
+		t.Fatal(err)
+	}
+	b.bd.Exec(`INSERT INTO lista_canciones (lista_id, cancion_id, posicion, agregada) SELECT id, ?, 0, 0 FROM listas WHERE nombre = 'anime'`, oida)
+	l, err := b.Metas(time.Date(2026, 12, 22, 20, 0, 0, 0, zona))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l.Dias != 3 || len(l.Decadas) != 1 || l.Decadas[0] != 1980 || l.Calificadas != 1 || l.Favoritas != 2 || l.Completos != 2 || l.Total != len(todas) || l.Hojas != 0 || l.Anime != 3 {
+		t.Errorf("logros: %+v", l)
+	}
 	veces := 0
 	for _, a := range m.Artistas {
 		veces += a.Veces

@@ -2,6 +2,8 @@
 // Más de la mitad de la música de Martin no trae género, y así la mascota bailaba siempre lo mismo.
 import { escuchar, llamar } from "../go.js";
 import { plano } from "../formato.js";
+import { marcasDe } from "../marcas.js";
+import { baileDe } from "./animaciones.js";
 
 let porArtista = null, pidiendo = false;
 escuchar("musica:cambio", () => { porArtista = null; });
@@ -21,6 +23,9 @@ export function generosPorArtista(discos) {
 // alSaber se llama si hubo que ir a buscarlo: la primera vez no está a mano.
 export function generoDe(cancion, alSaber) {
   if (!cancion || cancion.genero) return cancion?.genero || "";
+  // Una marca como «Anime» también dice qué música es.
+  const marca = marcasDe(cancion).find((x) => baileDe(x) !== "bailable");
+  if (marca) return marca;
   if (porArtista) return porArtista.get(plano(cancion.artista)) || "";
   if (!pidiendo) {
     pidiendo = true;

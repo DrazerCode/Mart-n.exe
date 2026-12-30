@@ -1,8 +1,8 @@
 // logro.js: el aviso de «Logro obtenido», sobre la barra de reproducción: un accesorio, con
-// «Ponérselo», o una mascota secreta. Se muestra de a uno.
+// «Ponérselo», una mascota secreta o una medalla con su premio. Se muestra de a uno.
 import { ir } from "../rutas.js";
-import { cuantos } from "../formato.js";
-import { ACCESORIOS, NOMBRES } from "./catalogo.js";
+import { cuantos, numero } from "../formato.js";
+import { ACCESORIOS, LOGROS, NOMBRES } from "./catalogo.js";
 import { htmlDibujo } from "./dibujo.js";
 import { gesticular } from "./mascota.js";
 import { etapaDe, vestir } from "./reglas.js";
@@ -62,3 +62,17 @@ export const mostrarSecreta = (quien, { texto }, despues) => mostrar({
   titulo: "Mascota secreta", nombre: NOMBRES[quien], texto: `${texto}. Viene en el próximo huevo.`, boton: "Ver",
   accion: () => { abrirAlbum(quien); ir("#/mascota"); },
 }, despues);
+
+// Uno o varios niveles de los logros. Los premios se dicen juntos.
+export function mostrarMedallas({ ganados, raciones }, despues) {
+  const distintos = [...new Set(ganados.map((g) => g.id))], solo = distintos.length === 1;
+  const { id, meta } = ganados.at(-1); // si es uno solo con dos niveles de una vez, se dice el más alto
+  const doradas = ganados.filter((g) => g.nivel === LOGROS[g.id].metas.length - 1).length;
+  const premio = [raciones && `+${cuantos(raciones, "ración", "raciones")}`, doradas && cuantos(doradas, "medalla dorada", "medallas doradas")].filter(Boolean).join(" y ");
+  mostrar({
+    dibujo: htmlDibujo(aspecto(), "celebra"),
+    titulo: "Logro obtenido", nombre: solo ? LOGROS[id].nombre : cuantos(distintos.length, "logro", "logros"),
+    texto: `${solo ? `${numero(meta)} ${LOGROS[id].que}` : distintos.map((x) => LOGROS[x].nombre).join(", ")}. ${premio}`,
+    boton: "Ver", accion: () => { abrirPestana("logros"); ir("#/mascota"); },
+  }, despues);
+}

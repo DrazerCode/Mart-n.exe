@@ -839,6 +839,7 @@ button.volver svg { width: 18px; height: 18px; }
 .md-campo input::placeholder { color: var(--mut); font-style: italic; }
 .md-faltan { font-size: 12px; min-height: 16px; margin-top: 4px; }
 .md-archivo { font-family: var(--fuente-mono); font-size: 12px; margin-top: 14px; word-break: break-all; }
+#md-letra-detalle { display: flex; gap: 6px; margin-left: auto; flex: 0 0 auto; }
 .md-cancion .panel-cabecera h3 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .md-barra {
   position: sticky; bottom: 0; display: flex; align-items: center; gap: 10px; margin: 0 -28px -26px; padding: 12px 28px;

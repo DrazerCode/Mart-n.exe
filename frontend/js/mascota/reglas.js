@@ -6,7 +6,7 @@
 //
 // Los números de las reglas están todos en REGLAS: se cambian ahí.
 import { baileDe } from "./animaciones.js";
-import { ACCESORIOS, COMIDAS, FORMAS, HABITOS, MASCOTAS, PREDILECTA, SECRETAS } from "./catalogo.js";
+import { ACCESORIOS, COMIDAS, FORMAS, HABITOS, LOGROS, MASCOTAS, PREDILECTA, SECRETAS, esUltimo, metaDe } from "./catalogo.js";
 
 export const REGLAS = {
   cantos: 5,                 // canciones para que el huevo eclosione
@@ -19,6 +19,7 @@ export const REGLAS = {
   lleno: 5, bien: 3,         // un día está bien cuidado con las tres barras en 3 de 5
   baile: 7, estrella: 14,    // días bien cuidados
   canciones: 3,              // para una ración
+  premios: [3, 6],           // raciones por el primer y el segundo nivel de un logro; el último da la medalla dorada
   tope: { gusto: 2, descubridor: 3, aviso: 2, tarea: 3 }, // raciones de cada tipo por día
   arbustos: 3,
   ausencia: 182,             // días de calendario sin abrir la app: se fue al bosque
@@ -38,7 +39,7 @@ const huevo = (quien) => ({ quien, dia: 0, cantos: 0, forma: "", bien: [], desde
 export const estadoNuevo = (azar = Math.random) => ({
   version: VERSION, dia: "", vida: huevo(sortear([], azar)), vidas: [], hoy: { ...HOY },
   despensa: Object.fromEntries(Object.keys(COMIDAS).map((c) => [c, 0])), raciones: 0, canciones: 0, ensayo: 0,
-  apodos: {}, logros: {}, ropa: {}, cuidados: {}, nota: "",
+  apodos: {}, logros: {}, medallas: {}, ropa: {}, cuidados: {}, nota: "",
 });
 // Un estado guardado por una versión anterior puede no traer todos los campos.
 export const completar = (e) => ({ ...estadoNuevo(() => 0), ...e });
@@ -239,7 +240,22 @@ export const revisarLogros = (e, metas, hoy) => con(e, (n, pasa) => {
     if (n.vida.dia < 1) n.vida.quien = q;
     pasa("secreta", { quien: q });
   }
+  // Los logros con niveles: medallas[id] son las fechas de cada nivel ganado.
+  const ganados = [];
+  let raciones = 0;
+  for (const [id, l] of Object.entries(LOGROS)) {
+    const suyas = (n.medallas[id] ||= []);
+    while (suyas.length < l.metas.length && l.va(metas) >= metaDe(id, suyas.length, metas)) {
+      const nivel = suyas.length;
+      suyas.push(hoy);
+      ganados.push({ id, nivel, meta: metaDe(id, nivel, metas) });
+      if (!esUltimo(id, nivel)) raciones += REGLAS.premios[nivel];
+    }
+  }
+  for (let i = 0; i < raciones; i++) racion(n, () => {}); // se cuentan juntas en el aviso
+  if (ganados.length) pasa("medallas", { ganados, raciones });
 });
+export const doradas = (e) => Object.keys(LOGROS).filter((id) => e.medallas[id]?.length === LOGROS[id].metas.length);
 export const vestir = (e, accesorio) => con(e, (n) => {
   if (!n.logros[accesorio]) return;
   const { sitio } = ACCESORIOS[accesorio];
