@@ -64,7 +64,7 @@ func leerFicha(ruta string) ficha {
 	} else if f.artista != "" {
 		f.artistaDisco = f.artista
 	}
-	f.genero = limpio(m.Genre())
+	f.genero = metadatos.LimpiarGenero(m.Genre()) // «17» y «(17)» son «Rock»: el código de los MP3 antiguos
 	f.anio = m.Year()
 	f.pista, _ = m.Track()
 	f.numDisco, _ = m.Disc()

@@ -8,7 +8,6 @@ import (
 	"context"
 	"errors"
 	"math"
-	"net/url"
 	"sync"
 	"time"
 
@@ -217,5 +216,5 @@ func (s *Servicio) GuardarUbicacion(hoja int64, ubicacion string) error {
 // BuscarAcordesEnInternet abre el navegador con la búsqueda ya escrita. La app no baja los
 // acordes: los sitios no lo permiten. Martin elige la página, copia y pega.
 func (s *Servicio) BuscarAcordesEnInternet(que string) error {
-	return application.Get().Browser.OpenURL("https://www.google.com/search?q=" + url.QueryEscape(que))
+	return s.BuscarEnGoogle(que, false)
 }

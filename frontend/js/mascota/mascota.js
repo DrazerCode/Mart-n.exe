@@ -26,6 +26,7 @@ import { Dibujo, cambiar } from "./dibujo.js";
 import { hayLogro, mostrarLogro, mostrarSecreta } from "./logro.js";
 import { escucharTareas, tareas } from "./tareas.js";
 import { turnoDe } from "./trabajos.js";
+import { generoDe } from "./genero-artista.js";
 import { aspecto, hacer, iniciar, mirarLogros, nombreDe, revisarDia, vida } from "./vida.js";
 import { premiar } from "./reglas.js";
 
@@ -123,7 +124,8 @@ function pintarCallar() {
 // La animación de ahora. La usa también su rincón, para que las dos hagan lo mismo.
 export function animacionAhora() {
   if (reproductor.sonando) duerme = false;
-  const suena = reproductor.sonando, { genero, artista } = reproductor.actual || {};
+  const suena = reproductor.sonando, { artista } = reproductor.actual || {};
+  const genero = generoDe(reproductor.actual, pintar);
   const turno = turnoDe(vida.estado?.vida.dia ? tareas.lista : [], vuelta, suena); // un huevo no trabaja
   return animacionDe({ gesto, suena, genero, artista, duerme, ...turno });
 }

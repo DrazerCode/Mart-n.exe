@@ -46,7 +46,9 @@ Las fotos y carátulas de referencia **no se suben** al repositorio, que es púb
 - **Un baile distinto para cada tipo de música (M).** Los de rock chileno llevan a Concepción: el Campanil, la lluvia y el Biobío (M).
 - Lo que va detrás se pone en `fondo`; lo de adelante, en `fx`.
 - Las manos que tocan un instrumento van del color de cada mascota (`MANOS`).
-- **Quién lo baila**: el artista gana al género, y el género específico va antes que el general («ska punk» es ska). Agrega casos a la prueba de `baileDe`.
+- **Quién lo baila**: el artista gana al género, y el género específico va antes que el general («ska punk» es ska). En uno con varios («Funk/Rock Chileno») manda el primero, y «Rock» a secas cede ante los demás. Un género mal escrito se entiende igual (M, 30-12-2026), y si falta se usa el de su artista. Agrega casos a la prueba de `baileDe`.
+- **Las crías tienen cuatro bailes (M, 30-12-2026)**, uno por familia: rock, ritmo, fiesta y calma (`DE_CRIA`). Un baile nuevo de adulta se
+  suma a su familia. Se revisan con `python3 muestra.py salida.gif crias <familia>`.
 - **La fila va al final de la hoja**, para no correr las de antes. Hay que rehacer todas las hojas y sumarla a `ANIMACIONES`, y a `BAILES` si se muestra en el rincón.
 
 ## Un accesorio nuevo
@@ -77,6 +79,7 @@ Las fotos y carátulas de referencia **no se suben** al repositorio, que es púb
 - **Habla poco**: un aviso cada media hora como mucho, y cada tipo descansa sus días. Si se ignora, descansa más (M). Todo aviso dice algo útil y trae un botón que lo resuelve.
 - **No molesta**: callada en Karaoke y en el modo escenario (M), con una ventana abierta o silenciada. No tapa lo que se está usando.
 - **Sus palabras** son cortas, cercanas y en español. Nunca reta ni culpa por no haber entrado.
+- **La comida predilecta llena el doble (M, 30-12-2026)**: Maqui el maqui, Mamerta el hueso, Bodoca la croqueta y Juanito la sandía.
 - **Los cuidados suman (M)**: si dan comida o ánimo sin esfuerzo, llevan un tope por día. Todos los números van en `REGLAS`.
 - **Gasta lo mínimo**: un solo reloj, detenido con la ventana minimizada, y quieta si Windows pide menos movimiento.
 - Valen también las [normas de la app](normas.md): se cierra al hacer clic fuera, se maneja con teclado y no lleva textos de ayuda.

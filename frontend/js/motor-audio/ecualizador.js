@@ -9,6 +9,8 @@
 //   - Ajustes guardados para una canción, un disco o un artista: mandan sobre todo lo
 //     demás (en ese orden) y se aplican solos cuando esa canción suena, en cualquier modo.
 
+import { arreglarGenero } from "../generos.js";
+
 export const FRECUENCIAS = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 export const ETIQUETAS = ["32", "64", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
 export const MAX_DB = 12;
@@ -35,7 +37,7 @@ const POR_GENERO = [
 export const normalizarGenero = (g) => String(g || "").toLocaleLowerCase("es").replace(/\s+/g, " ").trim();
 
 export function presetParaGenero(genero) {
-  const g = normalizarGenero(genero);
+  const g = arreglarGenero(genero); // «reguetón», «regge»… se entienden igual
   if (!g) return "plano";
   for (const [palabras, preset] of POR_GENERO) if (palabras.some((p) => g.includes(p))) return preset;
   return "plano";

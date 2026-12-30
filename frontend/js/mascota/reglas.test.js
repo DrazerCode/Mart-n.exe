@@ -38,6 +38,9 @@ test("qué fila se dibuja según la forma", () => {
   assert.equal(filaDe("huevo", "punk", 2), "huevo-2");
   assert.equal(filaDe("polluelo", "duerme"), "polluelo");
   assert.equal(filaDe("volanton", "come"), "volanton-musica");
+  assert.deepEqual(["punk", "urbano", "ska", "jazz", "bailable"].map((b) => filaDe("polluelo", b)), ["polluelo-rock", "polluelo-ritmo", "polluelo-fiesta", "polluelo-calma", "polluelo-musica"]);
+  assert.equal(filaDe("volanton", "rock-chileno"), "volanton-rock");
+  assert.equal(filaDe("huevo", "punk"), "huevo-musica");
   for (const f of ["huevo", "polluelo", "volanton", "chucao"]) for (const a of Object.keys(ANIMACIONES)) assert.ok(ANIMACIONES[filaDe(f, a)], `${f} ${a}`);
 });
 
@@ -215,4 +218,15 @@ test("ninguna regla cambia el estado que recibe", () => {
   const e = Object.freeze(nacida()), antes = JSON.stringify(e);
   oir(e, T); ensayar(e, 900, T); premiar(e, "aviso"); buscarEn(e, 0); cuidar(e, "juega"); pasarDia(e, { hoy: "2027-01-01" });
   assert.equal(JSON.stringify(e), antes);
+});
+
+test("la comida predilecta llena el doble", () => {
+  const con = (quien, comida) => {
+    const e = estadoNuevo(() => 0);
+    Object.assign(e.vida, { quien, dia: 3, barriga: 1 });
+    e.despensa[comida] = 1;
+    return alimentar(e, comida).estado.vida.barriga;
+  };
+  assert.deepEqual([con("bodoca", "croqueta"), con("mamerta", "hueso"), con("maqui", "maqui"), con("juanito", "sandia")], [3, 3, 3, 3]);
+  assert.equal(con("bodoca", "hueso"), 2);
 });

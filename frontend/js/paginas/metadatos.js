@@ -131,6 +131,21 @@ export function activarMetadatos(raiz, ruta) {
       avisar(err?.message || "No se pudo guardar la letra");
     }
   });
+  // Buscar en Google (Martin, 30-12-2026): la canción, o la carátula del disco en Imágenes. Con lo que
+  // se ve en pantalla, aunque no se haya guardado.
+  const botonCaratula = () => `<button type="button" class="boton chico" data-google="caratula">${iconos.buscar}Buscar carátula</button>`;
+  $("#md-cuerpo").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-google]");
+    if (!b || !ficha) return;
+    e.stopPropagation();
+    const caratula = b.dataset.google === "caratula";
+    const i = caratula ? 0 : Number(b.dataset.google), c = editado[i] || {};
+    const que = caratula
+      ? [c.artistaDisco || c.artista || "", c.disco || c.titulo || ficha.canciones[i].archivo.replace(/\.[^.]+$/, ""), "carátula"]
+      : [c.artista || c.artistaDisco || "", c.titulo || ficha.canciones[i].archivo.replace(/\.[^.]+$/, "")];
+    confirmar(b);
+    llamar("musica.Servicio.BuscarEnGoogle", que.filter(Boolean).join(" "), caratula).catch(() => avisar("No se pudo abrir el navegador"));
+  });
   $("#md-volver").onclick = () => ir(asistente ? "#/musica/metadatos/automatico" : deAgregar ? "#/musica/agregar" : "#/musica/coleccion");
   $("#md-volver span").textContent = asistente ? "Volver a Metadatos" : deAgregar ? "Volver a Agregar" : "Volver a la Colección";
 
@@ -436,7 +451,8 @@ export function activarMetadatos(raiz, ruta) {
         <button class="md-rev-portada ${portadaElegida === o.id ? "elegida" : ""}" data-portada="${o.id}" ${opciones.length === 1 ? "tabindex='-1'" : ""}>
           <span class="md-rev-img">${o.html}</span><span class="md-rev-pie">${o.nombre}</span>
         </button>`).join("")}</div>
-      <button class="boton chico" id="md-otra-portada">${iconos.editar}Elegir imagen…</button>`;
+      <button class="boton chico" id="md-otra-portada">${iconos.editar}Elegir imagen…</button>
+      ${botonCaratula()}`;
     caja.querySelectorAll("[data-portada]").forEach((b) => {
       b.onclick = () => {
         if (opciones.length === 1) return;
@@ -549,6 +565,7 @@ export function activarMetadatos(raiz, ruta) {
           <span class="md-rev-fin">
             ${c.conFlac ? '<span class="marca-flac">FLAC</span>' : ""}
             ${separable ? `<button type="button" class="md-letra con-letra" data-solo="${c.id}" title="Editar solo esta canción" aria-label="Editar solo esta canción">${iconos.editar}</button>` : ""}
+            <button type="button" class="md-letra con-letra" data-google="${i}" title="Buscar en Google" aria-label="Buscar en Google">${iconos.buscar}</button>
             ${botonLetra(c, i)}
             <i class="md-punto ${estado}" title="${texto(faltan.length ? `Falta: ${faltan.join(", ")}` : "Completa")}"></i>
             <button class="md-revertir" data-revertir title="Dejar como estaba" aria-label="Dejar la canción como estaba" ${cambiada ? "" : "hidden"}>${iconos.restablecer}</button>
@@ -630,6 +647,7 @@ export function activarMetadatos(raiz, ruta) {
             <div class="md-portada">
               <div class="md-portada-img" id="md-portada"></div>
               <button class="boton chico" id="md-cambiar-portada">${iconos.editar}Cambiar portada</button>
+              ${botonCaratula()}
               <span class="apagado md-portada-info" id="md-portada-info"></span>
             </div>
             <div class="md-campos" id="md-campos-disco"></div>

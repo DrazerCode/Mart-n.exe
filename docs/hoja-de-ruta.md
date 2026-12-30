@@ -93,6 +93,18 @@ Se parte por la revisión general, mientras Martin usa la app.
 Pedidos de Martin durante la revisión (29-12-2026), hechos en la 0.11.2: MusicBrainz solo sugiere en Metadatos, botones de
 reproducción en la barra de tareas, y artista desde el nombre del archivo.
 
+### Pedidos de uso (30-12-2026)
+
+Lo que Martin anotó al usar la app. Orden: arreglos, logros, bailes y lo más escuchado.
+
+1. **Arreglos** (0.11.6, hecho): géneros parecidos, comida predilecta, flecha de volver, carátula que lleva a la canción y buscar en Google.
+2. **Bailes de las crías** (0.11.6, hecho): uno por familia de música, para que no solo salten.
+3. **Logros**: por ordenar metadatos, puntuar canciones y escuchar géneros. Avisan al conseguirse, algunos dan premio y tienen un lugar
+   donde verse. Con Daft Punk se gana su casco.
+4. **Bailes**: rock argentino y grunge.
+5. **Artistas favoritos**: Bersuit Vergarabat y The Smashing Pumpkins, cada uno con su accesorio.
+6. **Lo más escuchado** por mes, semestre y año en el Inicio, con una presentación para el semestre y el año.
+
 ### Marcas y listas de YouTube
 
 Decisiones de Martin (28-12-2026):

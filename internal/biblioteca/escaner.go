@@ -14,6 +14,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/DrazerCode/Mart-n.exe/internal/metadatos"
 )
 
 // Resultado resume una lectura.
@@ -34,11 +36,44 @@ type Progreso struct {
 
 // Leer lee todas las carpetas conectadas.
 func (b *Biblioteca) Leer(avisar func(Progreso)) (Resultado, error) {
+	if err := b.nombrarGeneros(); err != nil {
+		return Resultado{}, err
+	}
 	carpetas, err := b.Carpetas()
 	if err != nil {
 		return Resultado{}, err
 	}
 	return b.leerCarpetas(carpetas, avisar)
+}
+
+// nombrarGeneros pone nombre a los géneros que quedaron guardados como número («17» es «Rock»).
+// Hasta la 0.11.5 se guardaban tal cual venían en el archivo.
+func (b *Biblioteca) nombrarGeneros() error {
+	filas, err := b.bd.Query(`SELECT DISTINCT genero FROM discos WHERE genero GLOB '[0-9(]*'`)
+	if err != nil {
+		return err
+	}
+	var generos []string
+	for filas.Next() {
+		var g string
+		if err := filas.Scan(&g); err != nil {
+			filas.Close()
+			return err
+		}
+		generos = append(generos, g)
+	}
+	filas.Close()
+	if err := filas.Err(); err != nil {
+		return err
+	}
+	for _, g := range generos {
+		if nombre := metadatos.LimpiarGenero(g); nombre != g {
+			if _, err := b.bd.Exec(`UPDATE discos SET genero = ? WHERE genero = ?`, nombre, g); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // LeerCarpeta lee una sola carpeta.

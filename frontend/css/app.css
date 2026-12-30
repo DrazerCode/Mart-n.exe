@@ -25,6 +25,10 @@ button { font: inherit; color: inherit; }
 .marca { display: flex; align-items: center; gap: 10px; padding: 0 8px; }
 .marca img { width: 36px; height: 36px; }
 .marca span { font-family: var(--fuente-titulos); font-weight: 700; font-size: 20px; }
+.atras { margin-left: auto; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--sideMut); cursor: pointer; }
+.atras:hover:not(:disabled) { background: var(--sideAct); color: var(--sideTx); }
+.atras:disabled { opacity: .35; cursor: default; }
+.atras svg { width: 19px; height: 19px; }
 
 .titulo-grupo { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--sideMut); padding: 0 12px 6px; }
 nav.areas { display: flex; flex-direction: column; gap: 4px; }
@@ -139,6 +143,9 @@ h2.titulo-pagina { font-family: var(--fuente-titulos); font-weight: 700; font-si
   background: var(--panel); border-top: 1px solid var(--line);
 }
 .br-cancion { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.br-ver { padding: 0; border: 0; background: none; border-radius: 8px; flex: 0 0 54px; display: block; cursor: pointer; }
+.br-ver .br-portada { display: grid; }
+.br-ver:hover { filter: brightness(1.12); }
 .br-portada { width: 54px; height: 54px; border-radius: 8px; object-fit: cover; flex: 0 0 54px; }
 .br-textos { min-width: 0; }
 .br-titulo { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
