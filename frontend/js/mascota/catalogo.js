@@ -77,8 +77,8 @@ export const COMIDAS = {
 
 // Cuántas canciones que bailan así (o de esos bailes) hay en las Metas de Go.
 const deBaile = (...bailes) => (m) => m.generos.reduce((n, g) => n + (bailes.includes(baileDe(g.genero)) ? g.veces : 0), 0);
-// Cuántas canciones de esa banda se escucharon. En un compilado puede estar solo en la canción.
-const deBanda = (banda) => (m) => m.artistas.reduce((n, a) => n + (esArtista(a.artista, banda) || esArtista(a.disco, banda) ? a.veces : 0), 0);
+// Cuántas canciones de esa banda (o de varios nombres) se escucharon. En un compilado puede estar solo en la canción.
+const deBanda = (...bandas) => (m) => m.artistas.reduce((n, a) => n + (bandas.some((b) => esArtista(a.artista, b) || esArtista(a.disco, b)) ? a.veces : 0), 0);
 const porBanda = (nombre, sitio, banda, mas = {}) => ({ nombre, sitio, texto: `30 canciones de ${banda}`, meta: 30, van: deBanda(banda), ...mas });
 
 // Los accesorios, del que va más abajo al que va encima. Uno por sitio. van(metas) dice cuánto va.
@@ -88,12 +88,17 @@ export const ACCESORIOS = {
   skate: porBanda("Skate", "espalda", "blink-182"),
   franela: porBanda("Camisa de franela", "cuello", "Pearl Jam"),
   poncho: porBanda("Poncho", "cuello", "Los Jaivas"),
+  pepper: porBanda("Chaqueta de Pepper", "cuello", "The Beatles"),
   bufanda: { nombre: "Bufanda", sitio: "cuello", texto: "7 días seguidos de ensayo", meta: 7, van: (m) => m.racha },
   cadena: { nombre: "Cadena", sitio: "cuello", texto: "100 canciones urbanas", meta: 100, van: deBaile("urbano") },
   guitarra: { nombre: "Guitarrita", sitio: "manos", texto: "10 horas de ensayo", meta: 36000, van: (m) => m.ensayo, propia: true },
   trompeta: porBanda("Trompeta", "manos", "Ska-P", { propia: true }),
   zampona: porBanda("Zampoña", "manos", "Los Jaivas", { propia: true }),
+  candelabro: porBanda("Candelabro", "manos", "Candelabro", { propia: true }),
+  violin: porBanda("Violín", "manos", "Mägo de Oz", { propia: true }),
   lentes: { nombre: "Lentes", sitio: "cara", texto: "100 discos en la Colección", meta: 100, van: (m) => m.discos },
+  antiparras: porBanda("Antiparras", "cabeza", "Digimon", { van: deBanda("Digimon Adventure", "Digimon", "Wada Kouji", "Kouji Wada") }),
+  espinas: porBanda("Corona de espinas", "cabeza", "Kendrick Lamar"),
   audifonos: { nombre: "Audífonos", sitio: "cabeza", texto: "1.000 canciones escuchadas", meta: 1000, van: (m) => m.canciones },
   chupalla: { nombre: "Chupalla", sitio: "cabeza", texto: "100 canciones de folclor", meta: 100, van: deBaile("folclor") },
   cresta: { nombre: "Mohicano", sitio: "cabeza", texto: "200 canciones de punk y rock", meta: 200, van: deBaile("punk", "rock-chileno", "rocanrol", "rock-indie") },

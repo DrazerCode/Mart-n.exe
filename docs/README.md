@@ -1877,7 +1877,8 @@ Se abre con la casita que está junto a la mascota (`#/mascota`, `paginas/mascot
   día en el estado de la mascota.
 - **Accesorios** (`ACCESORIOS` en `catalogo.js`): cada uno dice su sitio, su meta y cómo se cuenta con `Metas` (Go). Se revisan al
   abrir la app, al escuchar una canción y al ensayar, y vale todo lo escuchado antes. **Para sumar otra banda** basta una línea con
-  `porBanda("Nombre", "sitio", "Banda")` y su hoja de dibujos.
+  `porBanda("Nombre", "sitio", "Banda")` y su hoja de dibujos. Si la banda aparece con varios nombres, `van: deBanda("Uno", "Otro")` los suma (Digimon y Wada Kouji).
+  El candelabro y el violín se sostienen con la mano (`MANO_DE`, `sprites.py`) y se sueltan al bajar la cabeza para comer.
 - **Reconocer a un artista** (`esArtista`, `animaciones.js`): sin tildes ni guiones, con invitados y en compilados. Con eso el artista
   gana al género en los bailes: los que tienen uno propio están en `BAILE_DE_ARTISTA`.
 - **Juanito** está en `SECRETAS`. A las 300 canciones de Chancho en Piedra queda en `logros`, y `sortear` lo saca seguro mientras no

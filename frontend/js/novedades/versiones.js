@@ -25,6 +25,9 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.6", nombre: "Cinco bandas más", fecha: "2026-12-30", cambios: [
+    { icono: "corazon", titulo: "Cinco accesorios nuevos", texto: "Candelabro, antiparras de Digimon, violín de Mägo de Oz, corona de Kendrick Lamar y chaqueta de Sgt. Pepper. Se ganan con 30 canciones de cada uno." },
+  ] },
   { version: "0.11.5", nombre: "El álbum", fecha: "2026-12-30", cambios: [
     { icono: "varita", titulo: "Ocho formas por mascota", texto: "Al crecer toma la forma de lo que hiciste más que de costumbre. La pestaña Vida muestra hacia dónde va." },
     { icono: "coleccion", titulo: "El álbum", texto: "Guarda cada forma que consigues, con su historia y una estrella si la cuidaste bien." },

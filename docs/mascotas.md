@@ -54,7 +54,7 @@ Las fotos y carátulas de referencia **no se suben** al repositorio, que es púb
 - **Un sitio cada uno**: cabeza, cara, cuello, manos o espalda. Se lleva uno por sitio. Si el baile ya trae algo ahí, el accesorio se esconde.
 - **Calza en todas las mascotas y en todas las poses.** Revísalo al menos en `quieto`, `celebra`, `duerme`, `come` y un baile que gire.
 - **No tapa la cara.** Lo que se toca con la boca toca apenas el borde del pico o del hocico: la zampoña de Los Jaivas quedó mal cuando el pico se metía encima (M).
-- Si va a la altura de la boca o se toma con las manos, necesita **una hoja por mascota** (como la guitarra).
+- Si va a la altura de la boca o se toma con las manos, necesita **una hoja por mascota** (como la guitarra). La mano que lo sostiene se agrega a `MANO_DE`.
 - **Compara los colores con cada mascota**, sobre todo con Mamerta (dorada), Bodoca (blanca) y Juanito (amarillo).
 - **Se gana como un logro (M)**, con el aviso de «Logro obtenido». La meta se dice en pocas palabras y se cuenta con datos que ya existen; lo escuchado antes también vale.
 - **De bandas**: sirve algo propio de la banda o de su estilo (un instrumento, una prenda, su mascota), no el logo copiado. Las que Martin escucha mucho merecen uno hecho a mano (M). Se ganan escuchándola: la referencia son unas 30 canciones (M).
