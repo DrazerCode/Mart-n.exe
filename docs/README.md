@@ -126,6 +126,7 @@ Mart-n.exe/
       metadatos.js        lógica del editor de metadatos (qué falta, valores comunes, contar cambios, capas de la revisión, discos por arreglar; con pruebas)
     remoto/               la página del teléfono: index.html, remoto.js, remoto.css, íconos y manifest
     js/mascota/           Maqui, Mamerta y Bodoca: bailes, avisos, menú y las reglas de su vida (ver «Mascota»)
+    js/videojuegos/       órdenes, filtros y cajas del Catálogo, sin pantalla (con pruebas; ver «Videojuegos»)
     js/novedades/         qué cambió en cada versión, la ventana al actualizar y el registro de Ajustes
     js/paginas/           una página por archivo (coleccion.js arma la Colección, inicio-area.js el inicio de cada área, sonido.js el ecualizador, metadatos.js el editor de metadatos)
   build/windows/          ícono (chucao) y manifiesto del .exe (la versión la pone herramientas/poner_version.py)
@@ -156,6 +157,7 @@ En Windows: `%AppData%\Martin.exe\` (en Linux: `~/.config/Martin.exe/`).
 
 - `martin.db`: la base de datos. Se puede abrir con [DB Browser for SQLite](https://sqlitebrowser.org) para mirarla.
 - `portadas/`: miniaturas de las portadas.
+- `juegos.db`: la base de Videojuegos, aparte de la de Música (ver «Videojuegos»).
 - `errores.log`: registro de errores. Cada línea dice cuándo, en qué versión, de dónde vino
   (`go`, `wails`, `interfaz`, `caída`) y el mensaje. Si el reproductor salta una canción porque no pudo leerla, también queda aquí («canción saltada»). En **Ajustes › Registro de errores** se ven los
   últimos, se abre el archivo («Mostrar archivo») y se vacía. Pasado 1 MB se renombra a `errores.anterior.log`.
@@ -1916,3 +1918,40 @@ Se abre con la casita que está junto a la mascota (`#/mascota`, `paginas/mascot
   frases y su avance debajo de ella. Con música se turnan: 10 segundos trabaja y 30 baila. Al terminar celebra y cuenta qué
   encontró, o duda si hubo un problema. Lo que dice se apaga en Avisos, «Tareas terminadas».
 - **Arreglado de paso**: el botón de un aviso ejecutaba su acción dos veces y no daba la ración por hacerle caso.
+
+## Videojuegos (0.11.10)
+
+Etapa 1: una consola, Super Nintendo, de punta a punta. Dos paquetes, igual que en Música:
+
+| Archivo | Qué hace |
+| --- | --- |
+| `internal/juegos/juegos.go` | La base `juegos.db`: carpetas, juegos y sesiones (cada vez que se jugó). No depende de Wails |
+| `internal/juegos/consolas.go` | Qué extensiones son de cada consola y qué núcleos de RetroArch la abren. **Una consola nueva se agrega aquí** |
+| `internal/juegos/carpetas.go` | Leer las carpetas. Solo mira nombres y tamaños: nunca abre, mueve ni renombra un archivo |
+| `internal/juegos/nombres.go` | De `Legend of Zelda, The - A Link to the Past (U) [!].smc` saca título, región, versión e idioma |
+| `internal/juegos/retroarch.go` | Encontrar RetroArch y el núcleo, y armar el comando |
+| `internal/videojuegos/servicio.go` | Lo que llama la interfaz, y el reloj del tiempo jugado |
+| `js/paginas/catalogo.js`, `css/videojuegos.css` | La página: estante y ficha |
+| `js/paginas/ajustes-juegos.js` | El panel de Ajustes |
+
+**Base aparte.** Los juegos no comparten nada con las canciones, así que `juegos.db` tiene sus propias
+migraciones (en `juegos.go`, con la misma regla: agregar al final). Se abre la primera vez que se usa: no pesa
+al arrancar y, si fallara, Música sigue andando.
+
+**Lo jugado no se pierde.** Un juego que desaparece se marca ausente en vez de borrarse, y una carpeta quitada
+queda guardada. Si el archivo aparece en otra carpeta con el mismo nombre y tamaño, es el mismo juego. Con la
+carpeta desconectada, las cajas se ven apagadas y no se puede jugar.
+
+**El título no se guarda**: se saca del nombre del archivo cada vez. Si se mejora `nombres.go`, todos los
+juegos lo muestran sin volver a leer nada.
+
+**Jugar** ejecuta `retroarch -f -L <núcleo> <juego>`. RetroArch es la pantalla y los controles; el **núcleo** es
+la parte que imita a cada consola, y se baja desde su menú. La app busca RetroArch donde suelen dejarlo su
+instalador y Steam, o donde diga Martin en Ajustes. Mira de nuevo cada vez que se vuelve a la ventana: al
+instalarlo, el botón Jugar aparece solo.
+
+**El tiempo** se cuenta mientras RetroArch está abierto y se guarda cada minuto. Si el PC se suspende, ese tramo
+suma a lo más un minuto. Si RetroArch se cierra con error antes de 5 segundos, no cuenta como jugado y se avisa.
+Al cerrar la app con un juego abierto, el juego sigue, pero se deja de contar.
+
+Mientras no hay portadas, cada caja lleva el título sobre un color de la identidad, siempre el mismo para cada juego.

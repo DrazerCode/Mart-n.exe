@@ -3,6 +3,7 @@
 import { aplicarModo, modoGuardado } from "../modo.js";
 import { ALCANCES, alcanceGuardado, aplicarAlcance } from "../tono.js";
 import { panelCarpetas, activarCarpetas } from "./carpetas.js";
+import { panelJuegos, activarJuegos } from "./ajustes-juegos.js";
 import { panelEntrada, activarEntrada } from "./entrada.js";
 import { llamar } from "../go.js";
 import { panelCambios, activarCambios } from "../novedades/registro.js";
@@ -16,6 +17,7 @@ export function paginaAjustes() {
     <h2 class="titulo-pagina">Ajustes</h2>
     ${panelCarpetas()}
     ${panelEntrada()}
+    ${panelJuegos()}
     <div class="panel">
       <div class="fila-ajuste">
         <span>Apariencia</span>
@@ -104,7 +106,8 @@ export function paginaAjustes() {
 export function activarAjustes(raiz) {
   const salirCarpetas = activarCarpetas(raiz);
   const salirEntrada = activarEntrada(raiz);
-  const salir = () => { salirCarpetas(); salirEntrada(); };
+  const salirJuegos = activarJuegos(raiz);
+  const salir = () => { salirCarpetas(); salirEntrada(); salirJuegos(); };
   raiz.querySelectorAll("#modo button").forEach((b) => {
     b.onclick = () => {
       aplicarModo(b.dataset.modo);
