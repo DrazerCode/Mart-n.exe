@@ -25,6 +25,10 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.11", nombre: "Bailes de rock", fecha: "2026-12-31", cambios: [
+    { icono: "nota", titulo: "Rock argentino, en la cancha", texto: "Piluso, trapo al fondo, papelitos y el público saltando. Lo bailan con el género «Rock Argentino» y con Charly García, Soda Stereo, Cerati, Fito, Bersuit y más." },
+    { icono: "nota", titulo: "Grunge, bajo la lluvia de Seattle", texto: "Melena en la cara, franela y la guitarra colgada muy abajo. También con Pearl Jam, Nirvana, Alice in Chains, Soundgarden y The Smashing Pumpkins." },
+  ] },
   { version: "0.11.9", nombre: "Filtros", fecha: "2026-12-31", cambios: [
     { icono: "filtro", titulo: "Accesorios con filtro", texto: "Por ganados o por ganar, y por bandas, géneros, animes o tu uso. En «Por ganar», primero lo que está más cerca de salir." },
     { icono: "filtro", titulo: "Logros con filtro", texto: "En curso o completos. La app recuerda lo que dejaste elegido." },

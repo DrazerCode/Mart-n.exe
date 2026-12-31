@@ -112,7 +112,7 @@ export const ACCESORIOS = {
   espinas: porBanda("Corona de espinas", "cabeza", "Kendrick Lamar"),
   audifonos: { nombre: "Audífonos", sitio: "cabeza", tema: "uso", texto: "1.000 canciones escuchadas", meta: 1000, van: (m) => m.canciones },
   chupalla: { nombre: "Chupalla", sitio: "cabeza", tema: "generos", texto: "100 canciones de folclor", meta: 100, van: deBaile("folclor") },
-  cresta: { nombre: "Mohicano", sitio: "cabeza", tema: "generos", texto: "200 canciones de punk y rock", meta: 200, van: deBaile("punk", "rock-chileno", "rocanrol", "rock-indie") },
+  cresta: { nombre: "Mohicano", sitio: "cabeza", tema: "generos", texto: "200 canciones de punk y rock", meta: 200, van: deBaile("punk", "rock-chileno", "rocanrol", "rock-indie", "rock-argentino", "grunge") },
   gorra: { nombre: "Gorra", sitio: "cabeza", tema: "generos", texto: "100 canciones de rap", meta: 100, van: deBaile("rap") },
   boina: { nombre: "Boina", sitio: "cabeza", tema: "generos", texto: "50 canciones de jazz", meta: 50, van: deBaile("jazz") },
   rastas: porGenero("Rastas", "cabeza", "ska y reggae", ["ska"]),
@@ -158,6 +158,7 @@ export const cuantoVa = (logro, metas) => Math.min(100, Math.floor((100 * logro.
 export const BAILES = {
   punk: "Punk y rock", metal: "Metal", rap: "Rap y hip hop", urbano: "Reguetón y urbano", bailable: "Cumbia y pop",
   "rock-chileno": "Tocata penquista", rocanrol: "Rocanrol de bar", "rock-indie": "Bajo la lluvia",
+  "rock-argentino": "Recital en la cancha", grunge: "Grunge",
   folclor: "Folclor", electronica: "Electrónica", funk: "Funk", disco: "Disco", ska: "Ska y reggae", jazz: "Jazz y blues",
   clasica: "Clásica", anime: "Anime y J-pop", romantica: "Romántica", tranquila: "Tranquila",
 };
