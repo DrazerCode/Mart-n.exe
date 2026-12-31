@@ -40,6 +40,7 @@ func TestHabitosYMetas(t *testing.T) {
 	discos, _ := b.Discos()
 	uno, otro := discos[0], discos[1]
 	b.bd.Exec(`UPDATE discos SET genero = 'Punk' WHERE id = ?`, uno.ID)
+	b.bd.Exec(`UPDATE canciones SET artista = 'Banda A' WHERE disco_id = ?`, uno.ID)
 	b.bd.Exec(`UPDATE discos SET genero = 'Jazz' WHERE id = ?`, otro.ID)
 	zona := time.FixedZone("Chile", -3*3600)
 	oir := func(disco int64, dia, hora int) {
@@ -59,7 +60,10 @@ func TestHabitosYMetas(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(r.Generos) != 2 || r.Generos[0] != (GeneroOido{"Punk", 2, 2, 0}) || r.Generos[1] != (GeneroOido{"Jazz", 1, 0, 1}) {
+	es := func(g GeneroOido, genero string, veces, noche, nuevas int) bool {
+		return g.Genero == genero && g.Artista != "" && len(g.Marcas) == 0 && g.Veces == veces && g.Noche == noche && g.Nuevas == nuevas
+	}
+	if len(r.Generos) != 2 || !es(r.Generos[0], "Punk", 2, 2, 0) || !es(r.Generos[1], "Jazz", 1, 0, 1) {
 		t.Errorf("géneros: %+v", r.Generos)
 	}
 	if r.Ensayo != 600 || r.Dias != 3 {
@@ -90,6 +94,22 @@ func TestHabitosYMetas(t *testing.T) {
 	}
 	if l.Dias != 3 || len(l.Decadas) != 1 || l.Decadas[0] != 1980 || l.Calificadas != 1 || l.Favoritas != 2 || l.Completos != 2 || l.Total != len(todas) || l.Hojas != 0 || l.Anime != 3 {
 		t.Errorf("logros: %+v", l)
+	}
+	// Sin género, van el artista y las marcas para que la interfaz lo deduzca.
+	b.bd.Exec(`UPDATE discos SET genero = '' WHERE id = ?`, uno.ID)
+	s, err := b.Metas(time.Date(2026, 12, 22, 20, 0, 0, 0, zona))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g := s.Generos[0]; g.Genero != "" || g.Veces != 3 || g.Artista == "" || len(g.Marcas) != 1 || g.Marcas[0] != "anime" {
+		t.Errorf("sin género: %+v", s.Generos)
+	}
+	hs, err := b.Habitos(time.Date(2026, 12, 20, 0, 0, 0, 0, zona).Unix(), time.Date(2026, 12, 23, 0, 0, 0, 0, zona).Unix(), zona)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g := hs.Generos[0]; g.Genero != "" || g.Veces != 2 || len(g.Marcas) != 1 {
+		t.Errorf("hábitos sin género: %+v", hs.Generos)
 	}
 	veces := 0
 	for _, a := range m.Artistas {

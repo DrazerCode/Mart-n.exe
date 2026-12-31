@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { ALTO, ANCHO, ANIMACIONES, CUADROS, FILAS_HOJA, filaDe } from "./animaciones.js";
 import { ACCESORIOS, BAILES, COMIDAS, FORMAS, GRUPOS, HABITOS, LOGROS, MASCOTAS, TEXTOS } from "./catalogo.js";
 import { hojasDe } from "./hojas.js";
+import { generoSegun, generosPorArtista } from "./sin-genero.js";
 import {
   REGLAS, alimentar, anotarArreglo, arreglosEntre, bautizar, buscarEn, compararHabitos, completar, cuidar, doradas, elegirForma, ensayar, estadoNuevo,
   etapaDe, formaDe, haciaDonde, obtenidas, oir, pasarDia, premiar, revisarLogros, sortear, sumarDias, vaACrecer, vestir,
@@ -158,6 +159,36 @@ test("la Dorada sale cuando ya están las otras siete de esa mascota", () => {
   assert.equal(elegirForma({ ...e, vidas: vidas.slice(1) }, igual), "chucao");
   assert.equal(elegirForma({ ...e, vidas }, igual), "dorado");
   assert.equal(elegirForma({ ...e, vidas: [...vidas, { quien, forma: "dorado" }] }, igual), "chucao");
+});
+
+test("la forma es la más suya entre las que faltan", () => {
+  const e = nacida(), { quien } = e.vida, con = (...formas) => ({ ...e, vidas: formas.map((forma) => ({ quien, forma })) });
+  const h = { rockero: 0.7, bailarin: 0.65, trovador: 0.5, explorador: 0.3, guardian: 0.4, nocturno: 0.2 };
+  assert.equal(elegirForma(e, h), "rockero");
+  assert.equal(elegirForma(con("rockero"), h), "bailarin", "la segunda que más subió");
+  assert.equal(elegirForma(con("rockero", "bailarin"), h), "chucao", "ninguna de las que faltan subió");
+  assert.equal(elegirForma(con("rockero", "bailarin", "chucao"), h), "trovador", "la que más se acerca");
+  assert.equal(elegirForma({ ...e, vidas: [{ quien: "otra", forma: "rockero" }] }, h), "rockero", "cada mascota lleva las suyas");
+  // Ocho vidas llenan el álbum de una, sin repetir y con la Dorada al final.
+  let x = con();
+  for (let i = 0; i < 8; i++) x = { ...x, vidas: [...x.vidas, { quien, forma: elegirForma(x, h) }] };
+  assert.equal(new Set(x.vidas.map((v) => v.forma)).size, 8);
+  assert.equal(x.vidas.at(-1).forma, "dorado");
+  assert.equal(elegirForma(x, h), "rockero", "con el álbum lleno, manda lo que haces");
+});
+
+test("a quien siempre escucha rock también le sale Rockero", () => {
+  const habitos = compararHabitos(h({ Rock: 100 }), h({ Rock: 800, Cumbia: 200 })), e = nacida();
+  assert.ok(habitos.rockero < REGLAS.habito);
+  assert.equal(elegirForma({ ...e, vidas: [{ quien: e.vida.quien, forma: "chucao" }] }, habitos), "rockero");
+});
+
+test("la música sin género cuenta como la baila", () => {
+  const porArtista = generosPorArtista([{ artista: "Metálica", genero: "Metal", canciones: 9 }, { artista: "Metálica", genero: "Pop", canciones: 2 }, { artista: "Metálica", genero: "", canciones: 50 }]);
+  const segun = (g) => generoSegun({ genero: "", artista: "", marcas: null, ...g }, porArtista);
+  assert.deepEqual([segun({ artista: "metalica" }), segun({ artista: "Metálica", genero: "Jazz" }), segun({ artista: "Metálica", marcas: ["En vivo", "Anime"] }), segun({ artista: "Otro" })], ["Metal", "Jazz", "Anime", ""]);
+  const generos = [{ genero: segun({ artista: "metalica" }), artista: "metalica", veces: 50 }, { genero: "", artista: "Chancho en Piedra", veces: 50 }];
+  assert.deepEqual(revisarLogros(estadoNuevo(cero), { ...NADA, generos }, HOY).sucesos[0].nuevos, ["tachas", "afro"], "y el artista con baile propio también");
 });
 
 test("los accesorios se ganan una vez y va uno por sitio", () => {

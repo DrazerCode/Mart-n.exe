@@ -1831,7 +1831,8 @@ No se probó lo que pide internet o aparatos: descargas de YouTube, la IA del ka
   adivina. Lo usan los bailes (`baileDe`) y el ecualizador. Si un género no se reconoce, se agrega su palabra ahí.
 - **Géneros como número** («17» es Rock, el código de los MP3 antiguos): `LimpiarGenero` al leer el archivo, y `nombrarGeneros` arregla
   los que ya estaban en la base.
-- **Canciones sin género**: `mascota/genero-artista.js` usa el más repetido entre los otros discos de su artista.
+- **Canciones sin género**: `mascota/sin-genero.js` usa una marca con baile («Anime») o el más repetido entre los otros discos de su artista.
+  Desde la 0.11.15 vale también para lo que se cuenta: Go entrega las escuchas con su artista y sus marcas, y `conGenero` les pone el que falta.
 - **Bailes de las crías**: `filaDe` lleva cada baile a su familia (`DE_CRIA`, `animaciones.js`). Las dibuja `bailes_de_cria()`, en `sprites.py`.
 - **Carátula de la barra**: `#/musica/coleccion/<disco>/<canción>` abre el disco con esa canción al centro (`verCancion()`).
 - **Flecha de volver** junto al logo: hace lo mismo que Alt + ←, así que Metadatos pregunta si hay cambios sin guardar.
@@ -1897,7 +1898,7 @@ Se abre con la casita que está junto a la mascota (`#/mascota`, `paginas/mascot
 - **Se ven** en su rincón, pestaña «Logros» (`paginas/mascota.js`); las medallas doradas, además, bajo su nombre.
 - **Filtros** (0.11.9, `filtros.js`): Accesorios por estado y por `tema` (cada accesorio nuevo lleva el suyo: `porBanda`, `porGenero` y `porAnime` ya lo
   ponen); Logros por estado. Lo elegido queda en `localStorage`, «mascota.filtros».
-- **Una marca dice el género** si la canción no lo trae y la marca tiene baile («Anime»): `generoDe`.
+- **Una marca dice el género** si la canción no lo trae y la marca tiene baile («Anime»): `generoSegun` (`sin-genero.js`).
 
 ### Formas, álbum, accesorios, Juanito y tareas (0.11.5)
 
@@ -1905,6 +1906,8 @@ Se abre con la casita que está junto a la mascota (`#/mascota`, `paginas/mascot
   noche, artistas nuevos y ensayo (`Habitos`, `internal/biblioteca/mascota.go`) en esa vida y en los 90 días anteriores;
   `compararHabitos` los compara (0,5 es lo de siempre) y gana el que llegue más arriba de 0,6. Si ninguno llega, es la clásica.
   La Dorada sale cuando ya están las otras siete de esa mascota.
+  Desde la 0.11.15 se elige **entre las que le faltan** (`elegirForma`): la que más subió; si ninguna llega a 0,6, la clásica; y si ya la
+  tiene, la que más se acerque. Así cada vida suma al álbum, y Rockero sale aunque siempre se escuche rock. Con las ocho, manda lo que haces.
 - **Los arreglos hechos a mano** (letras, carátulas, datos) Go no los cuenta: avisan con el evento `arreglo-a-mano` y se guardan por
   día en el estado de la mascota.
 - **Accesorios** (`ACCESORIOS` en `catalogo.js`): cada uno dice su sitio, su meta y cómo se cuenta con `Metas` (Go). Se revisan al

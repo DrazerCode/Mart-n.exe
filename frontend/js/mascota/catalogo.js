@@ -78,8 +78,8 @@ export const COMIDAS = {
 // La que más le gusta a cada una llena el doble (Martin, 30-12-2026).
 export const PREDILECTA = { maqui: "maqui", mamerta: "hueso", bodoca: "croqueta", juanito: "sandia" };
 
-// Cuántas canciones que bailan así (o de esos bailes) hay en las Metas de Go.
-const deBaile = (...bailes) => (m) => m.generos.reduce((n, g) => n + (bailes.includes(baileDe(g.genero)) ? g.veces : 0), 0);
+// Cuántas canciones que bailan así (o de esos bailes) hay en las Metas de Go: las mismas que baila al sonar.
+const deBaile = (...bailes) => (m) => m.generos.reduce((n, g) => n + (bailes.includes(baileDe(g.genero, g.artista)) ? g.veces : 0), 0);
 // Cuántas canciones de esa banda (o de varios nombres) se escucharon. En un compilado puede estar solo en la canción.
 const deBanda = (...bandas) => (m) => m.artistas.reduce((n, a) => n + (bandas.some((b) => esArtista(a.artista, b) || esArtista(a.disco, b)) ? a.veces : 0), 0);
 const porBanda = (nombre, sitio, banda, mas = {}) => ({ nombre, sitio, tema: "bandas", texto: `30 canciones de ${banda}`, meta: 30, van: deBanda(banda), ...mas });
