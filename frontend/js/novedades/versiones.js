@@ -26,6 +26,9 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.18", nombre: "Al día antes", fecha: "2026-12-31", cambios: [
+    { icono: "actualizar", titulo: "Reintenta sola", texto: "Si no hay internet al buscar una versión nueva, por ejemplo cuando el PC despierta, la app vuelve a intentarlo al minuto y no a la media hora." },
+  ] },
   { version: "0.11.17", nombre: "Tu rincón", fecha: "2026-12-31", cambios: [
     { icono: "casa", titulo: "Adornos para el rincón", texto: "Son 30: amplificador, tocadiscos, arcade, fogata, luces, lluvia y más. Van a los lados, de fondo, colgados o como ambiente, y se combinan." },
     { icono: "corazon", titulo: "Se canjean por la comida que sobra", texto: "En la pestaña Adornos. Cuestan de 20 a 80 raciones y son para siempre, aunque cambie la mascota." },
