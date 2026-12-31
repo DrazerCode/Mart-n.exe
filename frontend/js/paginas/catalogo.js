@@ -10,6 +10,7 @@ import { ORDENES, FILTROS, CONSOLAS, elegir, valoresDe, textoFiltro, consolasDe,
 import { hoy, mostrarFecha } from "../videojuegos/fechas.js";
 import { conPremio } from "../videojuegos/premio.js";
 import { elegirCualEs } from "../videojuegos/elegir-juego.js";
+import { verLogros } from "../videojuegos/logros-juego.js";
 
 const RETROARCH = "https://www.retroarch.com/?page=platforms";
 
@@ -244,6 +245,8 @@ export function activarCatalogo(raiz) {
         <button class="boton-redondo corazon-juego ${j.favorito ? "lleno" : ""}" id="favorito" aria-pressed="${j.favorito}" title="${j.favorito ? "Quitar de favoritos" : "Agregar a favoritos"}">${iconos.corazon}</button>
       </div>
       <button class="boton-pildora terminado-juego ${j.terminado ? "lleno" : ""}" id="terminado" aria-pressed="${Boolean(j.terminado)}">${iconos.listo}${j.terminado ? "Terminado" : "Lo terminé"}</button>
+      ${j.logros ? `<button class="logros-juego" id="logros" ${j.otraVersion ? `title="RetroAchievements no reconoce este archivo"` : ""}>${iconos.trofeo}<span>${j.otraVersion ? "Logros solo con otra versión" : `${numero(j.ganados)} de ${cuantos(j.logros, "logro", "logros")}`}</span>
+        <i style="--parte:${Math.min(100, (j.ganados / j.logros) * 100)}%"></i></button>` : ""}
       ${falta === "retroarch" ? `<button class="boton" id="elegir-retroarch">Ya lo tengo</button>` : ""}
       ${problema ? `<p class="ficha-problema">${texto(problema)}</p>` : ""}
       <dl>${datos.map(([k, v]) => `<dt>${k}</dt><dd>${texto(v)}</dd>`).join("")}</dl>
@@ -255,6 +258,7 @@ export function activarCatalogo(raiz) {
     $("favorito").onclick = () => alternarFavorito(j);
     $("terminado").onclick = () => alternarTerminado(j);
     $("corregir").onclick = () => corregir(j);
+    if ($("logros")) $("logros").onclick = () => verLogros(j).then(() => { if (!salio) cargar(); });
     if ($("elegir-retroarch")) $("elegir-retroarch").onclick = async () => { await llamar("videojuegos.Servicio.ElegirRetroArch").catch(() => {}); mirarEmuladores(); };
   }
 
@@ -341,6 +345,7 @@ export function activarCatalogo(raiz) {
   // Al cerrar el juego se ve lo jugado; al volver a la ventana, si ya se instaló RetroArch.
   const dejar = [
     escuchar("videojuegos:fin", (p) => { if (p.problema) avisar(p.problema); mirarEmuladores(); cargar(); }),
+    escuchar("videojuegos:logros", cargar),
     escuchar("videojuegos:avance", (a) => { avance = a; cargar(); }),
   ];
   window.addEventListener("focus", mirarEmuladores);

@@ -305,8 +305,9 @@ func (c *Catalogo) ponerDatos(ctx context.Context, k *conocidos, consola Consola
 		}
 	}
 	// Si Martin lo corrigió mientras tanto, manda lo suyo.
-	_, err := c.bd.Exec(`UPDATE juegos SET oficial = ?, anio = ?, genero = ?, estudio = ?, jugadores = ?, portada = ?, revisado = 1, a_mano = ?
-		WHERE id = ? AND (a_mano = 0 OR ?)`, oficial, d.Anio, d.Genero, d.Estudio, d.Jugadores, portada, aMano, id, aMano)
+	_, err := c.bd.Exec(`UPDATE juegos SET oficial = ?, anio = ?, genero = ?, estudio = ?, jugadores = ?, portada = ?, revisado = 1, a_mano = ?,
+		ra_revisado = CASE WHEN oficial = ? THEN ra_revisado ELSE 0 END -- con otro nombre, otros logros
+		WHERE id = ? AND (a_mano = 0 OR ?)`, oficial, d.Anio, d.Genero, d.Estudio, d.Jugadores, portada, aMano, oficial, id, aMano)
 	return err
 }
 

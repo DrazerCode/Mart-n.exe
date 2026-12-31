@@ -26,6 +26,11 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.20", nombre: "Con logros", fecha: "2026-12-31", cambios: [
+    { icono: "trofeo", titulo: "Tus logros de RetroAchievements", texto: "La ficha de cada juego dice cuántos llevas, y al pulsarla se ven todos, con su insignia y el día en que los ganaste. Tu cuenta se pone en Ajustes, y la clave queda solo en este PC." },
+    { icono: "listo", titulo: "Se marcan solos", texto: "Un juego que terminas en RetroArch con tu cuenta puesta queda como terminado y suma para la vitrina." },
+    { icono: "filtro", titulo: "Filtro «Con logros»", texto: "Para ver qué juegos los tienen. Si un juego los da solo con otra versión de su archivo, la ficha lo dice." },
+  ] },
   { version: "0.11.19", nombre: "La vitrina", fecha: "2026-12-31", cambios: [
     { icono: "vitrina", titulo: "Una vitrina para tus consolas", texto: "Veinte consolas de Nintendo y PlayStation en píxel. Cada una se gana al terminar tres juegos suyos, y al pulsarla se agranda y muestra lo que has hecho en ella." },
     { icono: "cartucho", titulo: "Tus juegos físicos", texto: "Un mueble con tus cartuchos y discos de lomo: estado, avance, desde cuándo los tienes y una bitácora para anotar en qué quedaste. También suman para la vitrina." },

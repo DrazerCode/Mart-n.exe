@@ -27,6 +27,7 @@ import { avisar } from "./aviso.js";
 import { llegaronCanciones } from "./mascota/mascota.js";
 import { activarTeclado } from "./teclado/atajos.js";
 import { mostrarNovedades } from "./novedades/ventana.js";
+import { llegaronTerminados } from "./videojuegos/premio.js";
 import "./remoto-puente.js";
 
 aplicarModo();
@@ -47,6 +48,8 @@ escuchar("musica:agregar-fin", (r) => {
   if (r.pausa) return avisar("YouTube frenó las descargas: la cola quedó en pausa");
   if (leerRuta().seccion !== "agregar") avisar(r.problema ? `No se pudo agregar «${r.titulo || "un audio"}»` : `«${r.titulo}» ya está en tu Colección`);
 });
+// RetroArch dio por terminado un juego: suma en la Vitrina se esté donde se esté.
+escuchar("videojuegos:logros", llegaronTerminados);
 // Una canción escuchada entera sale sola de «Pendientes por escuchar».
 reproductor.alTerminar = (c) => llamar("musica.Servicio.QuitarDePendientes", c.id)
   .then((quitada) => { if (quitada) avisar(`«${c.titulo}» salió de Pendientes`); })

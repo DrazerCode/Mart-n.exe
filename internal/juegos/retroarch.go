@@ -94,38 +94,50 @@ func extensionNucleo() string {
 // carpetasDeNucleos: la que diga la configuración de RetroArch y las de costumbre.
 func carpetasDeNucleos(retroarch string) []string {
 	base := filepath.Dir(retroarch)
-	config := base
 	otras := []string{filepath.Join(base, "cores")}
 	if runtime.GOOS != "windows" {
 		if c, err := os.UserConfigDir(); err == nil {
-			config = filepath.Join(c, "retroarch")
-			otras = append(otras, filepath.Join(config, "cores"))
+			otras = append(otras, filepath.Join(c, "retroarch", "cores"))
 		}
 		otras = append(otras, "/usr/lib/libretro", "/usr/lib/x86_64-linux-gnu/libretro")
 	}
-	if r := carpetaConfigurada(filepath.Join(config, "retroarch.cfg"), base); r != "" {
+	if r := carpetaConfigurada(configDe(retroarch), base); r != "" {
 		return append([]string{r}, otras...)
 	}
 	return otras
 }
 
-// carpetaConfigurada lee libretro_directory = ":\cores" (los dos puntos son la carpeta de RetroArch).
-func carpetaConfigurada(cfg, base string) string {
+// configDe es el archivo de configuración de RetroArch.
+func configDe(retroarch string) string {
+	carpeta := filepath.Dir(retroarch)
+	if runtime.GOOS != "windows" {
+		if c, err := os.UserConfigDir(); err == nil {
+			carpeta = filepath.Join(c, "retroarch")
+		}
+	}
+	return filepath.Join(carpeta, "retroarch.cfg")
+}
+
+// valorDeConfig lee una línea «clave = "valor"» ("" si no está).
+func valorDeConfig(cfg, cual string) string {
 	f, err := os.Open(cfg)
 	if err != nil {
 		return ""
 	}
 	defer f.Close()
 	for s := bufio.NewScanner(f); s.Scan(); {
-		clave, valor, ok := strings.Cut(s.Text(), "=")
-		if !ok || strings.TrimSpace(clave) != "libretro_directory" {
-			continue
+		if clave, valor, ok := strings.Cut(s.Text(), "="); ok && strings.TrimSpace(clave) == cual {
+			return strings.Trim(strings.TrimSpace(valor), `"`)
 		}
-		valor = strings.Trim(strings.TrimSpace(valor), `"`)
-		if resto, propia := strings.CutPrefix(valor, ":"); propia {
-			return filepath.Join(base, filepath.FromSlash(strings.ReplaceAll(resto, `\`, "/")))
-		}
-		return valor
 	}
 	return ""
+}
+
+// carpetaConfigurada lee libretro_directory = ":\cores" (los dos puntos son la carpeta de RetroArch).
+func carpetaConfigurada(cfg, base string) string {
+	valor := valorDeConfig(cfg, "libretro_directory")
+	if resto, propia := strings.CutPrefix(valor, ":"); propia {
+		return filepath.Join(base, filepath.FromSlash(strings.ReplaceAll(resto, `\`, "/")))
+	}
+	return valor
 }
