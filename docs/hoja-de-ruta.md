@@ -202,7 +202,11 @@ Decisiones de Martin (26-12-2026):
      en su mayoría como quedó, aunque lo ve perfectible (31-12-2026). Con 5, el accesorio de la consola; con 10, una edición especial; y seis adornos sumando todas.
   5. **RetroAchievements** (0.11.20, hecha; falta que Martin la pruebe con su cuenta): los logros de RetroArch en la ficha de cada juego, y que un juego terminado ahí cuente solo. Lo pidió Martin (31-12-2026). No sirve para 3DS, y para GameCube y Wii el núcleo Dolphin de RetroArch no figura como compatible.
      - Las descripciones se traducen con DeepL solo al pulsar «Traducir», para cuidar los caracteres del mes. La mascota avisa cuando se renuevan, y traducir da un logro (Martin, 31-12-2026).
-  6. **Retro y no retro** (pendiente): son retro los juegos de consolas que salieron hasta 2010; el resto va aparte, con nombre por definir. La distinción es para los desbloqueables y los logros (Martin, 31-12-2026).
+  6. **Retro y Modernos** (en curso): una distinción para los desbloqueables y los logros, que pidió Martin (31-12-2026). Aprobó:
+     - Manda la consola y no el año del juego: es retro si salió hasta 2005. Partió en 2010, pero prefirió Wii y PS3 (2006) en Modernos. Quedan 11 retro y 9 modernas.
+     - Tres adornos por época, según sus juegos terminados. Retro: tele de tubo (10), máquina arcade (25) y estante de cartuchos (50). Modernos: audífonos con luces (5), tele plana (12) y silla gamer (25). Los de antes siguen contando el total.
+     - Tres medallas de tres niveles: «Vieja escuela» (5, 20 y 50 retro terminados), «Nueva generación» (3, 10 y 25 modernos) y «Dos épocas» (1, 3 y 5 consolas ganadas de cada una).
+     - Un filtro Retro / Modernos en Catálogo y Físicos. La Vitrina sigue ordenada por marca.
   7. Inicio del área, con «seguir jugando» y lo más jugado.
   - Más adelante, propuesta para jugar en TV, celular o iPad: lo retro con un emulador web; lo pesado, emulado en el PC y transmitido (Sunshine + Moonlight).
 - **Biblioteca**: libros, cómics, manga y documentos. Integrará la app de traducción de EPUB que Martin ya tiene.
