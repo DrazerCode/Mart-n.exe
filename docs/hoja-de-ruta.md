@@ -105,7 +105,9 @@ Lo que Martin anotó al usar la app. Orden: arreglos, logros, bailes y lo más e
    artista real en cada canción. Cuando termine, cada anime con más de 3 canciones debe tener el suyo.
 4. **Bailes** (0.11.11, hecho): rock argentino y grunge.
 5. **Artistas favoritos** (0.11.12, hecho): Bersuit Vergarabat y The Smashing Pumpkins, cada uno con su accesorio.
-6. **Lo más escuchado** por mes, semestre y año en el Inicio, con una presentación para el semestre y el año.
+6. **Lo más escuchado** en el Inicio (0.11.14, hecho): canciones, artistas y discos lado a lado, por mes, semestre y año de calendario (Martin eligió
+   verlos los tres a la vez, 31-12-2026).
+   **La presentación** del semestre y del año (pendiente): se abre desde ese bloque.
 
 ### Marcas y listas de YouTube
 
@@ -125,7 +127,7 @@ Tiempo de la semana, racha y «Las más ensayadas». Decisiones de Martin (22-12
 - Pausa tras 10 minutos sin mouse ni teclado, y esos 10 minutos se descuentan. No se pausa si suena el metrónomo, avanza la letra o suena la canción abierta en el Cancionero; otra música no cuenta, para no inflar el tiempo.
 - «Esta semana» son hoy y los 6 días anteriores, completos, tanto para el ensayo como para la escucha.
 - Racha: días seguidos con 10 minutos o más. Si hoy falta, se muestra hasta ayer.
-- «Las más ensayadas»: 5 canciones de los últimos 30 días, con 5 minutos o más. Las propias también entran, y se les puede cargar una imagen de portada. El recuadro va al lado de «Lo más escuchado».
+- «Las más ensayadas»: 5 canciones de los últimos 30 días, con 5 minutos o más. Las propias también entran, y se les puede cargar una imagen de portada. El recuadro va debajo de «Lo más escuchado».
 
 ### Buscar acordes en internet (0.10.4, hecho)
 
