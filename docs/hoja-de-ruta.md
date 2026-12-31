@@ -198,7 +198,8 @@ Decisiones de Martin (26-12-2026):
      - Una consola en píxel se gana al terminar tres juegos suyos, y al apretarla se agranda y muestra lo hecho en ella.
      - En la Vitrina va todo lo de Nintendo y PlayStation. Mega Drive no, pero el Catálogo la sigue reconociendo por si juega algo.
      - Sus juegos físicos quedan como constancia, con su avance. Eligió verlos de lomo en un mueble, y no como cajas.
-  4. **Decoraciones para la Vitrina** (pendiente): con más juegos terminados se desbloquean accesorios y adornos (Martin, 31-12-2026).
+  4. **Decoraciones para la Vitrina** (0.11.19, hecha): Martin pidió que con más juegos terminados se desbloqueen accesorios y adornos, y le gustó
+     en su mayoría como quedó, aunque lo ve perfectible (31-12-2026). Con 5, el accesorio de la consola; con 10, una edición especial; y seis adornos sumando todas.
   5. **RetroAchievements** (pendiente): los logros de RetroArch en la ficha de cada juego, y que un juego terminado ahí cuente solo. Lo pidió Martin (31-12-2026). No sirve para 3DS, y para GameCube y Wii el núcleo Dolphin de RetroArch no figura como compatible.
   6. Inicio del área, con «seguir jugando» y lo más jugado.
   - Más adelante, propuesta para jugar en TV, celular o iPad: lo retro con un emulador web; lo pesado, emulado en el PC y transmitido (Sunshine + Moonlight).

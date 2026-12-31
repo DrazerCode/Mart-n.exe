@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { META, TODAS, cuantasGanadas, ganada, repisaDe } from "./vitrina.js";
+import { ADORNOS, META, TODAS, VITRINA, accesorioDe, cuantasGanadas, ganada, ganados, repisaDe, siguiente, totalTerminados } from "./vitrina.js";
 import { leerFecha, mostrarFecha } from "./fechas.js";
 import { altoLomo, conAvance, elegir, formaCaja, pie, porConsola, tituloLomo } from "./fisicos.js";
 import { nombreConsola } from "./catalogo.js";
@@ -25,6 +25,27 @@ test("cada consola tiene su dibujo, su nombre de siempre y existe en Go", () => 
     assert.ok([c.id, c.nombre].includes(nombreConsola(c.id)), c.id);
     assert.ok(altoLomo(c.id) <= 200 && formaCaja(c.id) > 0, c.id);
   }
+});
+test("cada decoración tiene su dibujo, con las medidas que dice la app", () => {
+  const medidas = (id) => { const b = readFileSync(new URL(`../../img/vitrina/${id}.png`, import.meta.url)); return [b.readUInt32BE(16), b.readUInt32BE(20) / 4]; };
+  for (const { id } of TODAS) {
+    const a = accesorioDe(id);
+    assert.ok(a.nombre);
+    assert.deepEqual(medidas(`accesorio-${id}`), [a.ancho, a.alto], id);
+    assert.deepEqual(medidas(`especial-${id}`), [52, 36], id);
+  }
+  for (const a of ADORNOS) { assert.deepEqual(medidas(a.id), [a.ancho, a.alto], a.id); assert.ok(VITRINA[a.repisa]); }
+  assert.deepEqual(ADORNOS.map((a) => a.meta), ADORNOS.map((a) => a.meta).sort((x, y) => x - y));
+});
+test("qué se gana con cada juego terminado", () => {
+  const que = (n, total) => ganados({ n: n - 1, total: total - 1 }, { n, total }).map((g) => g.adorno?.id || g.que);
+  assert.deepEqual(que(1, 1), []);
+  assert.deepEqual(que(3, 3), ["consola"]);
+  assert.deepEqual(que(5, 20), ["accesorio", "planta"]);
+  assert.deepEqual(que(10, 11), ["especial"]);
+  assert.deepEqual(ganados({ n: 3, total: 10 }, { n: 3, total: 10 }), []);
+  assert.deepEqual([0, 2, 3, 4, 9, 10].map(siguiente), ["Faltan 3 juegos", "Falta 1 juego", "Faltan 2 juegos para su accesorio", "Falta 1 juego para su accesorio", "Falta 1 juego para la edición especial", ""]);
+  assert.equal(totalTerminados([{ consola: "snes", terminados: juegos(4) }, { consola: "md", terminados: juegos(9) }]), 4);
 });
 test("fechas a medias", () => {
   const casos = { "": "", " 1998 ": "1998", "dic 2021": "2021-12", "Diciembre de 2021": "2021-12", "12-2021": "2021-12", "24/12/2021": "2021-12-24", "4 sept 2020": "2020-09-04", "1 de setiembre de 2020": "2020-09-01", "29 feb 2024": "2024-02-29" };

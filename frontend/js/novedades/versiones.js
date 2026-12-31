@@ -29,6 +29,7 @@ export const VERSIONES = [
   { version: "0.11.19", nombre: "La vitrina", fecha: "2026-12-31", cambios: [
     { icono: "vitrina", titulo: "Una vitrina para tus consolas", texto: "Veinte consolas de Nintendo y PlayStation en píxel. Cada una se gana al terminar tres juegos suyos, y al pulsarla se agranda y muestra lo que has hecho en ella." },
     { icono: "cartucho", titulo: "Tus juegos físicos", texto: "Un mueble con tus cartuchos y discos de lomo: estado, avance, desde cuándo los tienes y una bitácora para anotar en qué quedaste. También suman para la vitrina." },
+    { icono: "nuevo", titulo: "La vitrina se va llenando", texto: "Con cinco terminados llega el accesorio de esa consola, y con diez, una edición especial en otros colores. Sumándolas todas ganas luces, una planta, un letrero de neón y más." },
     { icono: "listo", titulo: "«Lo terminé»", texto: "Un botón en la ficha de cada juego del Catálogo, y un filtro para ver los terminados." },
   ] },
   { version: "0.11.17", nombre: "Tu rincón", fecha: "2026-12-31", cambios: [

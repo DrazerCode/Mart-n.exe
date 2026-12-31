@@ -80,15 +80,24 @@ dialog.ventana.ventana-cual-es { width: min(560px, 92vw); }
 
 /* Las consolas en píxel (js/videojuegos/vitrina.js): --p es el lado de un punto y --k el cuadro, el mismo para todas. */
 .consola-pixel {
-  --p: 3px; display: block; width: calc(52 * var(--p)); height: calc(36 * var(--p)); image-rendering: pixelated;
+  --p: 3px; display: block; position: relative; width: calc(52 * var(--p)); height: calc(36 * var(--p)); image-rendering: pixelated;
   background-size: 100% 400%; background-position: 0 calc(var(--k, 0) * -36 * var(--p));
 }
 .consola-pixel.grande { --p: 8px; flex: none; }
 .consola-pixel.chica { --p: 1.25px; }
 .por-ganar .consola-pixel { --k: 0; filter: grayscale(1) brightness(.6) contrast(.7); opacity: .5; }
 
+/* Accesorios y adornos: --an y --al son sus medidas en puntos. */
+.pieza { display: block; width: calc(var(--an) * var(--p)); height: calc(var(--al) * var(--p)); image-rendering: pixelated; background-size: 100% 400%; background-position: 0 calc(var(--k, 0) * -1 * var(--al) * var(--p)); }
+.pieza.accesorio { position: absolute; bottom: calc(-1 * var(--p)); }
+.logro-foto > .pieza { --p: 2px; }
+.pieza.recortada { width: 78px; background-size: calc(var(--an) * var(--p)) 400%; }
+.vt-adornos { position: absolute; inset: 0 0 70px; pointer-events: none; }
+.adorno-vitrina { position: absolute; }
+.adorno-vitrina.a-lo-ancho { right: 0; width: auto; background-size: calc(var(--an) * var(--p)) 400%; }
+
 /* Vitrina: la madera y el vidrio son los mismos en claro y oscuro. */
-.vitrina { container-type: inline-size; border: 12px solid #573A25; outline: 4px solid #3A2718; outline-offset: -4px; background: #3A2718; }
+.vitrina { --p: 3px; container-type: inline-size; border: 12px solid #573A25; outline: 4px solid #3A2718; outline-offset: -4px; background: #3A2718; }
 .vt-repisa { position: relative; padding-top: 12px; border-top: 4px solid #F4E5C5; background: linear-gradient(#6A5D77, #51465D 70%, #453B4F); }
 .vt-repisa + .vt-repisa { margin-top: 4px; }
 .vt-repisa::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 12%, rgb(255 255 255 / .06) 12% 17%, transparent 17% 20%, rgb(255 255 255 / .04) 20% 31%, transparent 31%); }
@@ -107,16 +116,17 @@ dialog.ventana.ventana-cual-es { width: min(560px, 92vw); }
 .vt-luces { display: flex; justify-content: center; gap: 7px; padding-top: 6px; }
 .vt-luces i { width: 9px; height: 9px; background: #2F1F13; }
 .vt-luces i.si { background: #DAA339; }
-@container (max-width: 1270px) { .vt-consola .consola-pixel { --p: 2px; } .vt-placa b { font-size: 13px; } }
-@container (max-width: 880px) { .vt-fila { flex-wrap: wrap; } .vt-consola { flex-basis: 25%; } }
+@container (max-width: 1270px) { .vt-consola .consola-pixel, .vt-adornos { --p: 2px; } .vt-placa b { font-size: 13px; } }
+@container (max-width: 880px) { .vt-fila { flex-wrap: wrap; } .vt-consola { flex-basis: 25%; } .vt-adornos .pieza:not(.a-lo-ancho) { display: none; } }
 
 /* La consola de cerca */
 dialog.ventana.ventana-consola { width: min(920px, 94vw); padding: 0; overflow: hidden; }
-.vc-escena { position: relative; display: flex; align-items: center; gap: 28px; padding: 20px 32px 0; border-bottom: 16px solid #8A6240; background: linear-gradient(#6A5D77, #51465D); color: #E4DAEB; }
+.vc-escena { position: relative; display: flex; align-items: center; gap: 52px; padding: 20px 32px 0; border-bottom: 16px solid #8A6240; background: linear-gradient(#6A5D77, #51465D); color: #E4DAEB; }
 .vc-escena::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #A47C54; }
 dialog.ventana .vc-escena h3 { margin: 0; font-size: 32px; line-height: 1.1; color: #fff; }
 dialog.ventana .vc-escena p { margin: 10px 0 0; line-height: 1.55; }
 dialog.ventana .vc-escena .vc-falta { color: #F2CC7A; font-weight: 600; }
+.vc-escena .boton:not(.boton-redondo) { margin-top: 14px; }
 .vc-escena .boton-redondo { position: absolute; top: 14px; right: 14px; border: 0; background: rgb(0 0 0 / .25); color: #fff; }
 .vc-datos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; padding: 20px 32px; }
 .vc-datos b { display: block; font: 700 21px/1.2 var(--fuente-titulos); }

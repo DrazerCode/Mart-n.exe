@@ -2025,11 +2025,17 @@ se recuerda el año. Vacía, no está terminado.
 vez, así corregir un error corrige la Vitrina. El mismo juego en dos ediciones, o en archivo y en físico, es uno solo, y
 quitar una carpeta no resta lo ya jugado. Mega Drive está en el Catálogo pero no en la Vitrina.
 
+**Decoraciones** (`js/videojuegos/vitrina.js`): con 5 terminados una consola suma su accesorio (`ACCESORIOS`) y con 10 cambia a su
+edición especial; el botón de su ficha vuelve a los colores originales (`localStorage`, `vitrina.originales`). Los `ADORNOS` se ganan con
+el total de terminados. Los dibujos salen de `maquetas/videojuegos/decoraciones.py` a `frontend/img/vitrina`. Uno nuevo es su función ahí y su
+línea en `vitrina.js`; una edición especial es solo una tabla de colores que se cambian. `conPremio` compara antes y después de terminar un
+juego, y los avisos salen de a uno.
+
 **Las consolas que no se emulan** (Switch, PlayStation 2 a 5, Vita, Wii U) están en `SoloFisicas`, dentro de
 `consolas.go`. Si algún día se emulan, pasan a `Consolas`.
 
-**Una consola nueva en la Vitrina**: su función en `consolas.py`, su línea en `VITRINA`, su medida de lomo en `MEDIDAS`
-(`fisicos.js`) y, si no se emula, en `SoloFisicas`. Una prueba revisa que no falte nada.
+**Una consola nueva en la Vitrina**: su función en `consolas.py`, su línea en `VITRINA`, su accesorio y su edición
+especial, su medida de lomo en `MEDIDAS` (`fisicos.js`) y, si no se emula, en `SoloFisicas`. Una prueba revisa que no falte nada.
 
 **Portadas de los físicos**: salen del mismo servidor que las del Catálogo. De Switch, Switch 2 y PlayStation 5 ahí no hay:
 se escribe el título y se puede elegir una imagen, que se copia. Agregar un juego no espera a internet; la portada llega después.

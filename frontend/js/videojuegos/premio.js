@@ -1,16 +1,20 @@
-// premio.js: avisar cuando una consola entra a la Vitrina.
+// premio.js: avisar lo que se gana en la Vitrina al terminar un juego.
 import { llamar } from "../go.js";
-import { mostrarConsola } from "../mascota/logro.js";
-import { META, consolaDe, repisaDe } from "./vitrina.js";
+import { mostrarPremios } from "../mascota/logro.js";
+import { consolaDe, ganados, repisaDe, totalTerminados } from "./vitrina.js";
 
-const terminados = async (id) => repisaDe(await llamar("videojuegos.Servicio.Vitrina"), id).terminados.length;
+const cuenta = async (id) => {
+  const repisas = await llamar("videojuegos.Servicio.Vitrina");
+  return { n: repisaDe(repisas, id).terminados.length, total: totalTerminados(repisas) };
+};
 
-// Hace el cambio y, si con él se llegó a la meta, lo celebra. Se cuenta antes y después porque
-// terminar otra edición del mismo juego no suma.
+// Hace el cambio y celebra lo que se ganó con él. Se cuenta antes y después porque terminar otra
+// edición del mismo juego no suma. Una consola que no está en la Vitrina no gana nada.
 export async function conPremio(id, cambio) {
   const consola = consolaDe(id);
-  const antes = consola ? await terminados(id).catch(() => META) : META;
+  const antes = consola && await cuenta(id).catch(() => null);
   const r = await cambio();
-  if (antes < META && await terminados(id).catch(() => 0) >= META) mostrarConsola(consola);
+  const ahora = antes && await cuenta(id).catch(() => null);
+  if (ahora) mostrarPremios(consola, ganados(antes, ahora));
   return r;
 }
