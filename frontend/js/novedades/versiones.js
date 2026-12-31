@@ -26,6 +26,9 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.16", nombre: "Accesorios a la vista", fecha: "2026-12-31", cambios: [
+    { icono: "varita", titulo: "Se ve qué te falta por ganar", texto: "Cada accesorio aparece en color tenue sobre la mascota en gris, y a todo color cuando lo consigues." },
+  ] },
   { version: "0.11.15", nombre: "El álbum avanza", fecha: "2026-12-31", cambios: [
     { icono: "nota", titulo: "Si la baila, cuenta", texto: "La música sin género ahora suma con el de su artista o su marca para los accesorios, la forma de tu mascota y sus bailes." },
     { icono: "coleccion", titulo: "Una forma nueva en cada vida", texto: "Al crecer toma la más tuya entre las que le faltan a esa mascota. Con ocho vidas se llena su página del álbum." },
