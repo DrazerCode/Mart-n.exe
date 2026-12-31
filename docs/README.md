@@ -1900,6 +1900,16 @@ Se abre con la casita que está junto a la mascota (`#/mascota`, `paginas/mascot
   ponen); Logros por estado. Lo elegido queda en `localStorage`, «mascota.filtros».
 - **Una marca dice el género** si la canción no lo trae y la marca tiene baile («Anime»): `generoSegun` (`sin-genero.js`).
 
+### Adornos del rincón (0.11.17)
+
+- **`adornos.js`**: la lista (sitio, medidas y cuadros) y su HTML. Los dibuja `maquetas/mascota/adornos.py`, que deja una hoja por adorno en
+  `img/adornos/` con los cuadros uno debajo del otro. **Para sumar uno**: su función en Python, su hoja y su línea en `ADORNOS`; una prueba
+  compara las medidas.
+- **Reglas** (`reglas.js`): `canjear` lo paga con la comida que más hay (`REGLAS.precios`, por sitio) y lo deja puesto; `ponerAdorno` lo pone o
+  lo saca, y los del suelo pasan por izquierda, derecha y afuera. Quedan en `adornos` y `puestos`, fuera de `vida`: no se pierden al cambiar de mascota.
+- **En pantalla**: lo del ambiente va delante de ella y el resto detrás. Un solo reloj cambia el cuadro de todos (`--k`), y solo anda si alguno
+  se mueve, con la ventana a la vista y sin «reducir movimiento».
+
 ### Formas, álbum, accesorios, Juanito y tareas (0.11.5)
 
 - **Su forma adulta** sale de lo que hiciste **más que de costumbre** en su infancia, no de lo que más haces. Go cuenta géneros,

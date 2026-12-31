@@ -11,14 +11,16 @@ import { DESCANSO } from "../mascota/avisos.js";
 import { Dibujo, animarTodo, cambiar, htmlDibujo } from "../mascota/dibujo.js";
 import { FILTROS, accesoriosDe, leerFiltros, logrosDe } from "../mascota/filtros.js";
 import { medalla, pixeles } from "../mascota/pixeles.js";
+import { ADORNOS, MS_CUADRO, SITIOS, htmlDelante, htmlDetras, htmlFicha, seMueve } from "../mascota/adornos.js";
 import { animacionAhora, frecuencia, gesticular, ponerFrecuencia } from "../mascota/mascota.js";
 import {
-  REGLAS, alimentar, bautizar, buscarEn, cuidar, doradas, elegirForma, etapaDe, formaDe, guardarNota, obtenidas, puedeBuscar, vestir,
+  REGLAS, alimentar, bautizar, buscarEn, canjear, cuidar, doradas, elegirForma, enDespensa, etapaDe, formaDe, guardarNota, lugarDe, obtenidas,
+  ponerAdorno, precioDe, puedeBuscar, vestir,
 } from "../mascota/reglas.js";
 import { tareas } from "../mascota/tareas.js";
-import { aspecto, habitos, hacer, metas, nombreDe, sabeRegaloneo, vida } from "../mascota/vida.js";
+import { aspecto, habitos, hacer, hoy as diaDeHoy, metas, nombreDe, sabeRegaloneo, vida } from "../mascota/vida.js";
 
-const PESTANAS = { vida: "Vida", album: "Álbum", logros: "Logros", accesorios: "Accesorios", bailes: "Bailes", avisos: "Avisos" };
+const PESTANAS = { vida: "Vida", album: "Álbum", logros: "Logros", accesorios: "Accesorios", adornos: "Adornos", bailes: "Bailes", avisos: "Avisos" };
 const BARRAS = { barriga: "Barriga", animo: "Ánimo", limpieza: "Limpieza" };
 const CUIDADOS = { come: "Alimentar", juega: "Jugar", bano: "Bañar", carino: "Mimos" };
 const DURA = { come: 4400, juega: 4500, bano: 4800, carino: 3000 };
@@ -26,6 +28,7 @@ const AVISOS = {
   olvidado: "Un disco olvidado", letras: "Faltan letras", ensayo: "Ensayo largo", descubridor: "Descubridor del día",
   revisar: "Para revisar", entrada: "Carpeta de entrada", tareas: "Tareas terminadas", favorita: "Candidata a favorita", pendientes: "Pendientes",
 };
+const LUGARES = { izquierda: "A la izquierda", derecha: "A la derecha" };
 const FRECUENCIAS = { normal: "Normal", menos: "Menos", nunca: "Nunca" };
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const corta = (dia) => `${Number(dia.slice(8))} ${MESES[Number(dia.slice(5, 7)) - 1]}`;
@@ -46,7 +49,9 @@ export const paginaMascota = () => `
   <div class="rincon">
     <section class="rc-ella">
       <div class="rc-escena">
+        <div class="rc-adornos"></div>
         <div class="rc-lugar"><span class="ms-dibujo"></span></div>
+        <div class="rc-adornos"></div>
         ${[0, 1, 2].map((i) => `<button class="rc-arbusto" data-arbusto="${i}" title="Buscar en el arbusto" aria-label="Buscar en el arbusto ${i + 1}">${pixeles("arbusto", 5)}</button>`).join("")}
         <div class="rc-hallazgo" role="status" hidden></div>
         <div class="rc-nota" hidden></div>
@@ -74,12 +79,34 @@ export function activarMascota(raiz) {
   const esAdulta = () => etapaDe(e().vida.dia) === "adulto";
   const ocupada = () => enEscena || relojBusca;
 
+  // ---------- Los adornos ----------
+
+  // Un solo reloj para todos, y solo si alguno se mueve y la ventana está a la vista.
+  const [detras, delante] = raiz.querySelectorAll(".rc-adornos"), quieta = matchMedia("(prefers-reduced-motion: reduce)");
+  let relojAdornos = 0, cuadro = 0, dibujados = "";
+  function moverAdornos() {
+    clearInterval(relojAdornos);
+    if (!vivo || document.hidden || quieta.matches || !seMueve(e().puestos)) return;
+    relojAdornos = setInterval(() => $(".rc-escena").style.setProperty("--k", cuadro = (cuadro + 1) % 8), MS_CUADRO);
+  }
+  function pintarAdornos() {
+    const { puestos } = e(), asi = JSON.stringify(puestos);
+    if (asi === dibujados) return;
+    dibujados = asi;
+    detras.innerHTML = htmlDetras(puestos);
+    delante.innerHTML = htmlDelante(puestos);
+    moverAdornos();
+  }
+  document.addEventListener("visibilitychange", moverAdornos);
+  quieta.addEventListener("change", moverAdornos);
+
   // ---------- Ella ----------
 
   function pintarElla() {
     const { vida: v, hoy, nota } = e(), n = e().vidas.length + 1;
     if (!enEscena) dibujo.vestir(aspecto());
     moverse();
+    pintarAdornos();
     entrada.disabled = esHuevo();
     if (document.activeElement !== entrada) entrada.value = esHuevo() ? "¿Quién será?" : nombreDe(v.quien);
     $("#rc-forma").textContent = `${nombreForma(v.quien, formaDe(v))}, vida ${n}`;
@@ -221,6 +248,18 @@ export function activarMascota(raiz) {
       }).join("")}</div>`;
     },
 
+    adornos() {
+      const x = e(), hay = enDespensa(x);
+      const una = ([id, a]) => {
+        const dentro = `${htmlFicha(id)}<span>${a.nombre}</span>`, lugar = lugarDe(x, id), precio = precioDe(id);
+        return x.adornos[id]
+          ? `<button class="rc-ficha rc-adorno" data-adorno="${id}" aria-pressed="${Boolean(lugar)}">${dentro}<small>${lugar ? LUGARES[lugar] || "Puesto" : "Guardado"}</small></button>`
+          : `<div class="rc-ficha rc-adorno">${dentro}<button class="ad-canjear" data-canjear="${id}" aria-label="Canjear ${a.nombre} por ${precio} raciones" ${hay < precio ? "disabled" : ""}>${pixeles("croqueta", 3)}${precio}</button></div>`;
+      };
+      return `<h3 class="ad-despensa">${pixeles("croqueta", 4)}${cifra(hay)} ${hay === 1 ? "ración" : "raciones"}</h3>${Object.entries(SITIOS).map(([s, nombre]) =>
+        `<h3 class="rc-grupo">${nombre}</h3><div class="rc-rejilla tres">${Object.entries(ADORNOS).filter(([, a]) => a.sitio === s).map(una).join("")}</div>`).join("")}`;
+    },
+
     async bailes() {
       const m = await metas().catch(() => ({ generos: [], artistas: [] })), a = { ...aspecto(), ropa: {}, cantos: 0 };
       if (!esAdulta()) Object.assign(a, { quien: esHuevo() ? "maqui" : a.quien, forma: "chucao" });
@@ -256,7 +295,7 @@ export function activarMascota(raiz) {
   panel.onclick = (ev) => {
     const b = ev.target.closest("button");
     if (!b) return;
-    const { album, forma, accesorio, baile, aviso, frecuencia: cuanto, filtro, valor } = b.dataset;
+    const { album, forma, accesorio, baile, aviso, frecuencia: cuanto, filtro, valor, adorno, canjear: compra } = b.dataset;
     if (filtro) {
       filtros[pestana][filtro] = valor;
       localStorage.setItem("mascota.filtros", JSON.stringify(filtros));
@@ -266,6 +305,8 @@ export function activarMascota(raiz) {
     if (album) elegida = { quien: album, forma: elegida.forma };
     if (forma) elegida = { ...elegida, forma };
     if (accesorio) return void hacer(vestir, accesorio);
+    if (adorno) return void hacer(ponerAdorno, adorno);
+    if (compra) return void hacer(canjear, compra, diaDeHoy());
     if (aviso) ponerFrecuencia(aviso, cuanto);
     if (baile) {
       prueba = prueba === baile ? "" : baile;
@@ -289,6 +330,7 @@ export function activarMascota(raiz) {
       if (!vivo) return;
       if (escena.tipo !== "adios") gesticular("celebra", 2400);
     }
+    if (hay("adorno")) gesticular("celebra", 2400);
     if (hay("racion")) hallazgo(COMIDAS[hay("racion").comida].una);
     if (hay("cuidado")) gesticular(hay("cuidado").gesto, DURA[hay("cuidado").gesto]);
     if (hay("bien")) {
@@ -312,6 +354,9 @@ export function activarMascota(raiz) {
     if (relojBusca) clearTimeout(relojBusca);
     pararPanel();
     dibujo.parar();
+    clearInterval(relojAdornos);
+    document.removeEventListener("visibilitychange", moverAdornos);
+    quieta.removeEventListener("change", moverAdornos);
     document.removeEventListener("click", cerrarPlato);
     document.removeEventListener("keydown", cerrarPlato);
     vida.removeEventListener("cambio", alVivir);
