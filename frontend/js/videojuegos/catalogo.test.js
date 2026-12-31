@@ -67,7 +67,7 @@ test("la casilla toma la forma de la consola, o la de la que más tiene", () => 
   assert.equal(formaDeCasilla([]), 1);
 });
 test("las consolas son las mismas que en Go", () => {
-  const go = readFileSync(new URL("../../../internal/juegos/consolas.go", import.meta.url), "utf8");
+  const go = readFileSync(new URL("../../../internal/juegos/consolas.go", import.meta.url), "utf8").split("var SoloFisicas")[0];
   assert.deepEqual([...go.matchAll(/\{ID: "(\w+)", Nombre: "([^"]+)"/g)].map((m) => [m[1], m[2]]), Object.entries(CONSOLAS).map(([id, c]) => [id, c.nombre]));
   assert.ok(Object.values(FILTROS).every((f) => f.nombre && (f.valores ? f.dato : f.pasa)));
 });

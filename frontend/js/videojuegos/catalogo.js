@@ -52,6 +52,7 @@ export const FILTROS = {
   jugadores: { nombre: "Jugadores", dato: (j) => Math.min(j.jugadores, 4), etiqueta: (v) => (v === 1 ? "1 jugador" : v === 4 ? "4 o más" : `${v} jugadores`), valores: true },
   estudio: { nombre: "Estudio", dato: (j) => j.estudio, valores: true },
   region: { nombre: "Región", dato: (j) => j.region, valores: true },
+  terminados: { nombre: "Terminados", pasa: (j) => j.terminado },
   espanol: { nombre: "En español", pasa: (j) => j.espanol },
   sinPortada: { nombre: "Sin portada", pasa: (j) => !j.portada },
 };

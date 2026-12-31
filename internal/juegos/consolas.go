@@ -63,6 +63,27 @@ var Consolas = []Consola{
 		Nucleos:     []Nucleo{{"genesis_plus_gx", "Genesis Plus GX"}, {"picodrive", "PicoDrive"}}},
 }
 
+// SoloFisicas son las que la app no abre, pero de las que Martin puede tener juegos (fisicos.go).
+// Sin Base, el servidor de portadas no tiene las suyas.
+var SoloFisicas = []Consola{
+	{ID: "wiiu", Nombre: "Wii U", Base: "Nintendo - Wii U"},
+	{ID: "switch", Nombre: "Switch"},
+	{ID: "switch2", Nombre: "Switch 2"},
+	{ID: "ps2", Nombre: "PlayStation 2", Base: "Sony - PlayStation 2"},
+	{ID: "ps3", Nombre: "PlayStation 3", Base: "Sony - PlayStation 3"},
+	{ID: "ps4", Nombre: "PlayStation 4", Base: "Sony - PlayStation 4"},
+	{ID: "ps5", Nombre: "PlayStation 5"},
+	{ID: "vita", Nombre: "PS Vita", Base: "Sony - PlayStation Vita"},
+}
+
+// cualquierConsola busca también entre las que no se emulan.
+func cualquierConsola(id string) (Consola, bool) {
+	if i := slices.IndexFunc(SoloFisicas, func(c Consola) bool { return c.ID == id }); i >= 0 {
+		return SoloFisicas[i], true
+	}
+	return buscarConsola(id)
+}
+
 func buscarConsola(id string) (Consola, bool) {
 	i := slices.IndexFunc(Consolas, func(c Consola) bool { return c.ID == id })
 	if i < 0 {

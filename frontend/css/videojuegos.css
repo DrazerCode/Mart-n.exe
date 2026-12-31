@@ -74,3 +74,121 @@ dialog.ventana.ventana-cual-es { width: min(560px, 92vw); }
 .cual-es-lista button:hover, .cual-es-lista button:focus-visible { background: var(--soft); }
 .cual-es-lista button:active { transform: scale(.985); }
 .cual-es-lista .apagado { flex: none; font-size: 12px; }
+
+.terminado-juego { justify-content: center; }
+.terminado-juego.lleno { background: var(--accSoft); color: var(--accTx); border-color: transparent; }
+
+/* Las consolas en píxel (js/videojuegos/vitrina.js): --p es el lado de un punto y --k el cuadro, el mismo para todas. */
+.consola-pixel {
+  --p: 3px; display: block; position: relative; width: calc(52 * var(--p)); height: calc(36 * var(--p)); image-rendering: pixelated;
+  background-size: 100% 400%; background-position: 0 calc(var(--k, 0) * -36 * var(--p));
+}
+.consola-pixel.grande { --p: 8px; flex: none; }
+.consola-pixel.chica { --p: 1.25px; }
+.por-ganar .consola-pixel { --k: 0; filter: grayscale(1) brightness(.6) contrast(.7); opacity: .5; }
+
+/* Accesorios y adornos: --an y --al son sus medidas en puntos. */
+.pieza { display: block; width: calc(var(--an) * var(--p)); height: calc(var(--al) * var(--p)); image-rendering: pixelated; background-size: 100% 400%; background-position: 0 calc(var(--k, 0) * -1 * var(--al) * var(--p)); }
+.pieza.accesorio { position: absolute; bottom: calc(-1 * var(--p)); }
+.logro-foto > .pieza { --p: 2px; }
+.pieza.recortada { width: 78px; background-size: calc(var(--an) * var(--p)) 400%; }
+.vt-adornos { position: absolute; inset: 0 0 70px; pointer-events: none; }
+.adorno-vitrina { position: absolute; }
+.adorno-vitrina.a-lo-ancho { right: 0; width: auto; background-size: calc(var(--an) * var(--p)) 400%; }
+
+/* Vitrina: la madera y el vidrio son los mismos en claro y oscuro. */
+.vitrina { --p: 3px; container-type: inline-size; border: 12px solid #573A25; outline: 4px solid #3A2718; outline-offset: -4px; background: #3A2718; }
+.vt-repisa { position: relative; padding-top: 12px; border-top: 4px solid #F4E5C5; background: linear-gradient(#6A5D77, #51465D 70%, #453B4F); }
+.vt-repisa + .vt-repisa { margin-top: 4px; }
+.vt-repisa::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 12%, rgb(255 255 255 / .06) 12% 17%, transparent 17% 20%, rgb(255 255 255 / .04) 20% 31%, transparent 31%); }
+.vt-repisa h3 { margin: 0 14px 10px; font: 600 15px var(--fuente-titulos); color: #E4DAEB; }
+.vt-fila { display: flex; }
+.vt-consola { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none; color: #F4E5C5; font: inherit; cursor: pointer; }
+.vt-consola .consola-pixel { transition: transform .12s; }
+.vt-consola:hover .consola-pixel { transform: translateY(-4px); }
+.vt-consola:active .consola-pixel { transform: scale(.96); }
+.vt-consola:focus-visible { outline: none; }
+.vt-consola:focus-visible .vt-placa { box-shadow: inset 0 0 0 3px #DAA339; }
+.vt-placa { width: 100%; height: 70px; padding-top: 8px; border-top: 4px solid #A47C54; background: linear-gradient(#8A6240 8px, #573A25 8px); }
+.vt-placa b { display: block; padding: 8px 4px 0; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.vt-placa small { font-size: 13px; color: #D8C19A; }
+.por-ganar .vt-placa b { color: #CDB594; }
+.vt-luces { display: flex; justify-content: center; gap: 7px; padding-top: 6px; }
+.vt-luces i { width: 9px; height: 9px; background: #2F1F13; }
+.vt-luces i.si { background: #DAA339; }
+@container (max-width: 1270px) { .vt-consola .consola-pixel, .vt-adornos { --p: 2px; } .vt-placa b { font-size: 13px; } }
+@container (max-width: 880px) { .vt-fila { flex-wrap: wrap; } .vt-consola { flex-basis: 25%; } .vt-adornos .pieza:not(.a-lo-ancho) { display: none; } }
+
+/* La consola de cerca */
+dialog.ventana.ventana-consola { width: min(920px, 94vw); padding: 0; overflow: hidden; }
+.vc-escena { position: relative; display: flex; align-items: center; gap: 52px; padding: 20px 32px 0; border-bottom: 16px solid #8A6240; background: linear-gradient(#6A5D77, #51465D); color: #E4DAEB; }
+.vc-escena::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #A47C54; }
+dialog.ventana .vc-escena h3 { margin: 0; font-size: 32px; line-height: 1.1; color: #fff; }
+dialog.ventana .vc-escena p { margin: 10px 0 0; line-height: 1.55; }
+dialog.ventana .vc-escena .vc-falta { color: #F2CC7A; font-weight: 600; }
+.vc-escena .boton:not(.boton-redondo) { margin-top: 14px; }
+.vc-escena .boton-redondo { position: absolute; top: 14px; right: 14px; border: 0; background: rgb(0 0 0 / .25); color: #fff; }
+.vc-datos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; padding: 20px 32px; }
+.vc-datos b { display: block; font: 700 21px/1.2 var(--fuente-titulos); }
+.vc-datos span { font-size: 13px; color: var(--mut); }
+.vc-lista { list-style: none; margin: 0; padding: 10px 32px 20px; max-height: 260px; overflow-y: auto; border-top: 1px solid var(--line); }
+.vc-lista:focus-visible { outline: 2px solid var(--accTx); outline-offset: -2px; }
+.vc-lista li { display: grid; grid-template-columns: 34px minmax(0, 1fr) 60px 100px 100px; gap: 14px; align-items: center; min-height: 46px; }
+.vc-lista b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-lista li > span:not(.vt-mini) { font-size: 13px; color: var(--mut); text-align: right; }
+.vt-mini { width: 34px; height: 34px; border-radius: 5px; overflow: hidden; background: var(--caja); }
+.vt-mini img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 860px) { .vc-escena .consola-pixel.grande { --p: 5px; } .vc-datos { grid-template-columns: repeat(3, 1fr); } }
+
+/* Físicos: un mueble de repisas. Cada cosa mide lo que una repisa (--repisa), y las tablas son el
+   fondo, que se repite: así los lomos pasan a la de abajo cuando no caben. */
+.mueble {
+  --tabla: 24px; --hueco: 226px; --repisa: calc(var(--hueco) + var(--tabla)); --p: 3px;
+  display: flex; flex-wrap: wrap; align-content: flex-start; padding: 0 16px; min-height: calc(3 * var(--repisa) + 20px);
+  border: 10px solid #573A25; outline: 3px solid #3A2718; outline-offset: -3px;
+  background: repeating-linear-gradient(#231A13 0, #33261B var(--hueco), #A47C54 var(--hueco), #A47C54 calc(var(--hueco) + 4px), #8A6240 calc(var(--hueco) + 4px), #8A6240 var(--repisa));
+}
+.mueble .vacio { margin: 90px auto 0; color: #D8C19A; }
+.mueble-consola, .lomo { margin-bottom: var(--tabla); }
+.mueble-consola { height: var(--hueco); display: flex; align-items: flex-end; padding: 0 6px 0 10px; }
+.mueble-consola:first-child { padding-left: 0; }
+.lomo {
+  position: relative; width: 46px; height: var(--alto); margin-top: calc(var(--hueco) - var(--alto)); margin-right: 3px; padding: 10px 0 16px; border: 0;
+  border-radius: 3px 3px 1px 1px; display: grid; place-items: center; color: #fff; cursor: pointer; transition: transform .12s;
+  background: linear-gradient(90deg, rgb(255 255 255 / .16) 3px, transparent 3px calc(100% - 3px), rgb(0 0 0 / .2) calc(100% - 3px)), var(--caja);
+}
+.lomo span { max-height: 100%; max-width: 40px; overflow: hidden; writing-mode: vertical-rl; transform: rotate(180deg); font: 600 13.5px/1.15 var(--fuente-titulos); text-align: center; }
+.lomo.largo span { font-size: 12px; line-height: 1.08; }
+.lomo::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: linear-gradient(90deg, var(--luz, #DAA339) var(--pie), rgb(0 0 0 / .5) var(--pie)); }
+.lomo.terminado { --luz: #A3B77B; }
+.lomo.pausa { --luz: #C9C4B4; }
+.lomo:hover { transform: translateY(-6px); }
+.lomo[aria-pressed="true"] { transform: translateY(-12px); outline: 3px solid #D9A6DC; }
+.lomo:focus-visible { outline: 3px solid #F4E5C5; }
+
+.ff-estados { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ff-estados button { min-height: 34px; border: 1px solid var(--line); border-radius: 9px; background: transparent; color: var(--tx); font: inherit; font-size: 13px; cursor: pointer; }
+.ff-estados button:hover { border-color: var(--acc); }
+.ff-estados button:active { transform: scale(.97); }
+.ff-estados [aria-pressed="true"] { background: var(--acc); border-color: var(--acc); color: var(--onAcc); font-weight: 600; }
+.ff-avance { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--mut); }
+.ff-avance > span { display: flex; justify-content: space-between; }
+.ff-avance b { color: var(--tx); font-weight: 600; }
+.ff-avance input { width: 100%; margin: 0; accent-color: var(--acc); cursor: pointer; }
+.ff-datos { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ff-datos label { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; font-size: 13px; color: var(--mut); }
+.ff-datos input { min-width: 0; padding: 5px 8px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--tx); font: inherit; text-align: right; user-select: text; appearance: textfield; }
+.ff-datos input::-webkit-inner-spin-button { display: none; }
+.ff-datos input:hover { border-color: var(--line); }
+.ff-datos input:focus { border-color: var(--acc); background: var(--bg); outline: none; }
+.ff-bitacora { display: flex; flex-direction: column; gap: 2px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ff-bitacora h4 { margin: 0; font: 600 16px var(--fuente-titulos); }
+.ff-bitacora .boton { display: inline-flex; align-items: center; gap: 6px; }
+.ff-bitacora .boton svg { width: 14px; height: 14px; }
+.ff-nota { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 8px; padding: 6px 8px; margin: 0 -8px; border: 0; border-radius: 8px; background: none; color: var(--tx); font: inherit; font-size: 13px; line-height: 1.45; text-align: left; cursor: pointer; }
+.ff-nota b { color: var(--mut); font-weight: 500; }
+.ff-nota span { overflow-wrap: anywhere; }
+.ff-nota:hover { background: var(--soft); }
+.ficha-juego .ff-pie .boton-redondo { width: 36px; height: 36px; }
+dialog.ventana .cual-es select { padding: 10px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--tx); font: inherit; }
+dialog.ventana .cual-es-lista:empty { height: 0; }

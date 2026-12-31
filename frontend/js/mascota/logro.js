@@ -1,5 +1,6 @@
 // logro.js: el aviso de «Logro obtenido», sobre la barra de reproducción: un accesorio, con
 // «Ponérselo», una mascota secreta o una medalla con su premio. Se muestra de a uno.
+import { avisar } from "../aviso.js";
 import { ir } from "../rutas.js";
 import { cuantos, numero } from "../formato.js";
 import { ACCESORIOS, LOGROS, NOMBRES } from "./catalogo.js";
@@ -8,6 +9,8 @@ import { gesticular } from "./mascota.js";
 import { etapaDe, vestir } from "./reglas.js";
 import { aspecto, hacer, vida } from "./vida.js";
 import { abrirAlbum, abrirPestana } from "../paginas/mascota.js";
+import { verConsola } from "../paginas/vitrina.js";
+import { META, META_ACCESORIO, META_ESPECIAL, accesorioDe, htmlAccesorio, htmlConsola, htmlSuelta } from "../videojuegos/vitrina.js";
 
 const DURA = 8_000;
 let caja = null, reloj = 0, alCerrar = () => {};
@@ -75,4 +78,18 @@ export function mostrarMedallas({ ganados, raciones }, despues) {
     texto: `${solo ? `${numero(meta)} ${LOGROS[id].que}` : distintos.map((x) => LOGROS[x].nombre).join(", ")}. ${premio}`,
     boton: "Ver", accion: () => { abrirPestana("logros"); ir("#/mascota"); },
   }, despues);
+}
+
+// Lo que se gana en la Vitrina de Videojuegos (videojuegos/premio.js), de a uno.
+const PREMIOS = {
+  consola: ({ id, nombre }) => ({ dibujo: htmlConsola(id, "chica"), titulo: "Consola para tu vitrina", nombre, texto: cuantos(META, "juego terminado", "juegos terminados") }),
+  accesorio: ({ id, nombre }) => ({ dibujo: htmlAccesorio(id, true), titulo: "Accesorio para tu vitrina", nombre: accesorioDe(id).nombre, texto: `${nombre}, ${cuantos(META_ACCESORIO, "juego terminado", "juegos terminados")}` }),
+  especial: ({ id, nombre }) => ({ dibujo: htmlConsola(id, "chica", META_ESPECIAL), titulo: "Edición especial", nombre, texto: cuantos(META_ESPECIAL, "juego terminado", "juegos terminados") }),
+  adorno: (_, a) => ({ dibujo: htmlSuelta(a), titulo: "Adorno para tu vitrina", nombre: a.nombre, texto: `${cuantos(a.meta, "juego terminado", "juegos terminados")} en total` }),
+};
+export function mostrarPremios(consola, [uno, ...otros]) {
+  if (!uno) return;
+  const p = PREMIOS[uno.que](consola, uno.adorno);
+  if (hayLogro()) return avisar(`${p.titulo}: ${p.nombre}`); // hay otro logro a la vista
+  mostrar({ ...p, boton: "Ver", accion: () => { if (uno.que !== "adorno") verConsola(consola.id); ir("#/videojuegos/vitrina"); } }, () => mostrarPremios(consola, otros));
 }

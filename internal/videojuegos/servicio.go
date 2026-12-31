@@ -153,6 +153,114 @@ func (s *Servicio) PonerFavorito(id int64, si bool) error {
 	return c.PonerFavorito(id, si)
 }
 
+// PonerTerminado anota cuándo se terminó un juego («» = todavía no).
+func (s *Servicio) PonerTerminado(id int64, fecha string) error {
+	c, err := s.catalogo()
+	if err != nil {
+		return err
+	}
+	return c.PonerTerminado(id, fecha)
+}
+
+// Vitrina: lo jugado y terminado en cada consola.
+func (s *Servicio) Vitrina() ([]juegos.Repisa, error) {
+	c, err := s.catalogo()
+	if err != nil {
+		return nil, err
+	}
+	return c.Vitrina()
+}
+
+// ---------- Juegos físicos ----------
+
+func (s *Servicio) Fisicos() ([]juegos.Fisico, error) {
+	c, err := s.catalogo()
+	if err != nil {
+		return nil, err
+	}
+	return c.Fisicos()
+}
+
+// GuardarFisico agrega el juego (id 0) o guarda sus cambios. Devuelve su id.
+func (s *Servicio) GuardarFisico(f juegos.Fisico) (int64, error) {
+	c, err := s.catalogo()
+	if err != nil {
+		return 0, err
+	}
+	id, err := c.GuardarFisico(f)
+	if errors.Is(err, juegos.ErrFecha) {
+		return 0, errors.New("Esa fecha no se entiende.")
+	}
+	return id, err
+}
+
+func (s *Servicio) BorrarFisico(id int64) error {
+	c, err := s.catalogo()
+	if err != nil {
+		return err
+	}
+	return c.BorrarFisico(id)
+}
+
+func (s *Servicio) Anotar(fisico int64, texto string) error {
+	c, err := s.catalogo()
+	if err != nil {
+		return err
+	}
+	return c.Anotar(fisico, texto)
+}
+
+func (s *Servicio) CambiarNota(id int64, texto string) error {
+	c, err := s.catalogo()
+	if err != nil {
+		return err
+	}
+	return c.CambiarNota(id, texto)
+}
+
+// BuscarCaja: qué juegos de esa consola se llaman así.
+func (s *Servicio) BuscarCaja(consola, que string) ([]juegos.Opcion, error) {
+	c, err := s.catalogo()
+	if err != nil {
+		return nil, err
+	}
+	l, err := c.BuscarCaja(s.cerrando, consola, que)
+	if err != nil {
+		return nil, errors.New("No se pudo buscar: revisa la conexión.")
+	}
+	return l, nil
+}
+
+// PortadasFisicas baja las que falten y devuelve cuántas llegaron. Sin conexión no es un
+// problema: se intenta la próxima vez que se entra.
+func (s *Servicio) PortadasFisicas() int {
+	c, err := s.catalogo()
+	if err != nil {
+		return 0
+	}
+	n, _ := c.PortadasFisicas(s.cerrando)
+	return n
+}
+
+// ElegirImagen abre el diálogo para ponerle a un juego físico una portada propia. false = se canceló.
+func (s *Servicio) ElegirImagen(id int64) (bool, error) {
+	c, err := s.catalogo()
+	if err != nil {
+		return false, err
+	}
+	ruta, err := application.Get().Dialog.OpenFile().
+		SetTitle("Elige la portada").
+		AddFilter("Imágenes", "*.jpg;*.jpeg;*.png;*.webp").
+		PromptForSingleSelection()
+	if err != nil || ruta == "" {
+		return false, nil
+	}
+	if err := c.PonerImagen(id, ruta); err != nil {
+		return false, errors.New("No se pudo usar esa imagen.")
+	}
+	return true, nil
+}
+
 // completar busca portadas y datos en segundo plano. Si ya hay una búsqueda, dará otra vuelta.
 func (s *Servicio) completar(c *juegos.Catalogo) {
 	s.mu.Lock()

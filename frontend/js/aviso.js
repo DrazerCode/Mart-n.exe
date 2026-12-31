@@ -111,11 +111,11 @@ export function pedirLetra({ titulo, valor = "" }) {
 }
 
 // pedirTexto: devuelve el texto escrito o null si se canceló.
-export function pedirTexto({ titulo, valor = "", boton = "Guardar" }) {
+export function pedirTexto({ titulo, valor = "", boton = "Guardar", largo = 80 }) {
   return ventana(`
     <form method="dialog">
       <h3>${escapar(titulo)}</h3>
-      <input type="text" maxlength="80" value="${escapar(valor)}" aria-label="${escapar(titulo)}" spellcheck="false">
+      <input type="text" maxlength="${largo}" value="${escapar(valor)}" aria-label="${escapar(titulo)}" spellcheck="false">
       <div class="botones">
         <button type="button" class="boton" data-cancelar>Cancelar</button>
         <button type="submit" class="boton principal" disabled>${escapar(boton)}</button>
