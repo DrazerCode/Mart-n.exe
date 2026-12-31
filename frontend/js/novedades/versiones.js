@@ -26,6 +26,11 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.17", nombre: "Tu rincón", fecha: "2026-12-31", cambios: [
+    { icono: "casa", titulo: "Adornos para el rincón", texto: "Son 30: amplificador, tocadiscos, arcade, fogata, luces, lluvia y más. Van a los lados, de fondo, colgados o como ambiente, y se combinan." },
+    { icono: "corazon", titulo: "Se canjean por la comida que sobra", texto: "En la pestaña Adornos. Cuestan de 20 a 80 raciones y son para siempre, aunque cambie la mascota." },
+    { icono: "recuerdo", titulo: "De Concepción y de Chiloé", texto: "El Campanil y el puente del Biobío; los palafitos y la iglesia de Castro, el cañón de Ancud, los pingüinos de Puñihuil, el Caleuche y un curanto en hoyo." },
+  ] },
   { version: "0.11.16", nombre: "Accesorios a la vista", fecha: "2026-12-31", cambios: [
     { icono: "varita", titulo: "Se ve qué te falta por ganar", texto: "Cada accesorio aparece en color tenue sobre la mascota en gris, y a todo color cuando lo consigues." },
   ] },

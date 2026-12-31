@@ -115,7 +115,8 @@ De la revisión de mascotas y logros; a Martin le parecieron bien las observacio
 
 1. **Reglas** (0.11.15, hecho): la música sin género cuenta como la baila, y la forma adulta es la más suya entre las que faltan.
 2. **Accesorios por ganar que se distingan** (0.11.16, hecho): la mascota en gris y el accesorio en color tenue.
-3. **Gastar la comida que sobra** en adornos para el rincón (un amplificador, el Campanil, un letrero de tocata). Sobran unas 190 raciones por vida.
+3. **Gastar la comida que sobra** en adornos para el rincón (0.11.17, hecho): 30, con seis de Chiloé que pidió Martin (Castro y Ancud). Tres le
+   parecieron pocos. Sobraban unas 190 raciones por vida, y todos juntos cuestan 1.290, cerca de siete vidas.
 4. **Videojuegos**: logros por jugar, una forma propia y su menú en esa área.
 5. **La joven usa accesorios**, al menos los de cabeza.
 6. **Premios dobles**: 1.000 canciones y 10 horas de ensayo dan accesorio y logro a la vez.

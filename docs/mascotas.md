@@ -79,6 +79,14 @@ Las fotos y carátulas de referencia **no se suben** al repositorio, que es púb
 - **Se filtran (M, 31-12-2026)** por estado (ganados, por ganar) y por tema (bandas, géneros, animes, tu uso): cada accesorio nuevo lleva un tema.
 - **De bandas**: sirve algo propio de la banda o de su estilo (un instrumento, una prenda, su mascota), no el logo copiado. Las que Martin escucha mucho merecen uno hecho a mano (M). Se ganan escuchándola: la referencia son unas 30 canciones (M).
 
+## Un adorno del rincón nuevo
+
+- **Se canjea por comida y queda para siempre (M, 31-12-2026)**, aunque cambie la mascota. El precio va por sitio: 20 colgado, 30 suelo, 40 ambiente, 80 fondo.
+- **Un sitio cada uno**: suelo (caben dos, uno por lado), fondo, colgado o ambiente. Se dibuja a 4 píxeles por punto, como el bosque, en un rincón de 93 × 78.
+- **La mascota tapa el centro**: lo importante de un fondo va a un costado o arriba. A los lados quedan unos 24 puntos de ancho.
+- **Que sea suyo (M)**: su música, sus juegos, Concepción y Chiloé. Un lugar se dibuja como es, no uno genérico.
+- Si se mueve, son 8 cuadros y el último calza con el primero. Revísalo con `python3 adornos.py muestra <carpeta> <mascota> <adorno>…`
+
 ## Una mascota nueva
 
 - **Tiene una razón para estar**: Maqui es el chucao del logo; Mamerta y Bodoca, sus perras; Juanito, la mascota de una de sus bandas.

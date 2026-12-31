@@ -80,6 +80,17 @@
 .rc-escena { position: relative; height: 312px; border-radius: 14px; overflow: hidden; background: #151E05 url(/img/mascota/bosque.png) center bottom / 1280px auto repeat-x; image-rendering: pixelated; }
 .rc-lugar { --p: 8; position: absolute; left: 50%; bottom: 46px; margin-left: -160px; width: 320px; height: 272px; }
 .rc-escena .ms-escena { overflow: visible; }
+/* Los adornos (js/mascota/adornos.js): --k es el cuadro, el mismo para todos. */
+.rc-adornos { position: absolute; inset: 0; pointer-events: none; }
+.adorno { display: block; height: var(--alto); background-repeat: no-repeat; background-position: 0 calc(var(--k, 0) * -1 * var(--alto)); image-rendering: pixelated; }
+.adorno.fijo { --k: 0; }
+.rc-adornos .adorno { position: absolute; }
+.rc-ficha.rc-adorno { justify-content: flex-start; padding: 8px 8px 12px; gap: 4px; }
+.ad-foto { align-self: stretch; height: 148px; margin-bottom: 4px; padding-bottom: 8px; border-radius: 8px; background: #22352A; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
+.ad-foto .adorno { flex: none; }
+.ad-despensa { display: flex; align-items: center; gap: 10px; }
+.ad-canjear { display: flex; align-items: center; gap: 8px; min-height: 36px; margin-top: auto; padding: 0 16px; border: 0; border-radius: 8px; background: var(--pri); color: var(--onPri); font-weight: 600; font-size: 14px; cursor: pointer; }
+.ad-canjear:not(:disabled):hover { filter: brightness(1.1); }
 .rc-arbusto { position: absolute; z-index: 1; bottom: 0; padding: 0 0 4px; border: 0; background: none; cursor: pointer; }
 .rc-arbusto svg { display: block; }
 .rc-arbusto[data-arbusto="0"] { left: 14px; }

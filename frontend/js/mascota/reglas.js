@@ -5,6 +5,7 @@
 // desde afuera y se prueba con node --test. Lo guarda vida.js.
 //
 // Los números de las reglas están todos en REGLAS: se cambian ahí.
+import { ADORNOS } from "./adornos.js";
 import { baileDe } from "./animaciones.js";
 import { ACCESORIOS, COMIDAS, FORMAS, HABITOS, LOGROS, MASCOTAS, PREDILECTA, SECRETAS, esUltimo, metaDe } from "./catalogo.js";
 
@@ -22,6 +23,7 @@ export const REGLAS = {
   premios: [3, 6],           // raciones por el primer y el segundo nivel de un logro; el último da la medalla dorada
   tope: { gusto: 2, descubridor: 3, aviso: 2, tarea: 3 }, // raciones de cada tipo por día
   arbustos: 3,
+  precios: { colgado: 20, suelo: 30, ambiente: 40, fondo: 80 }, // raciones que cuesta un adorno, por sitio
   ausencia: 182,             // días de calendario sin abrir la app: se fue al bosque
   habito: 0.6,               // desde aquí, algo se hizo «más que de costumbre» (0,5 = igual que siempre)
 };
@@ -40,6 +42,7 @@ export const estadoNuevo = (azar = Math.random) => ({
   version: VERSION, dia: "", vida: huevo(sortear([], azar)), vidas: [], hoy: { ...HOY },
   despensa: Object.fromEntries(Object.keys(COMIDAS).map((c) => [c, 0])), raciones: 0, canciones: 0, ensayo: 0,
   apodos: {}, logros: {}, medallas: {}, ropa: {}, cuidados: {}, nota: "",
+  adornos: {}, puestos: {},
 });
 // Un estado guardado por una versión anterior puede no traer todos los campos.
 export const completar = (e) => ({ ...estadoNuevo(() => 0), ...e });
@@ -83,6 +86,37 @@ export const buscarEn = (e, i) => con(e, (n, pasa) => {
   if (!puedeBuscar(e, i)) return;
   n.hoy.arbustos.push(i);
   racion(n, pasa);
+});
+
+// ---------- Adornos del rincón ----------
+
+// La comida que sobra se canjea por adornos, que quedan para siempre: cambian las mascotas, no el rincón.
+// adornos[id] es la fecha en que se ganó, y puestos dice cuál va en cada lugar.
+export const enDespensa = (e) => Object.values(e.despensa).reduce((a, b) => a + b, 0);
+export const precioDe = (id) => REGLAS.precios[ADORNOS[id].sitio];
+export const lugarDe = (e, id) => Object.keys(e.puestos).find((l) => e.puestos[l] === id) || "";
+
+function colocar(e, id) {
+  const { sitio } = ADORNOS[id], p = e.puestos;
+  p[sitio !== "suelo" ? sitio : p.izquierda && !p.derecha ? "derecha" : "izquierda"] = id;
+}
+// Se paga con la comida que más hay, para que quede de todas.
+export const canjear = (e, id, hoy) => con(e, (n, pasa) => {
+  if (n.adornos[id] || enDespensa(n) < precioDe(id)) return;
+  for (let i = precioDe(id); i > 0; i--) n.despensa[Object.keys(n.despensa).reduce((a, b) => (n.despensa[b] > n.despensa[a] ? b : a))]--;
+  n.adornos[id] = hoy;
+  colocar(n, id);
+  pasa("adorno", { id });
+});
+// Lo pone o lo saca. Los del suelo pasan por los dos lados: izquierda, derecha y afuera.
+export const ponerAdorno = (e, id) => con(e, (n) => {
+  if (!n.adornos[id]) return;
+  const lugar = lugarDe(n, id), p = n.puestos;
+  if (!lugar) return colocar(n, id);
+  delete p[lugar];
+  if (lugar !== "izquierda") return;
+  if (p.derecha) p.izquierda = p.derecha; // se cambian de lado
+  p.derecha = id;
 });
 
 // ---------- Huevo y canciones ----------
