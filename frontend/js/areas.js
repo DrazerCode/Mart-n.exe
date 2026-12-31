@@ -15,7 +15,7 @@ export const areas = [
       { id: "agregar", nombre: "Agregar", icono: iconos.descargar },
     ],
   },
-  { id: "videojuegos", nombre: "Videojuegos", color: "var(--area-videojuegos)", sobreColor: "#FFFFFF", secciones: [] },
+  { id: "videojuegos", nombre: "Videojuegos", color: "var(--area-videojuegos)", sobreColor: "#FFFFFF", secciones: [{ id: "catalogo", nombre: "Catálogo", icono: iconos.mando }] },
   { id: "biblioteca", nombre: "Biblioteca", color: "var(--area-biblioteca)", sobreColor: "#FFFFFF", secciones: [] },
   { id: "cartelera", nombre: "Cartelera", color: "var(--area-cartelera)", sobreColor: "#FFFFFF", secciones: [] },
 ];

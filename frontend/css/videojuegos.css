@@ -1,0 +1,55 @@
+/* Videojuegos › Catálogo: el estante y la ficha (js/paginas/catalogo.js) */
+
+/* Dentro del área, el acento es su morado y no el mostaza de Música. */
+.juegos {
+  --acc: var(--area-videojuegos); --onAcc: #FFFFFF;
+  --accSoft: color-mix(in srgb, var(--area-videojuegos) 24%, var(--panel));
+  --accTx: color-mix(in srgb, var(--area-videojuegos) 45%, var(--tx));
+  display: flex; flex-direction: column; gap: 14px;
+}
+
+.estante { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+.cajas { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 14px; }
+.cajas .vacio { grid-column: 1 / -1; }
+
+.juego { position: relative; padding: 0; border: 0; background: none; border-radius: 8px; cursor: pointer; transition: transform .12s; }
+.juego:hover { transform: translateY(-3px); }
+.juego:active { transform: scale(.97); }
+.juego[aria-pressed="true"] .caja { outline: 3px solid var(--acc); outline-offset: 2px; }
+.juego:focus-visible { outline: none; }
+.juego:focus-visible .caja { outline: 3px solid var(--tx); outline-offset: 2px; }
+.juego.lejos { opacity: .45; }
+.juego-fav { position: absolute; top: 8px; right: 8px; color: #fff; }
+.juego-fav svg { display: block; width: 15px; height: 15px; fill: currentColor; }
+
+/* La caja: apaisada, como las de Super Nintendo en América. Mientras no haya portada, lleva el título. */
+.caja {
+  display: flex; flex-direction: column; justify-content: center; gap: 3px; aspect-ratio: 7 / 5; width: 100%;
+  padding: 12px 14px 24px; position: relative; overflow: hidden; border-radius: 8px; text-align: left; color: #fff;
+  background: linear-gradient(150deg, rgb(255 255 255 / .14), transparent 55%), var(--caja);
+  box-shadow: 0 3px 10px rgb(0 0 0 / .22);
+}
+.caja b { font-family: var(--fuente-titulos); font-size: 16px; line-height: 1.12; font-weight: 700; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+.caja span { font-size: 12px; line-height: 1.2; opacity: .88; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.caja i { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 14px 4px; font: 500 10px/1.2 var(--fuente-mono); background: rgb(0 0 0 / .28); }
+.caja.grande b { font-size: 25px; }
+.caja.grande span { font-size: 15px; }
+.caja.grande i { font-size: 11px; padding-block: 5px; }
+
+.ficha-juego { position: sticky; top: 0; display: flex; flex-direction: column; gap: 14px; }
+.ficha-juego h3 { font-family: var(--fuente-titulos); font-size: 21px; line-height: 1.15; margin: 0; }
+.ficha-juego p { margin: 4px 0 0; }
+.ficha-botones { display: flex; gap: 10px; }
+.ficha-botones .boton-pildora { flex: 1; justify-content: center; text-decoration: none; }
+.ficha-botones .boton-pildora:disabled { opacity: .5; cursor: default; filter: none; }
+.corazon-juego.lleno { color: var(--accTx); }
+.corazon-juego.lleno svg { fill: currentColor; }
+.ficha-juego .ficha-problema { margin: 0; font-size: 13px; color: var(--accTx); }
+.ficha-juego dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }
+.ficha-juego dt { color: var(--mut); }
+.ficha-juego dd { margin: 0; text-align: right; }
+.ficha-juego .ficha-archivo { margin: 0; font-size: 11px; overflow-wrap: anywhere; }
+
+.sin-juegos { display: grid; place-items: center; min-height: 220px; }
+
+@media (max-width: 1100px) { .estante { grid-template-columns: minmax(0, 1fr) 250px; } }

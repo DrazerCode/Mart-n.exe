@@ -10,6 +10,7 @@
 
 // Etapas del registro: cada una parte en la versión que dice.
 export const ETAPAS = [
+  { desde: "0.11.9", nombre: "Videojuegos" },
   { desde: "0.11.3", nombre: "Mascota" },
   { desde: "0.10.10", nombre: "Tablaturas" },
   { desde: "0.9.1", nombre: "Cancionero" },
@@ -25,6 +26,12 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.9", nombre: "Super Nintendo", fecha: "2026-12-31", cambios: [
+    { icono: "mando", titulo: "Llegó Videojuegos", texto: "Tus juegos de Super Nintendo en un estante, con la ficha del que elijas al lado. Los nombres se ven limpios y tus archivos no se tocan." },
+    { icono: "reproducir", titulo: "Jugar desde la app", texto: "El botón Jugar, o doble clic en la caja, abre el juego en RetroArch a pantalla completa. Necesita RetroArch con su núcleo Snes9x." },
+    { icono: "pendiente", titulo: "Lo que has jugado", texto: "Se anota cuánto y cuándo jugaste cada uno. Puedes ordenar por eso, marcar favoritos y ver los que te faltan por jugar." },
+    { icono: "carpeta", titulo: "Tus carpetas de juegos", texto: "En Ajustes. Los juegos que agregues o saques de ahí se ven al volver al Catálogo." },
+  ] },
   { version: "0.11.7", nombre: "Logros", fecha: "2026-12-30", cambios: [
     { icono: "varita", titulo: "Logros con premio", texto: "Por ordenar la Colección, escuchar y tocar. Dan comida para tu mascota y, al completarlos, una medalla dorada. Lo que ya hiciste cuenta." },
     { icono: "casa", titulo: "Dónde verlos", texto: "En su rincón, pestaña Logros: qué llevas ganado y cuánto falta para el siguiente." },

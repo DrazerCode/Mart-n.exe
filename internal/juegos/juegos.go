@@ -1,0 +1,225 @@
+// Paquete juegos: el catálogo de videojuegos, guardado en su propia base de datos SQLite.
+//
+// No sabe nada de ventanas ni de Wails: lee carpetas, guarda lo jugado y abre el emulador.
+// Su base (juegos.db) es aparte de la de Música: así puede salir como herramienta propia.
+package juegos
+
+import (
+	"database/sql"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sync"
+	"time"
+
+	_ "modernc.org/sqlite" // SQLite escrito en Go puro: compila igual en Windows y Linux
+)
+
+// Catalogo son los juegos de todas las carpetas elegidas.
+type Catalogo struct {
+	bd     *sql.DB
+	lector sync.Mutex // una sola lectura de carpetas a la vez
+}
+
+// Juego tal como lo recibe la interfaz. Titulo, Region y Version salen del nombre del archivo
+// cada vez (nombres.go): si se mejora esa lectura, no hay que volver a leer las carpetas.
+type Juego struct {
+	ID         int64  `json:"id"`
+	Consola    string `json:"consola"`
+	Titulo     string `json:"titulo"`
+	Orden      string `json:"orden"` // para ordenar: sin «The» al comienzo
+	Region     string `json:"region"`
+	Version    string `json:"version"`
+	Espanol    bool   `json:"espanol"` // el archivo dice que está traducido
+	Archivo    string `json:"archivo"` // solo el nombre
+	Tamano     int64  `json:"tamano"`
+	Agregado   int64  `json:"agregado"` // fecha Unix
+	Favorito   bool   `json:"favorito"`
+	Veces      int    `json:"veces"`
+	Segundos   int64  `json:"segundos"`
+	UltimaVez  int64  `json:"ultimaVez"`  // fecha Unix; 0 = nunca
+	Disponible bool   `json:"disponible"` // false si su carpeta no está conectada
+}
+
+// Carpeta de juegos elegida por el usuario.
+type Carpeta struct {
+	ID        int64  `json:"id"`
+	Ruta      string `json:"ruta"`
+	Conectada bool   `json:"conectada"`
+	Juegos    int    `json:"juegos"`
+}
+
+var (
+	ErrCarpetaRepetida = errors.New("esa carpeta ya está en el catálogo")
+	ErrNoEsta          = errors.New("el archivo del juego no está donde estaba")
+)
+
+// Abrir abre (o crea) juegos.db dentro de la carpeta de datos.
+func Abrir(carpetaDatos string) (*Catalogo, error) {
+	if err := os.MkdirAll(carpetaDatos, 0o755); err != nil {
+		return nil, err
+	}
+	dsn := "file:" + filepath.ToSlash(filepath.Join(carpetaDatos, "juegos.db")) +
+		"?_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
+	bd, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		return nil, err
+	}
+	c := &Catalogo{bd: bd}
+	if err := c.migrar(); err != nil {
+		bd.Close()
+		return nil, fmt.Errorf("preparando la base de juegos: %w", err)
+	}
+	return c, nil
+}
+
+func (c *Catalogo) Cerrar() error { return c.bd.Close() }
+
+// migraciones: cada elemento lleva la base de una versión a la siguiente.
+// Nunca se edita una existente: se agrega otra al final.
+var migraciones = []string{
+	// 1: la base inicial (0.11.9).
+	`CREATE TABLE carpetas (
+		id      INTEGER PRIMARY KEY,
+		ruta    TEXT NOT NULL UNIQUE,
+		quitada INTEGER NOT NULL DEFAULT 0      -- no se borra: al volver a agregarla, sigue lo jugado
+	);
+	CREATE TABLE juegos (
+		id         INTEGER PRIMARY KEY,
+		carpeta_id INTEGER NOT NULL REFERENCES carpetas(id),
+		consola    TEXT NOT NULL,               -- ver consolas.go
+		archivo    TEXT NOT NULL,               -- ruta dentro de la carpeta, con /
+		tamano     INTEGER NOT NULL,
+		agregado   INTEGER NOT NULL,
+		favorito   INTEGER NOT NULL DEFAULT 0,
+		ausente    INTEGER NOT NULL DEFAULT 0,  -- el archivo ya no está
+		UNIQUE (carpeta_id, archivo)
+	);
+	CREATE TABLE sesiones (                         -- cada vez que se jugó
+		id       INTEGER PRIMARY KEY,
+		juego_id INTEGER NOT NULL REFERENCES juegos(id),
+		inicio   INTEGER NOT NULL,
+		segundos INTEGER NOT NULL DEFAULT 0
+	);
+	CREATE INDEX sesiones_juego ON sesiones(juego_id);
+	CREATE TABLE ajustes (clave TEXT PRIMARY KEY, valor TEXT NOT NULL);`,
+}
+
+func (c *Catalogo) migrar() error {
+	var version int
+	if err := c.bd.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
+		return err
+	}
+	for i := version; i < len(migraciones); i++ {
+		tx, err := c.bd.Begin()
+		if err != nil {
+			return err
+		}
+		if _, err = tx.Exec(migraciones[i]); err == nil {
+			_, err = tx.Exec(fmt.Sprintf("PRAGMA user_version = %d", i+1))
+		}
+		if err != nil {
+			tx.Rollback()
+			return fmt.Errorf("migración %d: %w", i+1, err)
+		}
+		if err := tx.Commit(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Juegos devuelve los de las carpetas elegidas, con lo jugado de cada uno.
+func (c *Catalogo) Juegos() ([]Juego, error) {
+	carpetas, err := c.Carpetas()
+	if err != nil {
+		return nil, err
+	}
+	conectada := map[int64]bool{}
+	for _, x := range carpetas {
+		conectada[x.ID] = x.Conectada
+	}
+	filas, err := c.bd.Query(`SELECT j.id, j.carpeta_id, j.consola, j.archivo, j.tamano, j.agregado, j.favorito,
+		count(s.id), coalesce(sum(s.segundos), 0), coalesce(max(s.inicio), 0)
+		FROM juegos j JOIN carpetas c ON c.id = j.carpeta_id AND c.quitada = 0
+		LEFT JOIN sesiones s ON s.juego_id = j.id
+		WHERE j.ausente = 0 GROUP BY j.id ORDER BY j.archivo`)
+	if err != nil {
+		return nil, err
+	}
+	defer filas.Close()
+	lista := []Juego{} // vacía, no nil: a la interfaz le llegaría null
+	for filas.Next() {
+		var j Juego
+		var carpeta int64
+		var archivo string
+		if err := filas.Scan(&j.ID, &carpeta, &j.Consola, &archivo, &j.Tamano, &j.Agregado, &j.Favorito,
+			&j.Veces, &j.Segundos, &j.UltimaVez); err != nil {
+			return nil, err
+		}
+		j.Archivo = filepath.Base(filepath.FromSlash(archivo))
+		n := LeerNombre(j.Archivo)
+		j.Titulo, j.Orden, j.Region, j.Version, j.Espanol = n.Titulo, n.Orden, n.Region, n.Version, n.Espanol
+		j.Disponible = conectada[carpeta]
+		lista = append(lista, j)
+	}
+	return lista, filas.Err()
+}
+
+// PonerFavorito marca o desmarca un juego.
+func (c *Catalogo) PonerFavorito(id int64, si bool) error {
+	_, err := c.bd.Exec(`UPDATE juegos SET favorito = ? WHERE id = ?`, si, id)
+	return err
+}
+
+// Archivo devuelve la ruta completa del juego y su consola, si el archivo sigue ahí.
+func (c *Catalogo) Archivo(id int64) (ruta string, consola Consola, err error) {
+	var carpeta, archivo, idConsola string
+	err = c.bd.QueryRow(`SELECT c.ruta, j.archivo, j.consola FROM juegos j JOIN carpetas c ON c.id = j.carpeta_id
+		WHERE j.id = ?`, id).Scan(&carpeta, &archivo, &idConsola)
+	if err != nil {
+		return "", consola, err
+	}
+	consola, ok := buscarConsola(idConsola)
+	if !ok {
+		return "", consola, fmt.Errorf("consola desconocida: %s", idConsola)
+	}
+	ruta = filepath.Join(carpeta, filepath.FromSlash(archivo))
+	if _, err := os.Stat(ruta); err != nil {
+		return "", consola, ErrNoEsta
+	}
+	return ruta, consola, nil
+}
+
+// EmpezarSesion anota que se abrió un juego. Su tiempo se va sumando con SumarTiempo.
+func (c *Catalogo) EmpezarSesion(juego int64) (int64, error) {
+	r, err := c.bd.Exec(`INSERT INTO sesiones (juego_id, inicio) VALUES (?, ?)`, juego, time.Now().Unix())
+	if err != nil {
+		return 0, err
+	}
+	return r.LastInsertId()
+}
+
+func (c *Catalogo) SumarTiempo(sesion int64, d time.Duration) error {
+	_, err := c.bd.Exec(`UPDATE sesiones SET segundos = segundos + ? WHERE id = ?`, int64(d.Round(time.Second)/time.Second), sesion)
+	return err
+}
+
+// BorrarSesion: el emulador no alcanzó a abrir el juego, así que no cuenta como jugado.
+func (c *Catalogo) BorrarSesion(sesion int64) error {
+	_, err := c.bd.Exec(`DELETE FROM sesiones WHERE id = ?`, sesion)
+	return err
+}
+
+func (c *Catalogo) ajuste(clave string) string {
+	var v string
+	c.bd.QueryRow(`SELECT valor FROM ajustes WHERE clave = ?`, clave).Scan(&v) // sin fila: vacío
+	return v
+}
+
+func (c *Catalogo) ponerAjuste(clave, valor string) error {
+	_, err := c.bd.Exec(`INSERT INTO ajustes (clave, valor) VALUES (?, ?)
+		ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor`, clave, valor)
+	return err
+}
