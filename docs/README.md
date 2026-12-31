@@ -127,7 +127,7 @@ Mart-n.exe/
       metadatos.js        lógica del editor de metadatos (qué falta, valores comunes, contar cambios, capas de la revisión, discos por arreglar; con pruebas)
     remoto/               la página del teléfono: index.html, remoto.js, remoto.css, íconos y manifest
     js/mascota/           Maqui, Mamerta y Bodoca: bailes, avisos, menú y las reglas de su vida (ver «Mascota»)
-    js/videojuegos/       órdenes, filtros y cajas del Catálogo, sin pantalla (con pruebas; ver «Videojuegos»)
+    js/videojuegos/       lo que calculan Catálogo, Físicos y Vitrina, sin pantalla, y sus ventanitas (con pruebas; ver «Videojuegos»)
     js/novedades/         qué cambió en cada versión, la ventana al actualizar y el registro de Ajustes
     js/paginas/           una página por archivo (coleccion.js arma la Colección, inicio-area.js el inicio de cada área, sonido.js el ecualizador, metadatos.js el editor de metadatos)
   build/windows/          ícono (chucao) y manifiesto del .exe (la versión la pone herramientas/poner_version.py)
@@ -2005,3 +2005,34 @@ comprimidos (`.7z`, `.rar`, `.zip`) no se leen.
 
 **Filtros.** Están en `FILTROS` (`js/videojuegos/catalogo.js`): agregar uno es sumar una línea. A diferencia de la Colección,
 se combinan, y cada valor dice cuántos juegos quedarían con los demás filtros puestos.
+
+### Vitrina, terminados y juegos físicos (0.11.19)
+
+| Archivo | Qué hace |
+| --- | --- |
+| `internal/juegos/fisicos.go` | Los juegos físicos y su bitácora (tablas `fisicos` y `notas`), y sus portadas |
+| `internal/juegos/vitrina.go` | Marcar un juego como terminado, y juntar lo de cada consola |
+| `js/videojuegos/vitrina.js` | Las 20 consolas con sus datos, cuántos juegos piden (`META`) y el reloj que mueve los dibujos |
+| `js/videojuegos/fisicos.js`, `fechas.js` | Lo que se calcula sin pantalla: orden de la repisa, alto de los lomos, fechas a medias |
+| `js/videojuegos/premio.js` | Avisar cuando una consola entra a la Vitrina |
+| `js/paginas/vitrina.js`, `js/paginas/fisicos.js` | Las dos páginas |
+| `maquetas/videojuegos/consolas.py` | Los dibujos: escribe las hojas de `frontend/img/consolas` |
+
+**Terminado es una fecha**, no un sí o no: `2026`, `2026-12` o `2026-12-31`, porque de un juego antiguo a veces solo
+se recuerda el año. Vacía, no está terminado.
+
+**Una consola se gana** con tres juegos terminados, del Catálogo o físicos. No se guarda que se ganó: se cuenta cada
+vez, así corregir un error corrige la Vitrina. El mismo juego en dos ediciones, o en archivo y en físico, es uno solo, y
+quitar una carpeta no resta lo ya jugado. Mega Drive está en el Catálogo pero no en la Vitrina.
+
+**Las consolas que no se emulan** (Switch, PlayStation 2 a 5, Vita, Wii U) están en `SoloFisicas`, dentro de
+`consolas.go`. Si algún día se emulan, pasan a `Consolas`.
+
+**Una consola nueva en la Vitrina**: su función en `consolas.py`, su línea en `VITRINA`, su medida de lomo en `MEDIDAS`
+(`fisicos.js`) y, si no se emula, en `SoloFisicas`. Una prueba revisa que no falte nada.
+
+**Portadas de los físicos**: salen del mismo servidor que las del Catálogo. De Switch, Switch 2 y PlayStation 5 ahí no hay:
+se escribe el título y se puede elegir una imagen, que se copia. Agregar un juego no espera a internet; la portada llega después.
+
+**El mueble** es un fondo que se repite con el alto de una repisa. Los lomos son elementos en fila que pasan a la de
+abajo cuando no caben, sin calcular nada en JavaScript.

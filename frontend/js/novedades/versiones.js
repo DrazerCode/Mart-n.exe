@@ -26,6 +26,11 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.19", nombre: "La vitrina", fecha: "2026-12-31", cambios: [
+    { icono: "vitrina", titulo: "Una vitrina para tus consolas", texto: "Veinte consolas de Nintendo y PlayStation en píxel. Cada una se gana al terminar tres juegos suyos, y al pulsarla se agranda y muestra lo que has hecho en ella." },
+    { icono: "cartucho", titulo: "Tus juegos físicos", texto: "Un mueble con tus cartuchos y discos de lomo: estado, avance, desde cuándo los tienes y una bitácora para anotar en qué quedaste. También suman para la vitrina." },
+    { icono: "listo", titulo: "«Lo terminé»", texto: "Un botón en la ficha de cada juego del Catálogo, y un filtro para ver los terminados." },
+  ] },
   { version: "0.11.17", nombre: "Tu rincón", fecha: "2026-12-31", cambios: [
     { icono: "casa", titulo: "Adornos para el rincón", texto: "Son 30: amplificador, tocadiscos, arcade, fogata, luces, lluvia y más. Van a los lados, de fondo, colgados o como ambiente, y se combinan." },
     { icono: "corazon", titulo: "Se canjean por la comida que sobra", texto: "En la pestaña Adornos. Cuestan de 20 a 80 raciones y son para siempre, aunque cambie la mascota." },

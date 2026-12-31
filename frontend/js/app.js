@@ -18,6 +18,8 @@ import { paginaArreglos, activarArreglos } from "./paginas/arreglos.js";
 import { paginaMascota, activarMascota } from "./paginas/mascota.js";
 import { paginaEnsayo, activarEnsayo } from "./paginas/ensayo.js";
 import { paginaCatalogo, activarCatalogo } from "./paginas/catalogo.js";
+import { paginaFisicos, activarFisicos } from "./paginas/fisicos.js";
+import { paginaVitrina, activarVitrina } from "./paginas/vitrina.js";
 import { sonido } from "./motor-audio/sonido.js";
 import { montarBarraReproduccion } from "./barra-reproduccion.js";
 import { reproductor } from "./motor-audio/reproductor.js";
@@ -101,6 +103,12 @@ function mostrar() {
     } else if (area.id === "videojuegos" && seccion?.id === "catalogo") {
       pagina.innerHTML = paginaCatalogo();
       salirDePagina = activarCatalogo(pagina);
+    } else if (area.id === "videojuegos" && seccion?.id === "fisicos") {
+      pagina.innerHTML = paginaFisicos();
+      salirDePagina = activarFisicos(pagina);
+    } else if (area.id === "videojuegos" && seccion?.id === "vitrina") {
+      pagina.innerHTML = paginaVitrina();
+      salirDePagina = activarVitrina(pagina);
     } else {
       pagina.innerHTML = seccion ? paginaSeccion(area, seccion) : paginaInicioArea(area);
       activarPestanas(pagina);

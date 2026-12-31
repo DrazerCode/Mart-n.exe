@@ -117,7 +117,7 @@ De la revisión de mascotas y logros; a Martin le parecieron bien las observacio
 2. **Accesorios por ganar que se distingan** (0.11.16, hecho): la mascota en gris y el accesorio en color tenue.
 3. **Gastar la comida que sobra** en adornos para el rincón (0.11.17, hecho): 30, con seis de Chiloé que pidió Martin (Castro y Ancud). Tres le
    parecieron pocos. Sobraban unas 190 raciones por vida, y todos juntos cuestan 1.290, cerca de siete vidas.
-4. **Videojuegos**: logros por jugar, una forma propia y su menú en esa área.
+4. **Videojuegos**: una forma propia y su menú en esa área. Los logros van en la Vitrina (ver «Videojuegos», más abajo).
 5. **La joven usa accesorios**, al menos los de cabeza.
 6. **Premios dobles**: 1.000 canciones y 10 horas de ensayo dan accesorio y logro a la vez.
 
@@ -194,7 +194,13 @@ Decisiones de Martin (26-12-2026):
 - **Videojuegos**: catálogo que lee las carpetas y lanza los juegos en un emulador externo, RetroArch. El emulador web queda para después (Martin, 30-12-2026). Parte por Super Nintendo, y el Catálogo es un estante de cajas con la ficha del juego al lado, elegido entre tres diseños (Martin, 30-12-2026). Etapas:
   1. **0.11.10** (hecha): Super Nintendo de punta a punta: leer la carpeta, estante con ficha, jugar y tiempo jugado.
   2. **0.11.13** (hecha): portadas, año, género, estudio y jugadores; filtros que se combinan; trece consolas.
-  3. Inicio del área, con «seguir jugando» y lo más jugado.
+  3. **0.11.19** (hecha): **Vitrina** y **Físicos**, decididos por Martin (31-12-2026):
+     - Una consola en píxel se gana al terminar tres juegos suyos, y al apretarla se agranda y muestra lo hecho en ella.
+     - En la Vitrina va todo lo de Nintendo y PlayStation. Mega Drive no, pero el Catálogo la sigue reconociendo por si juega algo.
+     - Sus juegos físicos quedan como constancia, con su avance. Eligió verlos de lomo en un mueble, y no como cajas.
+  4. **Decoraciones para la Vitrina** (pendiente): con más juegos terminados se desbloquean accesorios y adornos (Martin, 31-12-2026).
+  5. **RetroAchievements** (pendiente): los logros de RetroArch en la ficha de cada juego, y que un juego terminado ahí cuente solo. Lo pidió Martin (31-12-2026). No sirve para 3DS, y para GameCube y Wii el núcleo Dolphin de RetroArch no figura como compatible.
+  6. Inicio del área, con «seguir jugando» y lo más jugado.
   - Más adelante, propuesta para jugar en TV, celular o iPad: lo retro con un emulador web; lo pesado, emulado en el PC y transmitido (Sunshine + Moonlight).
 - **Biblioteca**: libros, cómics, manga y documentos. Integrará la app de traducción de EPUB que Martin ya tiene.
 - **Cartelera**: series y películas.

@@ -25,6 +25,8 @@ type Catalogo struct {
 	muUltima sync.Mutex // la base de la consola en que se está buscando a mano (completar.go)
 	ultima   *conocidos
 	ultimaDe string
+	cajas    []Opcion // lo mismo, para un juego físico (fisicos.go)
+	cajasDe  string
 }
 
 // Juego tal como lo recibe la interfaz. Titulo, Region y Version salen del nombre del archivo
@@ -51,6 +53,7 @@ type Juego struct {
 	Estudio    string `json:"estudio"`
 	Jugadores  int    `json:"jugadores"`
 	Portada    string `json:"portada"`    // huella: /juegos/portada/<huella>
+	Terminado  string `json:"terminado"`  // cuándo: «2026», «2026-12» o «2026-12-31»; "" = no
 	Disponible bool   `json:"disponible"` // false si su carpeta no está conectada
 }
 
@@ -125,6 +128,29 @@ var migraciones = []string{
 	ALTER TABLE juegos ADD COLUMN portada   TEXT NOT NULL DEFAULT '';     -- huella
 	ALTER TABLE juegos ADD COLUMN revisado  INTEGER NOT NULL DEFAULT 0;   -- ya se buscó
 	ALTER TABLE juegos ADD COLUMN a_mano    INTEGER NOT NULL DEFAULT 0;   -- lo eligió Martin`,
+	// 3: lo terminado y los juegos físicos (0.11.19). Ver fisicos.go y vitrina.go.
+	`ALTER TABLE juegos ADD COLUMN terminado TEXT NOT NULL DEFAULT '';     -- cuándo: 2026, 2026-12 o 2026-12-31
+	CREATE TABLE fisicos (
+		id        INTEGER PRIMARY KEY,
+		consola   TEXT NOT NULL,                -- ver consolas.go, también las que no se emulan
+		titulo    TEXT NOT NULL,
+		caja      TEXT NOT NULL DEFAULT '',     -- el nombre de su portada en el servidor
+		portada   TEXT NOT NULL DEFAULT '',     -- huella
+		estado    TEXT NOT NULL DEFAULT 'sin',  -- sin | jugando | pausa | terminado
+		avance    INTEGER NOT NULL DEFAULT 0,   -- 0 a 100
+		edicion   TEXT NOT NULL DEFAULT '',
+		desde     TEXT NOT NULL DEFAULT '',     -- desde cuándo lo tiene, como «terminado»
+		horas     INTEGER NOT NULL DEFAULT 0,
+		terminado TEXT NOT NULL DEFAULT '',
+		agregado  INTEGER NOT NULL
+	);
+	CREATE TABLE notas (                            -- la bitácora de cada juego físico
+		id        INTEGER PRIMARY KEY,
+		fisico_id INTEGER NOT NULL REFERENCES fisicos(id) ON DELETE CASCADE,
+		fecha     INTEGER NOT NULL,
+		texto     TEXT NOT NULL
+	);
+	CREATE INDEX notas_fisico ON notas(fisico_id);`,
 }
 
 func (c *Catalogo) migrar() error {
@@ -162,7 +188,7 @@ func (c *Catalogo) Juegos() ([]Juego, error) {
 		conectada[x.ID] = x.Conectada
 	}
 	filas, err := c.bd.Query(`SELECT j.id, j.carpeta_id, j.consola, j.archivo, j.tamano, j.agregado, j.favorito,
-		j.oficial, j.anio, j.genero, j.estudio, j.jugadores, j.portada,
+		j.oficial, j.anio, j.genero, j.estudio, j.jugadores, j.portada, j.terminado,
 		count(s.id), coalesce(sum(s.segundos), 0), coalesce(max(s.inicio), 0)
 		FROM juegos j JOIN carpetas c ON c.id = j.carpeta_id AND c.quitada = 0
 		LEFT JOIN sesiones s ON s.juego_id = j.id
@@ -177,29 +203,36 @@ func (c *Catalogo) Juegos() ([]Juego, error) {
 		var carpeta int64
 		var archivo, oficial string
 		if err := filas.Scan(&j.ID, &carpeta, &j.Consola, &archivo, &j.Tamano, &j.Agregado, &j.Favorito,
-			&oficial, &j.Anio, &j.Genero, &j.Estudio, &j.Jugadores, &j.Portada,
+			&oficial, &j.Anio, &j.Genero, &j.Estudio, &j.Jugadores, &j.Portada, &j.Terminado,
 			&j.Veces, &j.Segundos, &j.UltimaVez); err != nil {
 			return nil, err
 		}
 		j.Archivo = filepath.Base(filepath.FromSlash(archivo))
-		n := LeerNombre(j.Archivo)
-		if oficial != "" {
-			// Del nombre oficial, el título; de su archivo, la traducción y la versión que tiene.
-			o := leerOficial(oficial)
-			o.Espanol = o.Espanol || n.Espanol
-			if n.Region != "" {
-				o.Region = n.Region
-			}
-			if n.Version != "" {
-				o.Version = n.Version
-			}
-			n, j.Reconocido = o, true
-		}
+		var n Nombre
+		n, j.Reconocido = nombreDe(j.Archivo, oficial)
 		j.Titulo, j.Orden, j.Region, j.Version, j.Espanol = n.Titulo, n.Orden, n.Region, n.Version, n.Espanol
 		j.Disponible = conectada[carpeta]
 		lista = append(lista, j)
 	}
 	return lista, filas.Err()
+}
+
+// nombreDe junta lo que dicen el archivo y el nombre oficial, si se reconoció el juego.
+func nombreDe(archivo, oficial string) (n Nombre, reconocido bool) {
+	n = LeerNombre(archivo)
+	if oficial == "" {
+		return n, false
+	}
+	// Del nombre oficial, el título; de su archivo, la traducción y la versión que tiene.
+	o := leerOficial(oficial)
+	o.Espanol = o.Espanol || n.Espanol
+	if n.Region != "" {
+		o.Region = n.Region
+	}
+	if n.Version != "" {
+		o.Version = n.Version
+	}
+	return o, true
 }
 
 // PonerFavorito marca o desmarca un juego.

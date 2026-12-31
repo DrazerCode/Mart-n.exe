@@ -110,7 +110,16 @@ func (c *Catalogo) conocidosDe(ctx context.Context, consola Consola) (*conocidos
 			return nil, err
 		}
 	}
-	indice, err := conDescarga(ctx, filepath.Join(bases, consola.ID+".portadas.html"), servidorPortadas+url.PathEscape(consola.Base)+"/Named_Boxarts/", guardarDias)
+	cajas, err := c.listaDeCajas(ctx, consola)
+	if err != nil {
+		return nil, err
+	}
+	return prepararConocidos(lista, cajas), nil
+}
+
+// listaDeCajas son los nombres de todas las portadas de una consola que hay en el servidor.
+func (c *Catalogo) listaDeCajas(ctx context.Context, consola Consola) ([]string, error) {
+	indice, err := conDescarga(ctx, filepath.Join(c.carpeta, "bases", consola.ID+".portadas.html"), servidorPortadas+url.PathEscape(consola.Base)+"/Named_Boxarts/", guardarDias)
 	if err != nil {
 		return nil, err
 	}
@@ -120,7 +129,7 @@ func (c *Catalogo) conocidosDe(ctx context.Context, consola Consola) (*conocidos
 			cajas = append(cajas, n)
 		}
 	}
-	return prepararConocidos(lista, cajas), nil
+	return cajas, nil
 }
 
 // RutaPortada es el archivo de una portada ya bajada.
@@ -148,11 +157,15 @@ func (c *Catalogo) traerPortada(ctx context.Context, consola Consola, caja strin
 	if err != nil {
 		return "", nil // dañada en el servidor: se queda sin portada, como si no hubiera
 	}
+	return huella, c.guardarPortada(huella, img)
+}
+
+func (c *Catalogo) guardarPortada(huella string, img image.Image) error {
 	var salida bytes.Buffer
 	if err := jpeg.Encode(&salida, achicar(img), &jpeg.Options{Quality: 88}); err != nil {
-		return "", err
+		return err
 	}
-	return huella, guardarArchivo(c.RutaPortada(huella), salida.Bytes())
+	return guardarArchivo(c.RutaPortada(huella), salida.Bytes())
 }
 
 // achicar deja el lado más largo en ladoPortada, sobre blanco si la imagen es transparente.
@@ -311,12 +324,7 @@ func (c *Catalogo) Buscar(ctx context.Context, id int64, que string) ([]Opcion, 
 	if err != nil {
 		return nil, err
 	}
-	var palabras []string
-	for _, p := range strings.Fields(que) {
-		if p = clave(p); p != "" {
-			palabras = append(palabras, p)
-		}
-	}
+	palabras := clavesDe(que)
 	lista := []Opcion{}
 	if len(palabras) == 0 {
 		return lista, nil
@@ -329,7 +337,7 @@ func (c *Catalogo) Buscar(ctx context.Context, id int64, que string) ([]Opcion, 
 		}
 		n := leerOficial(x.Nombre)
 		t := clave(n.Titulo)
-		if slices.ContainsFunc(palabras, func(p string) bool { return !strings.Contains(t, p) }) {
+		if !tieneTodas(t, palabras) {
 			continue
 		}
 		o := Opcion{x.Nombre, n.Titulo, n.Region, k.cajaDe(x.Nombre) != ""}
@@ -342,6 +350,24 @@ func (c *Catalogo) Buscar(ctx context.Context, id int64, que string) ([]Opcion, 
 		donde[t+n.Region] = len(lista)
 		lista = append(lista, o)
 	}
+	return primeras(lista), nil
+}
+
+func clavesDe(que string) (palabras []string) {
+	for _, p := range strings.Fields(que) {
+		if p = clave(p); p != "" {
+			palabras = append(palabras, p)
+		}
+	}
+	return palabras
+}
+
+func tieneTodas(titulo string, palabras []string) bool {
+	return !slices.ContainsFunc(palabras, func(p string) bool { return !strings.Contains(titulo, p) })
+}
+
+// primeras ordena por parecido a lo escrito y deja las que caben en la ventanita.
+func primeras(lista []Opcion) []Opcion {
 	slices.SortFunc(lista, func(a, b Opcion) int {
 		if d := len(a.Titulo) - len(b.Titulo); d != 0 { // el que menos se aleja de lo escrito
 			return d
@@ -357,7 +383,7 @@ func (c *Catalogo) Buscar(ctx context.Context, id int64, que string) ([]Opcion, 
 		}
 		return strings.Compare(a.Nombre, b.Nombre)
 	})
-	return lista[:min(len(lista), 40)], nil
+	return lista[:min(len(lista), 40)]
 }
 
 func (c *Catalogo) conocidosDeJuego(ctx context.Context, id int64) (*conocidos, Consola, error) {
@@ -381,10 +407,10 @@ func (c *Catalogo) conocidosDeJuego(ctx context.Context, id int64) (*conocidos, 
 	return c.ultima, consola, nil
 }
 
-// SoltarBusqueda libera la base que quedó cargada al terminar de buscar.
+// SoltarBusqueda libera lo que quedó cargado al terminar de buscar.
 func (c *Catalogo) SoltarBusqueda() {
 	c.muUltima.Lock()
-	c.ultima = nil
+	c.ultima, c.cajas, c.cajasDe = nil, nil, ""
 	c.muUltima.Unlock()
 }
 

@@ -7,6 +7,8 @@ import { texto, cuantos, numero, hace, peso, plano } from "../formato.js";
 import { iconos } from "../iconos.js";
 import { avisar, confirmar, menuContextual } from "../aviso.js";
 import { ORDENES, FILTROS, CONSOLAS, elegir, valoresDe, textoFiltro, consolasDe, nombreConsola, formaDeCasilla, colorDeCaja, partirTitulo, tiempoJugado } from "../videojuegos/catalogo.js";
+import { hoy, mostrarFecha } from "../videojuegos/fechas.js";
+import { conPremio } from "../videojuegos/premio.js";
 import { elegirCualEs } from "../videojuegos/elegir-juego.js";
 
 const RETROARCH = "https://www.retroarch.com/?page=platforms";
@@ -205,6 +207,7 @@ export function activarCatalogo(raiz) {
     menuContextual(e, [
       { texto: "Jugar", icono: iconos.reproducir, accion: () => jugar(j) },
       { texto: j.favorito ? "Quitar de favoritos" : "Agregar a favoritos", icono: iconos.corazon, accion: () => alternarFavorito(j) },
+      { texto: j.terminado ? "Todavía no lo termino" : "Lo terminé", icono: iconos.listo, accion: () => alternarTerminado(j) },
       { texto: "¿Qué juego es?", icono: iconos.editar, accion: () => corregir(j) },
     ]);
   };
@@ -229,6 +232,7 @@ export function activarCatalogo(raiz) {
       ["Jugado", j.veces ? tiempoJugado(j.segundos) : "Nunca"],
       ["Veces", j.veces || ""],
       ["Última vez", j.ultimaVez ? hace(j.ultimaVez) : ""],
+      ["Terminado", mostrarFecha(j.terminado)],
     ].filter(([, v]) => v);
     const tamano = j.tamano >= 1e9 ? `${(j.tamano / 1e9).toLocaleString("es-CL", { maximumFractionDigits: 1 })} GB` : peso(j.tamano);
     $("ficha").style.setProperty("--forma", CONSOLAS[j.consola]?.forma || 1);
@@ -239,6 +243,7 @@ export function activarCatalogo(raiz) {
         ${boton}
         <button class="boton-redondo corazon-juego ${j.favorito ? "lleno" : ""}" id="favorito" aria-pressed="${j.favorito}" title="${j.favorito ? "Quitar de favoritos" : "Agregar a favoritos"}">${iconos.corazon}</button>
       </div>
+      <button class="boton-pildora terminado-juego ${j.terminado ? "lleno" : ""}" id="terminado" aria-pressed="${Boolean(j.terminado)}">${iconos.listo}${j.terminado ? "Terminado" : "Lo terminé"}</button>
       ${falta === "retroarch" ? `<button class="boton" id="elegir-retroarch">Ya lo tengo</button>` : ""}
       ${problema ? `<p class="ficha-problema">${texto(problema)}</p>` : ""}
       <dl>${datos.map(([k, v]) => `<dt>${k}</dt><dd>${texto(v)}</dd>`).join("")}</dl>
@@ -248,6 +253,7 @@ export function activarCatalogo(raiz) {
       </div>`;
     if ($("jugar")) $("jugar").onclick = () => jugar(j);
     $("favorito").onclick = () => alternarFavorito(j);
+    $("terminado").onclick = () => alternarTerminado(j);
     $("corregir").onclick = () => corregir(j);
     if ($("elegir-retroarch")) $("elegir-retroarch").onclick = async () => { await llamar("videojuegos.Servicio.ElegirRetroArch").catch(() => {}); mirarEmuladores(); };
   }
@@ -267,6 +273,15 @@ export function activarCatalogo(raiz) {
     if (salio) return;
     pintarCajas();
     confirmar($("favorito"), j.favorito ? `«${j.titulo}» en favoritos` : `«${j.titulo}» fuera de favoritos`);
+  }
+
+  async function alternarTerminado(j) {
+    const fecha = j.terminado ? "" : hoy(), poner = () => llamar("videojuegos.Servicio.PonerTerminado", j.id, fecha);
+    try { await (fecha ? conPremio(j.consola, poner) : poner()); j.terminado = fecha; }
+    catch { avisar("No se pudo guardar"); }
+    if (salio) return;
+    pintarCajas();
+    confirmar($("terminado"));
   }
 
   async function corregir(j) {

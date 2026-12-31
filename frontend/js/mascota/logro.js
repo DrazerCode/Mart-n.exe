@@ -1,5 +1,6 @@
 // logro.js: el aviso de «Logro obtenido», sobre la barra de reproducción: un accesorio, con
 // «Ponérselo», una mascota secreta o una medalla con su premio. Se muestra de a uno.
+import { avisar } from "../aviso.js";
 import { ir } from "../rutas.js";
 import { cuantos, numero } from "../formato.js";
 import { ACCESORIOS, LOGROS, NOMBRES } from "./catalogo.js";
@@ -8,6 +9,8 @@ import { gesticular } from "./mascota.js";
 import { etapaDe, vestir } from "./reglas.js";
 import { aspecto, hacer, vida } from "./vida.js";
 import { abrirAlbum, abrirPestana } from "../paginas/mascota.js";
+import { verConsola } from "../paginas/vitrina.js";
+import { htmlConsola } from "../videojuegos/vitrina.js";
 
 const DURA = 8_000;
 let caja = null, reloj = 0, alCerrar = () => {};
@@ -75,4 +78,13 @@ export function mostrarMedallas({ ganados, raciones }, despues) {
     texto: `${solo ? `${numero(meta)} ${LOGROS[id].que}` : distintos.map((x) => LOGROS[x].nombre).join(", ")}. ${premio}`,
     boton: "Ver", accion: () => { abrirPestana("logros"); ir("#/mascota"); },
   }, despues);
+}
+
+// Una consola que entra a la Vitrina de Videojuegos. Si ya hay un logro a la vista, basta un aviso.
+export function mostrarConsola({ id, nombre }) {
+  if (hayLogro()) return avisar(`${nombre} llegó a tu vitrina`);
+  mostrar({
+    dibujo: htmlConsola(id, "chica"), titulo: "Consola para tu vitrina", nombre, texto: "Tres juegos terminados", boton: "Ver",
+    accion: () => { verConsola(id); ir("#/videojuegos/vitrina"); },
+  }, () => {});
 }

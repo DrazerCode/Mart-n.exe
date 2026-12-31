@@ -1,0 +1,57 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { META, TODAS, cuantasGanadas, ganada, repisaDe } from "./vitrina.js";
+import { leerFecha, mostrarFecha } from "./fechas.js";
+import { altoLomo, conAvance, elegir, formaCaja, pie, porConsola, tituloLomo } from "./fisicos.js";
+import { nombreConsola } from "./catalogo.js";
+
+const juegos = (n) => Array.from({ length: n }, (_, i) => ({ titulo: `J${i}` }));
+
+test("una consola se gana con tres juegos terminados", () => {
+  const r = [{ consola: "snes", terminados: juegos(META) }, { consola: "ps4", terminados: juegos(META - 1) }, { consola: "md", terminados: juegos(9) }];
+  assert.ok(ganada(r, "snes"));
+  assert.ok(!ganada(r, "ps4"));
+  assert.ok(!ganada(r, "wii"));
+  assert.equal(cuantasGanadas(r), 1); // Mega Drive está en el Catálogo, no en la Vitrina
+  assert.equal(repisaDe(r, "wii").jugados, 0);
+});
+test("cada consola tiene su dibujo, su nombre de siempre y existe en Go", () => {
+  const go = readFileSync(new URL("../../../internal/juegos/consolas.go", import.meta.url), "utf8");
+  assert.equal(new Set(TODAS.map((c) => c.id)).size, 20);
+  for (const c of TODAS) {
+    assert.ok(existsSync(new URL(`../../img/consolas/${c.id}.png`, import.meta.url)), c.id);
+    assert.ok(go.includes(`{ID: "${c.id}", Nombre: "${c.nombre}"`), c.id);
+    assert.ok([c.id, c.nombre].includes(nombreConsola(c.id)), c.id);
+    assert.ok(altoLomo(c.id) <= 200 && formaCaja(c.id) > 0, c.id);
+  }
+});
+test("fechas a medias", () => {
+  const casos = { "": "", " 1998 ": "1998", "dic 2021": "2021-12", "Diciembre de 2021": "2021-12", "12-2021": "2021-12", "24/12/2021": "2021-12-24", "4 sept 2020": "2020-09-04", "1 de setiembre de 2020": "2020-09-01", "29 feb 2024": "2024-02-29" };
+  for (const [escrito, f] of Object.entries(casos)) assert.equal(leerFecha(escrito), f, escrito);
+  for (const mala of ["ayer", "98", "13-2021", "31 feb 2021", "29-2-2023", "1 2 3 2021", "24 2021", "xyz 2021", "di 2021"]) assert.equal(leerFecha(mala), null, mala);
+  assert.equal(mostrarFecha("2021-12-04"), "4 dic 2021");
+  assert.equal(mostrarFecha("2021-12"), "dic 2021");
+  assert.equal(mostrarFecha(""), "");
+  for (const f of ["2021", "2021-09", "2021-09-30"]) assert.equal(leerFecha(mostrarFecha(f)), f);
+});
+
+const f = (titulo, consola, estado = "sin", avance = 0) => ({ titulo, consola, estado, avance });
+const LISTA = [f("Persona 5", "ps4", "jugando", 71), f("The Last of Us", "ps4", "terminado", 80), f("Metroid Dread", "switch"), f("God of War", "ps4", "terminado", 100)];
+test("la repisa: por consola, sin contar «The»", () => {
+  assert.deepEqual(porConsola(LISTA).map((c) => [c.id, c.juegos.map((x) => x.titulo)]), [["switch", ["Metroid Dread"]], ["ps4", ["God of War", "The Last of Us", "Persona 5"]]]);
+  assert.equal(elegir(LISTA, { estado: "terminado", consola: "ps4" }).length, 2);
+  assert.deepEqual(elegir(LISTA, { busqueda: "dread METROID" }).map((x) => x.titulo), ["Metroid Dread"]);
+});
+test("mover el avance empieza un juego, y terminarlo no lo borra", () => {
+  assert.equal(conAvance(LISTA[2], 5).estado, "jugando");
+  assert.equal(conAvance(LISTA[2], 0).estado, "sin");
+  assert.equal(conAvance(LISTA[1], 90).estado, "terminado");
+  assert.equal(pie(LISTA[1]), 100);
+  assert.equal(LISTA[1].avance, 80);
+});
+test("en el lomo, lo más propio del nombre", () => {
+  assert.equal(tituloLomo("The Legend of Zelda: Breath of the Wild"), "Zelda: Breath of the Wild");
+  assert.equal(tituloLomo("Castlevania: Order of Ecclesia"), "Castlevania: Order of Ecclesia");
+  assert.equal(tituloLomo("Hollow Knight"), "Hollow Knight");
+});
