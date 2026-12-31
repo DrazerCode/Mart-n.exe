@@ -101,8 +101,8 @@ Lo que Martin anotó al usar la app. Orden: arreglos, logros, bailes y lo más e
 2. **Bailes de las crías** (0.11.6, hecho): uno por familia de música, para que no solo salten.
 3. **Logros** (0.11.7, hecho): por ordenar, escuchar y tocar, con aviso, premio y pestaña propia. Con Daft Punk se ganan sus dos cascos.
    También accesorios por género y por anime (Digimon, One Piece, Naruto y Bleach).
-   **Un desbloqueable por anime** (pendiente): Martin está poniendo el nombre del anime como artista en todas las canciones de su lista
-   «Anime». Cuando termine, cada anime con más de 3 canciones debe tener el suyo.
+   **Un desbloqueable por anime** (pendiente): Martin está juntando los openings y endings de cada anime en un disco con su nombre, con el
+   artista real en cada canción. Cuando termine, cada anime con más de 3 canciones debe tener el suyo.
 4. **Bailes**: rock argentino y grunge.
 5. **Artistas favoritos**: Bersuit Vergarabat y The Smashing Pumpkins, cada uno con su accesorio.
 6. **Lo más escuchado** por mes, semestre y año en el Inicio, con una presentación para el semestre y el año.

@@ -32,6 +32,13 @@ export const VERSIONES = [
     { icono: "pendiente", titulo: "Lo que has jugado", texto: "Se anota cuánto y cuándo jugaste cada uno. Puedes ordenar por eso, marcar favoritos y ver los que te faltan por jugar." },
     { icono: "carpeta", titulo: "Tus carpetas de juegos", texto: "En Ajustes. Los juegos que agregues o saques de ahí se ven al volver al Catálogo." },
   ] },
+  { version: "0.11.9", nombre: "Filtros", fecha: "2026-12-31", cambios: [
+    { icono: "filtro", titulo: "Accesorios con filtro", texto: "Por ganados o por ganar, y por bandas, géneros, animes o tu uso. En «Por ganar», primero lo que está más cerca de salir." },
+    { icono: "filtro", titulo: "Logros con filtro", texto: "En curso o completos. La app recuerda lo que dejaste elegido." },
+  ] },
+  { version: "0.11.8", nombre: "Animes por disco", fecha: "2026-12-30", cambios: [
+    { icono: "coleccion", titulo: "Los animes van por su disco", texto: "Junta los openings y endings en un disco con el nombre del anime y deja al artista real en cada canción: los accesorios se cuentan por el disco." },
+  ] },
   { version: "0.11.7", nombre: "Logros", fecha: "2026-12-30", cambios: [
     { icono: "varita", titulo: "Logros con premio", texto: "Por ordenar la Colección, escuchar y tocar. Dan comida para tu mascota y, al completarlos, una medalla dorada. Lo que ya hiciste cuenta." },
     { icono: "casa", titulo: "Dónde verlos", texto: "En su rincón, pestaña Logros: qué llevas ganado y cuánto falta para el siguiente." },

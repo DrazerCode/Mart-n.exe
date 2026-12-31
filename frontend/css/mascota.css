@@ -184,6 +184,10 @@ div.rc-ficha { border-style: dashed; }
 .rc-avisos { padding: 4px 18px; }
 .rc-avisos > div { min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-weight: 500; font-size: 15px; }
 .rc-avisos > div + div { border-top: 1px solid var(--line); }
+.rc-filtros { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.rc-filtros .rc-opciones { flex-wrap: wrap; }
+.rc-filtros button { white-space: nowrap; }
+.rc-filtros + .rc-grupo { margin-top: 6px; }
 .rc-opciones { display: flex; gap: 4px; padding: 3px; border-radius: 8px; background: var(--soft); }
 .rc-opciones button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 6px; background: none; font-weight: 500; font-size: 14px; cursor: pointer; }
 .rc-opciones button[aria-pressed="true"] { background: var(--pri); color: var(--onPri); }
