@@ -26,6 +26,10 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.12", nombre: "Calabaza rota", fecha: "2026-12-31", cambios: [
+    { icono: "nota", titulo: "El pijama de Bersuit", texto: "A rayas, con 30 canciones de Bersuit Vergarabat." },
+    { icono: "nota", titulo: "Una calabaza rota", texto: "Con 30 canciones de The Smashing Pumpkins. En el baile grunge se queda puesta sobre la melena." },
+  ] },
   { version: "0.11.11", nombre: "Bailes de rock", fecha: "2026-12-31", cambios: [
     { icono: "nota", titulo: "Rock argentino, en la cancha", texto: "Piluso, trapo al fondo, papelitos y el público saltando. Lo bailan con el género «Rock Argentino» y con Charly García, Soda Stereo, Cerati, Fito, Bersuit y más." },
     { icono: "nota", titulo: "Grunge, bajo la lluvia de Seattle", texto: "Melena en la cara, franela y la guitarra colgada muy abajo. También con Pearl Jam, Nirvana, Alice in Chains, Soundgarden y The Smashing Pumpkins." },

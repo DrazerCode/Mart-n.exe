@@ -204,7 +204,7 @@ def adulto(ojo='normal', pico='cerrado', ala='abajo', patas='normal', cola=(0, 0
     if ropa is None: r = sobre(piernas, *partes, *la, *pegado([x for x in (FORMAS[forma]['rasgo'] if forma else ()) if x[3] != 'cuello']), *pegado(lleva))
     else:
         r = lienzo()
-        if lleva and SITIO[ropa] in ocupa(lleva): return r  # ese humor ya trae algo ahí
+        if lleva and tapado(ropa, lleva): return r  # ese humor ya trae algo ahí
         if ropa in MANO_DE and cabeza[1] >= 4: return r  # come o baja la cabeza: lo deja a un lado
         r = sobre(r, *pegado(ROPA[ropa]))
         if ropa == 'guitarra': r = sobre(r, capa(["..nn\n.nNn\nnNn.", "..nn\n..Nn\n.nN.\n.nn."][ala == 'media'], 9, 11+b))
@@ -251,7 +251,7 @@ ROPA.update({
  # The Beatles: chaqueta de Sgt. Pepper, con charreteras y alamares
  'pepper': [('..aaaPPPPPR...\n.aAaAaPPPPRRR.\nPaPaPaPaaaaaP.\nPPDPPPPPPaPPPP\nPPDPPPPaaaaaP.\n.RRDPPPPPaPPP.\n.RRPPPPaaaaaP.', 2, 9, 'cuerpo')],
 })
-# Bersuit Vergarabat: el pijama a rayas con que tocan. The Smashing Pumpkins: polera negra con la estrella plateada
+# Bersuit Vergarabat: el pijama a rayas con que tocan. The Smashing Pumpkins: una calabaza rota, que es su nombre
 def PRENDA(tela, encima=()):
     """Una prenda de cuerpo entero: tela(x, y) da el color de cada punto y encima son los detalles (mapa, x, y)."""
     forma = ['...########....', '.############..', '##############.', '###############', '.##############', '.#############.', '..###########..']
@@ -263,7 +263,7 @@ def PRENDA(tela, encima=()):
     return [('\n'.join(map(''.join, m)), 2, 9, 'cuerpo')]
 ROPA.update({
  'pijama': PRENDA(lambda x, y: ('I' if y == 6 else 'j') if x % 4 < 2 else 'W' if y == 6 else 'u', [('uuu', 9, 0), ('uu', 11, 1), ('a', 13, 2), ('a', 13, 4)]),
- 'estrella': PRENDA(lambda x, y: 'i' if y in (0, 6) or x in (0, 14) or (y == 1 and x > 11) else 'K', [('...u...\njuuuuuj\n.juuuj.\n.uj.ju.\nuj...ju', 4, 1)]),
+ 'calabaza': [(".......vv.....\n......vV......\n...cocOocOoo..\n..coOooOooOoo.\n.cooOoKoOooOoO\n.cooOKKoOooOoO\n.cooOoKKOoKOoO\n.oo.OooKOoKKoO\n..o..oK.o..O.O\n......K....O..", 5, -6, 'cabeza')],
 })
 # La mano (el ala o la pata) que sostiene lo que se lleva: (mapa, x, y sin la agachada).
 MANO_DE = {'candelabro': ("..nnnnN\nnnNNnn.", 16, 13), 'violin': ("..nn\n.nNn\nnNn.", 14, 14)}
@@ -292,12 +292,16 @@ ROPA.update({
  'espadon': [('...................jjj.\n.................jjuuuj\n...............jjuuuZZK\n.............jjuuuZZZK.\n...........jjuuuZZZZK..\n.........jjuuuZZZZKK...\n.......jjuuuZZZZKK.....\n......juuuZZZZKK.......\n......juuuZZKK.........\n......jjuuKK...........\n......ujKK.............\n....uZu................\n...uZu.................\n..uZu..................\n.jZu...................\njj.....................', 4, 5, 'cuerpo')],
 })
 MANO_DE.update(teclado=("..nn\n.nNn\nnNn.", 10, 13), espadon=("..nn\n.nNn\nnNn.", 8, 15))
-SITIO = dict(pijama='cuello', estrella='cuello', audifonos='cabeza', chupalla='cabeza', cresta='cabeza', gorra='cabeza', boina='cabeza', lentes='cara', bufanda='cuello', cadena='cuello', guitarra='manos',
+SITIO = dict(pijama='cuello', calabaza='cabeza', audifonos='cabeza', chupalla='cabeza', cresta='cabeza', gorra='cabeza', boina='cabeza', lentes='cara', bufanda='cuello', cadena='cuello', guitarra='manos',
              trompeta='manos', zampona='manos', skate='espalda', franela='cuello', poncho='cuello', peluche='espalda',
              candelabro='manos', antiparras='cabeza', violin='manos', espinas='cabeza', pepper='cuello', **{'casco-dorado': 'cabeza', 'casco-plateado': 'cabeza'},
              rastas='cabeza', afro='cabeza', paja='cabeza', bandana='cabeza', tachas='cuello', jounin='cuello', teclado='manos', espadon='manos')
 # Se toman con las manos o la boca, que cada mascota tiene en otro lugar: llevan una hoja por mascota.
 POR_MASCOTA = ('guitarra', 'trompeta', 'zampona', 'candelabro', 'violin', 'teclado', 'espadon')
+def tapado(ropa, lleva):
+    """¿El baile ya trae algo en ese lugar? La calabaza va sobre la melena del grunge: es el baile de los Pumpkins."""
+    if ropa == 'calabaza' and any(x is MELENA[0] or x is MELENA_ABAJO[0] for x in lleva): return False
+    return SITIO[ropa] in ocupa(lleva)
 def ocupa(lleva):
     q = {id(GORRA[0]): 'cabeza', id(BOINA[0]): 'cabeza', id(PELO[0]): 'cabeza', id(PELO2[0]): 'cabeza', id(CINTA[0]): 'cabeza', id(LENTES[0]): 'cara', id(CADENA[0]): 'cuello', id(CORBATIN[0]): 'cuello', id(SAXO[0]): 'manos',
          id(AFRO[0]): 'cabeza', id(FLORES[0]): 'cabeza', id(TAM[0]): 'cabeza', id(LENTES2[0]): 'cara', id(LENTES3[0]): 'cara', id(BAJO[0]): 'manos', id(ELECTRICA[0]): 'manos', id(CONTRABAJO[0]): 'manos', id(ACUSTICA[0]): 'manos', id(JOPO[0]): 'cabeza', id(CHASQUILLA[0]): 'cabeza', id(CHAQUETA[0]): 'cuello', id(CHALECO[0]): 'cuello', id(PANUELO[0]): 'cuello', id(PILUSO[0]): 'cabeza', id(MELENA[0]): 'cabeza', id(MELENA_ABAJO[0]): 'cabeza', id(FRANELA[0]): 'cuello', id(BAJA[0]): 'manos', id(ROPA['audifonos'][0]): 'cabeza'}

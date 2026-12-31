@@ -104,7 +104,7 @@ Lo que Martin anotó al usar la app. Orden: arreglos, logros, bailes y lo más e
    **Un desbloqueable por anime** (pendiente): Martin está juntando los openings y endings de cada anime en un disco con su nombre, con el
    artista real en cada canción. Cuando termine, cada anime con más de 3 canciones debe tener el suyo.
 4. **Bailes** (0.11.11, hecho): rock argentino y grunge.
-5. **Artistas favoritos**: Bersuit Vergarabat y The Smashing Pumpkins, cada uno con su accesorio.
+5. **Artistas favoritos** (0.11.12, hecho): Bersuit Vergarabat y The Smashing Pumpkins, cada uno con su accesorio.
 6. **Lo más escuchado** por mes, semestre y año en el Inicio, con una presentación para el semestre y el año.
 
 ### Marcas y listas de YouTube
