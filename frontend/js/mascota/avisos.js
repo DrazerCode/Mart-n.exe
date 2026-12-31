@@ -11,7 +11,7 @@ const DIA = 24 * 3600_000;
 const MAX_DOBLES = 4;
 
 // tipo → días que descansa después de decirlo
-export const DESCANSO = { descubridor: 1, favorita: 1, olvidado: 2, revisar: 3, pendientes: 3, letras: 7 };
+export const DESCANSO = { descubridor: 1, favorita: 1, olvidado: 2, revisar: 3, pendientes: 3, letras: 7, traducir: 1 };
 
 export const MEMORIA_VACIA = { ultimo: 0, callado: false, tipos: {} };
 const de = (m, tipo) => m.tipos?.[tipo] || { fecha: 0, ignorados: 0 };
@@ -48,6 +48,10 @@ export function sumarEnsayo(ensayo, tramos) {
   const segundos = Math.max(0, antes.segundos + tramos.filter((t) => t.dia === dia).reduce((s, t) => s + t.segundos, 0));
   return { ensayo: { ...antes, segundos }, llego: segundos >= META_ENSAYO && !antes.dicho };
 }
+
+// DeepL no dice cuándo se renuevan los caracteres del mes: se nota porque lo usado baja. «antes» es lo
+// que se anotó la última vez: { usados, renovado }. Se queda en renovado hasta que se diga.
+export const cupoDeepL = (antes, usados) => ({ usados, renovado: Boolean(antes?.renovado) || usados < (antes?.usados ?? 0) });
 
 export function haceCuanto(unix, ahora) {
   const dias = Math.floor((ahora / 1000 - unix) / 86400);

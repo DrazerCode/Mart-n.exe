@@ -35,6 +35,15 @@ func (s *Servicio) TraducirLetra(cancion int64, lineas []string) (LetraTraducida
 	return LetraTraducida{Lineas: r}, s.bib.GuardarTraduccion(cancion, lineas, r)
 }
 
+// TraducirLineas sirve a otras áreas (los logros de Videojuegos): main.go se la pasa, y así la clave no sale de aquí.
+func (s *Servicio) TraducirLineas(lineas []string) ([]string, error) {
+	clave := s.bib.ClaveDeepL()
+	if clave == "" {
+		return nil, errors.New("falta la clave de DeepL en Ajustes")
+	}
+	return traducir.Lineas(s.ctx, clave, lineas)
+}
+
 // EstadoDeepL: si hay clave y cuánto se ha usado este mes.
 type EstadoDeepL struct {
 	Clave bool `json:"clave"`

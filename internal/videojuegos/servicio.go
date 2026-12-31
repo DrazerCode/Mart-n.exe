@@ -39,6 +39,10 @@ type Partida struct {
 }
 
 type Servicio struct {
+	// Traducir pasa textos al español. Lo pone main.go con el traductor de Música, que ya tiene la
+	// clave de DeepL; así este paquete no la conoce. nil = no hay con qué.
+	Traducir func([]string) ([]string, error) `json:"-"`
+
 	carpetaDatos string
 
 	mu       sync.Mutex
@@ -425,6 +429,27 @@ func (s *Servicio) LogrosDe(id int64) (juegos.Logros, error) {
 		return l, errors.New("No se pudieron leer los logros: revisa la conexión.")
 	}
 	return l, nil
+}
+
+// TraducirLogros devuelve, por cada descripción de los logros de ese juego, su traducción.
+func (s *Servicio) TraducirLogros(id int64) (map[string]string, error) {
+	c, err := s.catalogo()
+	if err != nil {
+		return nil, err
+	}
+	if s.Traducir == nil {
+		return nil, errors.New("No hay con qué traducir.")
+	}
+	return c.TraducirLogros(id, s.Traducir)
+}
+
+// Traducciones: para el aviso de la mascota y su logro.
+func (s *Servicio) Traducciones() (juegos.Traducciones, error) {
+	c, err := s.catalogo()
+	if err != nil {
+		return juegos.Traducciones{}, err
+	}
+	return c.Traducciones()
 }
 
 var (

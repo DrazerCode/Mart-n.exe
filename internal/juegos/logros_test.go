@@ -190,6 +190,30 @@ func TestLogros(t *testing.T) {
 		t.Fatalf("%v %+v", err, l)
 	}
 
+	// Las descripciones se traducen una sola vez; los títulos no.
+	pedidas := []string{}
+	traducir := func(l []string) ([]string, error) { pedidas = append(pedidas, l...); return []string{"Gánalo"}, nil }
+	if l.Faltan != true {
+		t.Error("falta traducir")
+	}
+	if x, err := c.Traducciones(); err != nil || x != (Traducciones{0, 1}) {
+		t.Error("falta el que ya jugó, no los otros", err, x)
+	}
+	if _, err := c.TraducirLogros(chrono.ID, func([]string) ([]string, error) { return nil, ErrCuenta }); err == nil {
+		t.Error("sin traductor no se da por traducido")
+	}
+	for range 2 {
+		if m, err := c.TraducirLogros(chrono.ID, traducir); err != nil || m["Gana"] != "Gánalo" || len(pedidas) != 1 {
+			t.Errorf("%v %v %v", err, m, pedidas)
+		}
+	}
+	if x, _ := c.Traducciones(); x != (Traducciones{1, 0}) {
+		t.Error(x)
+	}
+	if l, err := c.LogrosDe(ctx, chrono.ID); err != nil || l.Faltan || l.Lista[0].EnEspanol != "Gánalo" || l.Lista[0].Descripcion != "Gana" {
+		t.Errorf("%v %+v", err, l)
+	}
+
 	// Sin conexión: los de la última vez, y ningún error muestra la clave.
 	srv.Close()
 	if l, err := c.LogrosDe(ctx, chrono.ID); err != nil || !l.DeAntes || len(l.Lista) != 2 {

@@ -2066,3 +2066,11 @@ queda en `juegos.db` y no vuelve a la interfaz. Va en la dirección de cada cons
 (`aplicado`): si Martin lo desmarca, queda desmarcado, y una fecha puesta por él no se cambia. Si llegan más de tres juegos de una vez, se dice cuántos y no se celebra uno por uno.
 
 Las insignias se bajan al verlas y quedan en `juegos/insignias`. Sin conexión se muestran los logros de la última vez.
+
+**Traducir** (`TraducirLogros`) usa DeepL con la misma clave de las letras, solo al pulsar el botón. Van las descripciones; los títulos quedan
+como los muestra RetroArch. Cada texto se guarda en `traducciones`, así que no se paga dos veces. `internal/videojuegos` no conoce la clave:
+`main.go` le pasa `TraducirLineas` de Música.
+
+**El aviso del mes** es la fuente `traducir` de la mascota (`fuentes.js`). DeepL no dice cuándo se renuevan los caracteres: cada 6 horas como
+mucho se mira lo usado, y si bajó, es un mes nuevo (`cupoDeepL`). Se dice una vez, y solo si hay juegos jugados con logros en inglés; su botón abre el
+Catálogo con el filtro «Logros por traducir». El logro «Con subtítulos» cuenta los juegos traducidos (1, 10 y 30).

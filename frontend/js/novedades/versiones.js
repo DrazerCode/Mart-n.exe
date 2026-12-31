@@ -28,6 +28,7 @@ export const ETAPAS = [
 export const VERSIONES = [
   { version: "0.11.20", nombre: "Con logros", fecha: "2026-12-31", cambios: [
     { icono: "trofeo", titulo: "Tus logros de RetroAchievements", texto: "La ficha de cada juego dice cuántos llevas, y al pulsarla se ven todos, con su insignia y el día en que los ganaste. Tu cuenta se pone en Ajustes, y la clave queda solo en este PC." },
+    { icono: "traducir", titulo: "Traducidos al español", texto: "«Traducir» pasa las descripciones con tu clave de DeepL, una sola vez por juego. La mascota avisa cuando se renuevan los caracteres del mes, y traducir juegos da un logro nuevo." },
     { icono: "listo", titulo: "Se marcan solos", texto: "Un juego que terminas en RetroArch con tu cuenta puesta queda como terminado y suma para la vitrina." },
     { icono: "filtro", titulo: "Filtro «Con logros»", texto: "Para ver qué juegos los tienen. Si un juego los da solo con otra versión de su archivo, la ficha lo dice." },
   ] },

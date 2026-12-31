@@ -465,6 +465,7 @@ func (c *Catalogo) aplicarTerminados(n *Novedades) error {
 type Logro struct {
 	Titulo      string `json:"titulo"`
 	Descripcion string `json:"descripcion"`
+	EnEspanol   string `json:"enEspanol,omitempty"` // la descripción traducida, si la hay
 	Puntos      int    `json:"puntos"`
 	Insignia    string `json:"insignia"` // /juegos/insignia/<insignia>
 	Ganado      int64  `json:"ganado"`   // fecha Unix; 0 = todavía no
@@ -476,6 +477,7 @@ type Logros struct {
 	Juego   int64   `json:"juego"`   // su número en RetroAchievements
 	Lista   []Logro `json:"lista"`   // los ganados primero, del más reciente al más antiguo
 	DeAntes bool    `json:"deAntes"` // no hubo conexión: es lo último que se leyó
+	Faltan  bool    `json:"faltan"`  // hay descripciones sin traducir
 }
 
 // LogrosDe pide los logros de un juego del Catálogo. Sin conexión devuelve los de la última vez.
@@ -495,7 +497,7 @@ func (c *Catalogo) LogrosDe(ctx context.Context, id int64) (Logros, error) {
 	if err := c.pedir(ctx, "API_GetGameInfoAndUserProgress.php", url.Values{"g": {strconv.FormatInt(l.Juego, 10)}}, &r); err != nil {
 		if guardado != "" && !errors.Is(err, ErrCuenta) && json.Unmarshal([]byte(guardado), &l.Lista) == nil {
 			l.DeAntes = true
-			return l, nil
+			return l, c.ponerTraducciones(&l)
 		}
 		return l, err
 	}
@@ -535,7 +537,80 @@ func (c *Catalogo) LogrosDe(ctx context.Context, id int64) (Logros, error) {
 	if err == nil {
 		_, err = c.bd.Exec(`UPDATE ra_juegos SET ganados = ?, total = ?, detalle = ? WHERE id = ?`, r.NumAwardedToUser, len(l.Lista), string(datos), l.Juego)
 	}
-	return l, err
+	if err != nil {
+		return l, err
+	}
+	return l, c.ponerTraducciones(&l)
+}
+
+// ponerTraducciones agrega las que ya se pidieron antes.
+func (c *Catalogo) ponerTraducciones(l *Logros) error {
+	for i := range l.Lista {
+		g := &l.Lista[i]
+		err := c.bd.QueryRow(`SELECT texto FROM traducciones WHERE original = ?`, g.Descripcion).Scan(&g.EnEspanol)
+		if errors.Is(err, sql.ErrNoRows) {
+			l.Faltan = l.Faltan || g.Descripcion != ""
+		} else if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// TraducirLogros pide en español las descripciones que falten de un juego ya leído, y las guarda. Los
+// títulos quedan en su idioma: son nombres, y con ellos los muestra RetroArch. «traducir» devuelve
+// una por línea.
+func (c *Catalogo) TraducirLogros(id int64, traducir func([]string) ([]string, error)) (map[string]string, error) {
+	var guardado string
+	if err := c.bd.QueryRow(`SELECT r.detalle FROM juegos j JOIN ra_juegos r ON r.id = j.ra_juego WHERE j.id = ?`, id).Scan(&guardado); err != nil {
+		return nil, err
+	}
+	var l Logros
+	if guardado == "" || json.Unmarshal([]byte(guardado), &l.Lista) != nil {
+		return nil, nil
+	}
+	hechas := map[string]string{}
+	var faltan []string
+	for _, g := range l.Lista {
+		var ya string
+		err := c.bd.QueryRow(`SELECT texto FROM traducciones WHERE original = ?`, g.Descripcion).Scan(&ya)
+		if errors.Is(err, sql.ErrNoRows) && g.Descripcion != "" {
+			faltan = append(faltan, g.Descripcion)
+		} else if err == nil {
+			hechas[g.Descripcion] = ya
+		}
+	}
+	var nuevas []string
+	if len(faltan) > 0 {
+		var err error
+		if nuevas, err = traducir(faltan); err != nil {
+			return nil, err
+		} else if len(nuevas) != len(faltan) {
+			return nil, errors.New("la traducción llegó incompleta")
+		}
+	}
+	for i, t := range nuevas {
+		if _, err := c.bd.Exec(`INSERT OR REPLACE INTO traducciones (original, texto) VALUES (?, ?)`, faltan[i], t); err != nil {
+			return hechas, err
+		}
+		hechas[faltan[i]] = t
+	}
+	_, err := c.bd.Exec(`UPDATE ra_juegos SET traducido = 1 WHERE id = (SELECT ra_juego FROM juegos WHERE id = ?)`, id)
+	return hechas, err
+}
+
+// Traducciones: cuántos juegos tienen sus logros en español, y cuántos de los que ya jugó todavía no.
+type Traducciones struct {
+	Hechas int `json:"hechas"`
+	Faltan int `json:"faltan"`
+}
+
+func (c *Catalogo) Traducciones() (t Traducciones, err error) {
+	err = c.bd.QueryRow(`SELECT (SELECT count(*) FROM ra_juegos WHERE traducido = 1),
+		(SELECT count(DISTINCT r.id) FROM ra_juegos r JOIN juegos j ON j.ra_juego = r.id JOIN carpetas c ON c.id = j.carpeta_id
+			WHERE r.traducido = 0 AND r.total > 0 AND j.ausente = 0 AND c.quitada = 0 AND EXISTS (SELECT 1 FROM ajustes WHERE clave = 'ra.clave')
+			AND (r.ganados > 0 OR EXISTS (SELECT 1 FROM sesiones s WHERE s.juego_id = j.id)))`).Scan(&t.Hechas, &t.Faltan)
+	return t, err
 }
 
 var reInsignia = regexp.MustCompile(`^[0-9]{1,12}$`)

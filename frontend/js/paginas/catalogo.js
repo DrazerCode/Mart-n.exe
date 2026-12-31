@@ -16,6 +16,8 @@ const RETROARCH = "https://www.retroarch.com/?page=platforms";
 
 // Se recuerda mientras la app está abierta.
 const memoria = { elegido: 0, busqueda: "", filtros: {} };
+// Lo usa el aviso de la mascota: deja a la vista los juegos jugados con logros en inglés.
+export const verPorTraducir = () => Object.assign(memoria, { busqueda: "", filtros: { porTraducir: true } });
 
 export function paginaCatalogo() {
   return `

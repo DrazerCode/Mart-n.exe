@@ -56,6 +56,7 @@ type Juego struct {
 	Terminado   string `json:"terminado"`   // cuándo: «2026», «2026-12» o «2026-12-31»; "" = no
 	Logros      int    `json:"logros"`      // cuántos tiene en RetroAchievements; 0 = ninguno o sin cuenta
 	Ganados     int    `json:"ganados"`     // cuántos lleva
+	Traducido   bool   `json:"traducido"`   // sus logros ya están en español
 	OtraVersion bool   `json:"otraVersion"` // el juego tiene logros, pero no con este archivo
 	Disponible  bool   `json:"disponible"`  // false si su carpeta no está conectada
 }
@@ -169,6 +170,9 @@ var migraciones = []string{
 		aplicado INTEGER NOT NULL DEFAULT 0,    -- ya se marcó como terminado en el Catálogo
 		detalle  TEXT NOT NULL DEFAULT ''       -- sus logros la última vez, en JSON
 	);`,
+	// 5: lo que dicen los logros, en español (0.11.20). Un texto corregido allá es otro, y se traduce de nuevo.
+	`CREATE TABLE traducciones (original TEXT PRIMARY KEY, texto TEXT NOT NULL); -- vacío: no hacía falta
+	ALTER TABLE ra_juegos ADD COLUMN traducido INTEGER NOT NULL DEFAULT 0;`,
 }
 
 func (c *Catalogo) migrar() error {
@@ -207,7 +211,7 @@ func (c *Catalogo) Juegos() ([]Juego, error) {
 	}
 	filas, err := c.bd.Query(`SELECT j.id, j.carpeta_id, j.consola, j.archivo, j.tamano, j.agregado, j.favorito,
 		j.oficial, j.anio, j.genero, j.estudio, j.jugadores, j.portada, j.terminado,
-		coalesce(r.total, 0), coalesce(r.ganados, 0), j.ra_version,
+		coalesce(r.total, 0), coalesce(r.ganados, 0), coalesce(r.traducido, 0), j.ra_version,
 		count(s.id), coalesce(sum(s.segundos), 0), coalesce(max(s.inicio), 0)
 		FROM juegos j JOIN carpetas c ON c.id = j.carpeta_id AND c.quitada = 0
 		LEFT JOIN sesiones s ON s.juego_id = j.id
@@ -225,7 +229,7 @@ func (c *Catalogo) Juegos() ([]Juego, error) {
 		var version int
 		if err := filas.Scan(&j.ID, &carpeta, &j.Consola, &archivo, &j.Tamano, &j.Agregado, &j.Favorito,
 			&oficial, &j.Anio, &j.Genero, &j.Estudio, &j.Jugadores, &j.Portada, &j.Terminado,
-			&j.Logros, &j.Ganados, &version, &j.Veces, &j.Segundos, &j.UltimaVez); err != nil {
+			&j.Logros, &j.Ganados, &j.Traducido, &version, &j.Veces, &j.Segundos, &j.UltimaVez); err != nil {
 			return nil, err
 		}
 		j.Archivo = filepath.Base(filepath.FromSlash(archivo))

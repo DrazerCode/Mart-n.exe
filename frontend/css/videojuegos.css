@@ -200,7 +200,8 @@ dialog.ventana .cual-es-lista:empty { height: 0; }
 .logros-juego svg { width: 18px; height: 18px; flex: none; color: var(--accTx); }
 .logros-juego i { position: absolute; inset: auto 0 0; height: 4px; background: linear-gradient(to right, var(--acc) var(--parte), var(--soft) var(--parte)); }
 dialog.ventana.ventana-logros { width: min(620px, 92vw); }
-.logros-lista header { display: flex; justify-content: space-between; gap: 14px; }
+.logros-lista header { display: flex; align-items: flex-start; gap: 14px; }
+.logros-lista header > div { flex: 1; min-width: 0; }
 .logros-lista h3, .logros-lista p { margin: 0; }
 .logros-lista header p { margin-top: 4px; font-size: 13px; }
 .logros-lista a { color: var(--accTx); }
