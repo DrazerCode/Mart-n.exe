@@ -4,6 +4,7 @@ package app
 // (el mismo de Unir PDF). Aquí solo se conecta su núcleo con la interfaz:
 //
 //   - Al abrir y cada 30 minutos, lee descarga/version.json del repositorio.
+//     Si no hay conexión, reintenta al minuto y va espaciando (ver espera).
 //   - Si hay una versión más nueva, el indicador de la barra lateral se pone
 //     ámbar: «Actualizar a …». Al pulsarlo se descarga junto al .exe, se
 //     comprueba su huella SHA-256, se reemplaza el .exe y se reinicia la app
@@ -42,6 +43,16 @@ type EstadoActualizacion struct {
 // GitHub: no se nota en el rendimiento.
 const cadaCuanto = 30 * time.Minute
 
+// espera dice cuánto falta para la próxima revisión, según cuántas seguidas han fallado: 1, 2,
+// 4, 8 y 16 minutos, y de ahí la de siempre. Así, si el PC despierta sin internet, la app se
+// pone al día apenas vuelve, sin insistir todo el rato cuando no hay.
+func espera(fallas int) time.Duration {
+	if fallas < 1 || fallas > 5 {
+		return cadaCuanto
+	}
+	return time.Minute << (fallas - 1)
+}
+
 // consultar lee la versión publicada. Primero la copia de version.json que va DENTRO
 // de la última release: GitHub la entrega al instante. La de descarga/version.json
 // en main (la que usa el módulo por defecto) puede tardar hasta 5 minutos en
@@ -79,15 +90,17 @@ func (s *Servicio) vigilarVersiones(ctx context.Context) {
 	if exe, err := act.Ejecutable(); err == nil {
 		act.LimpiarAntiguo(exe) // restos de la actualización anterior
 	}
-	s.ComprobarActualizacion()
-	reloj := time.NewTicker(cadaCuanto)
-	defer reloj.Stop()
+	fallas := 0
 	for {
+		if s.ComprobarActualizacion().Estado == "sinconexion" {
+			fallas++
+		} else {
+			fallas = 0
+		}
 		select {
 		case <-ctx.Done():
 			return
-		case <-reloj.C:
-			s.ComprobarActualizacion()
+		case <-time.After(espera(fallas)):
 		}
 	}
 }
@@ -113,6 +126,7 @@ func (s *Servicio) EstadoActual() EstadoActualizacion {
 func (s *Servicio) ComprobarActualizacion() EstadoActualizacion {
 	s.mu.Lock()
 	ocupado := s.estado.Estado == "descargando" || s.estado.Estado == "instalando"
+	yaFallaba := s.estado.Estado == "sinconexion"
 	s.mu.Unlock()
 	if ocupado {
 		return s.EstadoActual()
@@ -121,7 +135,7 @@ func (s *Servicio) ComprobarActualizacion() EstadoActualizacion {
 	ctx, cancelar := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancelar()
 	info, err := consultarConLimite(ctx, s.cfg)
-	if err != nil {
+	if err != nil && !yaFallaba { // una vez por racha: los reintentos no llenan el registro
 		Anotar("actualizador", "no se pudo revisar la versión publicada: "+err.Error())
 	}
 	switch {

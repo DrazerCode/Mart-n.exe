@@ -32,6 +32,9 @@ export const VERSIONES = [
     { icono: "nuevo", titulo: "La vitrina se va llenando", texto: "Con cinco terminados llega el accesorio de esa consola, y con diez, una edición especial en otros colores. Sumándolas todas ganas luces, una planta, un letrero de neón y más." },
     { icono: "listo", titulo: "«Lo terminé»", texto: "Un botón en la ficha de cada juego del Catálogo, y un filtro para ver los terminados." },
   ] },
+  { version: "0.11.18", nombre: "Al día antes", fecha: "2026-12-31", cambios: [
+    { icono: "actualizar", titulo: "Reintenta sola", texto: "Si no hay internet al buscar una versión nueva, por ejemplo cuando el PC despierta, la app vuelve a intentarlo al minuto y no a la media hora." },
+  ] },
   { version: "0.11.17", nombre: "Tu rincón", fecha: "2026-12-31", cambios: [
     { icono: "casa", titulo: "Adornos para el rincón", texto: "Son 30: amplificador, tocadiscos, arcade, fogata, luces, lluvia y más. Van a los lados, de fondo, colgados o como ambiente, y se combinan." },
     { icono: "corazon", titulo: "Se canjean por la comida que sobra", texto: "En la pestaña Adornos. Cuestan de 20 a 80 raciones y son para siempre, aunque cambie la mascota." },
