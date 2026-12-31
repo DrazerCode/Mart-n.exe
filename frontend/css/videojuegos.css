@@ -10,6 +10,7 @@
 
 .estante { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
 .cajas { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 14px; }
+.cajas.altas { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
 .cajas .vacio { grid-column: 1 / -1; }
 
 .juego { position: relative; padding: 0; border: 0; background: none; border-radius: 8px; cursor: pointer; transition: transform .12s; }
@@ -22,16 +23,21 @@
 .juego-fav { position: absolute; top: 8px; right: 8px; color: #fff; }
 .juego-fav svg { display: block; width: 15px; height: 15px; fill: currentColor; }
 
-/* La caja: apaisada, como las de Super Nintendo en América. Mientras no haya portada, lleva el título. */
+.juego-fav { filter: drop-shadow(0 1px 2px rgb(0 0 0 / .9)); }
+
+/* La caja, con la forma de las de su consola (--forma). Sin portada, lleva el título. */
 .caja {
-  display: flex; flex-direction: column; justify-content: center; gap: 3px; aspect-ratio: 7 / 5; width: 100%;
+  display: flex; flex-direction: column; justify-content: center; gap: 3px; aspect-ratio: var(--forma, 1); width: 100%;
   padding: 12px 14px 24px; position: relative; overflow: hidden; border-radius: 8px; text-align: left; color: #fff;
   background: linear-gradient(150deg, rgb(255 255 255 / .14), transparent 55%), var(--caja);
   box-shadow: 0 3px 10px rgb(0 0 0 / .22);
 }
+.caja.con-portada { padding: 0; background: color-mix(in srgb, var(--caja) 45%, #14130F); }
+.caja img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .caja b { font-family: var(--fuente-titulos); font-size: 16px; line-height: 1.12; font-weight: 700; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 .caja span { font-size: 12px; line-height: 1.2; opacity: .88; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .caja i { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 14px 4px; font: 500 10px/1.2 var(--fuente-mono); background: rgb(0 0 0 / .28); }
+.ficha-juego .caja.grande { max-height: 340px; }
 .caja.grande b { font-size: 25px; }
 .caja.grande span { font-size: 15px; }
 .caja.grande i { font-size: 11px; padding-block: 5px; }
@@ -48,8 +54,23 @@
 .ficha-juego dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }
 .ficha-juego dt { color: var(--mut); }
 .ficha-juego dd { margin: 0; text-align: right; }
-.ficha-juego .ficha-archivo { margin: 0; font-size: 11px; overflow-wrap: anywhere; }
+.ficha-pie { display: flex; align-items: center; gap: 10px; }
+.ficha-pie .boton-redondo { width: 32px; height: 32px; }
+.ficha-pie .boton-redondo svg { width: 15px; height: 15px; }
+.ficha-juego .ficha-archivo { flex: 1; min-width: 0; margin: 0; font-size: 11px; overflow-wrap: anywhere; }
 
 .sin-juegos { display: grid; place-items: center; min-height: 220px; }
 
 @media (max-width: 1100px) { .estante { grid-template-columns: minmax(0, 1fr) 250px; } }
+
+/* «¿Qué juego es?» (js/videojuegos/elegir-juego.js) */
+dialog.ventana.ventana-cual-es { width: min(560px, 92vw); }
+.cual-es { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.cual-es input { min-width: 0; }
+.cual-es h3, .cual-es p { margin: 0; }
+.cual-es-lista { height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.cual-es-lista p { padding: 12px; }
+.cual-es-lista button { display: flex; justify-content: space-between; gap: 14px; padding: 9px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--tx); font: inherit; text-align: left; cursor: pointer; }
+.cual-es-lista button:hover, .cual-es-lista button:focus-visible { background: var(--soft); }
+.cual-es-lista button:active { transform: scale(.985); }
+.cual-es-lista .apagado { flex: none; font-size: 12px; }

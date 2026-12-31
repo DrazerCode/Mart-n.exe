@@ -158,6 +158,7 @@ En Windows: `%AppData%\Martin.exe\` (en Linux: `~/.config/Martin.exe/`).
 - `martin.db`: la base de datos. Se puede abrir con [DB Browser for SQLite](https://sqlitebrowser.org) para mirarla.
 - `portadas/`: miniaturas de las portadas.
 - `juegos.db`: la base de Videojuegos, aparte de la de Música (ver «Videojuegos»).
+- `juegos/`: sus portadas y las listas que se bajan. Si se borra, la app las pide de nuevo.
 - `errores.log`: registro de errores. Cada línea dice cuándo, en qué versión, de dónde vino
   (`go`, `wails`, `interfaz`, `caída`) y el mensaje. Si el reproductor salta una canción porque no pudo leerla, también queda aquí («canción saltada»). En **Ajustes › Registro de errores** se ven los
   últimos, se abre el archivo («Mostrar archivo») y se vacía. Pasado 1 MB se renombra a `errores.anterior.log`.
@@ -1921,17 +1922,22 @@ Se abre con la casita que está junto a la mascota (`#/mascota`, `paginas/mascot
 
 ## Videojuegos (0.11.10)
 
-Etapa 1: una consola, Super Nintendo, de punta a punta. Dos paquetes, igual que en Música:
+Trece consolas, con el catálogo, las portadas y el botón Jugar. Dos paquetes, igual que en Música:
 
 | Archivo | Qué hace |
 | --- | --- |
 | `internal/juegos/juegos.go` | La base `juegos.db`: carpetas, juegos y sesiones (cada vez que se jugó). No depende de Wails |
-| `internal/juegos/consolas.go` | Qué extensiones son de cada consola y qué núcleos de RetroArch la abren. **Una consola nueva se agrega aquí** |
-| `internal/juegos/carpetas.go` | Leer las carpetas. Solo mira nombres y tamaños: nunca abre, mueve ni renombra un archivo |
+| `internal/juegos/consolas.go` | Qué extensiones son de cada consola y qué núcleos de RetroArch la abren. **Una consola nueva se agrega aquí**, y su nombre y la forma de su caja en `js/videojuegos/catalogo.js` |
+| `internal/juegos/huellas.go` | Mirar dentro de un archivo: de qué consola es un `.iso`, su CRC32 y el código del fabricante |
+| `internal/juegos/rdb.go` | Leer las bases de RetroArch (`.rdb`) |
+| `internal/juegos/reconocer.go` | Decidir qué juego es, juntar sus datos, elegir su portada y traducir el género |
+| `internal/juegos/completar.go` | Bajar portadas y bases, y elegir a mano |
+| `internal/juegos/carpetas.go` | Leer las carpetas. Nunca escribe, mueve ni renombra un archivo |
 | `internal/juegos/nombres.go` | De `Legend of Zelda, The - A Link to the Past (U) [!].smc` saca título, región, versión e idioma |
 | `internal/juegos/retroarch.go` | Encontrar RetroArch y el núcleo, y armar el comando |
 | `internal/videojuegos/servicio.go` | Lo que llama la interfaz, y el reloj del tiempo jugado |
-| `js/paginas/catalogo.js`, `css/videojuegos.css` | La página: estante y ficha |
+| `js/paginas/catalogo.js`, `css/videojuegos.css` | La página: estante, filtros y ficha |
+| `js/videojuegos/elegir-juego.js` | La ventanita «¿Qué juego es?» |
 | `js/paginas/ajustes-juegos.js` | El panel de Ajustes |
 
 **Base aparte.** Los juegos no comparten nada con las canciones, así que `juegos.db` tiene sus propias
@@ -1942,7 +1948,7 @@ al arrancar y, si fallara, Música sigue andando.
 queda guardada. Si el archivo aparece en otra carpeta con el mismo nombre y tamaño, es el mismo juego. Con la
 carpeta desconectada, las cajas se ven apagadas y no se puede jugar.
 
-**El título no se guarda**: se saca del nombre del archivo cada vez. Si se mejora `nombres.go`, todos los
+**El título no se guarda**: se saca cada vez del nombre oficial o, si no se reconoció el juego, del archivo. Si se mejora `nombres.go`, todos los
 juegos lo muestran sin volver a leer nada.
 
 **Jugar** ejecuta `retroarch -f -L <núcleo> <juego>`. RetroArch es la pantalla y los controles; el **núcleo** es
@@ -1954,4 +1960,32 @@ instalarlo, el botón Jugar aparece solo.
 suma a lo más un minuto. Si RetroArch se cierra con error antes de 5 segundos, no cuenta como jugado y se avisa.
 Al cerrar la app con un juego abierto, el juego sigue, pero se deja de contar.
 
-Mientras no hay portadas, cada caja lleva el título sobre un color de la identidad, siempre el mismo para cada juego.
+Un juego sin portada lleva el título sobre un color de la identidad, siempre el mismo.
+
+### Portadas y datos (0.11.13)
+
+Al leer las carpetas, los juegos nuevos se revisan en segundo plano, de a cuatro (`Completar`):
+
+1. **¿Qué juego es?** Cada consola tiene una base de juegos conocidos, la misma de RetroArch: se lee de su
+   carpeta `database/rdb` o, si no está, se baja una vez. Se busca, en este orden:
+   - por la **huella** del archivo (CRC32): dos archivos iguales dan el mismo número. No se usa en discos ni 3DS, que pesan mucho;
+   - por el **código del fabricante** que va dentro del juego (`SLES-00527`);
+   - por el **título** del archivo, para traducciones y versiones retocadas, cuya huella no está en ninguna base.
+     Si al título le sobra o le falta el final, también calza, pero nunca si la diferencia lleva un número.
+2. **Sus datos.** Si la edición no dice el año o el género, se toman de otra del mismo título. Los géneros vienen
+   en inglés y escritos de muchas formas: la tabla `generos` los junta en unos veinte.
+3. **Su portada**, de `thumbnails.libretro.com`: primero la de su región y, si no hay, la de otra. Se guarda en JPEG
+   de hasta 640 px en `juegos/portadas`, y la app la pide como `/juegos/portada/<huella>`.
+
+A internet solo se piden listas y portadas por su nombre. Si no hay conexión, lo que falta queda pendiente
+(`revisado = 0`) y se intenta la próxima vez que se entra al Catálogo. Lo que elige Martin en «¿Qué juego es?»
+(`a_mano = 1`) no lo cambia la búsqueda automática.
+
+Las bases casi no traen género para DS, 3DS, GameCube y Wii, ni año para DS y 3DS: ahí la ficha muestra lo que hay.
+
+**Archivos que comparten varias consolas.** Un `.iso` puede ser de GameCube, Wii, PSP o PlayStation, y un `.md` puede ser
+de Mega Drive o un documento: se decide por el comienzo del archivo. Un `.iso` de PlayStation 2 se ignora. Los
+comprimidos (`.7z`, `.rar`, `.zip`) no se leen.
+
+**Filtros.** Están en `FILTROS` (`js/videojuegos/catalogo.js`): agregar uno es sumar una línea. A diferencia de la Colección,
+se combinan, y cada valor dice cuántos juegos quedarían con los demás filtros puestos.

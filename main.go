@@ -53,8 +53,8 @@ func main() {
 			application.NewService(app.NuevoServicio(carpetaDatos, barra)),
 			// Música: colección, carpetas, portadas y audio (estos dos últimos bajo /medios).
 			application.NewServiceWithOptions(musica.NuevoServicio(carpetaDatos, interfaz), application.ServiceOptions{Route: "/medios"}),
-			// Videojuegos: catálogo y emulador.
-			application.NewService(videojuegos.NuevoServicio(carpetaDatos)),
+			// Videojuegos: catálogo, emulador y portadas (estas, bajo /juegos).
+			application.NewServiceWithOptions(videojuegos.NuevoServicio(carpetaDatos), application.ServiceOptions{Route: "/juegos"}),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.BundledAssetFileServer(interfaz),

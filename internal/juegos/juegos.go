@@ -18,12 +18,18 @@ import (
 
 // Catalogo son los juegos de todas las carpetas elegidas.
 type Catalogo struct {
-	bd     *sql.DB
-	lector sync.Mutex // una sola lectura de carpetas a la vez
+	bd      *sql.DB
+	lector  sync.Mutex // una sola lectura de carpetas a la vez
+	carpeta string     // portadas y bases descargadas
+
+	muUltima sync.Mutex // la base de la consola en que se está buscando a mano (completar.go)
+	ultima   *conocidos
+	ultimaDe string
 }
 
 // Juego tal como lo recibe la interfaz. Titulo, Region y Version salen del nombre del archivo
-// cada vez (nombres.go): si se mejora esa lectura, no hay que volver a leer las carpetas.
+// (o del oficial, si se reconoció) cada vez (nombres.go): si se mejora esa lectura, no hay que
+// volver a leer las carpetas.
 type Juego struct {
 	ID         int64  `json:"id"`
 	Consola    string `json:"consola"`
@@ -39,6 +45,12 @@ type Juego struct {
 	Veces      int    `json:"veces"`
 	Segundos   int64  `json:"segundos"`
 	UltimaVez  int64  `json:"ultimaVez"`  // fecha Unix; 0 = nunca
+	Reconocido bool   `json:"reconocido"` // se sabe cuál es
+	Anio       int    `json:"anio"`       // 0 = no se sabe
+	Genero     string `json:"genero"`
+	Estudio    string `json:"estudio"`
+	Jugadores  int    `json:"jugadores"`
+	Portada    string `json:"portada"`    // huella: /juegos/portada/<huella>
 	Disponible bool   `json:"disponible"` // false si su carpeta no está conectada
 }
 
@@ -66,7 +78,7 @@ func Abrir(carpetaDatos string) (*Catalogo, error) {
 	if err != nil {
 		return nil, err
 	}
-	c := &Catalogo{bd: bd}
+	c := &Catalogo{bd: bd, carpeta: filepath.Join(carpetaDatos, "juegos")}
 	if err := c.migrar(); err != nil {
 		bd.Close()
 		return nil, fmt.Errorf("preparando la base de juegos: %w", err)
@@ -104,6 +116,15 @@ var migraciones = []string{
 	);
 	CREATE INDEX sesiones_juego ON sesiones(juego_id);
 	CREATE TABLE ajustes (clave TEXT PRIMARY KEY, valor TEXT NOT NULL);`,
+	// 2: qué juego es, sus datos y su portada (0.11.13). Ver completar.go.
+	`ALTER TABLE juegos ADD COLUMN oficial   TEXT NOT NULL DEFAULT '';     -- su nombre en la base de RetroArch
+	ALTER TABLE juegos ADD COLUMN anio      INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE juegos ADD COLUMN genero    TEXT NOT NULL DEFAULT '';
+	ALTER TABLE juegos ADD COLUMN estudio   TEXT NOT NULL DEFAULT '';
+	ALTER TABLE juegos ADD COLUMN jugadores INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE juegos ADD COLUMN portada   TEXT NOT NULL DEFAULT '';     -- huella
+	ALTER TABLE juegos ADD COLUMN revisado  INTEGER NOT NULL DEFAULT 0;   -- ya se buscó
+	ALTER TABLE juegos ADD COLUMN a_mano    INTEGER NOT NULL DEFAULT 0;   -- lo eligió Martin`,
 }
 
 func (c *Catalogo) migrar() error {
@@ -141,6 +162,7 @@ func (c *Catalogo) Juegos() ([]Juego, error) {
 		conectada[x.ID] = x.Conectada
 	}
 	filas, err := c.bd.Query(`SELECT j.id, j.carpeta_id, j.consola, j.archivo, j.tamano, j.agregado, j.favorito,
+		j.oficial, j.anio, j.genero, j.estudio, j.jugadores, j.portada,
 		count(s.id), coalesce(sum(s.segundos), 0), coalesce(max(s.inicio), 0)
 		FROM juegos j JOIN carpetas c ON c.id = j.carpeta_id AND c.quitada = 0
 		LEFT JOIN sesiones s ON s.juego_id = j.id
@@ -153,13 +175,26 @@ func (c *Catalogo) Juegos() ([]Juego, error) {
 	for filas.Next() {
 		var j Juego
 		var carpeta int64
-		var archivo string
+		var archivo, oficial string
 		if err := filas.Scan(&j.ID, &carpeta, &j.Consola, &archivo, &j.Tamano, &j.Agregado, &j.Favorito,
+			&oficial, &j.Anio, &j.Genero, &j.Estudio, &j.Jugadores, &j.Portada,
 			&j.Veces, &j.Segundos, &j.UltimaVez); err != nil {
 			return nil, err
 		}
 		j.Archivo = filepath.Base(filepath.FromSlash(archivo))
 		n := LeerNombre(j.Archivo)
+		if oficial != "" {
+			// Del nombre oficial, el título; de su archivo, la traducción y la versión que tiene.
+			o := leerOficial(oficial)
+			o.Espanol = o.Espanol || n.Espanol
+			if n.Region != "" {
+				o.Region = n.Region
+			}
+			if n.Version != "" {
+				o.Version = n.Version
+			}
+			n, j.Reconocido = o, true
+		}
 		j.Titulo, j.Orden, j.Region, j.Version, j.Espanol = n.Titulo, n.Orden, n.Region, n.Version, n.Espanol
 		j.Disponible = conectada[carpeta]
 		lista = append(lista, j)

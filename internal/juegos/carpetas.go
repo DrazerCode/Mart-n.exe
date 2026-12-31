@@ -5,6 +5,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"time"
 )
 
@@ -49,7 +50,8 @@ func (c *Catalogo) Carpetas() ([]Carpeta, error) {
 }
 
 // Leer pone el catálogo al día con lo que hay en las carpetas y devuelve cuántos juegos
-// cambiaron. Solo mira nombres y tamaños: nunca abre, mueve ni renombra un archivo.
+// cambiaron. Mira nombres y tamaños, y abre (solo para leer) los .iso, .rvz, .cue y .md nuevos,
+// que pueden ser de varias consolas. Nunca mueve, renombra ni escribe un archivo.
 // Una carpeta que no está conectada se deja como estaba.
 func (c *Catalogo) Leer() (int, error) {
 	c.lector.Lock()
@@ -63,7 +65,7 @@ func (c *Catalogo) Leer() (int, error) {
 		if !x.Conectada {
 			continue
 		}
-		n, err := c.leerCarpeta(x)
+		n, err := c.leerCarpeta(x, carpetas)
 		cambios += n
 		if err != nil {
 			return cambios, err
@@ -78,7 +80,7 @@ type guardado struct {
 	ausente bool
 }
 
-func (c *Catalogo) leerCarpeta(x Carpeta) (int, error) {
+func (c *Catalogo) leerCarpeta(x Carpeta, todas []Carpeta) (int, error) {
 	// Primero lo que hay en el disco. Si algo no se pudo leer, no se da nada por perdido.
 	enDisco := map[string]int64{}
 	err := filepath.WalkDir(x.Ruta, func(ruta string, d fs.DirEntry, err error) error {
@@ -86,9 +88,13 @@ func (c *Catalogo) leerCarpeta(x Carpeta) (int, error) {
 			return err
 		}
 		if d.IsDir() {
+			// Una carpeta elegida dentro de otra se lee una sola vez, por su cuenta.
+			if slices.ContainsFunc(todas, func(o Carpeta) bool { return o.ID != x.ID && o.Ruta == ruta }) {
+				return filepath.SkipDir
+			}
 			return nil
 		}
-		if _, ok := consolaDe(ruta); !ok {
+		if !puedeSerJuego(ruta) {
 			return nil
 		}
 		info, err := d.Info()
@@ -143,12 +149,16 @@ func (c *Catalogo) leerCarpeta(x Carpeta) (int, error) {
 		g, estaba := antes[archivo]
 		if estaba {
 			if g.ausente || g.tamano != tamano {
-				if _, err := tx.Exec(`UPDATE juegos SET ausente = 0, tamano = ? WHERE id = ?`, tamano, g.id); err != nil {
+				if _, err := tx.Exec(`UPDATE juegos SET ausente = 0, revisado = CASE WHEN tamano = ? THEN revisado ELSE a_mano END, tamano = ? WHERE id = ?`, tamano, tamano, g.id); err != nil {
 					return 0, err
 				}
 				cambios++
 			}
 			continue
+		}
+		consola, ok := consolaDe(filepath.Join(x.Ruta, filepath.FromSlash(archivo)))
+		if !ok {
+			continue // un .iso o un .md que no es de una consola conocida
 		}
 		// ¿Es uno que se cambió de carpeta? Mismo nombre y tamaño: conserva lo jugado.
 		var viejo int64
@@ -169,7 +179,6 @@ func (c *Catalogo) leerCarpeta(x Carpeta) (int, error) {
 			}
 		}
 		candidatos.Close()
-		consola, _ := consolaDe(archivo)
 		if viejo != 0 {
 			_, err = tx.Exec(`UPDATE juegos SET carpeta_id = ?, archivo = ?, ausente = 0 WHERE id = ?`, x.ID, archivo, viejo)
 		} else {

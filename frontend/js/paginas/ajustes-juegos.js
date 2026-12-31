@@ -1,6 +1,7 @@
 // Panel «Carpetas de juegos» (dentro de Ajustes): sus carpetas y dónde está RetroArch.
 import { llamar } from "../go.js";
 import { cuantos, texto } from "../formato.js";
+import { consolasDe, nombreConsola } from "../videojuegos/catalogo.js";
 
 export function panelJuegos() {
   return `
@@ -25,10 +26,14 @@ export function activarJuegos(raiz) {
   const $ = (id) => raiz.querySelector("#" + id);
   let salio = false;
 
-  const pintarRetroArch = (e) => {
-    if (salio || !e) return;
-    $("retroarch-estado").textContent = e.falta === "retroarch" ? "· no está" : e.falta === "nucleo" ? "· le falta el núcleo Snes9x" : "· listo";
-    $("retroarch-estado").title = e.ruta;
+  // Solo importan los núcleos de las consolas que tienen juegos.
+  const pintarRetroArch = async (emuladores) => {
+    const ids = consolasDe(await llamar("videojuegos.Servicio.Juegos").catch(() => []));
+    if (salio || !emuladores) return;
+    const lista = Object.values(emuladores), faltan = ids.filter((id) => emuladores[id]?.falta === "nucleo");
+    $("retroarch-estado").textContent = lista[0]?.falta === "retroarch" ? "· no está"
+      : faltan.length ? `· le falta ${faltan.map((id) => `${emuladores[id].sugerido} (${nombreConsola(id)})`).join(", ")}` : "· listo";
+    $("retroarch-estado").title = lista[0]?.ruta || "";
   };
   async function dibujar() {
     const carpetas = await llamar("videojuegos.Servicio.Carpetas").catch(() => []);
@@ -56,15 +61,17 @@ export function activarJuegos(raiz) {
     botones.forEach((b) => (b.disabled = false));
     $("juegos-estado").textContent = estado;
     dibujar();
+    mirarRetroArch();
   }
   $("juegos-agregar").onclick = () => trabajar(async () => { await llamar("videojuegos.Servicio.AgregarCarpeta"); return ""; });
   $("juegos-leer").onclick = () => trabajar(async () => {
     const n = await llamar("videojuegos.Servicio.Leer");
     return n ? cuantos(n, "cambio", "cambios") : "Sin cambios";
   });
-  $("retroarch-elegir").onclick = () => trabajar(async () => { pintarRetroArch(await llamar("videojuegos.Servicio.ElegirRetroArch")); return ""; });
+  $("retroarch-elegir").onclick = () => trabajar(async () => { await llamar("videojuegos.Servicio.ElegirRetroArch"); return ""; });
 
+  const mirarRetroArch = () => llamar("videojuegos.Servicio.Emuladores").then(pintarRetroArch).catch(() => {});
   dibujar();
-  llamar("videojuegos.Servicio.Emulador").then(pintarRetroArch).catch(() => {});
+  mirarRetroArch();
   return () => { salio = true; };
 }

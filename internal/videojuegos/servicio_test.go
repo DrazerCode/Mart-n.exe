@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 )
 
@@ -33,12 +35,12 @@ func preparar(t *testing.T) (*Servicio, int64, chan Partida) {
 	if err := c.AgregarCarpeta(dir); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Leer(); err != nil {
+	if _, err := c.Leer(); err != nil { // sin buscar portadas
 		t.Fatal(err)
 	}
 	l, _ := s.Juegos()
 	fin := make(chan Partida, 1)
-	emitirFin = func(p Partida) { fin <- p }
+	emitir = func(_ string, datos any) { fin <- datos.(Partida) }
 	return s, l[0].ID, fin
 }
 
@@ -50,8 +52,7 @@ func abrir(t *testing.T, s *Servicio, id int64, modo string) {
 		t.Fatal(err)
 	}
 	s.jugando = id
-	s.partidas.Add(1)
-	go s.acompanar(s.cat, id, orden)
+	s.tareas.Go(func() { s.acompanar(s.cat, id, orden) })
 }
 
 func TestSeAnotaElTiempo(t *testing.T) {
@@ -86,12 +87,12 @@ func TestCerrarLaAppGuardaLoJugado(t *testing.T) {
 	abrir(t, s, id, "juega")
 	time.Sleep(700 * time.Millisecond) // se redondea a 1 segundo
 	c := s.cat
-	s.partidas.Add(1) // para mirar la base antes de que se cierre
+	s.tareas.Add(1) // para mirar la base antes de que se cierre
 	listo := make(chan error)
 	go func() { listo <- s.ServiceShutdown() }()
 	time.Sleep(200 * time.Millisecond)
 	l, err := c.Juegos()
-	s.partidas.Done()
+	s.tareas.Done()
 	if err != nil || l[0].Segundos != 1 {
 		t.Fatalf("%v %+v", err, l)
 	}
@@ -99,4 +100,26 @@ func TestCerrarLaAppGuardaLoJugado(t *testing.T) {
 		t.Fatal(err)
 	}
 	time.Sleep(600 * time.Millisecond) // que el emulador falso termine antes de borrar la carpeta
+}
+
+func TestSoloEntregaPortadas(t *testing.T) {
+	s, _, _ := preparar(t)
+	huella := "0123456789abcdef"
+	ruta := s.cat.RutaPortada(huella)
+	os.MkdirAll(filepath.Dir(ruta), 0o755)
+	os.WriteFile(ruta, []byte("imagen"), 0o644)
+	pedir := func(direccion string) int {
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, &http.Request{Method: "GET", URL: httptest.NewRequest("GET", direccion, nil).URL})
+		return w.Code
+	}
+	if n := pedir("/juegos/portada/" + huella); n != 200 {
+		t.Fatal(n)
+	}
+	for _, mala := range []string{"/juegos/portada/fedcba9876543210", "/juegos/portada/../../juegos.db", "/juegos/"} {
+		if n := pedir(mala); n != 404 {
+			t.Fatalf("%s: %d", mala, n)
+		}
+	}
+	s.ServiceShutdown()
 }

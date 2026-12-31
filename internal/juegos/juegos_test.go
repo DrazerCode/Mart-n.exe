@@ -18,10 +18,11 @@ func TestLeerNombre(t *testing.T) {
 		"Rudra's Trearuse - 1.02.smc":                                 {Titulo: "Rudra's Trearuse", Version: "1.02"},
 		"Joe & Mac 2 - Lost in the Tropics (U) [!].smc":               {Titulo: "Joe & Mac 2: Lost in the Tropics", Region: "Estados Unidos"},
 		"Pop'n TwinBee (NTSC).smc":                                    {Titulo: "Pop'n TwinBee"},
-		"Secret of Mana (S) [!].smc":                                  {Titulo: "Secret of Mana", Region: "España"},
+		"Secret of Mana (S) [!].smc":                                  {Titulo: "Secret of Mana", Region: "España", Espanol: true},
 		"Star Fox (USA) (Rev 2).sfc":                                  {Titulo: "Star Fox", Region: "Estados Unidos", Version: "2"},
 		"B.O.B. (U) [!].smc":                                          {Titulo: "B.O.B.", Region: "Estados Unidos"},
 		"Doom [T+Spa].smc":                                            {Titulo: "Doom", Espanol: true},
+		"Mario Kart (USA, Europe) (En,Fr,Es).sfc":                     {Titulo: "Mario Kart", Region: "Estados Unidos y Europa", Espanol: true},
 		"(U) [!].smc":                                                 {Titulo: "(U) [!]", Region: "Estados Unidos"},
 	}
 	for archivo, quiero := range casos {
@@ -118,6 +119,35 @@ func TestLeerCarpeta(t *testing.T) {
 	}
 	if l = leer(t, c, 0, 2); l[0].Segundos != 42 || l[0].Veces != 1 {
 		t.Fatalf("%+v", l[0])
+	}
+}
+
+// La base de la 0.11.10 se actualiza sin perder lo jugado.
+func TestActualizarLaBase(t *testing.T) {
+	datos, dir := t.TempDir(), t.TempDir()
+	escribir(t, filepath.Join(dir, "Doom (U).smc"), "doom")
+	todas := migraciones
+	migraciones = todas[:1]
+	c, err := Abrir(datos)
+	migraciones = todas
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.bd.Exec(`INSERT INTO carpetas (id, ruta) VALUES (1, ?);
+		INSERT INTO juegos (id, carpeta_id, consola, archivo, tamano, agregado, favorito) VALUES (7, 1, 'snes', 'Doom (U).smc', 4, 1, 1);
+		INSERT INTO sesiones (juego_id, inicio, segundos) VALUES (7, 100, 60)`, dir); err != nil {
+		t.Fatal(err)
+	}
+	c.Cerrar()
+	if c, err = Abrir(datos); err != nil {
+		t.Fatal(err)
+	}
+	defer c.Cerrar()
+	if l := leer(t, c, 0, 1); l[0].ID != 7 || !l[0].Favorito || l[0].Segundos != 60 || l[0].Reconocido {
+		t.Fatalf("%+v", l[0])
+	}
+	if _, n, _ := c.pendientes(); n != 1 {
+		t.Fatal(n)
 	}
 }
 
