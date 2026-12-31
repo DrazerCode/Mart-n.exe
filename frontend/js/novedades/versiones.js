@@ -25,6 +25,9 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.8", nombre: "Animes por disco", fecha: "2026-12-30", cambios: [
+    { icono: "coleccion", titulo: "Los animes van por su disco", texto: "Junta los openings y endings en un disco con el nombre del anime y deja al artista real en cada canción: los accesorios se cuentan por el disco." },
+  ] },
   { version: "0.11.7", nombre: "Logros", fecha: "2026-12-30", cambios: [
     { icono: "varita", titulo: "Logros con premio", texto: "Por ordenar la Colección, escuchar y tocar. Dan comida para tu mascota y, al completarlos, una medalla dorada. Lo que ya hiciste cuenta." },
     { icono: "casa", titulo: "Dónde verlos", texto: "En su rincón, pestaña Logros: qué llevas ganado y cuánto falta para el siguiente." },

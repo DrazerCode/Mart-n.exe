@@ -94,6 +94,9 @@ func TestHabitosYMetas(t *testing.T) {
 	veces := 0
 	for _, a := range m.Artistas {
 		veces += a.Veces
+		if a.Album == "" {
+			t.Errorf("sin título del disco: %+v", a)
+		}
 	}
 	if veces != m.Canciones || len(m.Artistas) < 2 {
 		t.Errorf("artistas: %+v", m.Artistas)
