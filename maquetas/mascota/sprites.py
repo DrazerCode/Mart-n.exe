@@ -251,6 +251,20 @@ ROPA.update({
  # The Beatles: chaqueta de Sgt. Pepper, con charreteras y alamares
  'pepper': [('..aaaPPPPPR...\n.aAaAaPPPPRRR.\nPaPaPaPaaaaaP.\nPPDPPPPPPaPPPP\nPPDPPPPaaaaaP.\n.RRDPPPPPaPPP.\n.RRPPPPaaaaaP.', 2, 9, 'cuerpo')],
 })
+# Bersuit Vergarabat: el pijama a rayas con que tocan. The Smashing Pumpkins: polera negra con la estrella plateada
+def PRENDA(tela, encima=()):
+    """Una prenda de cuerpo entero: tela(x, y) da el color de cada punto y encima son los detalles (mapa, x, y)."""
+    forma = ['...########....', '.############..', '##############.', '###############', '.##############', '.#############.', '..###########..']
+    m = [[tela(x, y) if c == '#' else '.' for x, c in enumerate(f)] for y, f in enumerate(forma)]
+    for d, dx, dy in encima:
+        for y, f in enumerate(d.split('\n')):
+            for x, c in enumerate(f):
+                if c != '.': m[dy+y][dx+x] = c
+    return [('\n'.join(map(''.join, m)), 2, 9, 'cuerpo')]
+ROPA.update({
+ 'pijama': PRENDA(lambda x, y: ('I' if y == 6 else 'j') if x % 4 < 2 else 'W' if y == 6 else 'u', [('uuu', 9, 0), ('uu', 11, 1), ('a', 13, 2), ('a', 13, 4)]),
+ 'estrella': PRENDA(lambda x, y: 'i' if y in (0, 6) or x in (0, 14) or (y == 1 and x > 11) else 'K', [('...u...\njuuuuuj\n.juuuj.\n.uj.ju.\nuj...ju', 4, 1)]),
+})
 # La mano (el ala o la pata) que sostiene lo que se lleva: (mapa, x, y sin la agachada).
 MANO_DE = {'candelabro': ("..nnnnN\nnnNNnn.", 16, 13), 'violin': ("..nn\n.nNn\nnNn.", 14, 14)}
 
@@ -278,7 +292,7 @@ ROPA.update({
  'espadon': [('...................jjj.\n.................jjuuuj\n...............jjuuuZZK\n.............jjuuuZZZK.\n...........jjuuuZZZZK..\n.........jjuuuZZZZKK...\n.......jjuuuZZZZKK.....\n......juuuZZZZKK.......\n......juuuZZKK.........\n......jjuuKK...........\n......ujKK.............\n....uZu................\n...uZu.................\n..uZu..................\n.jZu...................\njj.....................', 4, 5, 'cuerpo')],
 })
 MANO_DE.update(teclado=("..nn\n.nNn\nnNn.", 10, 13), espadon=("..nn\n.nNn\nnNn.", 8, 15))
-SITIO = dict(audifonos='cabeza', chupalla='cabeza', cresta='cabeza', gorra='cabeza', boina='cabeza', lentes='cara', bufanda='cuello', cadena='cuello', guitarra='manos',
+SITIO = dict(pijama='cuello', estrella='cuello', audifonos='cabeza', chupalla='cabeza', cresta='cabeza', gorra='cabeza', boina='cabeza', lentes='cara', bufanda='cuello', cadena='cuello', guitarra='manos',
              trompeta='manos', zampona='manos', skate='espalda', franela='cuello', poncho='cuello', peluche='espalda',
              candelabro='manos', antiparras='cabeza', violin='manos', espinas='cabeza', pepper='cuello', **{'casco-dorado': 'cabeza', 'casco-plateado': 'cabeza'},
              rastas='cabeza', afro='cabeza', paja='cabeza', bandana='cabeza', tachas='cuello', jounin='cuello', teclado='manos', espadon='manos')
