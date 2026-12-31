@@ -25,6 +25,10 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.9", nombre: "Filtros", fecha: "2026-12-31", cambios: [
+    { icono: "filtro", titulo: "Accesorios con filtro", texto: "Por ganados o por ganar, y por bandas, géneros, animes o tu uso. En «Por ganar», primero lo que está más cerca de salir." },
+    { icono: "filtro", titulo: "Logros con filtro", texto: "En curso o completos. La app recuerda lo que dejaste elegido." },
+  ] },
   { version: "0.11.8", nombre: "Animes por disco", fecha: "2026-12-30", cambios: [
     { icono: "coleccion", titulo: "Los animes van por su disco", texto: "Junta los openings y endings en un disco con el nombre del anime y deja al artista real en cada canción: los accesorios se cuentan por el disco." },
   ] },

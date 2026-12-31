@@ -1889,6 +1889,8 @@ Se abre con la casita que está junto a la mascota (`#/mascota`, `paginas/mascot
 - **Animes**: `oidasDeAnime` (`animes.js`) cuenta por el título del disco (`ArtistaOido.Album`); el logro «Opening tras opening», por la marca «Anime» (`Metas.Anime`).
 - **Cuándo se miran**: al abrir, al escuchar, ensayar, puntuar, marcar una favorita o arreglar datos.
 - **Se ven** en su rincón, pestaña «Logros» (`paginas/mascota.js`); las medallas doradas, además, bajo su nombre.
+- **Filtros** (0.11.9, `filtros.js`): Accesorios por estado y por `tema` (cada accesorio nuevo lleva el suyo: `porBanda`, `porGenero` y `porAnime` ya lo
+  ponen); Logros por estado. Lo elegido queda en `localStorage`, «mascota.filtros».
 - **Una marca dice el género** si la canción no lo trae y la marca tiene baile («Anime»): `generoDe`.
 
 ### Formas, álbum, accesorios, Juanito y tareas (0.11.5)

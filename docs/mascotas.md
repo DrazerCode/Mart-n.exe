@@ -65,6 +65,7 @@ Las fotos y carátulas de referencia **no se suben** al repositorio, que es púb
 - **De animes (M, 30-12-2026)**: una canción es de un anime si su **disco** lleva el nombre del anime, sea opening, ending, banda sonora o
   música incidental. El artista es quien la canta de verdad. Van en `ANIMES` (`animes.js`), a las 20 canciones, y son para los animes con más de 3 canciones en la Colección.
 - **Por género (M)**: a las 50 canciones. Los que van en la cabeza se esconden en los bailes que ya traen algo ahí.
+- **Se filtran (M, 31-12-2026)** por estado (ganados, por ganar) y por tema (bandas, géneros, animes, tu uso): cada accesorio nuevo lleva un tema.
 - **De bandas**: sirve algo propio de la banda o de su estilo (un instrumento, una prenda, su mascota), no el logo copiado. Las que Martin escucha mucho merecen uno hecho a mano (M). Se ganan escuchándola: la referencia son unas 30 canciones (M).
 
 ## Una mascota nueva
