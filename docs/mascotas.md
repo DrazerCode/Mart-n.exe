@@ -40,6 +40,12 @@ Las fotos y carátulas de referencia **no se suben** al repositorio, que es púb
 - **El ritmo cuenta la historia**: de 0,7 a 1,3 segundos la vuelta si es enérgico; de 1,5 a 2,5 si es un juego o una tarea; de 3 a 4 si es tranquilo.
 - **Efectos cortos** (notas, corazones, chispas, polvo) alrededor de la figura, sin taparle la cara.
 
+## Su forma adulta
+
+- **Es la más suya entre las que le faltan (M, 31-12-2026)**: no se repite ninguna hasta tener las ocho, para que cada vida sume al álbum.
+- **Si la baila, cuenta (M, 31-12-2026)**: los accesorios, las formas y los bailes conocidos usan el mismo género que el baile, también en la
+  música que no lo trae.
+
 ## Un baile nuevo
 
 - Lleva tres cosas: **un paso propio**, **algo que lo vista o acompañe** (gorro, instrumento, objeto) y **un efecto o un fondo**. Si al quitarle el gorro es igual a otro baile, falta el paso.

@@ -1,36 +1,29 @@
-// genero-artista.js: el género de una canción que no lo dice, según los otros discos de su artista.
-// Más de la mitad de la música de Martin no trae género, y así la mascota bailaba siempre lo mismo.
+// genero-artista.js: el género de una canción que no lo dice, con los discos de la Colección a mano.
+// La regla está en sin-genero.js. Sin esto la mascota bailaba siempre lo mismo.
 import { escuchar, llamar } from "../go.js";
-import { plano } from "../formato.js";
 import { marcasDe } from "../marcas.js";
-import { baileDe } from "./animaciones.js";
+import { generoDeMarca, generoSegun, generosPorArtista } from "./sin-genero.js";
 
-let porArtista = null, pidiendo = false;
+let porArtista = null, pidiendo = null;
 escuchar("musica:cambio", () => { porArtista = null; });
 
-// El género más repetido de cada artista: { artista sin tildes: género }. Se prueba con node --test.
-export function generosPorArtista(discos) {
-  const cuenta = new Map();
-  for (const { artista, genero, canciones } of discos) {
-    if (!genero) continue;
-    const suyos = cuenta.get(plano(artista)) || new Map();
-    suyos.set(genero, (suyos.get(genero) || 0) + canciones);
-    cuenta.set(plano(artista), suyos);
-  }
-  return new Map([...cuenta].map(([a, g]) => [a, [...g].sort((x, y) => y[1] - x[1])[0][0]]));
-}
+// Si Go no responde queda vacío hasta el próximo cambio, para no preguntar en cada cuadro.
+const pedir = () => (pidiendo ||= llamar("musica.Servicio.Discos").then(generosPorArtista).catch(() => new Map())
+  .then((m) => { porArtista = m; pidiendo = null; return m; }));
 
-// alSaber se llama si hubo que ir a buscarlo: la primera vez no está a mano.
+// Para el baile, que no puede esperar: alSaber se llama si hubo que ir a buscarlo.
 export function generoDe(cancion, alSaber) {
   if (!cancion || cancion.genero) return cancion?.genero || "";
-  // Una marca como «Anime» también dice qué música es.
-  const marca = marcasDe(cancion).find((x) => baileDe(x) !== "bailable");
-  if (marca) return marca;
-  if (porArtista) return porArtista.get(plano(cancion.artista)) || "";
-  if (!pidiendo) {
-    pidiendo = true;
-    llamar("musica.Servicio.Discos").then((d) => { porArtista = generosPorArtista(d); }, () => { porArtista = new Map(); })
-      .finally(() => { pidiendo = false; alSaber(); });
-  }
-  return "";
+  const datos = { ...cancion, marcas: marcasDe(cancion) };
+  if (porArtista) return generoSegun(datos, porArtista);
+  const marca = generoDeMarca(datos.marcas);
+  if (!marca) pedir().then(alSaber);
+  return marca;
+}
+
+// Para lo que se cuenta: las escuchas por género que da Go (Metas y Habitos), con el que les falta.
+export async function conGenero(generos) {
+  if (generos.every((g) => g.genero)) return generos;
+  const m = porArtista || await pedir();
+  return generos.map((g) => ({ ...g, genero: generoSegun(g, m) }));
 }

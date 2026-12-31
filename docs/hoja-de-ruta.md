@@ -107,6 +107,17 @@ Lo que Martin anotó al usar la app. Orden: arreglos, logros, bailes y lo más e
 5. **Artistas favoritos** (0.11.12, hecho): Bersuit Vergarabat y The Smashing Pumpkins, cada uno con su accesorio.
 6. **Lo más escuchado** por mes, semestre y año en el Inicio, con una presentación para el semestre y el año.
 
+### Mejoras de las mascotas (31-12-2026)
+
+De la revisión de mascotas y logros; a Martin le parecieron bien las observaciones y pidió partir. En este orden:
+
+1. **Reglas** (0.11.15, hecho): la música sin género cuenta como la baila, y la forma adulta es la más suya entre las que faltan.
+2. **Accesorios por ganar que se distingan**: la mascota en gris y el accesorio en color tenue.
+3. **Gastar la comida que sobra** en adornos para el rincón (un amplificador, el Campanil, un letrero de tocata). Sobran unas 190 raciones por vida.
+4. **Videojuegos**: logros por jugar, una forma propia y su menú en esa área.
+5. **La joven usa accesorios**, al menos los de cabeza.
+6. **Premios dobles**: 1.000 canciones y 10 horas de ensayo dan accesorio y logro a la vez.
+
 ### Marcas y listas de YouTube
 
 Decisiones de Martin (28-12-2026):

@@ -32,13 +32,20 @@ func (b *Biblioteca) GuardarMascota(estado string) error {
 	return b.ponerAjuste(claveMascota, estado)
 }
 
-// GeneroOido: las escuchas de un género en un periodo.
+// GeneroOido: las escuchas de un género y un artista. Si el género falta, la interfaz lo saca de las
+// marcas o de los otros discos del artista (mascota/sin-genero.js), igual que para el baile.
 type GeneroOido struct {
-	Genero string `json:"genero"`
-	Veces  int    `json:"veces"`
-	Noche  int    `json:"noche"`  // de noche: entre las 22 y las 5
-	Nuevas int    `json:"nuevas"` // de un artista que se empezó a escuchar hace poco
+	Genero  string  `json:"genero"`
+	Artista string  `json:"artista"` // el de la canción
+	Marcas  Nombres `json:"marcas"`  // solo si no hay género
+	Veces   int     `json:"veces"`
+	Noche   int     `json:"noche"`  // de noche: entre las 22 y las 5
+	Nuevas  int     `json:"nuevas"` // de un artista que se empezó a escuchar hace poco
 }
+
+// Las marcas de la canción c, si su disco d no dice género.
+const marcasSinGenero = `CASE WHEN d.genero <> '' THEN '' ELSE coalesce((SELECT group_concat(nombre, char(31)) FROM (SELECT l.nombre
+	FROM lista_canciones x JOIN listas l ON l.id = x.lista_id WHERE x.cancion_id = c.id AND l.tipo = 'marca' ORDER BY l.nombre COLLATE NOCASE)), '') END`
 
 // Habitos: qué se hizo en un periodo. Compararlo con el anterior decide la forma adulta.
 type Habitos struct {
@@ -59,7 +66,7 @@ const (
 func (b *Biblioteca) Habitos(desde, hasta int64, zona *time.Location) (Habitos, error) {
 	r := Habitos{Generos: []GeneroOido{}}
 	dias := map[string]bool{}
-	filas, err := b.bd.Query(`SELECT d.genero, e.fecha, e.fecha - p.primera < ?
+	filas, err := b.bd.Query(`SELECT d.genero, c.artista, `+marcasSinGenero+`, e.fecha, e.fecha - p.primera < ?
 		FROM escuchas e JOIN canciones c ON c.id = e.cancion_id JOIN discos d ON d.id = c.disco_id
 		JOIN (SELECT d2.artista_id, min(e2.fecha) primera FROM escuchas e2 JOIN canciones c2 ON c2.id = e2.cancion_id
 			JOIN discos d2 ON d2.id = c2.disco_id GROUP BY d2.artista_id) p ON p.artista_id = d.artista_id
@@ -68,19 +75,24 @@ func (b *Biblioteca) Habitos(desde, hasta int64, zona *time.Location) (Habitos, 
 		return r, err
 	}
 	defer filas.Close()
-	lugar := map[string]int{}
+	lugar := map[[3]string]int{}
 	for filas.Next() {
-		var genero string
+		var genero, artista, marcas string
 		var fecha int64
 		var nueva bool
-		if err := filas.Scan(&genero, &fecha, &nueva); err != nil {
+		if err := filas.Scan(&genero, &artista, &marcas, &fecha, &nueva); err != nil {
 			return r, err
 		}
-		i, ok := lugar[genero]
+		clave := [3]string{genero, artista, marcas}
+		i, ok := lugar[clave]
 		if !ok {
 			i = len(r.Generos)
-			lugar[genero] = i
-			r.Generos = append(r.Generos, GeneroOido{Genero: genero})
+			lugar[clave] = i
+			nuevo := GeneroOido{Genero: genero, Artista: artista}
+			if err := nuevo.Marcas.Scan(marcas); err != nil {
+				return r, err
+			}
+			r.Generos = append(r.Generos, nuevo)
 		}
 		g := &r.Generos[i]
 		g.Veces++
@@ -152,15 +164,15 @@ type Metas struct {
 
 func (b *Biblioteca) Metas(ahora time.Time) (Metas, error) {
 	r := Metas{Generos: []GeneroOido{}, Artistas: []ArtistaOido{}, Decadas: []int{}}
-	filas, err := b.bd.Query(`SELECT d.genero, count(*) FROM escuchas e JOIN canciones c ON c.id = e.cancion_id
-		JOIN discos d ON d.id = c.disco_id GROUP BY d.genero ORDER BY d.genero`)
+	filas, err := b.bd.Query(`SELECT d.genero, c.artista, ` + marcasSinGenero + ` marcas, count(*) FROM escuchas e JOIN canciones c ON c.id = e.cancion_id
+		JOIN discos d ON d.id = c.disco_id GROUP BY d.genero, c.artista, marcas ORDER BY d.genero, c.artista, marcas`)
 	if err != nil {
 		return r, err
 	}
 	defer filas.Close()
 	for filas.Next() {
 		var g GeneroOido
-		if err := filas.Scan(&g.Genero, &g.Veces); err != nil {
+		if err := filas.Scan(&g.Genero, &g.Artista, &g.Marcas, &g.Veces); err != nil {
 			return r, err
 		}
 		r.Generos = append(r.Generos, g)

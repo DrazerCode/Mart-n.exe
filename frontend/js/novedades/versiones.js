@@ -26,6 +26,11 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.15", nombre: "El álbum avanza", fecha: "2026-12-31", cambios: [
+    { icono: "nota", titulo: "Si la baila, cuenta", texto: "La música sin género ahora suma con el de su artista o su marca para los accesorios, la forma de tu mascota y sus bailes." },
+    { icono: "coleccion", titulo: "Una forma nueva en cada vida", texto: "Al crecer toma la más tuya entre las que le faltan a esa mascota. Con ocho vidas se llena su página del álbum." },
+    { icono: "varita", titulo: "Rockero, por fin", texto: "Antes casi no podía salir si siempre escuchas rock." },
+  ] },
   { version: "0.11.13", nombre: "Portadas de juegos", fecha: "2026-12-31", cambios: [
     { icono: "mando", titulo: "Tus juegos con su caja", texto: "La app reconoce cada juego y le pone su portada, año, género, estudio y cuántos juegan. La primera vez tarda menos de un minuto y después no necesita internet." },
     { icono: "coleccion", titulo: "Más consolas", texto: "Además de Super Nintendo: Nintendo, Nintendo 64, GameCube, Wii, Game Boy, Game Boy Color y Advance, DS, 3DS, PlayStation, PSP y Mega Drive. Cada una necesita su núcleo en RetroArch, y la ficha dice cuál." },

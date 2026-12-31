@@ -181,7 +181,7 @@ const suma = (lista, de) => lista.reduce((n, x) => n + de(x), 0);
 // Cuánto se hizo de cada hábito: parte de las escuchas, o minutos y arreglos por día.
 function medir(h, cuidados) {
   const total = suma(h.generos, (g) => g.veces), dias = Math.max(1, h.dias);
-  const ritmo = (f) => suma(h.generos, (g) => (RITMOS[f].includes(baileDe(g.genero)) ? g.veces : 0));
+  const ritmo = (f) => suma(h.generos, (g) => (RITMOS[f].includes(baileDe(g.genero, g.artista)) ? g.veces : 0));
   return {
     total,
     partes: { rockero: ritmo("rockero"), bailarin: ritmo("bailarin"), explorador: suma(h.generos, (g) => g.nuevas), nocturno: suma(h.generos, (g) => g.noche) },
@@ -208,14 +208,21 @@ export function compararHabitos(ahora, antes) {
 // Las formas que ya salieron de una mascota, con la de ahora.
 export const obtenidas = (e, quien) => new Set([...e.vidas, e.vida.dia >= REGLAS.adulto ? e.vida : {}].filter((v) => v.quien === quien && FORMAS[v.forma]).map((v) => v.forma));
 
-export const haciaDonde = (habitos) => {
-  const mejor = HABITOS.reduce((a, b) => (habitos[b] > habitos[a] ? b : a));
-  return habitos[mejor] >= REGLAS.habito ? mejor : "chucao";
+const masAlto = (habitos, entre) => entre.reduce((a, b) => (habitos[b] > habitos[a] ? b : a));
+export const haciaDonde = (habitos, entre = HABITOS) => {
+  const mejor = entre.length ? masAlto(habitos, entre) : "";
+  return mejor && habitos[mejor] >= REGLAS.habito ? mejor : "chucao";
 };
+// La más suya entre las que le faltan a esa mascota, para que el álbum avance en cada vida (Martin,
+// 31-12-2026). Si ningún hábito que falte subió, sale la clásica; y si ya la tiene, el que más se acerque:
+// a quien siempre escucha rock casi no le puede subir, y así igual le sale Rockero.
 export function elegirForma(e, habitos) {
   const suyas = obtenidas(e, e.vida.quien);
   const faltan = Object.keys(FORMAS).filter((f) => !suyas.has(f));
-  return faltan.length === 1 && faltan[0] === "dorado" ? "dorado" : haciaDonde(habitos);
+  if (!faltan.length) return haciaDonde(habitos);
+  if (faltan.length === 1 && faltan[0] === "dorado") return "dorado";
+  const porSalir = HABITOS.filter((f) => faltan.includes(f)), hacia = haciaDonde(habitos, porSalir);
+  return hacia === "chucao" && suyas.has("chucao") ? masAlto(habitos, porSalir) : hacia;
 }
 
 // Los arreglos a la colección, por día (Go no los cuenta). Se guardan los de unos cuatro meses.

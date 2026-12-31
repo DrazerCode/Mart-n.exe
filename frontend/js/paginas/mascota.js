@@ -6,7 +6,7 @@
 import { iconos } from "../iconos.js";
 import { numero as cifra, texto as escapar } from "../formato.js";
 import { ACCESORIOS, BAILES, COMIDAS, FORMAS, GRUPOS, HABITOS, LOGROS, MASCOTAS, PREDILECTA, SECRETAS, TEXTOS, colorMedalla, cuantoVa, metaDe, nombreForma } from "../mascota/catalogo.js";
-import { BAILE_DE_ARTISTA, baileDe, esArtista } from "../mascota/animaciones.js";
+import { baileDe } from "../mascota/animaciones.js";
 import { DESCANSO } from "../mascota/avisos.js";
 import { Dibujo, animarTodo, cambiar, htmlDibujo } from "../mascota/dibujo.js";
 import { FILTROS, accesoriosDe, leerFiltros, logrosDe } from "../mascota/filtros.js";
@@ -224,8 +224,7 @@ export function activarMascota(raiz) {
     async bailes() {
       const m = await metas().catch(() => ({ generos: [], artistas: [] })), a = { ...aspecto(), ropa: {}, cantos: 0 };
       if (!esAdulta()) Object.assign(a, { quien: esHuevo() ? "maqui" : a.quien, forma: "chucao" });
-      const conoce = new Set(m.generos.map((g) => baileDe(g.genero)));
-      for (const [banda, baile] of Object.entries(BAILE_DE_ARTISTA)) if (m.artistas.some((x) => esArtista(x.artista, banda) || esArtista(x.disco, banda))) conoce.add(baile);
+      const conoce = new Set(m.generos.map((g) => baileDe(g.genero, g.artista)));
       const una = (id, nombre, si, falta) => si
         ? `<button class="rc-ficha" data-baile="${id}" aria-pressed="${prueba === id}">${htmlDibujo(a, id)}<span>${nombre}</span></button>`
         : `<div class="rc-ficha nose">${htmlDibujo(a)}<span>${falta}</span></div>`;
