@@ -114,11 +114,18 @@ func (b *Biblioteca) Inicio(ahora time.Time) (Inicio, error) {
 	}
 	r.Agregados = discos
 
-	filas, err = b.bd.Query(`SELECT `+columnasCancion+`, d.id, d.titulo, d.portada, d.color, d.genero, count(*) n
+	r.MasEscuchadas, err = b.cancionesTop(mes, ahora.Unix()+1, maxTop)
+	return r, err
+}
+
+// cancionesTop: las más escuchadas desde una fecha y antes de otra (Unix). En los empates, la más reciente.
+func (b *Biblioteca) cancionesTop(desde, hasta int64, limite int) ([]CancionTop, error) {
+	lista := []CancionTop{}
+	filas, err := b.bd.Query(`SELECT `+columnasCancion+`, d.id, d.titulo, d.portada, d.color, d.genero, count(*) n
 		FROM escuchas e JOIN canciones c ON c.id = e.cancion_id JOIN discos d ON d.id = c.disco_id
-		WHERE e.fecha >= ? GROUP BY c.id ORDER BY n DESC, max(e.fecha) DESC LIMIT ?`, mes, maxTop)
+		WHERE e.fecha >= ? AND e.fecha < ? GROUP BY c.id ORDER BY n DESC, max(e.fecha) DESC LIMIT ?`, desde, hasta, limite)
 	if err != nil {
-		return r, err
+		return lista, err
 	}
 	defer filas.Close()
 	for filas.Next() {
@@ -126,11 +133,11 @@ func (b *Biblioteca) Inicio(ahora time.Time) (Inicio, error) {
 		c := &t.Cancion
 		if err := filas.Scan(&c.ID, &c.Titulo, &c.Artista, &c.Pista, &c.NumDisco, &c.DuracionMs, &c.Escuchas,
 			&c.Calificacion, &c.TieneLetra, &c.TieneAcordes, &c.Ganancia, &c.GananciaDisco, &c.Pico, &c.FlacID, &c.Flac, &c.Favorita, &c.Marcas, &c.DiscoID, &c.Disco, &c.Portada, &c.Color, &c.Genero, &t.Veces); err != nil {
-			return r, err
+			return lista, err
 		}
-		r.MasEscuchadas = append(r.MasEscuchadas, t)
+		lista = append(lista, t)
 	}
-	return r, filas.Err()
+	return lista, filas.Err()
 }
 
 // Escuchada: una entrada del historial (una canción y cuándo sonó).

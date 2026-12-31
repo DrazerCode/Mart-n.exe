@@ -31,7 +31,8 @@ Mart-n.exe/
       eliminar.go         eliminar una canción; papelera_*.go la manda a la Papelera de reciclaje
       vigilante.go        detectar cambios en las carpetas y unidades que se conectan
       consultas.go        lo que pide la interfaz: resumen, discos, canciones, escuchas
-      inicio.go           inicio de Música (escuchado últimamente, agregados, lo más escuchado) e historial
+      inicio.go           inicio de Música (escuchado últimamente, agregados) e historial
+      mas_escuchado.go    lo más escuchado en un período: canciones, artistas y discos
       listas.go           listas de reproducción y «Pendientes por escuchar»
       favoritas.go        la lista fija «Favoritas» (el corazón)
       marcas.go           las marcas («Anime», «En vivo»): un tipo de lista
@@ -327,8 +328,10 @@ llamada, `musica.Servicio.Inicio` (`internal/biblioteca/inicio.go`):
   ensayo de la semana y la racha (ver «Tiempo de ensayo»); un clic en esas dos abre Ensayo.
 - **Escuchado últimamente:** los 8 últimos discos que sonaron, con «hace 5 h», «ayer»…
 - **Agregados recientemente:** los 8 discos más nuevos.
-- **Lo más escuchado:** las 6 canciones con más escuchas en 30 días.
-- **Las más ensayadas:** al lado, 5 canciones del Cancionero con más ensayo en 30 días; un clic la abre.
+- **Lo más escuchado** (0.11.14, `coleccion/lo-mas-escuchado.js`): 5 canciones, 5 artistas y 5 discos por mes, semestre o año de calendario
+  (`coleccion/periodos.js` calcula las fechas y `LoMasEscuchado`, en `mas_escuchado.go`, cuenta). Los empates los gana lo más reciente. El artista
+  es el de la canción; «Sin disco» y «Artista desconocido» no compiten. Si el período actual aún no tiene nada, se ve el anterior.
+- **Las más ensayadas:** debajo, 5 canciones del Cancionero con más ensayo en 30 días; un clic la abre.
 
 En la barra lateral, un clic en «Música» desde cualquier sección lleva directo a este inicio
 (sin contraer la lista); estando ya en el inicio, el clic la contrae.

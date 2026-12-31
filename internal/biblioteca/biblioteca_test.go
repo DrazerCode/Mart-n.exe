@@ -286,6 +286,47 @@ func TestBuscarYTodas(t *testing.T) {
 	}
 }
 
+func TestLoMasEscuchado(t *testing.T) {
+	b := abrir(t)
+	if _, err := b.AgregarCarpeta(copiarMusica(t)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.Leer(nil); err != nil {
+		t.Fatal(err)
+	}
+	if r, err := b.LoMasEscuchado(0, 1000); err != nil || r.Primera != 0 || r.Escuchas != 0 || r.Canciones == nil || r.Artistas == nil || r.Discos == nil {
+		t.Fatalf("sin escuchas: %+v %v", r, err)
+	}
+	todas, _ := b.TodasLasCanciones()
+	a, c := todas[0], todas[len(todas)-1]
+	b.bd.Exec(`UPDATE canciones SET artista = CASE id WHEN ? THEN 'Uno' WHEN ? THEN 'UNO' ELSE artista END`, a.ID, todas[1].ID)
+	b.bd.Exec(`UPDATE canciones SET artista = 'Artista desconocido' WHERE id = ?`, c.ID)
+	b.bd.Exec(`UPDATE discos SET titulo = 'Sin disco' WHERE id = ?`, c.DiscoID)
+	for _, e := range [][2]int64{{a.ID, 50}, {a.ID, 100}, {a.ID, 150}, {todas[1].ID, 199}, {c.ID, 120}, {c.ID, 200}} {
+		b.bd.Exec(`INSERT INTO escuchas (cancion_id, fecha) VALUES (?, ?)`, e[0], e[1])
+	}
+	r, err := b.LoMasEscuchado(100, 200) // el 100 entra y el 200 no
+	if err != nil || r.Escuchas != 4 || r.Primera != 50 {
+		t.Fatalf("período: %+v %v", r, err)
+	}
+	if len(r.Canciones) != 3 || r.Canciones[0].ID != a.ID || r.Canciones[0].Veces != 2 || r.Canciones[1].ID != todas[1].ID {
+		t.Errorf("canciones: %+v", r.Canciones)
+	}
+	if len(r.Artistas) != 1 || r.Artistas[0].Veces != 3 {
+		t.Errorf("artistas: el mismo sin importar mayúsculas, y sin el desconocido: %+v", r.Artistas)
+	}
+	total := 0
+	for _, d := range r.Discos {
+		if d.ID == c.DiscoID {
+			t.Errorf("«Sin disco» no es un disco: %+v", d)
+		}
+		total += d.Veces
+	}
+	if total == 0 || r.Discos[0].Veces < 2 {
+		t.Errorf("discos: %+v", r.Discos)
+	}
+}
+
 func TestInicio(t *testing.T) {
 	b := abrir(t)
 	if _, err := b.AgregarCarpeta(copiarMusica(t)); err != nil {
