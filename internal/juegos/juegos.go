@@ -79,7 +79,7 @@ func (c *Catalogo) Cerrar() error { return c.bd.Close() }
 // migraciones: cada elemento lleva la base de una versión a la siguiente.
 // Nunca se edita una existente: se agrega otra al final.
 var migraciones = []string{
-	// 1: la base inicial (0.11.9).
+	// 1: la base inicial (0.11.10).
 	`CREATE TABLE carpetas (
 		id      INTEGER PRIMARY KEY,
 		ruta    TEXT NOT NULL UNIQUE,

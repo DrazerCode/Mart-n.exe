@@ -1917,7 +1917,7 @@ Se abre con la casita que está junto a la mascota (`#/mascota`, `paginas/mascot
   encontró, o duda si hubo un problema. Lo que dice se apaga en Avisos, «Tareas terminadas».
 - **Arreglado de paso**: el botón de un aviso ejecutaba su acción dos veces y no daba la ración por hacerle caso.
 
-## Videojuegos (0.11.9)
+## Videojuegos (0.11.10)
 
 Etapa 1: una consola, Super Nintendo, de punta a punta. Dos paquetes, igual que en Música:
 
