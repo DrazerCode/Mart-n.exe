@@ -17,6 +17,7 @@ import { paginaMetadatos, activarMetadatos } from "./paginas/metadatos.js";
 import { paginaArreglos, activarArreglos } from "./paginas/arreglos.js";
 import { paginaMascota, activarMascota } from "./paginas/mascota.js";
 import { paginaEnsayo, activarEnsayo } from "./paginas/ensayo.js";
+import { paginaCatalogo, activarCatalogo } from "./paginas/catalogo.js";
 import { sonido } from "./motor-audio/sonido.js";
 import { montarBarraReproduccion } from "./barra-reproduccion.js";
 import { reproductor } from "./motor-audio/reproductor.js";
@@ -97,6 +98,9 @@ function mostrar() {
     } else if (area.id === "musica" && seccion?.id === "coleccion") {
       pagina.innerHTML = paginaColeccion(seccion);
       salirDePagina = activarColeccion(pagina, ruta);
+    } else if (area.id === "videojuegos" && seccion?.id === "catalogo") {
+      pagina.innerHTML = paginaCatalogo();
+      salirDePagina = activarCatalogo(pagina);
     } else {
       pagina.innerHTML = seccion ? paginaSeccion(area, seccion) : paginaInicioArea(area);
       activarPestanas(pagina);

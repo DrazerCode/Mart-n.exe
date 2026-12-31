@@ -15,6 +15,7 @@ import (
 	"github.com/DrazerCode/Mart-n.exe/internal/app"
 	"github.com/DrazerCode/Mart-n.exe/internal/barratareas"
 	"github.com/DrazerCode/Mart-n.exe/internal/musica"
+	"github.com/DrazerCode/Mart-n.exe/internal/videojuegos"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
@@ -52,6 +53,8 @@ func main() {
 			application.NewService(app.NuevoServicio(carpetaDatos, barra)),
 			// Música: colección, carpetas, portadas y audio (estos dos últimos bajo /medios).
 			application.NewServiceWithOptions(musica.NuevoServicio(carpetaDatos, interfaz), application.ServiceOptions{Route: "/medios"}),
+			// Videojuegos: catálogo y emulador.
+			application.NewService(videojuegos.NuevoServicio(carpetaDatos)),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.BundledAssetFileServer(interfaz),
