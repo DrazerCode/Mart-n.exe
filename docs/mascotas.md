@@ -64,6 +64,8 @@ Las fotos y carátulas de referencia **no se suben** al repositorio, que es púb
 - **Los logros con niveles (M, 30-12-2026)** son otra cosa: se ganan por ordenar, escuchar y tocar; los dos primeros niveles dan comida (3 y 6
   raciones) y el último, una medalla dorada que se ve en su rincón. Se agregan en `LOGROS` (`catalogo.js`).
 - **Daft Punk (M, 30-12-2026)**: los dos cascos, el dorado a las 30 canciones y el plateado a las 60. Tapan los ojos, como los lentes, pero no el pico.
+- **Bersuit y The Smashing Pumpkins (M, 31-12-2026)**: pijama a rayas y calabaza rota. Descartada la polera con estrella, porque Martin quería algo más
+  grunge. La calabaza va sobre la melena del baile grunge (`tapado`, en `sprites.py`); los demás accesorios se esconden si el baile trae algo ahí.
 - **De animes (M, 30-12-2026)**: una canción es de un anime si su **disco** lleva el nombre del anime, sea opening, ending, banda sonora o
   música incidental. El artista es quien la canta de verdad. Van en `ANIMES` (`animes.js`), a las 20 canciones, y son para los animes con más de 3 canciones en la Colección.
 - **Por género (M)**: a las 50 canciones. Los que van en la cabeza se esconden en los bailes que ya traen algo ahí.

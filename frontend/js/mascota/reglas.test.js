@@ -25,7 +25,7 @@ const NADA = { generos: [], artistas: [], anime: 0, canciones: 0, ensayo: 0, rac
 test("hay una hoja de dibujos para cada mascota, forma y accesorio, todas iguales", () => {
   const hojas = new Set(["huevo", "polluelo", "volanton", ...Object.keys(FORMAS)].flatMap((forma) => MASCOTAS.flatMap((quien) =>
     [{}, ...Object.entries(ACCESORIOS).map(([a, { sitio }]) => ({ [sitio]: a }))].flatMap((ropa) => hojasDe({ quien, forma, ropa })))));
-  assert.equal(hojas.size, 4 * 8 + 23 + 4 * 7 + 15); // formas, comunes, propias y las de la cabeza de Juanito
+  assert.equal(hojas.size, 4 * 8 + 25 + 4 * 7 + 16); // formas, comunes, propias y las de la cabeza de Juanito
   for (const h of hojas) {
     const png = new URL(`../..${h}`, import.meta.url);
     assert.ok(existsSync(png), h);

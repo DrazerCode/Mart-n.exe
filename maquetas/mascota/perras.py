@@ -88,7 +88,7 @@ def perra(quien, ojo='normal', pico='cerrado', ala='abajo', patas='normal', cola
     pegado = lambda piezas: [capa(m, dx+(hx if d == 'cabeza' else 0), dy+b+(hy if d == 'cabeza' else 0)) for m, dx, dy, d in piezas]
     if ropa is not None:
         r = lienzo()
-        if lleva and s.SITIO[ropa] in s.ocupa(lleva): return r
+        if lleva and s.tapado(ropa, lleva): return r
         if ropa in s.MANO_DE and cabeza[1] >= 4: return r  # come o baja la cabeza: lo deja a un lado
         r = sobre(r, *pegado(AL_HOCICO(ropa)))
         if ropa == 'guitarra': r = sobre(r, capa("..11\n.112\n22..", 9, 11+b+(ala == 'media')))

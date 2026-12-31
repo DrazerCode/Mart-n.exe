@@ -59,7 +59,7 @@ def juanito(ojo='normal', pico='cerrado', ala='abajo', patas='normal', cola=(0, 
     puesto = s.ocupa(lleva)
     if ropa is not None:
         r = lienzo()
-        if lleva and s.SITIO[ropa] in puesto: return r
+        if lleva and s.tapado(ropa, lleva): return r
         if ropa in s.MANO_DE and cabeza[1] >= 4: return r  # come o baja la cabeza: lo deja a un lado
         r = sobre(r, *pegado(p.AL_HOCICO(ropa, 1, 1)))
         if ropa == 'guitarra': r = sobre(r, capa("..11\n.112\n22..", 9, 11+b+(ala == 'media')))

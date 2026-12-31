@@ -96,6 +96,7 @@ export const ACCESORIOS = {
   franela: porBanda("Camisa de franela", "cuello", "Pearl Jam"),
   poncho: porBanda("Poncho", "cuello", "Los Jaivas"),
   pepper: porBanda("Chaqueta de Pepper", "cuello", "The Beatles"),
+  pijama: porBanda("Pijama a rayas", "cuello", "Bersuit Vergarabat"),
   jounin: porAnime("Chaleco jounin", "cuello", "naruto"),
   tachas: porGenero("Collar de tachas", "cuello", "metal", ["metal"]),
   bufanda: { nombre: "Bufanda", sitio: "cuello", tema: "uso", texto: "7 días seguidos de ensayo", meta: 7, van: (m) => m.racha },
@@ -119,6 +120,7 @@ export const ACCESORIOS = {
   afro: porGenero("Afro", "cabeza", "funk y disco", ["funk", "disco"]),
   paja: porAnime("Sombrero de paja", "cabeza", "onepiece"),
   bandana: porAnime("Bandana ninja", "cabeza", "naruto", { meta: 40 }),
+  calabaza: porBanda("Calabaza rota", "cabeza", "The Smashing Pumpkins"),
   "casco-dorado": porBanda("Casco dorado", "cabeza", "Daft Punk"),
   "casco-plateado": porBanda("Casco plateado", "cabeza", "Daft Punk", { texto: "60 canciones de Daft Punk", meta: 60 }),
 };
