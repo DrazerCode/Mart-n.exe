@@ -179,7 +179,7 @@ Decisiones de Martin (26-12-2026):
   También le gustaron estas siete ideas (Martin, 30-12-2026), y pidió pulir bien la 3, 5, 6 y 7 para que sean atractivas: (1) da menos los avisos que ignoras; (2) al tocarlo, tres opciones según dónde estés; (3) acompaña las tareas: busca, celebra y duda; (4) en Karaoke y Modo escenario no habla, solo baila; (5) evoluciona, sin castigar por no entrar; (6) humor según la música; (7) accesorios por logros.
 - **Videojuegos**: catálogo que lee las carpetas y lanza los juegos en un emulador externo, RetroArch. El emulador web queda para después (Martin, 30-12-2026). Parte por Super Nintendo, y el Catálogo es un estante de cajas con la ficha del juego al lado, elegido entre tres diseños (Martin, 30-12-2026). Etapas:
   1. **0.11.10** (hecha): Super Nintendo de punta a punta: leer la carpeta, estante con ficha, jugar y tiempo jugado.
-  2. Portadas, año y género; filtros; más consolas.
+  2. **0.11.13** (hecha): portadas, año, género, estudio y jugadores; filtros que se combinan; trece consolas.
   3. Inicio del área, con «seguir jugando» y lo más jugado.
   - Más adelante, propuesta para jugar en TV, celular o iPad: lo retro con un emulador web; lo pesado, emulado en el PC y transmitido (Sunshine + Moonlight).
 - **Biblioteca**: libros, cómics, manga y documentos. Integrará la app de traducción de EPUB que Martin ya tiene.

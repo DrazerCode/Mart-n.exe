@@ -26,6 +26,12 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.13", nombre: "Portadas de juegos", fecha: "2026-12-31", cambios: [
+    { icono: "mando", titulo: "Tus juegos con su caja", texto: "La app reconoce cada juego y le pone su portada, año, género, estudio y cuántos juegan. La primera vez tarda menos de un minuto y después no necesita internet." },
+    { icono: "coleccion", titulo: "Más consolas", texto: "Además de Super Nintendo: Nintendo, Nintendo 64, GameCube, Wii, Game Boy, Game Boy Color y Advance, DS, 3DS, PlayStation, PSP y Mega Drive. Cada una necesita su núcleo en RetroArch, y la ficha dice cuál." },
+    { icono: "filtro", titulo: "Filtros", texto: "Por consola, género, década, año, jugadores, estudio, región o en español. Se pueden combinar." },
+    { icono: "editar", titulo: "¿Qué juego es?", texto: "Si una portada no corresponde o falta, el lápiz de la ficha te deja elegir el juego correcto." },
+  ] },
   { version: "0.11.12", nombre: "Calabaza rota", fecha: "2026-12-31", cambios: [
     { icono: "nota", titulo: "El pijama de Bersuit", texto: "A rayas, con 30 canciones de Bersuit Vergarabat." },
     { icono: "nota", titulo: "Una calabaza rota", texto: "Con 30 canciones de The Smashing Pumpkins. En el baile grunge se queda puesta sobre la melena." },

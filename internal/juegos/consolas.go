@@ -6,22 +6,61 @@ import (
 	"strings"
 )
 
-// Consola: qué archivos son suyos y con qué se juegan.
+// Consola: qué archivos son suyos, con qué se juegan y cómo la llaman las bases de RetroArch.
 type Consola struct {
 	ID          string
 	Nombre      string
-	Extensiones []string
-	Nucleos     []string // núcleos de RetroArch que sirven, del preferido al último
+	Base        string   // el nombre de su base de datos y de su carpeta de portadas
+	Extensiones []string // las que son solo de ella
+	Nucleos     []Nucleo // los que sirven, del preferido al último
+	Disco       bool     // juegos enormes: se reconocen por su código y no por la huella
 }
 
-// Consolas que reconoce el catálogo. Para sumar una, se agrega aquí (y su nombre en
-// frontend/js/videojuegos/catalogo.js).
+// Nucleo de RetroArch: el archivo (sin «_libretro.dll») y el nombre con que sale en su menú.
+type Nucleo struct{ Archivo, Nombre string }
+
+// Consolas que reconoce el catálogo. Para sumar una, se agrega aquí, y su nombre y la forma de
+// su caja en frontend/js/videojuegos/catalogo.js. Los .iso, .rvz, .cue y .md no van en
+// Extensiones porque los usan varias: se mira el comienzo del archivo (huellas.go).
 var Consolas = []Consola{
-	{
-		ID: "snes", Nombre: "Super Nintendo",
+	{ID: "nes", Nombre: "Nintendo", Base: "Nintendo - Nintendo Entertainment System",
+		Extensiones: []string{".nes"},
+		Nucleos:     []Nucleo{{"mesen", "Mesen"}, {"fceumm", "FCEUmm"}, {"nestopia", "Nestopia"}}},
+	{ID: "snes", Nombre: "Super Nintendo", Base: "Nintendo - Super Nintendo Entertainment System",
 		Extensiones: []string{".smc", ".sfc", ".swc", ".fig"},
-		Nucleos:     []string{"snes9x", "bsnes", "bsnes_hd_beta", "mesen-s", "snes9x2010"},
-	},
+		Nucleos:     []Nucleo{{"snes9x", "Snes9x"}, {"bsnes", "bsnes"}, {"bsnes_hd_beta", "bsnes-hd"}, {"mesen-s", "Mesen-S"}, {"snes9x2010", "Snes9x 2010"}}},
+	{ID: "n64", Nombre: "Nintendo 64", Base: "Nintendo - Nintendo 64",
+		Extensiones: []string{".z64", ".n64", ".v64"},
+		Nucleos:     []Nucleo{{"mupen64plus_next", "Mupen64Plus-Next"}, {"parallel_n64", "ParaLLEl N64"}}},
+	{ID: "gc", Nombre: "GameCube", Base: "Nintendo - GameCube", Disco: true,
+		Extensiones: []string{".gcm"},
+		Nucleos:     []Nucleo{{"dolphin", "Dolphin"}}},
+	{ID: "wii", Nombre: "Wii", Base: "Nintendo - Wii", Disco: true,
+		Extensiones: []string{".wbfs"},
+		Nucleos:     []Nucleo{{"dolphin", "Dolphin"}}},
+	{ID: "gb", Nombre: "Game Boy", Base: "Nintendo - Game Boy",
+		Extensiones: []string{".gb"},
+		Nucleos:     []Nucleo{{"gambatte", "Gambatte"}, {"sameboy", "SameBoy"}, {"mgba", "mGBA"}, {"vbam", "VBA-M"}, {"skyemu", "SkyEmu"}}},
+	{ID: "gbc", Nombre: "Game Boy Color", Base: "Nintendo - Game Boy Color",
+		Extensiones: []string{".gbc"},
+		Nucleos:     []Nucleo{{"gambatte", "Gambatte"}, {"sameboy", "SameBoy"}, {"mgba", "mGBA"}, {"vbam", "VBA-M"}, {"skyemu", "SkyEmu"}}},
+	{ID: "gba", Nombre: "Game Boy Advance", Base: "Nintendo - Game Boy Advance",
+		Extensiones: []string{".gba"},
+		Nucleos:     []Nucleo{{"mgba", "mGBA"}, {"vbam", "VBA-M"}, {"vba_next", "VBA Next"}, {"skyemu", "SkyEmu"}}},
+	{ID: "nds", Nombre: "Nintendo DS", Base: "Nintendo - Nintendo DS",
+		Extensiones: []string{".nds"},
+		Nucleos:     []Nucleo{{"melondsds", "melonDS DS"}, {"melonds", "melonDS"}, {"desmume", "DeSmuME"}, {"skyemu", "SkyEmu"}}},
+	{ID: "3ds", Nombre: "Nintendo 3DS", Base: "Nintendo - Nintendo 3DS", Disco: true,
+		Extensiones: []string{".3ds", ".cci", ".cxi"},
+		Nucleos:     []Nucleo{{"azahar", "Azahar"}, {"citra", "Citra"}}},
+	{ID: "psx", Nombre: "PlayStation", Base: "Sony - PlayStation", Disco: true,
+		Nucleos: []Nucleo{{"swanstation", "SwanStation"}, {"mednafen_psx_hw", "Beetle PSX HW"}, {"mednafen_psx", "Beetle PSX"}, {"pcsx_rearmed", "PCSX ReARMed"}}},
+	{ID: "psp", Nombre: "PSP", Base: "Sony - PlayStation Portable", Disco: true,
+		Extensiones: []string{".cso"},
+		Nucleos:     []Nucleo{{"ppsspp", "PPSSPP"}}},
+	{ID: "md", Nombre: "Mega Drive", Base: "Sega - Mega Drive - Genesis",
+		Extensiones: []string{".gen", ".smd"},
+		Nucleos:     []Nucleo{{"genesis_plus_gx", "Genesis Plus GX"}, {"picodrive", "PicoDrive"}}},
 }
 
 func buscarConsola(id string) (Consola, bool) {
@@ -32,8 +71,13 @@ func buscarConsola(id string) (Consola, bool) {
 	return Consolas[i], true
 }
 
-// consolaDe reconoce la consola por la extensión del archivo.
-func consolaDe(archivo string) (Consola, bool) {
+// puedeSerJuego descarta por la extensión, sin abrir nada.
+func puedeSerJuego(archivo string) bool {
+	_, ok := consolaPorExtension(archivo)
+	return ok || slices.Contains(compartidas, strings.ToLower(filepath.Ext(archivo)))
+}
+
+func consolaPorExtension(archivo string) (Consola, bool) {
 	ext := strings.ToLower(filepath.Ext(archivo))
 	for _, c := range Consolas {
 		if slices.Contains(c.Extensiones, ext) {
@@ -41,4 +85,12 @@ func consolaDe(archivo string) (Consola, bool) {
 		}
 	}
 	return Consola{}, false
+}
+
+// consolaDe reconoce la consola por la extensión o, si la comparten varias, por el contenido.
+func consolaDe(ruta string) (Consola, bool) {
+	if c, ok := consolaPorExtension(ruta); ok {
+		return c, true
+	}
+	return buscarConsola(consolaPorContenido(ruta))
 }

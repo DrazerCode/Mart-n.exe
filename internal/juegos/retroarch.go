@@ -11,33 +11,38 @@ import (
 
 // Emulador dice si se puede jugar y, si no, qué falta.
 type Emulador struct {
-	Ruta   string `json:"ruta"`   // el programa RetroArch ("" si no se encontró)
-	Nucleo string `json:"nucleo"` // el archivo del núcleo (la parte que imita a la consola)
-	Falta  string `json:"falta"`  // "" | "retroarch" | "nucleo"
+	Ruta     string `json:"ruta"`     // el programa RetroArch ("" si no se encontró)
+	Nucleo   string `json:"nucleo"`   // el archivo del núcleo (la parte que imita a la consola)
+	Falta    string `json:"falta"`    // "" | "retroarch" | "nucleo"
+	Sugerido string `json:"sugerido"` // el núcleo que conviene bajar
 }
 
 // Emulador busca RetroArch y un núcleo para esa consola. Se mira de nuevo cada vez: así
 // basta con instalarlo para que aparezca.
 func (c *Catalogo) Emulador(consola Consola) Emulador {
-	e := Emulador{Ruta: primeroQueExista(append([]string{c.ajuste("retroarch")}, lugaresRetroArch()...))}
-	if e.Ruta == "" {
-		if en, err := exec.LookPath("retroarch"); err == nil {
-			e.Ruta = en
-		}
-	}
+	e := Emulador{Ruta: c.retroArch(), Sugerido: consola.Nucleos[0].Nombre}
 	if e.Ruta == "" {
 		e.Falta = "retroarch"
 		return e
 	}
 	for _, n := range consola.Nucleos {
 		for _, carpeta := range carpetasDeNucleos(e.Ruta) {
-			if e.Nucleo = primeroQueExista([]string{filepath.Join(carpeta, n+"_libretro"+extensionNucleo())}); e.Nucleo != "" {
+			if e.Nucleo = primeroQueExista([]string{filepath.Join(carpeta, n.Archivo+"_libretro"+extensionNucleo())}); e.Nucleo != "" {
 				return e
 			}
 		}
 	}
 	e.Falta = "nucleo"
 	return e
+}
+
+// retroArch es dónde está el programa: donde dijo Martin o donde suele estar.
+func (c *Catalogo) retroArch() string {
+	if r := primeroQueExista(append([]string{c.ajuste("retroarch")}, lugaresRetroArch()...)); r != "" {
+		return r
+	}
+	r, _ := exec.LookPath("retroarch")
+	return r
 }
 
 // PonerRetroArch guarda dónde está el programa, si no se encontró solo.
