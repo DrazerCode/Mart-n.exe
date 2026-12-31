@@ -217,7 +217,7 @@ export function activarMascota(raiz) {
         const dentro = `${htmlDibujo({ quien, forma, ropa: { [a.sitio]: id } })}<span>${a.nombre}</span><small>${a.texto}</small>`;
         if (si) return `<button class="rc-ficha" data-accesorio="${id}" aria-pressed="${puesto}">${dentro}</button>`;
         const va = m ? cuantoVa(a, m) : 0;
-        return `<div class="rc-ficha nose">${dentro}<i class="rc-avance" role="img" aria-label="${va} de 100" style="--va:${va}%"></i></div>`;
+        return `<div class="rc-ficha nose por-ganar">${dentro}<i class="rc-avance" role="img" aria-label="${va} de 100" style="--va:${va}%"></i></div>`;
       }).join("")}</div>`;
     },
 

@@ -66,6 +66,7 @@ Las fotos y carátulas de referencia **no se suben** al repositorio, que es púb
 - **No tapa la cara.** Lo que se toca con la boca toca apenas el borde del pico o del hocico: la zampoña de Los Jaivas quedó mal cuando el pico se metía encima (M).
 - Si va a la altura de la boca o se toma con las manos, necesita **una hoja por mascota** (como la guitarra). La mano que lo sostiene se agrega a `MANO_DE`.
 - **Compara los colores con cada mascota**, sobre todo con Mamerta (dorada), Bodoca (blanca) y Juanito (amarillo).
+- **Por ganar se ve en color tenue, sobre la mascota en gris, y al conseguirlo pasa a todo color (M, 31-12-2026).**
 - **Se gana como un logro (M)**, con el aviso de «Logro obtenido». La meta se dice en pocas palabras y se cuenta con datos que ya existen; lo escuchado antes también vale.
 - **Los logros con niveles (M, 30-12-2026)** son otra cosa: se ganan por ordenar, escuchar y tocar; los dos primeros niveles dan comida (3 y 6
   raciones) y el último, una medalla dorada que se ve en su rincón. Se agregan en `LOGROS` (`catalogo.js`).

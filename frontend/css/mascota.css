@@ -172,6 +172,12 @@ div.rc-ficha { border-style: dashed; }
 .rc-avance { display: block; width: 70%; height: 8px; margin-top: 8px; background: linear-gradient(var(--acc) 0 0) 0 / var(--va) 100% no-repeat var(--soft); }
 .nose .ms-dibujo { filter: brightness(0); opacity: .28; }
 [data-modo="oscuro"] .nose .ms-dibujo { filter: brightness(0) invert(1); opacity: .16; }
+/* Un accesorio por ganar: la mascota en gris y él, la última capa, en color tenue. El gris es sólido
+   para que no se marque donde se topan dos capas (Juanito y su gorro). */
+.por-ganar .ms-dibujo, [data-modo="oscuro"] .por-ganar .ms-dibujo { filter: none; opacity: 1; }
+.por-ganar .ms-dibujo i { filter: brightness(0) invert(.7); }
+[data-modo="oscuro"] .por-ganar .ms-dibujo i { filter: brightness(0) invert(.27); }
+.por-ganar .ms-dibujo i:last-child, [data-modo="oscuro"] .por-ganar .ms-dibujo i:last-child { filter: saturate(.75); opacity: .6; }
 
 .rc-detalle { --p: 5; display: flex; align-items: center; gap: 22px; min-height: 214px; padding-left: 14px; }
 .rc-detalle .ms-dibujo { margin-top: -30px; }
