@@ -9,6 +9,7 @@ import { ACCESORIOS, BAILES, COMIDAS, FORMAS, GRUPOS, HABITOS, LOGROS, MASCOTAS,
 import { BAILE_DE_ARTISTA, baileDe, esArtista } from "../mascota/animaciones.js";
 import { DESCANSO } from "../mascota/avisos.js";
 import { Dibujo, animarTodo, cambiar, htmlDibujo } from "../mascota/dibujo.js";
+import { FILTROS, accesoriosDe, leerFiltros, logrosDe } from "../mascota/filtros.js";
 import { medalla, pixeles } from "../mascota/pixeles.js";
 import { animacionAhora, frecuencia, gesticular, ponerFrecuencia } from "../mascota/mascota.js";
 import {
@@ -32,6 +33,11 @@ const corta = (dia) => `${Number(dia.slice(8))} ${MESES[Number(dia.slice(5, 7)) 
 const tramo = (v) => (v.desde === v.hasta ? corta(v.desde) : `${corta(v.desde)} al ${corta(v.hasta)}`);
 
 let pestana = "vida", plato = false, elegida = null; // elegida: { quien, forma } en el álbum
+const filtros = leerFiltros(localStorage.getItem("mascota.filtros"));
+const NOMBRE_FILTRO = { estado: "Estado", tema: "Tema" };
+const htmlFiltros = (de) => `<div class="rc-filtros">${Object.entries(FILTROS[de]).map(([grupo, opciones]) => `<span class="rc-opciones" role="group" aria-label="${NOMBRE_FILTRO[grupo]}">${
+  Object.entries(opciones).map(([id, n]) => `<button data-filtro="${grupo}" data-valor="${id}" aria-pressed="${filtros[de][grupo] === id}">${n}</button>`).join("")}</span>`).join("")}</div>`;
+const htmlNada = (texto) => `<p class="apagado">${texto}</p>`;
 export const abrirPestana = (cual) => { pestana = cual; };
 export const abrirAlbum = (quien) => { pestana = "album"; elegida = { quien, forma: "chucao" }; };
 export const abrirPlato = () => { plato = true; };
@@ -195,13 +201,18 @@ export function activarMascota(raiz) {
         return `<div class="rc-ficha rc-logro ${n ? "" : "nose"}">${medalla(colorMedalla(id, n - 1), 5)}${puntos}<span>${l.nombre}</span>
           <small>${m ? `${listo ? cifra(va) : `${cifra(va)} de ${cifra(meta)}`} ${l.que}` : l.que}</small>${falta}<small>${n ? corta(suyas.at(-1)) : ""}</small></div>`;
       };
-      return Object.entries(GRUPOS).map(([g, nombre]) => `<h3 class="rc-grupo">${nombre}</h3><div class="rc-rejilla tres">${Object.entries(LOGROS).filter(([, l]) => l.grupo === g).map(uno).join("")}</div>`).join("");
+      const lista = logrosDe(filtros.logros, medallas);
+      const grupos = Object.entries(GRUPOS).map(([g, nombre]) => [nombre, lista.filter(([, l]) => l.grupo === g)]).filter(([, suyos]) => suyos.length);
+      return htmlFiltros("logros") + (grupos.map(([nombre, suyos]) => `<h3 class="rc-grupo">${nombre}</h3><div class="rc-rejilla tres">${suyos.map(uno).join("")}</div>`).join("")
+        || htmlNada(filtros.logros.estado === "completos" ? "Todavía no completas ninguno." : "Los completaste todos."));
     },
 
     async accesorios() {
       const m = await metas().catch(() => null), { vida: v, ropa, logros } = e();
       const quien = v.dia ? v.quien : "maqui", forma = esAdulta() ? v.forma : "chucao"; // las crías aún no se visten
-      return `<div class="rc-rejilla tres">${Object.entries(ACCESORIOS).map(([id, a]) => {
+      const lista = accesoriosDe(filtros.accesorios, logros, m);
+      if (!lista.length) return htmlFiltros("accesorios") + htmlNada(filtros.accesorios.estado === "ganados" ? "Todavía no ganas ninguno de estos." : "Ya los ganaste todos.");
+      return `${htmlFiltros("accesorios")}<div class="rc-rejilla tres">${lista.map(([id, a]) => {
         const si = Boolean(logros[id]), puesto = ropa[a.sitio] === id;
         const dentro = `${htmlDibujo({ quien, forma, ropa: { [a.sitio]: id } })}<span>${a.nombre}</span><small>${a.texto}</small>`;
         if (si) return `<button class="rc-ficha" data-accesorio="${id}" aria-pressed="${puesto}">${dentro}</button>`;
@@ -246,7 +257,13 @@ export function activarMascota(raiz) {
   panel.onclick = (ev) => {
     const b = ev.target.closest("button");
     if (!b) return;
-    const { album, forma, accesorio, baile, aviso, frecuencia: cuanto } = b.dataset;
+    const { album, forma, accesorio, baile, aviso, frecuencia: cuanto, filtro, valor } = b.dataset;
+    if (filtro) {
+      filtros[pestana][filtro] = valor;
+      localStorage.setItem("mascota.filtros", JSON.stringify(filtros));
+      // Se vuelve a pintar entero: el foco sigue en el botón.
+      return void pintarPanel().then(() => panel.querySelector(`[data-filtro="${filtro}"][data-valor="${valor}"]`)?.focus());
+    }
     if (album) elegida = { quien: album, forma: elegida.forma };
     if (forma) elegida = { ...elegida, forma };
     if (accesorio) return void hacer(vestir, accesorio);
