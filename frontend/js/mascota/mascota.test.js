@@ -19,11 +19,12 @@ test("un baile para cada género", () => {
     "Hip-Hop": "rap", "Rap Chileno": "rap", "Reggaetón": "urbano", "Latin Urban": "urbano", Trap: "urbano", Reggae: "ska", "Ska Punk": "ska",
     "Pop Punk": "punk", "Rock Clásico": "punk", "Alternative Rock": "punk", "Classic Rock": "punk", "Heavy Metal": "metal", Metalcore: "metal",
     "Electrónica": "electronica", House: "electronica", "Funk / Soul": "funk", "R&B": "funk", Disco: "disco", Jazz: "jazz", "Música Clásica": "clasica", Classical: "clasica",
+    "Rock Argentino": "rock-argentino", "Indie Rock Argentino": "rock-argentino", "Rock Nacional": "rock-argentino", Grunge: "grunge", Gruge: "grunge", "Punk/Grunge": "punk",
     "Rock Chileno": "rock-chileno", "Rock Indie Chileno": "rock-indie", "Indie Chileno": "rock-indie", "Punk Rock Chileno": "punk", "Folclor Chileno": "folclor",
     Folclor: "folclor", "Folklore": "folclor", "Nueva Canción Chilena": "folclor", "Balada": "romantica", "Lo-Fi": "tranquila", Anime: "anime", "J-Pop": "anime",
     Cumbia: "bailable", Pop: "bailable", "": "bailable", Discografia: "bailable",
     "Reguetón": "urbano", Reggueton: "urbano", Regge: "ska", "Funk/Rock Chileno": "funk", "Rock/hip-Hop": "rap", "Rock Progresivo/Rock Chileno": "rock-chileno",
-    "Pop/Rock": "punk", "Pop/Soundtrack": "clasica", "Indie Rock Argentino/Regge": "ska",
+    "Pop/Rock": "punk", "Pop/Soundtrack": "clasica", "Indie Rock Argentino/Regge": "rock-argentino", "Indie Rock/Regge": "ska",
   };
   for (const [g, b] of Object.entries(casos)) assert.equal(baileDe(g), b, g);
   assert.equal(baileDe(undefined), "bailable");
@@ -33,6 +34,8 @@ test("un baile para cada género", () => {
 test("el artista gana al género", () => {
   const casos = { "Los Tres": "rocanrol", "LOS TRES": "rocanrol", "La Rata Blusera": "rocanrol", "Chancho en Piedra": "funk", "Los Tres feat. Otro": "rocanrol", "Los Tres Ases": "punk", "Los Prisioneros": "punk", "": "punk" };
   for (const [a, b] of Object.entries(casos)) assert.equal(baileDe("Rock", a), b, a);
+  // Sin género también: en la Colección hay muchas de ellos sin nada escrito.
+  for (const [a, b] of Object.entries({ "Charly García": "rock-argentino", "Soda Stereo": "rock-argentino", "Pearl Jam": "grunge", "The Smashing Pumpkins": "grunge" })) assert.equal(baileDe("", a), b, a);
   assert.ok(esArtista("Ska‐P", "Ska-P") && esArtista("Otro, Ska-P", "Ska-P") && !esArtista("Ska Punk", "Ska-P"));
 });
 

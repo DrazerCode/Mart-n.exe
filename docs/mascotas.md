@@ -44,6 +44,8 @@ Las fotos y carátulas de referencia **no se suben** al repositorio, que es púb
 
 - Lleva tres cosas: **un paso propio**, **algo que lo vista o acompañe** (gorro, instrumento, objeto) y **un efecto o un fondo**. Si al quitarle el gorro es igual a otro baile, falta el paso.
 - **Un baile distinto para cada tipo de música (M).** Los de rock chileno llevan a Concepción: el Campanil, la lluvia y el Biobío (M).
+- **Rock argentino y grunge (M, 31-12-2026)**: el argentino es un recital en la cancha (piluso, trapo, papelitos y público); el grunge, Seattle bajo la
+  lluvia con la Space Needle. Martin la prefirió a un amplificador detrás.
 - Lo que va detrás se pone en `fondo`; lo de adelante, en `fx`.
 - Las manos que tocan un instrumento van del color de cada mascota (`MANOS`).
 - **Quién lo baila**: el artista gana al género, y el género específico va antes que el general («ska punk» es ska). En uno con varios («Funk/Rock Chileno») manda el primero, y «Rock» a secas cede ante los demás. Un género mal escrito se entiende igual (M, 30-12-2026), y si falta se usa el de su artista. Agrega casos a la prueba de `baileDe`.

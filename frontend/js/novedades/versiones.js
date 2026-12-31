@@ -26,6 +26,10 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.11", nombre: "Bailes de rock", fecha: "2026-12-31", cambios: [
+    { icono: "nota", titulo: "Rock argentino, en la cancha", texto: "Piluso, trapo al fondo, papelitos y el público saltando. Lo bailan con el género «Rock Argentino» y con Charly García, Soda Stereo, Cerati, Fito, Bersuit y más." },
+    { icono: "nota", titulo: "Grunge, bajo la lluvia de Seattle", texto: "Melena en la cara, franela y la guitarra colgada muy abajo. También con Pearl Jam, Nirvana, Alice in Chains, Soundgarden y The Smashing Pumpkins." },
+  ] },
   { version: "0.11.10", nombre: "Super Nintendo", fecha: "2026-12-31", cambios: [
     { icono: "mando", titulo: "Llegó Videojuegos", texto: "Tus juegos de Super Nintendo en un estante, con la ficha del que elijas al lado. Los nombres se ven limpios y tus archivos no se tocan." },
     { icono: "reproducir", titulo: "Jugar desde la app", texto: "El botón Jugar, o doble clic en la caja, abre el juego en RetroArch a pantalla completa. Necesita RetroArch con su núcleo Snes9x." },

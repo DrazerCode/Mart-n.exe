@@ -286,7 +286,7 @@ SITIO = dict(audifonos='cabeza', chupalla='cabeza', cresta='cabeza', gorra='cabe
 POR_MASCOTA = ('guitarra', 'trompeta', 'zampona', 'candelabro', 'violin', 'teclado', 'espadon')
 def ocupa(lleva):
     q = {id(GORRA[0]): 'cabeza', id(BOINA[0]): 'cabeza', id(PELO[0]): 'cabeza', id(PELO2[0]): 'cabeza', id(CINTA[0]): 'cabeza', id(LENTES[0]): 'cara', id(CADENA[0]): 'cuello', id(CORBATIN[0]): 'cuello', id(SAXO[0]): 'manos',
-         id(AFRO[0]): 'cabeza', id(FLORES[0]): 'cabeza', id(TAM[0]): 'cabeza', id(LENTES2[0]): 'cara', id(LENTES3[0]): 'cara', id(BAJO[0]): 'manos', id(ELECTRICA[0]): 'manos', id(CONTRABAJO[0]): 'manos', id(ACUSTICA[0]): 'manos', id(JOPO[0]): 'cabeza', id(CHASQUILLA[0]): 'cabeza', id(CHAQUETA[0]): 'cuello', id(CHALECO[0]): 'cuello', id(PANUELO[0]): 'cuello', id(ROPA['audifonos'][0]): 'cabeza'}
+         id(AFRO[0]): 'cabeza', id(FLORES[0]): 'cabeza', id(TAM[0]): 'cabeza', id(LENTES2[0]): 'cara', id(LENTES3[0]): 'cara', id(BAJO[0]): 'manos', id(ELECTRICA[0]): 'manos', id(CONTRABAJO[0]): 'manos', id(ACUSTICA[0]): 'manos', id(JOPO[0]): 'cabeza', id(CHASQUILLA[0]): 'cabeza', id(CHAQUETA[0]): 'cuello', id(CHALECO[0]): 'cuello', id(PANUELO[0]): 'cuello', id(PILUSO[0]): 'cabeza', id(MELENA[0]): 'cabeza', id(MELENA_ABAJO[0]): 'cabeza', id(FRANELA[0]): 'cuello', id(BAJA[0]): 'manos', id(ROPA['audifonos'][0]): 'cabeza'}
     return {q.get(id(x)) for x in lleva} | ({'manos'} if any(x is SAXO[0] for x in lleva) else set())
 
 NOTA = "..aa\n..a.\n..a.\naaa.\naa.."; NOTA2 = ".aaaa\n.a..a\n.a..a\naa.aa\naa.aa"; ZZ = "ZZZZ\n..Z.\n.Z..\nZZZZ"; Z1 = "ZZZ\n.Z.\nZZZ"
@@ -605,12 +605,48 @@ C['rock-indie'] = [dict(lleva=CHALECO+CHASQUILLA+ACUSTICA+[RASGA[k//2 % 2]], ojo
   fondo=LLUVIA(k, G1)+RIO(k), fx=LLUVIA(k, G2, "Z\nj")) for k in range(8)]
 CONCE = ['rock-chileno', 'rocanrol', 'rock-indie']
 
+# ---------- Rock argentino: recital en la cancha (Martin, 30-12-2026) ----------
+PILUSO = [("....iiiiii....\n...iIIiiiii...\n...uuuuuuuW...\n...uuuuuuuW...\n...iiiiiiii...\n..iIIiiiiiii..\n.iIiiIiiIiiIi.", 5, -4, 'cabeza')]
+ONDA8 = [0, 1, 1, 1, 0, -1, -1, -1]
+def TRAPO(k):
+    """El trapo colgado al fondo, columna por columna para que flamee. El sol va al medio."""
+    sol = {13: ".aa.", 14: "aaaa", 15: "aaaa", 16: ".aa."}
+    return [("j" + ("jj" if ONDA8[(x//2+k) % 8] < 0 else "ZZ") + (sol.get(x, "....").replace('.', 'q' if ONDA8[(x//2+k) % 8] < 0 else 'u')) + ("jj" if ONDA8[(x//2+k) % 8] < 0 else "ZZ") + "I", x+5, 1+ONDA8[(x//2+k) % 8]) for x in range(30)]
+def TRAPO_PIEZAS(k): return [('\n'.join(m), x, y) for m, x, y in TRAPO(k)]
+PUBLICO = [(-1, 0, 1), (5, 1, 0), (10, 0, 0), (15, 1, 1), (20, 0, 0), (25, 1, 0), (30, 0, 1), (35, 1, 1)]  # x, a qué tiempo salta, si alza el brazo
+def GENTE(k): return [(m.replace('i', 'I') if n % 2 else m, x, 25+n % 2*2-(2 if (k//2) % 2 == t else 0)) for n, (x, t, b) in enumerate(PUBLICO)
+  for m in [("....i\n....i\n.ii.i\niiiii\n.iii.\niiiii\niiiii\niiiii\niiiii" if b else ".....\n.....\n.ii..\niiii.\n.ii..\niiii.\niiiii\niiiii\niiiii")]]
+PAPELES = [(3, 2, 'u'), (9, 11, 'Z'), (14, 6, 'a'), (22, 14, 'u'), (27, 3, 'Z'), (32, 9, 'u'), (37, 0, 'a'), (18, 1, 'u')]
+def PAPELITOS(k): return [(m, x+[0, 1, 1, 0, 0, -1, -1, 0][(k+x) % 8], (y+2*k) % 16+16*j) for x, y, m in PAPELES for j in (0, 1)]
+C['rock-argentino'] = [dict(lleva=PILUSO, ala=a, alto=h, cuerpo=c, ladeo=l, patas=q, ojo='feliz', pico=p, cabeza=(0, 0), cola=t,
+  fondo=TRAPO_PIEZAS(k)+GENTE(k), fx=PAPELITOS(k)) for k, (a, h, c, l, q, p, t) in enumerate(
+  [('media', 0, 2, 1, 'normal', 'cerrado', (0, 0)), ('arriba', 3, 0, 2, 'abiertas', 'abierto', (-1, 1)), ('arriba', 5, 0, 3, 'abiertas', 'cantando', (-1, 2)), ('arriba', 2, 0, 2, 'abiertas', 'cantando', (0, 1)),
+   ('media', 0, 2, -1, 'normal', 'cerrado', (0, 0)), ('arriba', 3, 0, -2, 'abiertas', 'abierto', (-1, 1)), ('arriba', 5, 0, -3, 'abiertas', 'cantando', (-1, 2)), ('arriba', 2, 0, -2, 'abiertas', 'cantando', (0, 1))])]
+
+# ---------- Grunge: melena en la cara, franela y la guitarra colgada muy abajo ----------
+def MECHONES(largo, x, y):
+    """La melena, mechón por mechón: largo = hasta qué fila cae cada columna."""
+    arriba = [4, 2, 1, 1, 0, 0, 0, 0, 0, 1, 1, 2, 4]
+    col = lambda c, f: '.' if f < arriba[c] or f > largo[c] else 'x' if f == arriba[c]+1 and 3 <= c <= 5 else 'GHTGGHGTHGHTG'[c] if f > arriba[c]+1 else 'G'
+    return [('\n'.join(''.join(col(c, f) for c in range(13)) for f in range(max(largo)+1)), x, y, 'cabeza')]
+MELENA = MECHONES([10, 13, 12, 13, 11, 8, 4, 3, 5, 8, 6, 4, 6], 5, -1)
+MELENA_ABAJO = MECHONES([6, 8, 7, 9, 10, 9, 12, 11, 14, 12, 14, 13, 11], 6, -1)
+FRANELA = ROPA['franela']
+BAJA = [("................jI.\n..............IIIj.\n.............HH....\n...........HHj.....\n..jj.....HH........\n.jZZj.jHHj.........\n.jZuuuHHj..........\n..jZKuuKZj.........\n..jZuKuZZZj........\n..jZZZZZZj.........\n...jjjjjj..........", 4, 10, 'cuerpo')]
+RASGA_BAJO = [(m, x-1, y+4, d) for m, x, y, d in RASGA]
+AGUJA = "....j....\n....j....\n....j....\n...jZj...\n..jZZZI..\njZZZZZZZI\n.IaaaaaI.\n..IjjjI..\n...jZI...\n...jZI...\n...jZI...\n...jZI...\n...jZI...\n...jZI...\n...jZI...\n..jIZjI..\n..jIZjI..\n..jIZjI..\n..j.Z.I..\n..j.Z.I..\n.jj.Z.II.\n.j..Z..I.\n.j..Z..I.\njj..Z..II"
+def GRUNGE(fondo, fx): return [dict(lleva=FRANELA+BAJA+[RASGA_BAJO[(k//2) % 2]]+(MELENA_ABAJO if h[1] >= 2 else MELENA), cabeza=h, cuerpo=c, ladeo=l, patas='abiertas', ojo='cerrado', pico=p, cola=(-1, 1+c//2),
+  fondo=fondo(k), fx=fx(k)) for k, (h, c, l, p) in enumerate(
+  [((0, 0), 0, 0, 'cerrado'), ((1, 2), 1, 0, 'cerrado'), ((2, 4), 2, 1, 'cerrado'), ((2, 4), 2, 1, 'cerrado'), ((1, 2), 1, 0, 'cerrado'), ((0, 0), 0, 0, 'abierto'), ((-1, -1), 0, -1, 'cantando'), ((-1, -1), 0, -1, 'cantando')])]
+C['grunge'] = GRUNGE(lambda k: LLUVIA(k, G1)+[(AGUJA, 0, 9), (CHARCO[k//2 % 2], 0, 33)], lambda k: LLUVIA(k, G2, "Z\nj"))
+ROCK_NUEVO = ['rock-argentino', 'grunge']
+
 HOJA = {k: [adulto(**f) for f in v] for k, v in C.items()}
 HOJA.update(crias())
 DE_CRIA = [f'{q}-{b}' for q in ('polluelo', 'volanton') for b in ('rock', 'ritmo', 'fiesta', 'calma')]
-HOJA.update({k: HOJA.pop(k) for k in CONCE+DE_CRIA})  # al final, para no correr las filas de antes
+HOJA.update({k: HOJA.pop(k) for k in CONCE+DE_CRIA+ROCK_NUEVO})  # al final, para no correr las filas de antes
 FILAS = list(HOJA)
-MS = dict(**{'rock-chileno': 1280, 'rocanrol': 1280, 'rock-indie': 2560}, quieto=3600, habla=1300, duerme=4000, celebra=880, punk=720, tranquila=3600, bailable=1300, folclor=1500, rap=1500, urbano=1280, electronica=1400, metal=900, funk=1150, disco=1050, ska=1150, vuela=900, come=2200, bano=2400, juega=1500, ordena=2600, pinta=3000, lupa=3000, escucha=2000, jazz=3000, clasica=3000, anime=1200, romantica=3200, busca=1500, duda=2400, carino=1500, regalon=1300,
+MS = dict(**{'rock-argentino': 1280, 'grunge': 2000, 'rock-chileno': 1280, 'rocanrol': 1280, 'rock-indie': 2560}, quieto=3600, habla=1300, duerme=4000, celebra=880, punk=720, tranquila=3600, bailable=1300, folclor=1500, rap=1500, urbano=1280, electronica=1400, metal=900, funk=1150, disco=1050, ska=1150, vuela=900, come=2200, bano=2400, juega=1500, ordena=2600, pinta=3000, lupa=3000, escucha=2000, jazz=3000, clasica=3000, anime=1200, romantica=3200, busca=1500, duda=2400, carino=1500, regalon=1300,
           huevo=3200, nace=2400, polluelo=2800, volanton=2800, **{f'huevo-{n}': 1800 for n in (1, 2, 3, 4)}, **{'huevo-musica': 1500, 'polluelo-musica': 1200, 'volanton-musica': 1300}, **{f'{q}-{b}': ms for q in ('polluelo', 'volanton') for b, ms in (('rock', 1000), ('ritmo', 1600), ('fiesta', 1150), ('calma', 3200))})
 
 def guardar(cuadros, ruta, otros={}):

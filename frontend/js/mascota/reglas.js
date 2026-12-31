@@ -175,7 +175,7 @@ export const pasarDia = (e, { hoy, crece = null, azar = Math.random }) => con(e,
 
 // ---------- Su forma ----------
 
-const RITMOS = { rockero: ["punk", "metal", "rock-chileno", "rocanrol", "rock-indie"], bailarin: ["rap", "urbano", "funk", "disco"] };
+const RITMOS = { rockero: ["punk", "metal", "rock-chileno", "rocanrol", "rock-indie", "rock-argentino", "grunge"], bailarin: ["rap", "urbano", "funk", "disco"] };
 const suma = (lista, de) => lista.reduce((n, x) => n + de(x), 0);
 
 // Cuánto se hizo de cada hábito: parte de las escuchas, o minutos y arreglos por día.

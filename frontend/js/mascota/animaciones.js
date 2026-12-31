@@ -21,6 +21,7 @@ export const ANIMACIONES = {
   volanton: [40, 2800], "volanton-musica": [41, 1300], "rock-chileno": [42, 1280], rocanrol: [43, 1280], "rock-indie": [44, 2560],
   "polluelo-rock": [45, 1000], "polluelo-ritmo": [46, 1600], "polluelo-fiesta": [47, 1150], "polluelo-calma": [48, 3200],
   "volanton-rock": [49, 1000], "volanton-ritmo": [50, 1600], "volanton-fiesta": [51, 1150], "volanton-calma": [52, 3200],
+  "rock-argentino": [53, 1280], grunge: [54, 2000],
 };
 export const FILAS_HOJA = Object.keys(ANIMACIONES).length;
 
@@ -34,7 +35,9 @@ const BAILES = [
   ["ska", /\bska\b|\breggae\b|\bdub\b|\brocksteady|\bdancehall/],
   ["metal", /metal|\bdjent|\bgrindcore/],
   ["electronica", /\belectr(o|onic|onica|onico)\b|\bedm\b|\bhouse\b|\btechno|\btrance\b|\bdubstep|\bdrum|\bsynth|\bdance\b|\brave\b/],
-  ["punk", /punk|\bhardcore|\bemo\b|\bgrunge/],
+  ["punk", /punk|\bhardcore|\bemo\b/],
+  ["grunge", /\bgrunge/],
+  ["rock-argentino", /\brock (argentin|nacional)|\bargentin\w* rock/],
   ["rock-indie", /\brock indie chilen|\bindie (rock )?chilen/],
   ["rock-chileno", /\brock chilen|\bchilean rock/],
   ["funk", /\bfunk|\bsoul\b|\bgroove|\br ?(&|and|n) ?b\b/],
@@ -47,7 +50,13 @@ const BAILES = [
   ["clasica", /\bclasic[ao]\b|\bclassical|\borquest|\borchest|\bopera\b|\bbarroc|\bbaroque|\bsinfon|\bbanda sonora|\bsoundtrack|\bscore\b/],
 ];
 // Artistas con baile propio, diga lo que diga el género. Se escriben como en esArtista.
-export const BAILE_DE_ARTISTA = { "los tres": "rocanrol", "la rata blusera": "rocanrol", "chancho en piedra": "funk" };
+const TODAS = (baile, ...bandas) => Object.fromEntries(bandas.map((b) => [b, baile]));
+export const BAILE_DE_ARTISTA = {
+  ...TODAS("rocanrol", "los tres", "la rata blusera"), "chancho en piedra": "funk",
+  ...TODAS("rock-argentino", "charly garcia", "soda stereo", "gustavo cerati", "andres calamaro", "fito paez", "seru giran", "sui generis", "almendra",
+    "los abuelos de la nada", "virus", "sumo", "enanitos verdes", "los enanitos verdes", "la renga", "los piojos", "bersuit vergarabat"),
+  ...TODAS("grunge", "nirvana", "pearl jam", "soundgarden", "alice in chains", "temple of the dog", "the smashing pumpkins"),
+};
 
 // ¿«artista» es esa banda? Sin importar tildes ni guiones («blink‐182», «Blink 182»), y también si va
 // con otros («Ska-P feat. X»). «Los Tres Ases» no es Los Tres.
@@ -76,7 +85,7 @@ export function animacionDe({ gesto = "", suena = false, genero = "", artista = 
 // Las crías todavía no saben los bailes de las adultas: tienen cuatro, uno por familia de música
 // (Martin, 30-12-2026: que hagan algo más que saltar). Con lo demás, y en los cuidados, dan su salto.
 const DE_CRIA = {
-  rock: ["punk", "metal", "rock-chileno", "rocanrol", "rock-indie"],
+  rock: ["punk", "metal", "rock-chileno", "rocanrol", "rock-indie", "rock-argentino", "grunge"],
   ritmo: ["rap", "urbano"],
   fiesta: ["electronica", "funk", "disco", "ska", "anime"],
   calma: ["jazz", "clasica", "romantica", "tranquila"],
