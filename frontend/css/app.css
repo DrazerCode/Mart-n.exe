@@ -492,8 +492,6 @@ html[data-tono="app"] #barra-lateral {
 
 .inicio-bloque { margin-top: 26px; }
 /* Dos recuadros lado a lado; en una ventana angosta, o si falta uno, ocupan todo el ancho. */
-.inicio-pareja { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 0 18px; align-items: start; }
-.inicio-pareja > .inicio-bloque { margin-top: 26px; min-width: 0; }
 .banner-botones { flex-wrap: wrap; }
 .boton-banner { white-space: nowrap; }
 .banner-musica button.cifra { border: 0; font: inherit; text-align: left; cursor: pointer; border-radius: 6px; }
@@ -522,6 +520,19 @@ html[data-tono="app"] #barra-lateral {
 .fila-top .mini-portada { width: 46px; height: 46px; flex-basis: 46px; }
 .fila-top > .mono { flex: 0 0 auto; min-width: 56px; text-align: right; }
 .fila-top.sonando .fila-titulo { color: var(--accTx); }
+/* Lo más escuchado: tres columnas; con poco ancho, una bajo la otra */
+.top-cabecera { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.top-cabecera .titulo-bloque { margin: 0 auto 0 0; }
+.top-cabecera .rc-opciones { margin-left: 8px; }
+.top-cabecera .boton-redondo:disabled { opacity: .35; cursor: default; }
+.top-antes svg { transform: scaleX(-1); }
+.top-nombre { min-width: 176px; text-align: center; font-weight: 500; }
+.top-columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 16px 22px; }
+.top-columnas > div { min-width: 0; }
+.top-columnas h3 { margin: 0 0 4px 10px; font-size: 14px; font-weight: 600; color: var(--mut); }
+.top-columnas .fila-textos { flex-basis: 0; }
+.top-columnas .fila-top > .mono:last-child { min-width: 28px; }
+.fila-top.artista .mini-portada { border-radius: 50%; }
 .etiqueta-sonando { background: var(--accSoft); color: var(--accTx); font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; }
 
 /* Lista «Por canción» de la Colección filtrada */

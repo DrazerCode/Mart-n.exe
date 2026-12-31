@@ -12,6 +12,7 @@ import { llamar, escuchar, anotarError } from "../go.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 import { diaDe } from "../ensayo/tiempo.js";
 import { NOMBRES } from "./catalogo.js";
+import { conGenero } from "./genero-artista.js";
 import {
   REGLAS, anotarArreglo, arreglosEntre, compararHabitos, completar, elegirForma, ensayar, estadoNuevo, formaDe,
   oir, pasarDia, premiar, revisarLogros, sumarDias, vaACrecer,
@@ -99,10 +100,11 @@ const medianoche = (dia) => Date.parse(`${dia}T00:00:00`) / 1000;
 // Cuánto va de cada hábito en esta vida, comparado con los tres meses de antes de que naciera.
 export async function habitos() {
   const e = vida.estado, { nacio, desde } = e.vida, manana = sumarDias(hoy(), 1), antes = sumarDias(desde, -SIEMPRE);
-  const [a, s] = await Promise.all([
-    llamar(`${MUSICA}HabitosMascota`, nacio, Math.floor(mediodia(manana))),
-    llamar(`${MUSICA}HabitosMascota`, medianoche(antes), nacio),
-  ]);
+  const entre = async (desde, hasta) => {
+    const h = await llamar(`${MUSICA}HabitosMascota`, desde, hasta);
+    return { ...h, generos: await conGenero(h.generos) };
+  };
+  const [a, s] = await Promise.all([entre(nacio, Math.floor(mediodia(manana))), entre(medianoche(antes), nacio)]);
   return compararHabitos({ ...a, cuidados: arreglosEntre(e, desde, manana) }, { ...s, cuidados: arreglosEntre(e, antes, desde) });
 }
 
@@ -126,7 +128,10 @@ export async function revisarDia() {
 
 // ---------- Logros ----------
 
-export const metas = () => llamar(`${MUSICA}MetasMascota`);
+export async function metas() {
+  const m = await llamar(`${MUSICA}MetasMascota`);
+  return { ...m, generos: await conGenero(m.generos) };
+}
 let mirando = false;
 export async function mirarLogros() {
   if (mirando || !vida.estado) return;

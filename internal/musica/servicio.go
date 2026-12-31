@@ -342,6 +342,11 @@ func (s *Servicio) Resumen() (biblioteca.Resumen, error) { return s.bib.Resumen(
 // Inicio: lo que muestra la página de inicio de Música.
 func (s *Servicio) Inicio() (biblioteca.Inicio, error) { return s.bib.Inicio(time.Now()) }
 
+// LoMasEscuchado: canciones, artistas y discos que más sonaron desde una fecha y antes de otra (Unix).
+func (s *Servicio) LoMasEscuchado(desde, hasta int64) (biblioteca.MasEscuchado, error) {
+	return s.bib.LoMasEscuchado(desde, hasta)
+}
+
 // Descubrir: la página Descubridor (v0.8). La elección cambia cada día; vuelta > 0 es
 // «Actualizar» (otra elección el mismo día).
 func (s *Servicio) Descubrir(vuelta int) (biblioteca.Descubrimientos, error) {

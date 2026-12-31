@@ -2,11 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { ALTO, ANCHO, ANIMACIONES, CUADROS, FILAS_HOJA, filaDe } from "./animaciones.js";
+import { ADORNOS, SITIOS, htmlDelante, htmlDetras, seMueve } from "./adornos.js";
 import { ACCESORIOS, BAILES, COMIDAS, FORMAS, GRUPOS, HABITOS, LOGROS, MASCOTAS, TEXTOS } from "./catalogo.js";
 import { hojasDe } from "./hojas.js";
+import { generoSegun, generosPorArtista } from "./sin-genero.js";
 import {
-  REGLAS, alimentar, anotarArreglo, arreglosEntre, bautizar, buscarEn, compararHabitos, completar, cuidar, doradas, elegirForma, ensayar, estadoNuevo,
-  etapaDe, formaDe, haciaDonde, obtenidas, oir, pasarDia, premiar, revisarLogros, sortear, sumarDias, vaACrecer, vestir,
+  REGLAS, alimentar, anotarArreglo, arreglosEntre, bautizar, buscarEn, canjear, compararHabitos, completar, cuidar, doradas, elegirForma, ensayar, estadoNuevo,
+  etapaDe, formaDe, haciaDonde, lugarDe, obtenidas, oir, pasarDia, ponerAdorno, precioDe, premiar, revisarLogros, sortear, sumarDias, vaACrecer, vestir,
 } from "./reglas.js";
 
 const HOY = "2026-12-30", T = { ahora: 1798654800, hoy: HOY };
@@ -158,6 +160,80 @@ test("la Dorada sale cuando ya están las otras siete de esa mascota", () => {
   assert.equal(elegirForma({ ...e, vidas: vidas.slice(1) }, igual), "chucao");
   assert.equal(elegirForma({ ...e, vidas }, igual), "dorado");
   assert.equal(elegirForma({ ...e, vidas: [...vidas, { quien, forma: "dorado" }] }, igual), "chucao");
+});
+
+test("la forma es la más suya entre las que faltan", () => {
+  const e = nacida(), { quien } = e.vida, con = (...formas) => ({ ...e, vidas: formas.map((forma) => ({ quien, forma })) });
+  const h = { rockero: 0.7, bailarin: 0.65, trovador: 0.5, explorador: 0.3, guardian: 0.4, nocturno: 0.2 };
+  assert.equal(elegirForma(e, h), "rockero");
+  assert.equal(elegirForma(con("rockero"), h), "bailarin", "la segunda que más subió");
+  assert.equal(elegirForma(con("rockero", "bailarin"), h), "chucao", "ninguna de las que faltan subió");
+  assert.equal(elegirForma(con("rockero", "bailarin", "chucao"), h), "trovador", "la que más se acerca");
+  assert.equal(elegirForma({ ...e, vidas: [{ quien: "otra", forma: "rockero" }] }, h), "rockero", "cada mascota lleva las suyas");
+  // Ocho vidas llenan el álbum de una, sin repetir y con la Dorada al final.
+  let x = con();
+  for (let i = 0; i < 8; i++) x = { ...x, vidas: [...x.vidas, { quien, forma: elegirForma(x, h) }] };
+  assert.equal(new Set(x.vidas.map((v) => v.forma)).size, 8);
+  assert.equal(x.vidas.at(-1).forma, "dorado");
+  assert.equal(elegirForma(x, h), "rockero", "con el álbum lleno, manda lo que haces");
+});
+
+test("a quien siempre escucha rock también le sale Rockero", () => {
+  const habitos = compararHabitos(h({ Rock: 100 }), h({ Rock: 800, Cumbia: 200 })), e = nacida();
+  assert.ok(habitos.rockero < REGLAS.habito);
+  assert.equal(elegirForma({ ...e, vidas: [{ quien: e.vida.quien, forma: "chucao" }] }, habitos), "rockero");
+});
+
+test("la música sin género cuenta como la baila", () => {
+  const porArtista = generosPorArtista([{ artista: "Metálica", genero: "Metal", canciones: 9 }, { artista: "Metálica", genero: "Pop", canciones: 2 }, { artista: "Metálica", genero: "", canciones: 50 }]);
+  const segun = (g) => generoSegun({ genero: "", artista: "", marcas: null, ...g }, porArtista);
+  assert.deepEqual([segun({ artista: "metalica" }), segun({ artista: "Metálica", genero: "Jazz" }), segun({ artista: "Metálica", marcas: ["En vivo", "Anime"] }), segun({ artista: "Otro" })], ["Metal", "Jazz", "Anime", ""]);
+  const generos = [{ genero: segun({ artista: "metalica" }), artista: "metalica", veces: 50 }, { genero: "", artista: "Chancho en Piedra", veces: 50 }];
+  assert.deepEqual(revisarLogros(estadoNuevo(cero), { ...NADA, generos }, HOY).sucesos[0].nuevos, ["tachas", "afro"], "y el artista con baile propio también");
+});
+
+test("los adornos: cada uno con su hoja, a la medida", () => {
+  for (const [id, a] of Object.entries(ADORNOS)) {
+    const b = readFileSync(new URL(`../../img/adornos/${id}.png`, import.meta.url));
+    assert.deepEqual([b.readUInt32BE(16), b.readUInt32BE(20)], [a.w, a.h * a.cuadros], id);
+    assert.ok(SITIOS[a.sitio] && precioDe(id) > 0 && [1, 8].includes(a.cuadros), id);
+  }
+});
+
+test("los adornos se canjean por la comida que más hay y quedan para siempre", () => {
+  const e = { ...nacida(), despensa: { croqueta: 30, maqui: 10, hueso: 5, sandia: 0 } };
+  let r = canjear(e, "campanil", HOY);
+  assert.deepEqual([r.sucesos, r.estado.adornos], [[], {}], "no alcanza");
+  r = canjear(e, "ampli", HOY);
+  assert.deepEqual(r.sucesos, [{ tipo: "adorno", id: "ampli" }]);
+  assert.equal(raciones(r.estado), 15);
+  assert.ok(r.estado.despensa.hueso >= 4, "sale de la que más hay");
+  assert.deepEqual(r.estado.puestos, { izquierda: "ampli" }, "se pone solo");
+  assert.equal(raciones(canjear({ ...r.estado, despensa: e.despensa }, "ampli", HOY).estado), 45, "no se paga dos veces");
+  const otra = vivir(r.estado, REGLAS.vida);
+  assert.ok(otra.adornos.ampli && otra.puestos.izquierda === "ampli" && otra.vidas.length, "sigue en la vida siguiente");
+});
+
+test("poner adornos: uno por sitio, y los del suelo pasan por los dos lados", () => {
+  let e = { ...nacida(), adornos: { ampli: HOY, fogata: HOY, casa: HOY, campanil: HOY, puente: HOY, lluvia: HOY } };
+  const pon = (id) => { e = ponerAdorno(e, id).estado; return e.puestos; };
+  assert.deepEqual(pon("ampli"), { izquierda: "ampli" });
+  assert.deepEqual(pon("ampli"), { derecha: "ampli" });
+  assert.deepEqual(pon("fogata"), { derecha: "ampli", izquierda: "fogata" });
+  assert.deepEqual(pon("fogata"), { izquierda: "ampli", derecha: "fogata" }, "se cambian de lado");
+  assert.deepEqual(pon("casa"), { izquierda: "casa", derecha: "fogata" }, "lleno: reemplaza");
+  assert.deepEqual(pon("fogata"), { izquierda: "casa" });
+  pon("campanil");
+  assert.equal(pon("puente").fondo, "puente");
+  assert.equal(lugarDe(e, "campanil"), "");
+  assert.ok(seMueve(e.puestos));
+  assert.equal(pon("puente").fondo, undefined);
+  assert.ok(!seMueve(e.puestos), "la casa no gasta reloj");
+  pon("lluvia");
+  assert.match(htmlDelante(e.puestos), /lluvia/);
+  assert.doesNotMatch(htmlDetras(e.puestos), /lluvia/);
+  assert.deepEqual(ponerAdorno(e, "disco").estado.puestos, e.puestos, "no lo tiene");
+  assert.deepEqual(completar({ version: 1 }).puestos, {}, "un estado de antes");
 });
 
 test("los accesorios se ganan una vez y va uno por sitio", () => {

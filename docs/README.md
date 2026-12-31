@@ -31,7 +31,8 @@ Mart-n.exe/
       eliminar.go         eliminar una canción; papelera_*.go la manda a la Papelera de reciclaje
       vigilante.go        detectar cambios en las carpetas y unidades que se conectan
       consultas.go        lo que pide la interfaz: resumen, discos, canciones, escuchas
-      inicio.go           inicio de Música (escuchado últimamente, agregados, lo más escuchado) e historial
+      inicio.go           inicio de Música (escuchado últimamente, agregados) e historial
+      mas_escuchado.go    lo más escuchado en un período: canciones, artistas y discos
       listas.go           listas de reproducción y «Pendientes por escuchar»
       favoritas.go        la lista fija «Favoritas» (el corazón)
       marcas.go           las marcas («Anime», «En vivo»): un tipo de lista
@@ -327,8 +328,10 @@ llamada, `musica.Servicio.Inicio` (`internal/biblioteca/inicio.go`):
   ensayo de la semana y la racha (ver «Tiempo de ensayo»); un clic en esas dos abre Ensayo.
 - **Escuchado últimamente:** los 8 últimos discos que sonaron, con «hace 5 h», «ayer»…
 - **Agregados recientemente:** los 8 discos más nuevos.
-- **Lo más escuchado:** las 6 canciones con más escuchas en 30 días.
-- **Las más ensayadas:** al lado, 5 canciones del Cancionero con más ensayo en 30 días; un clic la abre.
+- **Lo más escuchado** (0.11.14, `coleccion/lo-mas-escuchado.js`): 5 canciones, 5 artistas y 5 discos por mes, semestre o año de calendario
+  (`coleccion/periodos.js` calcula las fechas y `LoMasEscuchado`, en `mas_escuchado.go`, cuenta). Los empates los gana lo más reciente. El artista
+  es el de la canción; «Sin disco» y «Artista desconocido» no compiten. Si el período actual aún no tiene nada, se ve el anterior.
+- **Las más ensayadas:** debajo, 5 canciones del Cancionero con más ensayo en 30 días; un clic la abre.
 
 En la barra lateral, un clic en «Música» desde cualquier sección lleva directo a este inicio
 (sin contraer la lista); estando ya en el inicio, el clic la contrae.
@@ -1829,7 +1832,8 @@ No se probó lo que pide internet o aparatos: descargas de YouTube, la IA del ka
   adivina. Lo usan los bailes (`baileDe`) y el ecualizador. Si un género no se reconoce, se agrega su palabra ahí.
 - **Géneros como número** («17» es Rock, el código de los MP3 antiguos): `LimpiarGenero` al leer el archivo, y `nombrarGeneros` arregla
   los que ya estaban en la base.
-- **Canciones sin género**: `mascota/genero-artista.js` usa el más repetido entre los otros discos de su artista.
+- **Canciones sin género**: `mascota/sin-genero.js` usa una marca con baile («Anime») o el más repetido entre los otros discos de su artista.
+  Desde la 0.11.15 vale también para lo que se cuenta: Go entrega las escuchas con su artista y sus marcas, y `conGenero` les pone el que falta.
 - **Bailes de las crías**: `filaDe` lleva cada baile a su familia (`DE_CRIA`, `animaciones.js`). Las dibuja `bailes_de_cria()`, en `sprites.py`.
 - **Carátula de la barra**: `#/musica/coleccion/<disco>/<canción>` abre el disco con esa canción al centro (`verCancion()`).
 - **Flecha de volver** junto al logo: hace lo mismo que Alt + ←, así que Metadatos pregunta si hay cambios sin guardar.
@@ -1895,7 +1899,17 @@ Se abre con la casita que está junto a la mascota (`#/mascota`, `paginas/mascot
 - **Se ven** en su rincón, pestaña «Logros» (`paginas/mascota.js`); las medallas doradas, además, bajo su nombre.
 - **Filtros** (0.11.9, `filtros.js`): Accesorios por estado y por `tema` (cada accesorio nuevo lleva el suyo: `porBanda`, `porGenero` y `porAnime` ya lo
   ponen); Logros por estado. Lo elegido queda en `localStorage`, «mascota.filtros».
-- **Una marca dice el género** si la canción no lo trae y la marca tiene baile («Anime»): `generoDe`.
+- **Una marca dice el género** si la canción no lo trae y la marca tiene baile («Anime»): `generoSegun` (`sin-genero.js`).
+
+### Adornos del rincón (0.11.17)
+
+- **`adornos.js`**: la lista (sitio, medidas y cuadros) y su HTML. Los dibuja `maquetas/mascota/adornos.py`, que deja una hoja por adorno en
+  `img/adornos/` con los cuadros uno debajo del otro. **Para sumar uno**: su función en Python, su hoja y su línea en `ADORNOS`; una prueba
+  compara las medidas.
+- **Reglas** (`reglas.js`): `canjear` lo paga con la comida que más hay (`REGLAS.precios`, por sitio) y lo deja puesto; `ponerAdorno` lo pone o
+  lo saca, y los del suelo pasan por izquierda, derecha y afuera. Quedan en `adornos` y `puestos`, fuera de `vida`: no se pierden al cambiar de mascota.
+- **En pantalla**: lo del ambiente va delante de ella y el resto detrás. Un solo reloj cambia el cuadro de todos (`--k`), y solo anda si alguno
+  se mueve, con la ventana a la vista y sin «reducir movimiento».
 
 ### Formas, álbum, accesorios, Juanito y tareas (0.11.5)
 
@@ -1903,6 +1917,8 @@ Se abre con la casita que está junto a la mascota (`#/mascota`, `paginas/mascot
   noche, artistas nuevos y ensayo (`Habitos`, `internal/biblioteca/mascota.go`) en esa vida y en los 90 días anteriores;
   `compararHabitos` los compara (0,5 es lo de siempre) y gana el que llegue más arriba de 0,6. Si ninguno llega, es la clásica.
   La Dorada sale cuando ya están las otras siete de esa mascota.
+  Desde la 0.11.15 se elige **entre las que le faltan** (`elegirForma`): la que más subió; si ninguna llega a 0,6, la clásica; y si ya la
+  tiene, la que más se acerque. Así cada vida suma al álbum, y Rockero sale aunque siempre se escuche rock. Con las ocho, manda lo que haces.
 - **Los arreglos hechos a mano** (letras, carátulas, datos) Go no los cuenta: avisan con el evento `arreglo-a-mano` y se guardan por
   día en el estado de la mascota.
 - **Accesorios** (`ACCESORIOS` en `catalogo.js`): cada uno dice su sitio, su meta y cómo se cuenta con `Metas` (Go). Se revisan al

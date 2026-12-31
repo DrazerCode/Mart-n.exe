@@ -40,6 +40,12 @@ Las fotos y carátulas de referencia **no se suben** al repositorio, que es púb
 - **El ritmo cuenta la historia**: de 0,7 a 1,3 segundos la vuelta si es enérgico; de 1,5 a 2,5 si es un juego o una tarea; de 3 a 4 si es tranquilo.
 - **Efectos cortos** (notas, corazones, chispas, polvo) alrededor de la figura, sin taparle la cara.
 
+## Su forma adulta
+
+- **Es la más suya entre las que le faltan (M, 31-12-2026)**: no se repite ninguna hasta tener las ocho, para que cada vida sume al álbum.
+- **Si la baila, cuenta (M, 31-12-2026)**: los accesorios, las formas y los bailes conocidos usan el mismo género que el baile, también en la
+  música que no lo trae.
+
 ## Un baile nuevo
 
 - Lleva tres cosas: **un paso propio**, **algo que lo vista o acompañe** (gorro, instrumento, objeto) y **un efecto o un fondo**. Si al quitarle el gorro es igual a otro baile, falta el paso.
@@ -60,6 +66,7 @@ Las fotos y carátulas de referencia **no se suben** al repositorio, que es púb
 - **No tapa la cara.** Lo que se toca con la boca toca apenas el borde del pico o del hocico: la zampoña de Los Jaivas quedó mal cuando el pico se metía encima (M).
 - Si va a la altura de la boca o se toma con las manos, necesita **una hoja por mascota** (como la guitarra). La mano que lo sostiene se agrega a `MANO_DE`.
 - **Compara los colores con cada mascota**, sobre todo con Mamerta (dorada), Bodoca (blanca) y Juanito (amarillo).
+- **Por ganar se ve en color tenue, sobre la mascota en gris, y al conseguirlo pasa a todo color (M, 31-12-2026).**
 - **Se gana como un logro (M)**, con el aviso de «Logro obtenido». La meta se dice en pocas palabras y se cuenta con datos que ya existen; lo escuchado antes también vale.
 - **Los logros con niveles (M, 30-12-2026)** son otra cosa: se ganan por ordenar, escuchar y tocar; los dos primeros niveles dan comida (3 y 6
   raciones) y el último, una medalla dorada que se ve en su rincón. Se agregan en `LOGROS` (`catalogo.js`).
@@ -71,6 +78,14 @@ Las fotos y carátulas de referencia **no se suben** al repositorio, que es púb
 - **Por género (M)**: a las 50 canciones. Los que van en la cabeza se esconden en los bailes que ya traen algo ahí.
 - **Se filtran (M, 31-12-2026)** por estado (ganados, por ganar) y por tema (bandas, géneros, animes, tu uso): cada accesorio nuevo lleva un tema.
 - **De bandas**: sirve algo propio de la banda o de su estilo (un instrumento, una prenda, su mascota), no el logo copiado. Las que Martin escucha mucho merecen uno hecho a mano (M). Se ganan escuchándola: la referencia son unas 30 canciones (M).
+
+## Un adorno del rincón nuevo
+
+- **Se canjea por comida y queda para siempre (M, 31-12-2026)**, aunque cambie la mascota. El precio va por sitio: 20 colgado, 30 suelo, 40 ambiente, 80 fondo.
+- **Un sitio cada uno**: suelo (caben dos, uno por lado), fondo, colgado o ambiente. Se dibuja a 4 píxeles por punto, como el bosque, en un rincón de 93 × 78.
+- **La mascota tapa el centro**: lo importante de un fondo va a un costado o arriba. A los lados quedan unos 24 puntos de ancho.
+- **Que sea suyo (M)**: su música, sus juegos, Concepción y Chiloé. Un lugar se dibuja como es, no uno genérico.
+- Si se mueve, son 8 cuadros y el último calza con el primero. Revísalo con `python3 adornos.py muestra <carpeta> <mascota> <adorno>…`
 
 ## Una mascota nueva
 
