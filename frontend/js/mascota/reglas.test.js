@@ -22,7 +22,7 @@ const crece = { forma: "rockero", habitos: {} };
 const vivir = (e, n) => { for (let i = 0; i < n; i++) e = pasarDia(e, { hoy: sumarDias(e.dia, 1), crece, azar: cero }).estado; return e; };
 
 // Lo que cuenta Go cuando todavía no hay nada.
-const NADA = { generos: [], artistas: [], anime: 0, canciones: 0, ensayo: 0, racha: 0, discos: 0, total: 0, calificadas: 0, letras: 0, completos: 0, favoritas: 0, distintos: 0, dias: 0, decadas: [], hojas: 0, tablaturas: 0 };
+const NADA = { generos: [], artistas: [], anime: 0, canciones: 0, ensayo: 0, racha: 0, discos: 0, total: 0, calificadas: 0, letras: 0, completos: 0, favoritas: 0, distintos: 0, dias: 0, decadas: [], hojas: 0, tablaturas: 0, traducidos: 0 };
 
 test("hay una hoja de dibujos para cada mascota, forma y accesorio, todas iguales", () => {
   const hojas = new Set(["huevo", "polluelo", "volanton", ...Object.keys(FORMAS)].flatMap((forma) => MASCOTAS.flatMap((quien) =>

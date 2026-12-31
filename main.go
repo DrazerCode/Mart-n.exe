@@ -43,6 +43,9 @@ func main() {
 	// Anterior, Reproducir/Pausa y Siguiente al pasar el mouse por el ícono de la barra de tareas.
 	barra := barratareas.Nueva(func(accion string) { application.Get().Event.Emit(app.EventoBarra, accion) })
 
+	deMusica, deJuegos := musica.NuevoServicio(carpetaDatos, interfaz), videojuegos.NuevoServicio(carpetaDatos)
+	deJuegos.Traducir = deMusica.TraducirLineas // los logros se traducen con la clave de DeepL de las letras
+
 	aplicacion := application.New(application.Options{
 		Name:        "Martín.exe",
 		Description: "Herramientas para mis aficiones",
@@ -52,9 +55,9 @@ func main() {
 			// Métodos de Go que JavaScript puede llamar (ver frontend/js/go.js).
 			application.NewService(app.NuevoServicio(carpetaDatos, barra)),
 			// Música: colección, carpetas, portadas y audio (estos dos últimos bajo /medios).
-			application.NewServiceWithOptions(musica.NuevoServicio(carpetaDatos, interfaz), application.ServiceOptions{Route: "/medios"}),
+			application.NewServiceWithOptions(deMusica, application.ServiceOptions{Route: "/medios"}),
 			// Videojuegos: catálogo, emulador y portadas (estas, bajo /juegos).
-			application.NewServiceWithOptions(videojuegos.NuevoServicio(carpetaDatos), application.ServiceOptions{Route: "/juegos"}),
+			application.NewServiceWithOptions(deJuegos, application.ServiceOptions{Route: "/juegos"}),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.BundledAssetFileServer(interfaz),

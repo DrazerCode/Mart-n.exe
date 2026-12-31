@@ -18,6 +18,16 @@ export function panelJuegos() {
         <span>RetroArch <span class="apagado" id="retroarch-estado"></span></span>
         <button class="boton" id="retroarch-elegir">Elegir programa</button>
       </div>
+      <div class="fila-ajuste">
+        <span>RetroAchievements <span class="apagado" id="ra-estado"></span></span>
+        <div class="botones acoustid" id="ra-cuenta">
+          <input type="text" id="ra-usuario" spellcheck="false" autocomplete="off" placeholder="Usuario" aria-label="Usuario de RetroAchievements">
+          <input type="password" class="mono" id="ra-clave" spellcheck="false" autocomplete="off" placeholder="Clave web" aria-label="Clave web de RetroAchievements">
+          <button class="boton" id="ra-guardar">Guardar</button>
+          <a class="boton" id="ra-pedir" href="https://retroachievements.org/controlpanel.php" target="_blank" rel="noopener">Ver mi clave</a>
+          <button class="boton" id="ra-quitar" hidden>Quitar</button>
+        </div>
+      </div>
       <div class="estado" id="juegos-estado"></div>
     </div>`;
 }
@@ -69,6 +79,33 @@ export function activarJuegos(raiz) {
     return n ? cuantos(n, "cambio", "cambios") : "Sin cambios";
   });
   $("retroarch-elegir").onclick = () => trabajar(async () => { await llamar("videojuegos.Servicio.ElegirRetroArch"); return ""; });
+
+  // La clave no vuelve a mostrarse una vez guardada.
+  const pintarCuenta = (c) => {
+    if (salio || !c) return;
+    $("ra-estado").textContent = !c.puesta ? "· los logros de tus juegos" : `· ${c.usuario}${c.retroarch === "sin entrar" ? ", falta iniciar sesión en RetroArch" : ""}`;
+    $("ra-usuario").value = c.usuario || c.sugerido;
+    $("ra-clave").value = "";
+    for (const id of ["ra-usuario", "ra-clave", "ra-guardar", "ra-pedir"]) $(id).hidden = c.puesta;
+    $("ra-quitar").hidden = !c.puesta;
+  };
+  const ponerCuenta = async (usuario, clave) => {
+    const botones = raiz.querySelectorAll("#ra-cuenta button");
+    botones.forEach((b) => (b.disabled = true));
+    try {
+      pintarCuenta(await llamar("videojuegos.Servicio.PonerCuentaDeLogros", usuario, clave));
+      if (!salio) $("juegos-estado").textContent = "";
+    } catch (e) { if (!salio) $("juegos-estado").textContent = e?.message || String(e); }
+    botones.forEach((b) => (b.disabled = false));
+  };
+  $("ra-guardar").onclick = () => {
+    const usuario = $("ra-usuario").value.trim(), clave = $("ra-clave").value.trim();
+    if (usuario && clave) ponerCuenta(usuario, clave);
+    else $(usuario ? "ra-clave" : "ra-usuario").focus();
+  };
+  $("ra-clave").onkeydown = (e) => { if (e.key === "Enter") $("ra-guardar").click(); };
+  $("ra-quitar").onclick = () => ponerCuenta("", "");
+  llamar("videojuegos.Servicio.CuentaDeLogros").then(pintarCuenta).catch(() => {});
 
   const mirarRetroArch = () => llamar("videojuegos.Servicio.Emuladores").then(pintarRetroArch).catch(() => {});
   dibujar();

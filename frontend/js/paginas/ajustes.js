@@ -193,7 +193,7 @@ function activarDeepL(raiz) {
   const campo = raiz.querySelector("#deepl-clave");
   const pintar = (e) => {
     const n = (x) => Number(x || 0).toLocaleString("es-CL");
-    raiz.querySelector("#deepl-estado").textContent = e?.problema ? `· ${e.problema}` : e?.clave ? `· ${n(e.usados)} de ${n(e.limite)} caracteres este mes` : "· para traducir las letras";
+    raiz.querySelector("#deepl-estado").textContent = e?.problema ? `· ${e.problema}` : e?.clave ? `· ${n(e.usados)} de ${n(e.limite)} caracteres este mes` : "· para traducir letras y logros";
     campo.placeholder = e?.clave ? "••••••••" : "";
     raiz.querySelector("#deepl-quitar").hidden = !e?.clave;
     raiz.querySelector("#deepl-pedir").hidden = Boolean(e?.clave);

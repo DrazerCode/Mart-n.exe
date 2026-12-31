@@ -21,6 +21,7 @@ import (
 const (
 	EventoFin    = "videojuegos:fin"    // se cerró el emulador. Datos: Partida
 	EventoAvance = "videojuegos:avance" // llegaron portadas y datos. Datos: Avance
+	EventoLogros = "videojuegos:logros" // se leyó RetroAchievements. Datos: juegos.Novedades
 )
 
 // Avance de la búsqueda de portadas. Con Fin en true ya terminó.
@@ -38,6 +39,10 @@ type Partida struct {
 }
 
 type Servicio struct {
+	// Traducir pasa textos al español. Lo pone main.go con el traductor de Música, que ya tiene la
+	// clave de DeepL; así este paquete no la conoce. nil = no hay con qué.
+	Traducir func([]string) ([]string, error) `json:"-"`
+
 	carpetaDatos string
 
 	mu       sync.Mutex
@@ -48,6 +53,9 @@ type Servicio struct {
 	tareas   sync.WaitGroup
 
 	completando, otraVez bool // hay una búsqueda de portadas en curso; al terminar, dar otra vuelta
+
+	mirando, otraMirada bool // lo mismo, con los logros
+	mirados             time.Time
 }
 
 func NuevoServicio(carpetaDatos string) *Servicio {
@@ -141,6 +149,7 @@ func (s *Servicio) Leer() (int, error) {
 	n, err := c.Leer()
 	if err == nil {
 		s.completar(c)
+		s.logros(c, false)
 	}
 	return n, err
 }
@@ -296,6 +305,9 @@ func (s *Servicio) completar(c *juegos.Catalogo) {
 				emitir(EventoAvance, Avance{Avance: a, Fin: !seguir, Problema: err != nil})
 			}
 			if !seguir {
+				if a.Total > 0 { // ya se sabe qué juegos son
+					s.logros(c, true)
+				}
 				return
 			}
 		}
@@ -337,12 +349,127 @@ func (s *Servicio) SoltarBusqueda() {
 	}
 }
 
-var rePortada = regexp.MustCompile("/portada/([0-9a-f]{16})$")
+// ---------- RetroAchievements ----------
 
-// ServeHTTP entrega las portadas (main.go lo monta en /juegos): /juegos/portada/<huella>
-func (s *Servicio) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	m := rePortada.FindStringSubmatch(path.Clean("/" + r.URL.Path))
+const cadaMirada = 10 * time.Minute
+
+// logros lee en segundo plano lo ganado en RetroAchievements. Al entrar al Catálogo, a lo más cada
+// diez minutos; al cerrar un juego (ya), siempre. Sin conexión no se avisa: se intenta la próxima vez.
+func (s *Servicio) logros(c *juegos.Catalogo, ya bool) {
+	if !c.Cuenta().Puesta {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.cerrando.Err() != nil || !ya && time.Since(s.mirados) < cadaMirada {
+		return
+	}
+	if s.mirando {
+		s.otraMirada = s.otraMirada || ya
+		return
+	}
+	s.mirando = true
+	s.tareas.Go(func() {
+		for {
+			n, err := c.ActualizarLogros(s.cerrando)
+			s.mu.Lock()
+			seguir := s.otraMirada && s.cerrando.Err() == nil
+			s.mirando, s.otraMirada = seguir, false
+			if err == nil {
+				s.mirados = time.Now()
+			}
+			s.mu.Unlock()
+			if err == nil && s.cerrando.Err() == nil {
+				emitir(EventoLogros, n)
+			}
+			if !seguir {
+				return
+			}
+		}
+	})
+}
+
+func (s *Servicio) CuentaDeLogros() (juegos.Cuenta, error) {
 	c, err := s.catalogo()
+	if err != nil {
+		return juegos.Cuenta{}, err
+	}
+	return c.Cuenta(), nil
+}
+
+// PonerCuentaDeLogros la prueba y la guarda. Con la clave vacía, la quita.
+func (s *Servicio) PonerCuentaDeLogros(usuario, clave string) (juegos.Cuenta, error) {
+	c, err := s.catalogo()
+	if err != nil {
+		return juegos.Cuenta{}, err
+	}
+	if clave == "" {
+		err := c.QuitarCuenta()
+		return c.Cuenta(), err
+	}
+	if err := c.PonerCuenta(s.cerrando, usuario, clave); errors.Is(err, juegos.ErrCuenta) {
+		return juegos.Cuenta{}, errors.New("RetroAchievements no aceptó ese usuario o esa clave.")
+	} else if err != nil {
+		return juegos.Cuenta{}, errors.New("No se pudo probar la cuenta: revisa la conexión.")
+	}
+	s.logros(c, true)
+	return c.Cuenta(), nil
+}
+
+// LogrosDe un juego, para la ventanita.
+func (s *Servicio) LogrosDe(id int64) (juegos.Logros, error) {
+	c, err := s.catalogo()
+	if err != nil {
+		return juegos.Logros{}, err
+	}
+	l, err := c.LogrosDe(s.cerrando, id)
+	if errors.Is(err, juegos.ErrCuenta) {
+		return l, errors.New("RetroAchievements ya no acepta la clave: ponla de nuevo en Ajustes.")
+	} else if err != nil {
+		return l, errors.New("No se pudieron leer los logros: revisa la conexión.")
+	}
+	return l, nil
+}
+
+// TraducirLogros devuelve, por cada descripción de los logros de ese juego, su traducción.
+func (s *Servicio) TraducirLogros(id int64) (map[string]string, error) {
+	c, err := s.catalogo()
+	if err != nil {
+		return nil, err
+	}
+	if s.Traducir == nil {
+		return nil, errors.New("No hay con qué traducir.")
+	}
+	return c.TraducirLogros(id, s.Traducir)
+}
+
+// Traducciones: para el aviso de la mascota y su logro.
+func (s *Servicio) Traducciones() (juegos.Traducciones, error) {
+	c, err := s.catalogo()
+	if err != nil {
+		return juegos.Traducciones{}, err
+	}
+	return c.Traducciones()
+}
+
+var (
+	rePortada  = regexp.MustCompile("/portada/([0-9a-f]{16})$")
+	reInsignia = regexp.MustCompile("/insignia/([0-9]+)$")
+)
+
+// ServeHTTP entrega los dibujos (main.go lo monta en /juegos): /juegos/portada/<huella> y
+// /juegos/insignia/<número>
+func (s *Servicio) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	p := path.Clean("/" + r.URL.Path)
+	m := rePortada.FindStringSubmatch(p)
+	c, err := s.catalogo()
+	if i := reInsignia.FindStringSubmatch(p); i != nil && err == nil {
+		if ruta, err := c.Insignia(r.Context(), i[1]); err == nil {
+			w.Header().Set("Cache-Control", "max-age=31536000, immutable")
+			http.ServeFile(w, r, ruta)
+			return
+		}
+	}
 	if m == nil || err != nil {
 		http.NotFound(w, r)
 		return
@@ -472,6 +599,7 @@ func (s *Servicio) acompanar(c *juegos.Catalogo, id int64, orden *exec.Cmd) {
 			s.jugando = 0
 			s.mu.Unlock()
 			emitir(EventoFin, p)
+			s.logros(c, true)
 			return
 		}
 	}

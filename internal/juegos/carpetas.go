@@ -149,7 +149,9 @@ func (c *Catalogo) leerCarpeta(x Carpeta, todas []Carpeta) (int, error) {
 		g, estaba := antes[archivo]
 		if estaba {
 			if g.ausente || g.tamano != tamano {
-				if _, err := tx.Exec(`UPDATE juegos SET ausente = 0, revisado = CASE WHEN tamano = ? THEN revisado ELSE a_mano END, tamano = ? WHERE id = ?`, tamano, tamano, g.id); err != nil {
+				if _, err := tx.Exec(`UPDATE juegos SET ausente = 0, revisado = CASE WHEN tamano = ? THEN revisado ELSE a_mano END, tamano = ?,
+					ra_huella = CASE WHEN tamano = ? THEN ra_huella ELSE '' END, ra_revisado = CASE WHEN tamano = ? THEN ra_revisado ELSE 0 END
+					WHERE id = ?`, tamano, tamano, tamano, tamano, g.id); err != nil {
 					return 0, err
 				}
 				cambios++

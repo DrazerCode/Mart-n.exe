@@ -75,6 +75,17 @@ export const ganados = (antes, ahora) => [
   ...ADORNOS.filter((a) => antes.total < a.meta && ahora.total >= a.meta).map((adorno) => ({ que: "adorno", adorno })),
 ];
 
+// Lo mismo entre dos vitrinas, cuando se terminaron juegos de una o más consolas. El total avanza de
+// consola en consola: así un adorno sale una sola vez.
+export function premiosDe(antes, ahora, consolas) {
+  let total = totalTerminados(antes);
+  return [...new Set(consolas)].filter(consolaDe).map((id) => {
+    const de = { n: repisaDe(antes, id).terminados.length, total }, a = repisaDe(ahora, id).terminados.length;
+    total += a - de.n;
+    return { id, ganados: ganados(de, { n: a, total }) };
+  }).filter((p) => p.ganados.length);
+}
+
 // Lo que falta en una consola, para su ficha.
 export function siguiente(n) {
   const [meta, para] = [[META, ""], [META_ACCESORIO, " para su accesorio"], [META_ESPECIAL, " para la edición especial"]].find(([m]) => n < m) || [];

@@ -129,8 +129,8 @@ export async function revisarDia() {
 // ---------- Logros ----------
 
 export async function metas() {
-  const m = await llamar(`${MUSICA}MetasMascota`);
-  return { ...m, generos: await conGenero(m.generos) };
+  const [m, t] = await Promise.all([llamar(`${MUSICA}MetasMascota`), llamar("videojuegos.Servicio.Traducciones").catch(() => null)]);
+  return { ...m, traducidos: t?.hechas || 0, generos: await conGenero(m.generos) };
 }
 let mirando = false;
 export async function mirarLogros() {

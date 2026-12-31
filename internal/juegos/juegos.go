@@ -33,28 +33,32 @@ type Catalogo struct {
 // (o del oficial, si se reconoció) cada vez (nombres.go): si se mejora esa lectura, no hay que
 // volver a leer las carpetas.
 type Juego struct {
-	ID         int64  `json:"id"`
-	Consola    string `json:"consola"`
-	Titulo     string `json:"titulo"`
-	Orden      string `json:"orden"` // para ordenar: sin «The» al comienzo
-	Region     string `json:"region"`
-	Version    string `json:"version"`
-	Espanol    bool   `json:"espanol"` // el archivo dice que está traducido
-	Archivo    string `json:"archivo"` // solo el nombre
-	Tamano     int64  `json:"tamano"`
-	Agregado   int64  `json:"agregado"` // fecha Unix
-	Favorito   bool   `json:"favorito"`
-	Veces      int    `json:"veces"`
-	Segundos   int64  `json:"segundos"`
-	UltimaVez  int64  `json:"ultimaVez"`  // fecha Unix; 0 = nunca
-	Reconocido bool   `json:"reconocido"` // se sabe cuál es
-	Anio       int    `json:"anio"`       // 0 = no se sabe
-	Genero     string `json:"genero"`
-	Estudio    string `json:"estudio"`
-	Jugadores  int    `json:"jugadores"`
-	Portada    string `json:"portada"`    // huella: /juegos/portada/<huella>
-	Terminado  string `json:"terminado"`  // cuándo: «2026», «2026-12» o «2026-12-31»; "" = no
-	Disponible bool   `json:"disponible"` // false si su carpeta no está conectada
+	ID          int64  `json:"id"`
+	Consola     string `json:"consola"`
+	Titulo      string `json:"titulo"`
+	Orden       string `json:"orden"` // para ordenar: sin «The» al comienzo
+	Region      string `json:"region"`
+	Version     string `json:"version"`
+	Espanol     bool   `json:"espanol"` // el archivo dice que está traducido
+	Archivo     string `json:"archivo"` // solo el nombre
+	Tamano      int64  `json:"tamano"`
+	Agregado    int64  `json:"agregado"` // fecha Unix
+	Favorito    bool   `json:"favorito"`
+	Veces       int    `json:"veces"`
+	Segundos    int64  `json:"segundos"`
+	UltimaVez   int64  `json:"ultimaVez"`  // fecha Unix; 0 = nunca
+	Reconocido  bool   `json:"reconocido"` // se sabe cuál es
+	Anio        int    `json:"anio"`       // 0 = no se sabe
+	Genero      string `json:"genero"`
+	Estudio     string `json:"estudio"`
+	Jugadores   int    `json:"jugadores"`
+	Portada     string `json:"portada"`     // huella: /juegos/portada/<huella>
+	Terminado   string `json:"terminado"`   // cuándo: «2026», «2026-12» o «2026-12-31»; "" = no
+	Logros      int    `json:"logros"`      // cuántos tiene en RetroAchievements; 0 = ninguno o sin cuenta
+	Ganados     int    `json:"ganados"`     // cuántos lleva
+	Traducido   bool   `json:"traducido"`   // sus logros ya están en español
+	OtraVersion bool   `json:"otraVersion"` // el juego tiene logros, pero no con este archivo
+	Disponible  bool   `json:"disponible"`  // false si su carpeta no está conectada
 }
 
 // Carpeta de juegos elegida por el usuario.
@@ -151,6 +155,24 @@ var migraciones = []string{
 		texto     TEXT NOT NULL
 	);
 	CREATE INDEX notas_fisico ON notas(fisico_id);`,
+	// 4: los logros de RetroAchievements (0.11.20). Ver logros.go.
+	`ALTER TABLE juegos ADD COLUMN ra_juego    INTEGER NOT NULL DEFAULT 0; -- cuál es allá (0 = no tiene logros)
+	ALTER TABLE juegos ADD COLUMN ra_version  INTEGER NOT NULL DEFAULT 0; -- si este archivo sirve: ver versionSirve
+	ALTER TABLE juegos ADD COLUMN ra_huella   TEXT NOT NULL DEFAULT '';
+	ALTER TABLE juegos ADD COLUMN ra_revisado INTEGER NOT NULL DEFAULT 0; -- cuándo se buscó
+	CREATE TABLE ra_juegos (
+		id       INTEGER PRIMARY KEY,           -- su número en RetroAchievements
+		titulo   TEXT NOT NULL,
+		total    INTEGER NOT NULL DEFAULT 0,
+		ganados  INTEGER NOT NULL DEFAULT 0,
+		premio   TEXT NOT NULL DEFAULT '',      -- no vacío: terminado (beaten-…, completed, mastered)
+		fecha    TEXT NOT NULL DEFAULT '',      -- la del premio
+		aplicado INTEGER NOT NULL DEFAULT 0,    -- ya se marcó como terminado en el Catálogo
+		detalle  TEXT NOT NULL DEFAULT ''       -- sus logros la última vez, en JSON
+	);`,
+	// 5: lo que dicen los logros, en español (0.11.20). Un texto corregido allá es otro, y se traduce de nuevo.
+	`CREATE TABLE traducciones (original TEXT PRIMARY KEY, texto TEXT NOT NULL); -- vacío: no hacía falta
+	ALTER TABLE ra_juegos ADD COLUMN traducido INTEGER NOT NULL DEFAULT 0;`,
 }
 
 func (c *Catalogo) migrar() error {
@@ -189,9 +211,11 @@ func (c *Catalogo) Juegos() ([]Juego, error) {
 	}
 	filas, err := c.bd.Query(`SELECT j.id, j.carpeta_id, j.consola, j.archivo, j.tamano, j.agregado, j.favorito,
 		j.oficial, j.anio, j.genero, j.estudio, j.jugadores, j.portada, j.terminado,
+		coalesce(r.total, 0), coalesce(r.ganados, 0), coalesce(r.traducido, 0), j.ra_version,
 		count(s.id), coalesce(sum(s.segundos), 0), coalesce(max(s.inicio), 0)
 		FROM juegos j JOIN carpetas c ON c.id = j.carpeta_id AND c.quitada = 0
 		LEFT JOIN sesiones s ON s.juego_id = j.id
+		LEFT JOIN ra_juegos r ON r.id = j.ra_juego AND EXISTS (SELECT 1 FROM ajustes WHERE clave = 'ra.clave')
 		WHERE j.ausente = 0 GROUP BY j.id ORDER BY j.archivo`)
 	if err != nil {
 		return nil, err
@@ -202,9 +226,10 @@ func (c *Catalogo) Juegos() ([]Juego, error) {
 		var j Juego
 		var carpeta int64
 		var archivo, oficial string
+		var version int
 		if err := filas.Scan(&j.ID, &carpeta, &j.Consola, &archivo, &j.Tamano, &j.Agregado, &j.Favorito,
 			&oficial, &j.Anio, &j.Genero, &j.Estudio, &j.Jugadores, &j.Portada, &j.Terminado,
-			&j.Veces, &j.Segundos, &j.UltimaVez); err != nil {
+			&j.Logros, &j.Ganados, &j.Traducido, &version, &j.Veces, &j.Segundos, &j.UltimaVez); err != nil {
 			return nil, err
 		}
 		j.Archivo = filepath.Base(filepath.FromSlash(archivo))
@@ -212,6 +237,7 @@ func (c *Catalogo) Juegos() ([]Juego, error) {
 		n, j.Reconocido = nombreDe(j.Archivo, oficial)
 		j.Titulo, j.Orden, j.Region, j.Version, j.Espanol = n.Titulo, n.Orden, n.Region, n.Version, n.Espanol
 		j.Disponible = conectada[carpeta]
+		j.OtraVersion = j.Logros > 0 && version == versionOtra
 		lista = append(lista, j)
 	}
 	return lista, filas.Err()

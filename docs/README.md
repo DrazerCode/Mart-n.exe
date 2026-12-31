@@ -2043,3 +2043,34 @@ se escribe el título y se puede elegir una imagen, que se copia. Agregar un jue
 
 **El mueble** es un fondo que se repite con el alto de una repisa. Los lomos son elementos en fila que pasan a la de
 abajo cuando no caben, sin calcular nada en JavaScript.
+
+### Logros de RetroAchievements (0.11.20)
+
+| Archivo | Qué hace |
+| --- | --- |
+| `internal/juegos/logros.go` | La cuenta, qué juego es allá, lo ganado y las insignias |
+| `internal/videojuegos/servicio.go` (`logros`) | Cuándo se mira: al entrar al Catálogo (a lo más cada 10 minutos), al cerrar un juego y al poner la cuenta |
+| `js/videojuegos/logros-juego.js` | La ventanita con los logros |
+| `js/videojuegos/premio.js` (`llegaronTerminados`) | Avisar lo que se marcó solo y lo que se ganó en la Vitrina |
+
+**Quién hace qué.** Los logros los da RetroArch mientras se juega, con la sesión iniciada ahí. La app solo los lee por la
+[API web](https://api-docs.retroachievements.org/), con el usuario y la clave web que Martin escribe en Ajustes. La clave se prueba antes de guardarla,
+queda en `juegos.db` y no vuelve a la interfaz. Va en la dirección de cada consulta, así que `pedirLogros` le quita la dirección a los errores.
+
+**Qué juego es** (`enlazar`): se pide la lista de juegos con logros de cada consola (`Logros` en `consolas.go` es su número allá), que se guarda un mes.
+- Los cartuchos se reconocen por su **MD5**, calculado como lo hace RetroArch. Las pruebas comparan con su propia biblioteca, rcheevos.
+- Si la huella no está pero el título sí, es una versión sin logros (una traducción, por ejemplo): `ra_version = versionOtra`, y la ficha lo dice.
+- Los discos (PlayStation, PSP, GameCube, Wii) van solo por el título, así que ahí no se sabe si ese archivo sirve. 3DS no tiene logros.
+
+**Terminado solo** (`aplicarTerminados`): si allá figura como terminado o completado, se marca aquí con esa fecha. Se hace una sola vez por juego
+(`aplicado`): si Martin lo desmarca, queda desmarcado, y una fecha puesta por él no se cambia. Si llegan más de tres juegos de una vez, se dice cuántos y no se celebra uno por uno.
+
+Las insignias se bajan al verlas y quedan en `juegos/insignias`. Sin conexión se muestran los logros de la última vez.
+
+**Traducir** (`TraducirLogros`) usa DeepL con la misma clave de las letras, solo al pulsar el botón. Van las descripciones; los títulos quedan
+como los muestra RetroArch. Cada texto se guarda en `traducciones`, así que no se paga dos veces. `internal/videojuegos` no conoce la clave:
+`main.go` le pasa `TraducirLineas` de Música.
+
+**El aviso del mes** es la fuente `traducir` de la mascota (`fuentes.js`). DeepL no dice cuándo se renuevan los caracteres: cada 6 horas como
+mucho se mira lo usado, y si bajó, es un mes nuevo (`cupoDeepL`). Se dice una vez, y solo si hay juegos jugados con logros en inglés; su botón abre el
+Catálogo con el filtro «Logros por traducir». El logro «Con subtítulos» cuenta los juegos traducidos (1, 10 y 30).

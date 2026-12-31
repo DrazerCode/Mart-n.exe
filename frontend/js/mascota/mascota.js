@@ -301,6 +301,7 @@ async function buscarAviso() {
       if (!a) continue;
       if (dicho || !puedeHablar()) return; // cambió algo mientras respondía Go
       recordar(anotarDicho(memoria, tipo, Date.now()));
+      a.alDecir?.();
       return mostrar({ ...a, tipo }, DURA_AVISO);
     }
   } finally { buscando = false; }

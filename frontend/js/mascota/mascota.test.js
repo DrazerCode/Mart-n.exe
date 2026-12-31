@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ANIMACIONES, ALTO, ANCHO, CUADROS, FILAS_HOJA, animacionDe, baileDe, esArtista } from "./animaciones.js";
 import { TAREAS, alAvisar, comoLista, turnoDe } from "./trabajos.js";
-import { DESCANSO, ENTRE_AVISOS, MEMORIA_VACIA, anotarDicho, anotarHecho, anotarIgnorado, anotarVisto, haceCuanto, sumarEnsayo, tiposAhora } from "./avisos.js";
+import { DESCANSO, ENTRE_AVISOS, MEMORIA_VACIA, anotarDicho, anotarHecho, anotarIgnorado, anotarVisto, cupoDeepL, haceCuanto, sumarEnsayo, tiposAhora } from "./avisos.js";
 
 const DIA = 24 * 3600_000, HOY = Date.UTC(2026, 11, 30);
 
@@ -104,4 +104,11 @@ test("el ensayo se celebra una vez al día, a los 20 minutos", () => {
 test("hace cuánto", () => {
   const hace = (d) => haceCuanto(HOY / 1000 - d * 86400, HOY);
   assert.deepEqual([31, 60, 200, 370, 800].map(hace), ["un mes", "2 meses", "7 meses", "un año", "2 años"]);
+});
+
+test("DeepL renovó sus caracteres cuando lo usado baja, y queda pendiente hasta decirlo", () => {
+  assert.deepEqual(cupoDeepL(null, 900), { usados: 900, renovado: false }, "la primera vez no se sabe");
+  assert.equal(cupoDeepL({ usados: 900 }, 1200).renovado, false);
+  assert.deepEqual(cupoDeepL({ usados: 1200 }, 0), { usados: 0, renovado: true });
+  assert.equal(cupoDeepL({ usados: 0, renovado: true }, 300).renovado, true);
 });

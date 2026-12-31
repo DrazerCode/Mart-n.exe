@@ -200,7 +200,8 @@ Decisiones de Martin (26-12-2026):
      - Sus juegos físicos quedan como constancia, con su avance. Eligió verlos de lomo en un mueble, y no como cajas.
   4. **Decoraciones para la Vitrina** (0.11.19, hecha): Martin pidió que con más juegos terminados se desbloqueen accesorios y adornos, y le gustó
      en su mayoría como quedó, aunque lo ve perfectible (31-12-2026). Con 5, el accesorio de la consola; con 10, una edición especial; y seis adornos sumando todas.
-  5. **RetroAchievements** (pendiente): los logros de RetroArch en la ficha de cada juego, y que un juego terminado ahí cuente solo. Lo pidió Martin (31-12-2026). No sirve para 3DS, y para GameCube y Wii el núcleo Dolphin de RetroArch no figura como compatible.
+  5. **RetroAchievements** (0.11.20, hecha; falta que Martin la pruebe con su cuenta): los logros de RetroArch en la ficha de cada juego, y que un juego terminado ahí cuente solo. Lo pidió Martin (31-12-2026). No sirve para 3DS, y para GameCube y Wii el núcleo Dolphin de RetroArch no figura como compatible.
+     - Las descripciones se traducen con DeepL solo al pulsar «Traducir», para cuidar los caracteres del mes. La mascota avisa cuando se renuevan, y traducir da un logro (Martin, 31-12-2026).
   6. Inicio del área, con «seguir jugando» y lo más jugado.
   - Más adelante, propuesta para jugar en TV, celular o iPad: lo retro con un emulador web; lo pesado, emulado en el PC y transmitido (Sunshine + Moonlight).
 - **Biblioteca**: libros, cómics, manga y documentos. Integrará la app de traducción de EPUB que Martin ya tiene.

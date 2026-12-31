@@ -26,7 +26,7 @@ const CUIDADOS = { come: "Alimentar", juega: "Jugar", bano: "Bañar", carino: "M
 const DURA = { come: 4400, juega: 4500, bano: 4800, carino: 3000 };
 const AVISOS = {
   olvidado: "Un disco olvidado", letras: "Faltan letras", ensayo: "Ensayo largo", descubridor: "Descubridor del día",
-  revisar: "Para revisar", entrada: "Carpeta de entrada", tareas: "Tareas terminadas", favorita: "Candidata a favorita", pendientes: "Pendientes",
+  revisar: "Para revisar", entrada: "Carpeta de entrada", tareas: "Tareas terminadas", favorita: "Candidata a favorita", pendientes: "Pendientes", traducir: "Traducciones renovadas",
 };
 const LUGARES = { izquierda: "A la izquierda", derecha: "A la derecha" };
 const FRECUENCIAS = { normal: "Normal", menos: "Menos", nunca: "Nunca" };

@@ -53,6 +53,8 @@ export const FILTROS = {
   estudio: { nombre: "Estudio", dato: (j) => j.estudio, valores: true },
   region: { nombre: "Región", dato: (j) => j.region, valores: true },
   terminados: { nombre: "Terminados", pasa: (j) => j.terminado },
+  porTraducir: { nombre: "Logros por traducir", pasa: (j) => j.logros > 0 && !j.traducido && (j.ganados > 0 || j.veces > 0) },
+  conLogros: { nombre: "Con logros", pasa: (j) => j.logros > 0 && !j.otraVersion },
   espanol: { nombre: "En español", pasa: (j) => j.espanol },
   sinPortada: { nombre: "Sin portada", pasa: (j) => !j.portada },
 };

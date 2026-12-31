@@ -416,6 +416,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .aviso.visible { opacity: 1; transform: translate(-50%, 0); }
+.columna:has(.logro) .aviso { bottom: 204px; } /* encima del logro, no detrás */
 
 /* Menú de clic derecho */
 .menu-contextual { position: fixed; width: 260px; z-index: 100; max-height: min(640px, calc(100vh - 16px)); }

@@ -1,5 +1,5 @@
 // fuentes.js: lo que la mascota mira para avisar, y lo que hace el botón de cada aviso.
-// Cada fuente devuelve { texto, boton, hacer, gesto } o null si no hay nada que decir.
+// Cada fuente devuelve { texto, boton, hacer, gesto, alDecir } o null si no hay nada que decir.
 // Una fuente nueva se agrega aquí y sus días de descanso en avisos.js.
 import { llamar } from "../go.js";
 import { cuantos } from "../formato.js";
@@ -7,9 +7,11 @@ import { ir } from "../rutas.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 import { paraReproducir } from "../coleccion/canciones.js";
 import { esFavorita, marcarFavoritas } from "../favoritos.js";
-import { haceCuanto } from "./avisos.js";
+import { verPorTraducir } from "../paginas/catalogo.js";
+import { cupoDeepL, haceCuanto } from "./avisos.js";
 
 const MUSICA = "musica.Servicio.";
+const CUPO = "deepl.cupo", CADA_CUPO = 6 * 3600_000; // cada cuánto se le pregunta a DeepL
 const VECES_FAVORITA = 10; // en los últimos 30 días
 
 export async function tocarDisco(disco) {
@@ -54,5 +56,21 @@ export const FUENTES = {
     if ((await llamar(`${MUSICA}EstadoLetras`)).activo) return null;
     const n = (await llamar(`${MUSICA}TodasLasCanciones`)).filter((c) => !c.tieneLetra).length;
     return n ? { texto: `A ${cuantos(n, "canción", "canciones")} ${n === 1 ? "le" : "les"} falta la letra.`, boton: "Buscarlas", hacer: () => llamar(`${MUSICA}PonerLetrasAutomaticas`, true) } : null;
+  },
+  // Un mes nuevo en DeepL: se pueden seguir traduciendo los logros de los juegos. Una vez por mes.
+  async traducir() {
+    const { faltan } = await llamar("videojuegos.Servicio.Traducciones");
+    if (!faltan) return null;
+    let antes = null;
+    try { antes = JSON.parse(localStorage.getItem(CUPO)); } catch {}
+    if (!antes?.renovado) {
+      if (Math.abs(Date.now() - (antes?.mirado || 0)) < CADA_CUPO) return null;
+      const d = await llamar(`${MUSICA}EstadoDeepL`);
+      if (!d.clave || d.problema) return null;
+      antes = cupoDeepL(antes, d.usados);
+    }
+    const anotar = (renovado) => localStorage.setItem(CUPO, JSON.stringify({ usados: antes.usados, renovado, mirado: Date.now() }));
+    anotar(antes.renovado); // sigue pendiente hasta que se diga
+    return antes.renovado ? { texto: `DeepL renovó sus caracteres. ${faltan === 1 ? "Queda" : "Quedan"} ${cuantos(faltan, "juego", "juegos")} con logros en inglés.`, boton: "Ver", alDecir: () => anotar(false), hacer: () => { verPorTraducir(); ir("#/videojuegos/catalogo"); } } : null;
   },
 };

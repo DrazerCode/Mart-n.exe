@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { ADORNOS, META, TODAS, VITRINA, accesorioDe, cuantasGanadas, ganada, ganados, repisaDe, siguiente, totalTerminados } from "./vitrina.js";
+import { ADORNOS, META, TODAS, VITRINA, accesorioDe, cuantasGanadas, ganada, ganados, premiosDe, repisaDe, siguiente, totalTerminados } from "./vitrina.js";
 import { leerFecha, mostrarFecha } from "./fechas.js";
 import { altoLomo, conAvance, elegir, formaCaja, pie, porConsola, tituloLomo } from "./fisicos.js";
 import { nombreConsola } from "./catalogo.js";
@@ -75,4 +75,11 @@ test("en el lomo, lo más propio del nombre", () => {
   assert.equal(tituloLomo("The Legend of Zelda: Breath of the Wild"), "Zelda: Breath of the Wild");
   assert.equal(tituloLomo("Castlevania: Order of Ecclesia"), "Castlevania: Order of Ecclesia");
   assert.equal(tituloLomo("Hollow Knight"), "Hollow Knight");
+});
+test("lo que se gana cuando llegan terminados de varias consolas", () => {
+  const r = (snes, psx, md = 0) => [{ consola: "snes", terminados: juegos(snes) }, { consola: "psx", terminados: juegos(psx) }, { consola: "md", terminados: juegos(md) }];
+  const que = (l) => l.map((p) => [p.id, ...p.ganados.map((g) => g.adorno?.id || g.que)]);
+  assert.deepEqual(que(premiosDe(r(2, 6), r(3, 7), ["snes", "psx", "snes"])), [["snes", "consola"], ["psx", "luces"]]);
+  assert.deepEqual(que(premiosDe(r(3, 0), r(3, 0, 5), ["md"])), []); // Mega Drive no está en la Vitrina
+  assert.deepEqual(que(premiosDe([], r(3, 0), ["snes"])), [["snes", "consola"]]);
 });

@@ -128,7 +128,7 @@ export const ACCESORIOS = {
 // Los logros (0.11.7, metas aprobadas por Martin el 30-12-2026), con hasta tres niveles. va(metas) dice
 // cuánto lleva; una meta puede depender de la Colección (función). El último nivel da la medalla dorada
 // y los otros, comida: REGLAS.premios. Uno nuevo se agrega aquí, y si hay que contar algo más, en Metas (Go).
-export const GRUPOS = { coleccion: "Cuidar la Colección", escuchar: "Escuchar", tocar: "Tocar" };
+export const GRUPOS = { coleccion: "Cuidar la Colección", escuchar: "Escuchar", tocar: "Tocar", jugar: "Jugar" };
 const hasta = (desde, a) => Array.from({ length: (a - desde) / 10 + 1 }, (_, i) => desde + 10 * i);
 const DECADAS = hasta(1960, 2020);
 export const LOGROS = {
@@ -144,6 +144,7 @@ export const LOGROS = {
   ensayo: { grupo: "tocar", nombre: "Manos a la obra", que: "horas de ensayo", metas: [1, 10, 50], va: (m) => Math.floor(m.ensayo / 360) / 10 },
   hojas: { grupo: "tocar", nombre: "Mi cancionero", que: "canciones en el Cancionero", metas: [10, 25, 50], va: (m) => m.hojas },
   tablaturas: { grupo: "tocar", nombre: "Seis líneas", que: "tablaturas", metas: [5, 15], va: (m) => m.tablaturas },
+  traducidos: { grupo: "jugar", nombre: "Con subtítulos", que: "juegos con sus logros en español", metas: [1, 10, 30], va: (m) => m.traducidos || 0 },
 };
 export const metaDe = (id, nivel, m) => { const x = LOGROS[id].metas[nivel]; return typeof x === "function" ? x(m) : x; };
 export const esUltimo = (id, nivel) => nivel === LOGROS[id].metas.length - 1;

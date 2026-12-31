@@ -165,22 +165,9 @@ func huellasDe(ruta string, consola Consola) ([]uint32, error) {
 	case consola.ID == "snes" && info.Size()%1024 == 512:
 		cabecera = 512
 	}
-	var girar func([]byte)
+	girar := func([]byte) {}
 	if consola.ID == "n64" {
-		switch b := trozo(f, 0, 2); {
-		case bytes.Equal(b, []byte{0x37, 0x80}): // .v64: de a dos
-			girar = func(b []byte) {
-				for i := 0; i+1 < len(b); i += 2 {
-					b[i], b[i+1] = b[i+1], b[i]
-				}
-			}
-		case bytes.Equal(b, []byte{0x40, 0x12}): // .n64: de a cuatro
-			girar = func(b []byte) {
-				for i := 0; i+3 < len(b); i += 4 {
-					b[i], b[i+1], b[i+2], b[i+3] = b[i+3], b[i+2], b[i+1], b[i]
-				}
-			}
-		}
+		girar = giroN64(trozo(f, 0, 2))
 	}
 	var lista []uint32
 	for _, desde := range []int64{cabecera, 0} {
@@ -191,9 +178,7 @@ func huellasDe(ruta string, consola Consola) ([]uint32, error) {
 		r := io.NewSectionReader(f, desde, info.Size()-desde)
 		for {
 			n, err := io.ReadFull(r, b)
-			if girar != nil {
-				girar(b[:n])
-			}
+			girar(b[:n])
 			h.Write(b[:n])
 			if err == io.EOF || err == io.ErrUnexpectedEOF {
 				break
@@ -204,4 +189,23 @@ func huellasDe(ruta string, consola Consola) ([]uint32, error) {
 		lista = append(lista, h.Sum32())
 	}
 	return lista, nil
+}
+
+// giroN64 deja los bytes de Nintendo 64 en el orden del cartucho, según cómo comienza el archivo.
+func giroN64(comienzo []byte) func([]byte) {
+	switch {
+	case bytes.Equal(comienzo, []byte{0x37, 0x80}): // .v64: de a dos
+		return func(b []byte) {
+			for i := 0; i+1 < len(b); i += 2 {
+				b[i], b[i+1] = b[i+1], b[i]
+			}
+		}
+	case bytes.Equal(comienzo, []byte{0x40, 0x12}): // .n64: de a cuatro
+		return func(b []byte) {
+			for i := 0; i+3 < len(b); i += 4 {
+				b[i], b[i+1], b[i+2], b[i+3] = b[i+3], b[i+2], b[i+1], b[i]
+			}
+		}
+	}
+	return func([]byte) {}
 }
