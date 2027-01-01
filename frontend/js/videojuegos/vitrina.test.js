@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { ADORNOS, META, TODAS, VITRINA, accesorioDe, cuantasGanadas, ganada, ganados, premiosDe, repisaDe, siguiente, totalTerminados } from "./vitrina.js";
+import { ADORNOS, ADORNOS_EPOCA, META, TODAS, VITRINA, accesorioDe, cuantasGanadas, cuentaDe, ganada, ganadasDe, ganados, premiosDe, repisaDe, siguiente, terminadosDe, totalTerminados } from "./vitrina.js";
+import { EPOCAS, epocaDe } from "./epocas.js";
 import { leerFecha, mostrarFecha } from "./fechas.js";
 import { altoLomo, conAvance, elegir, formaCaja, pie, porConsola, tituloLomo } from "./fisicos.js";
 import { nombreConsola } from "./catalogo.js";
@@ -35,6 +36,7 @@ test("cada decoración tiene su dibujo, con las medidas que dice la app", () => 
     assert.deepEqual(medidas(`especial-${id}`), [52, 36], id);
   }
   for (const a of ADORNOS) { assert.deepEqual(medidas(a.id), [a.ancho, a.alto], a.id); assert.ok(VITRINA[a.repisa]); }
+  for (const a of ADORNOS_EPOCA) { assert.deepEqual(medidas(a.id), [a.ancho, a.alto], a.id); assert.ok(EPOCAS[a.epoca]); }
   assert.deepEqual(ADORNOS.map((a) => a.meta), ADORNOS.map((a) => a.meta).sort((x, y) => x - y));
 });
 test("qué se gana con cada juego terminado", () => {
@@ -46,6 +48,21 @@ test("qué se gana con cada juego terminado", () => {
   assert.deepEqual(ganados({ n: 3, total: 10 }, { n: 3, total: 10 }), []);
   assert.deepEqual([0, 2, 3, 4, 9, 10].map(siguiente), ["Faltan 3 juegos", "Falta 1 juego", "Faltan 2 juegos para su accesorio", "Falta 1 juego para su accesorio", "Falta 1 juego para la edición especial", ""]);
   assert.equal(totalTerminados([{ consola: "snes", terminados: juegos(4) }, { consola: "md", terminados: juegos(9) }]), 4);
+});
+test("retro es la consola que salió hasta 2005", () => {
+  for (const c of TODAS) assert.equal(epocaDe(c.id), parseInt(c.sale, 10) <= 2005 ? "retro" : "moderna", c.id);
+  assert.equal(TODAS.filter((c) => epocaDe(c.id) === "retro").length, 11);
+  assert.equal(epocaDe("md"), "retro");
+});
+test("lo de cada época se gana solo con sus consolas", () => {
+  const r = (snes, ps4) => [{ consola: "snes", terminados: juegos(snes) }, { consola: "ps4", terminados: juegos(ps4) }, { consola: "md", terminados: juegos(9) }];
+  const que = (antes, ahora, id) => ganados(cuentaDe(antes, id), cuentaDe(ahora, id)).map((g) => g.adorno?.id || g.que);
+  assert.equal(terminadosDe(r(4, 2), "retro"), 4); // Mega Drive no está en la Vitrina
+  assert.deepEqual([ganadasDe(r(3, 2), "retro"), ganadasDe(r(3, 2), "moderna")], [1, 0]);
+  assert.deepEqual(que(r(0, 4), r(0, 5), "ps4"), ["accesorio", "audifonos"]);
+  assert.deepEqual(que(r(9, 5), r(10, 5), "snes"), ["especial", "tele"]);
+  assert.deepEqual(que(r(4, 0), r(5, 0), "snes"), ["accesorio"]);
+  assert.deepEqual(premiosDe(r(0, 4), r(0, 5), ["ps4"])[0].ganados.map((g) => g.adorno?.id || g.que), ["accesorio", "audifonos"]);
 });
 test("fechas a medias", () => {
   const casos = { "": "", " 1998 ": "1998", "dic 2021": "2021-12", "Diciembre de 2021": "2021-12", "12-2021": "2021-12", "24/12/2021": "2021-12-24", "4 sept 2020": "2020-09-04", "1 de setiembre de 2020": "2020-09-01", "29 feb 2024": "2024-02-29" };
@@ -62,6 +79,8 @@ const LISTA = [f("Persona 5", "ps4", "jugando", 71), f("The Last of Us", "ps4", 
 test("la repisa: por consola, sin contar «The»", () => {
   assert.deepEqual(porConsola(LISTA).map((c) => [c.id, c.juegos.map((x) => x.titulo)]), [["switch", ["Metroid Dread"]], ["ps4", ["God of War", "The Last of Us", "Persona 5"]]]);
   assert.equal(elegir(LISTA, { estado: "terminado", consola: "ps4" }).length, 2);
+  assert.equal(elegir(LISTA, { epoca: "moderna" }).length, 4);
+  assert.equal(elegir(LISTA, { epoca: "retro" }).length, 0);
   assert.deepEqual(elegir(LISTA, { busqueda: "dread METROID" }).map((x) => x.titulo), ["Metroid Dread"]);
 });
 test("mover el avance empieza un juego, y terminarlo no lo borra", () => {
@@ -79,7 +98,7 @@ test("en el lomo, lo más propio del nombre", () => {
 test("lo que se gana cuando llegan terminados de varias consolas", () => {
   const r = (snes, psx, md = 0) => [{ consola: "snes", terminados: juegos(snes) }, { consola: "psx", terminados: juegos(psx) }, { consola: "md", terminados: juegos(md) }];
   const que = (l) => l.map((p) => [p.id, ...p.ganados.map((g) => g.adorno?.id || g.que)]);
-  assert.deepEqual(que(premiosDe(r(2, 6), r(3, 7), ["snes", "psx", "snes"])), [["snes", "consola"], ["psx", "luces"]]);
+  assert.deepEqual(que(premiosDe(r(2, 6), r(3, 7), ["snes", "psx", "snes"])), [["snes", "consola"], ["psx", "luces", "tele"]]);
   assert.deepEqual(que(premiosDe(r(3, 0), r(3, 0, 5), ["md"])), []); // Mega Drive no está en la Vitrina
   assert.deepEqual(que(premiosDe([], r(3, 0), ["snes"])), [["snes", "consola"]]);
 });

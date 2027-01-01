@@ -50,6 +50,7 @@ test("los valores de un filtro cuentan lo que queda con los otros filtros", () =
   assert.deepEqual(v("genero", { consola: "snes", genero: "Rol" }), [["Acción", 1], ["Rol", 1]]);
   assert.deepEqual(v("decada"), [["1990s", 2], ["2000s", 1]]);
   assert.deepEqual(v("jugadores"), [["1 jugador", 1], ["2 jugadores", 1], ["4 o más", 1]]);
+  assert.deepEqual(v("epoca"), [["Retro", 4]]);
   assert.deepEqual(v("consola"), [["Super Nintendo", 3], ["PSP", 1]]);
   assert.equal(textoFiltro("decada", 1990), "1990s");
   assert.equal(textoFiltro("espanol", true), "En español");

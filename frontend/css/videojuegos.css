@@ -116,8 +116,12 @@ dialog.ventana.ventana-cual-es { width: min(560px, 92vw); }
 .vt-luces { display: flex; justify-content: center; gap: 7px; padding-top: 6px; }
 .vt-luces i { width: 9px; height: 9px; background: #2F1F13; }
 .vt-luces i.si { background: #DAA339; }
-@container (max-width: 1270px) { .vt-consola .consola-pixel, .vt-adornos { --p: 2px; } .vt-placa b { font-size: 13px; } }
-@container (max-width: 880px) { .vt-fila { flex-wrap: wrap; } .vt-consola { flex-basis: 25%; } .vt-adornos .pieza:not(.a-lo-ancho) { display: none; } }
+.vt-epocas { display: flex; }
+.vt-epocas > div { flex: 1 1 0; min-width: 0; }
+.vt-epocas .vt-consola { justify-content: flex-end; text-align: center; cursor: default; }
+.vt-epocas .por-ganar .pieza { --k: 0; filter: grayscale(1) brightness(.6) contrast(.7); opacity: .5; }
+@container (max-width: 1270px) { .vt-epocas { --p: 2px; } .vt-consola .consola-pixel, .vt-adornos { --p: 2px; } .vt-placa b { font-size: 13px; } }
+@container (max-width: 880px) { .vt-fila { flex-wrap: wrap; } .vt-consola { flex-basis: 25%; } .vt-adornos .pieza:not(.a-lo-ancho) { display: none; } .vt-epocas { flex-wrap: wrap; } .vt-epocas > div { flex-basis: 100%; } }
 
 /* La consola de cerca */
 dialog.ventana.ventana-consola { width: min(920px, 94vw); padding: 0; overflow: hidden; }

@@ -1,5 +1,6 @@
 // fisicos.js: lo que la repisa de juegos físicos calcula sin pantalla (con pruebas).
 import { plano } from "../formato.js";
+import { epocaDe } from "./epocas.js";
 import { TODAS } from "./vitrina.js";
 
 export const ESTADOS = { sin: "Sin empezar", jugando: "Jugando", pausa: "En pausa", terminado: "Terminado" };
@@ -22,9 +23,9 @@ export const conAvance = (f, avance) => ({ ...f, avance, estado: f.estado === "s
 // Lo que se pinta al pie del lomo.
 export const pie = (f) => (f.estado === "terminado" ? 100 : f.avance);
 
-export function elegir(fisicos, { busqueda = "", estado = "", consola = "" } = {}) {
+export function elegir(fisicos, { busqueda = "", estado = "", consola = "", epoca = "" } = {}) {
   const palabras = plano(busqueda).split(/\s+/).filter(Boolean);
-  return fisicos.filter((f) => (!estado || f.estado === estado) && (!consola || f.consola === consola)
+  return fisicos.filter((f) => (!estado || f.estado === estado) && (!consola || f.consola === consola) && (!epoca || epocaDe(f.consola) === epoca)
     && palabras.every((p) => plano(f.titulo).includes(p)));
 }
 

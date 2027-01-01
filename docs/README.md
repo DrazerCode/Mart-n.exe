@@ -2032,6 +2032,12 @@ el total de terminados. Los dibujos salen de `maquetas/videojuegos/decoraciones.
 línea en `vitrina.js`; una edición especial es solo una tabla de colores que se cambian. `conPremio` compara antes y después de terminar un
 juego, y los avisos salen de a uno.
 
+**Retro y Modernos** (0.11.21, `js/videojuegos/epocas.js`): es retro la consola que salió hasta 2005, sin mirar el año del juego. Ahí se
+decide, y de ahí salen el filtro «Época» del Catálogo, los de Físicos (solo si hay juegos de las dos), los `ADORNOS_EPOCA` y los logros «Vieja
+escuela», «Nueva generación» y «Dos épocas» de la mascota (`LOGROS`, con lo que junta `metas()` en `vida.js`). Estos adornos van en una repisa
+propia, al final, porque en las otras no queda espacio; por ganar se ven tenues, con cuánto falta. Una consola moderna nueva se suma a
+`MODERNAS`: una prueba la compara con su año de salida.
+
 **Las consolas que no se emulan** (Switch, PlayStation 2 a 5, Vita, Wii U) están en `SoloFisicas`, dentro de
 `consolas.go`. Si algún día se emulan, pasan a `Consolas`.
 
@@ -2065,7 +2071,8 @@ queda en `juegos.db` y no vuelve a la interfaz. Va en la dirección de cada cons
 **Terminado solo** (`aplicarTerminados`): si allá figura como terminado o completado, se marca aquí con esa fecha. Se hace una sola vez por juego
 (`aplicado`): si Martin lo desmarca, queda desmarcado, y una fecha puesta por él no se cambia. Si llegan más de tres juegos de una vez, se dice cuántos y no se celebra uno por uno.
 
-Las insignias se bajan al verlas y quedan en `juegos/insignias`. Sin conexión se muestran los logros de la última vez.
+Las insignias se bajan al verlas y quedan en `juegos/insignias`. Su servidor rechaza (403) a quien no dice qué programa es: por eso `bajar`
+manda siempre `programa` como `User-Agent` (hasta la 0.11.20 no lo hacía, y los logros salían sin ícono). Sin conexión se muestran los logros de la última vez.
 
 **Traducir** (`TraducirLogros`) usa DeepL con la misma clave de las letras, solo al pulsar el botón. Van las descripciones; los títulos quedan
 como los muestra RetroArch. Cada texto se guarda en `traducciones`, así que no se paga dos veces. `internal/videojuegos` no conoce la clave:

@@ -145,6 +145,9 @@ export const LOGROS = {
   hojas: { grupo: "tocar", nombre: "Mi cancionero", que: "canciones en el Cancionero", metas: [10, 25, 50], va: (m) => m.hojas },
   tablaturas: { grupo: "tocar", nombre: "Seis líneas", que: "tablaturas", metas: [5, 15], va: (m) => m.tablaturas },
   traducidos: { grupo: "jugar", nombre: "Con subtítulos", que: "juegos con sus logros en español", metas: [1, 10, 30], va: (m) => m.traducidos || 0 },
+  retro: { grupo: "jugar", nombre: "Vieja escuela", que: "juegos retro terminados", metas: [5, 20, 50], va: (m) => m.retro || 0 },
+  modernos: { grupo: "jugar", nombre: "Nueva generación", que: "juegos modernos terminados", metas: [3, 10, 25], va: (m) => m.modernos || 0 },
+  epocas: { grupo: "jugar", nombre: "Dos épocas", que: "consolas ganadas de cada época", metas: [1, 3, 5], va: (m) => m.epocas || 0 },
 };
 export const metaDe = (id, nivel, m) => { const x = LOGROS[id].metas[nivel]; return typeof x === "function" ? x(m) : x; };
 export const esUltimo = (id, nivel) => nivel === LOGROS[id].metas.length - 1;

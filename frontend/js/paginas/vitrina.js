@@ -6,7 +6,8 @@ import { cuantos, hace, numero, texto } from "../formato.js";
 import { iconos } from "../iconos.js";
 import { colorDeCaja, tiempoJugado } from "../videojuegos/catalogo.js";
 import { mostrarFecha } from "../videojuegos/fechas.js";
-import { ADORNOS, META, META_ESPECIAL, TODAS, VITRINA, alternarEspecial, conEspecial, consolaDe, cuantasGanadas, ganada, htmlAdorno, htmlConsola, mover, repisaDe, siguiente, totalTerminados } from "../videojuegos/vitrina.js";
+import { EPOCAS } from "../videojuegos/epocas.js";
+import { ADORNOS, ADORNOS_EPOCA, META, META_ESPECIAL, TODAS, VITRINA, alternarEspecial, conEspecial, consolaDe, cuantasGanadas, ganada, htmlAdorno, htmlConsola, htmlSuelta, mover, repisaDe, siguiente, terminadosDe, totalTerminados } from "../videojuegos/vitrina.js";
 
 let abrir = ""; // la consola que se pidió ver desde otra parte
 export const verConsola = (id) => { abrir = id; };
@@ -35,9 +36,18 @@ export function activarVitrina(raiz) {
           return `<button class="vt-consola ${si ? "" : "por-ganar"}" data-consola="${c.id}">${htmlConsola(c.id, "", n)}
             <span class="vt-placa"><b>${c.nombre}</b>${si ? `<small>${cuantos(n, "terminado", "terminados")}</small>` : luces(n)}</span></button>`;
         }).join("")}</div>
-      </section>`).join("");
+      </section>`).join("") + repisaEpocas();
     raiz.querySelectorAll("[data-consola]").forEach((b) => { b.onclick = () => ver(b.dataset.consola); });
   }
+
+  // La última repisa: lo que se gana con los juegos retro y con los modernos.
+  const repisaEpocas = () => `
+    <section class="vt-repisa vt-epocas">${Object.entries(EPOCAS).map(([epoca, nombre]) => {
+      const n = terminadosDe(repisas, epoca);
+      return `<div><h3>${nombre}</h3><div class="vt-fila">${ADORNOS_EPOCA.filter((a) => a.epoca === epoca).map((a) => `
+        <div class="vt-consola ${n >= a.meta ? "" : "por-ganar"}">${htmlSuelta(a)}
+          <span class="vt-placa"><b>${a.nombre}</b><small>${n >= a.meta ? cuantos(a.meta, "terminado", "terminados") : `${n} de ${a.meta}`}</small></span></div>`).join("")}</div></div>`;
+    }).join("")}</section>`;
 
   async function cargar() {
     const l = await llamar("videojuegos.Servicio.Vitrina").catch(() => []);
