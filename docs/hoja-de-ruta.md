@@ -127,7 +127,8 @@ Lo que Martin pidió al ordenar ideas. Falta definir cómo se ve cada uno y en q
 
 - **Lomos llamativos en Físicos**: sus juegos propios se deben ver y guardar con lomos vistosos, ojalá parecidos a los originales.
   Eligió dos ideas (01-01-2027): la franja y el color típicos de cada consola, automáticos para todos, y la imagen real del lomo, opcional por juego.
-- **Notas**: una libreta que custodia la mascota, de notas libres y sin atarlas a un disco o juego. Es sobre todo para ir anotando cosas de la app (01-01-2027).
+- **Libreta** (0.11.22, hecha): la custodia la mascota, con notas libres y sin atarlas a un disco o juego. Es sobre todo para ir anotando cosas de la app (01-01-2027).
+  Martin la eligió en una hoja al costado, y no en el globo ni como pestaña de su rincón (01-01-2027).
 - **Revisar el orden de la Vitrina**: tiene muchos más juegos y teme que se vea atiborrada. Su idea, por confirmar: varias vitrinas, agrupadas en
   Nintendo de sobremesa, Nintendo portátil y Sony.
 

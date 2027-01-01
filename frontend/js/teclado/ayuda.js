@@ -38,7 +38,7 @@ const GRUPOS = [
     ["Ctrl + 1, 2, 3, 4", "Secciones del área"],
     ["Alt + 1, 2, 3, 4", "Áreas"],
     ["Ctrl + Tab", "Pestaña siguiente"],
-    ["F6", "Barra lateral, página, cola, reproducción"],
+    ["F6", "Barra lateral, libreta, página, cola, reproducción"],
     ["Alt + ← →", "Página anterior o siguiente"],
   ]],
   ["Metrónomo", [

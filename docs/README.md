@@ -1853,7 +1853,7 @@ Todo está en `frontend/js/mascota/`, sin cambios en Go ni en la base de datos:
   por cada vez que se ignora, hasta 16 veces. Ignorar es cerrarlo o dejarlo pasar estando en el PC.
 - **`fuentes.js`**: de dónde sale cada aviso y qué hace su botón. Se pregunta de a una, y solo por las que podrían hablar
   ahora. «Ensayo largo» y «Carpeta de entrada» no están aquí: se dicen cuando pasan (`contar`).
-- **`menu.js`**: las tres opciones al tocarla, distintas en un disco, en Ensayo y en el resto.
+- **`menu.js`**: las tres opciones al tocarla, distintas en un disco, en Ensayo y en el resto. La cuarta, su libreta, la agrega `mascota.js`.
 - **No habla** en Karaoke, en el modo escenario, con una ventana abierta ni silenciada; ahí la carpeta de entrada usa el aviso corto de siempre.
 - **Se guarda** en `localStorage mascota`: si está callada, cuándo se dijo e ignoró cada tipo, y cuánto quiere Martin de cada uno.
 - **Costo**: un solo reloj cambia el cuadro (de 2 a 11 veces por segundo) y se apaga con la ventana minimizada. No es una
@@ -1900,6 +1900,18 @@ Se abre con la casita que está junto a la mascota (`#/mascota`, `paginas/mascot
 - **Filtros** (0.11.9, `filtros.js`): Accesorios por estado y por `tema` (cada accesorio nuevo lleva el suyo: `porBanda`, `porGenero` y `porAnime` ya lo
   ponen); Logros por estado. Lo elegido queda en `localStorage`, «mascota.filtros».
 - **Una marca dice el género** si la canción no lo trae y la marca tiene baile («Anime»): `generoSegun` (`sin-genero.js`).
+
+### La libreta (0.11.22)
+
+Notas libres, para ir anotando cosas de la app. Se abre tocando a la mascota, en una hoja al costado de la página (`#libreta`, en `index.html`).
+
+- **`libreta.js`**: la hoja. No se cierra al hacer clic fuera ni al cambiar de página, porque sirve para anotar sobre lo que se está viendo: se
+  cierra con su botón, con Esc o desde el mismo menú. Lo escrito a medias se conserva mientras la app está abierta. En una ventana angosta
+  (1180 px o menos) va encima de la página.
+- **`notas.js`**: la fecha corta y el texto que se copia, con pruebas.
+- **Teclado**: Intro anota, Mayús + Intro baja de línea y F6 pasa por ella (`ZONAS`, en `teclado/foco.js`).
+- **Se guarda** en la tabla `libreta` (migración 22, `internal/biblioteca/libreta.go`). Tachar una guarda cuándo se resolvió; borrar pregunta antes.
+- Al anotar avisa con el evento `nota`, y la mascota lo celebra. No da comida.
 
 ### Adornos del rincón (0.11.17)
 

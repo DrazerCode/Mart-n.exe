@@ -26,6 +26,11 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.22", nombre: "La libreta", fecha: "2027-01-01", cambios: [
+    { icono: "libreta", titulo: "Una libreta que cuida tu mascota", texto: "Tócala y elige «Libreta»: se abre una hoja al costado, para anotar sobre la página que estás viendo. Sigue abierta aunque cambies de sección." },
+    { icono: "listo", titulo: "Tacha lo resuelto", texto: "Marca una nota y pasa al final, tachada. Un clic en su texto la edita." },
+    { icono: "copiar", titulo: "Copia las pendientes", texto: "Un botón copia todo lo que falta, una nota por línea, para pegarlo donde quieras." },
+  ] },
   { version: "0.11.21", nombre: "Retro y Modernos", fecha: "2027-01-01", cambios: [
     { icono: "vitrina", titulo: "Una repisa para cada época", texto: "Tus juegos retro ganan una tele de tubo, una máquina arcade y un estante de cartuchos. Los modernos, unos audífonos con luces, una tele plana y una silla gamer. Es retro toda consola que salió hasta 2005." },
     { icono: "trofeo", titulo: "Tres logros nuevos", texto: "«Vieja escuela», «Nueva generación» y «Dos épocas», con tres niveles cada uno. Están en los logros de tu mascota." },

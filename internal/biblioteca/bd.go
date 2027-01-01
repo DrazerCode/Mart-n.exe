@@ -324,6 +324,13 @@ var migraciones = []string{
 	// título y el artista vienen de la lista (al mirar el video se cambian por los suyos).
 	`ALTER TABLE audios ADD COLUMN marca_id INTEGER REFERENCES listas(id) ON DELETE SET NULL;
 	ALTER TABLE audios ADD COLUMN provisorio INTEGER NOT NULL DEFAULT 0;`,
+	// 22: la libreta de la mascota (0.11.22): notas libres. Ver libreta.go.
+	`CREATE TABLE libreta (
+		id     INTEGER PRIMARY KEY,
+		texto  TEXT NOT NULL,
+		creada INTEGER NOT NULL,
+		lista  INTEGER NOT NULL DEFAULT 0       -- cuándo se dio por resuelta; 0 = pendiente
+	);`,
 }
 
 // migrar aplica las migraciones que falten. SQLite guarda el número en "user_version".
