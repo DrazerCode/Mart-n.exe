@@ -30,7 +30,7 @@ type Servicio struct {
 const EventoBarra = "app:barra"
 
 // EstadoBarra lo llama la interfaz al cambiar lo que suena: los botones de la barra de tareas
-// muestran Pausa o Reproducir, o quedan apagados si no hay nada en la cola.
+// muestran Pausa o Reproducir, o quedan apagados si no hay nada en la cola (Reproducir, nunca).
 func (s *Servicio) EstadoBarra(sonando, hay bool) { s.barra.Poner(sonando, hay) }
 
 func NuevoServicio(carpetaDatos string, barra *barratareas.Barra) *Servicio {

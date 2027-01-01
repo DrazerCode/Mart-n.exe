@@ -324,6 +324,8 @@ llamada, `musica.Servicio.Inicio` (`internal/biblioteca/inicio.go`):
 
 - **Banner:** saludo según la hora y, si un artista sonó 3 veces o más en 7 días, «Esta semana sonó mucho …».
   «Seguir escuchando» retoma el disco de la última canción escuchada, desde la siguiente.
+  Desde la 0.11.23 hace lo mismo el botón de reproducir si la cola está vacía, en cualquier área (`retomar`, en `reproductor.js`), y también
+  Espacio, las teclas multimedia, la barra de tareas y el teléfono. Si nunca se ha escuchado nada, pone una canción al azar.
   Cifras: canciones, discos y tiempo escuchado esta semana (suma de la duración de cada escucha), más el
   ensayo de la semana y la racha (ver «Tiempo de ensayo»); un clic en esas dos abre Ensayo.
 - **Escuchado últimamente:** los 8 últimos discos que sonaron, con «hace 5 h», «ayer»…
@@ -2044,10 +2046,14 @@ el total de terminados. Los dibujos salen de `maquetas/videojuegos/decoraciones.
 línea en `vitrina.js`; una edición especial es solo una tabla de colores que se cambian. `conPremio` compara antes y después de terminar un
 juego, y los avisos salen de a uno.
 
+**Una vitrina a la vez** (0.11.23): cada grupo de `VITRINA` es una vitrina con dos repisas (`repisasDe`), y `VITRINAS` dice en qué orden se pasan, con
+las flechas o sus pestañas (también Ctrl + Tab). La última que se miró queda en `localStorage`, `vitrina.cual`. El tamaño de los dibujos es `--p`, de 2 a
+6 px por punto según el ancho de la vitrina y el alto de la ventana: siempre entero, para no deformar el píxel. Cada adorno dice su `vitrina` y su `repisa`.
+
 **Retro y Modernos** (0.11.21, `js/videojuegos/epocas.js`): es retro la consola que salió hasta 2005, sin mirar el año del juego. Ahí se
 decide, y de ahí salen el filtro «Época» del Catálogo, los de Físicos (solo si hay juegos de las dos), los `ADORNOS_EPOCA` y los logros «Vieja
 escuela», «Nueva generación» y «Dos épocas» de la mascota (`LOGROS`, con lo que junta `metas()` en `vida.js`). Estos adornos van en una repisa
-propia, al final, porque en las otras no queda espacio; por ganar se ven tenues, con cuánto falta. Una consola moderna nueva se suma a
+vitrina propia, la última; por ganar se ven tenues, con cuánto falta. Una consola moderna nueva se suma a
 `MODERNAS`: una prueba la compara con su año de salida.
 
 **Las consolas que no se emulan** (Switch, PlayStation 2 a 5, Vita, Wii U) están en `SoloFisicas`, dentro de

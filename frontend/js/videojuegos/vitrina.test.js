@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { ADORNOS, ADORNOS_EPOCA, META, TODAS, VITRINA, accesorioDe, cuantasGanadas, cuentaDe, ganada, ganadasDe, ganados, premiosDe, repisaDe, siguiente, terminadosDe, totalTerminados } from "./vitrina.js";
+import { ADORNOS, ADORNOS_EPOCA, META, TODAS, VITRINA, accesorioDe, cuantasGanadas, cuentaDe, ganada, ganadasDe, ganados, pasar, premiosDe, repisaDe, repisasDe, siguiente, terminadosDe, totalTerminados, VITRINAS, vitrinaDe, vitrinaDelAdorno } from "./vitrina.js";
 import { EPOCAS, epocaDe } from "./epocas.js";
 import { leerFecha, mostrarFecha } from "./fechas.js";
 import { altoLomo, conAvance, elegir, formaCaja, pie, porConsola, tituloLomo } from "./fisicos.js";
@@ -35,9 +35,18 @@ test("cada decoración tiene su dibujo, con las medidas que dice la app", () => 
     assert.deepEqual(medidas(`accesorio-${id}`), [a.ancho, a.alto], id);
     assert.deepEqual(medidas(`especial-${id}`), [52, 36], id);
   }
-  for (const a of ADORNOS) { assert.deepEqual(medidas(a.id), [a.ancho, a.alto], a.id); assert.ok(VITRINA[a.repisa]); }
+  for (const a of ADORNOS) { assert.deepEqual(medidas(a.id), [a.ancho, a.alto], a.id); assert.ok(VITRINA.some((g) => g.id === a.vitrina) && a.repisa < 2, a.id); }
   for (const a of ADORNOS_EPOCA) { assert.deepEqual(medidas(a.id), [a.ancho, a.alto], a.id); assert.ok(EPOCAS[a.epoca]); }
   assert.deepEqual(ADORNOS.map((a) => a.meta), ADORNOS.map((a) => a.meta).sort((x, y) => x - y));
+});
+test("las vitrinas se pasan de a una y dan la vuelta", () => {
+  assert.deepEqual(VITRINAS.map((v) => v.id), ["sobremesa", "portatiles", "playstation", "epocas"]);
+  assert.equal(pasar("sobremesa", 1), "portatiles");
+  assert.equal(pasar("epocas", 1), "sobremesa");
+  assert.equal(pasar("sobremesa", -1), "epocas");
+  assert.deepEqual(["switch2", "gba", "vita"].map(vitrinaDe), ["sobremesa", "portatiles", "playstation"]);
+  assert.deepEqual([ADORNOS[0], ADORNOS_EPOCA[0]].map(vitrinaDelAdorno), ["sobremesa", "epocas"]);
+  for (const g of VITRINA) { const r = repisasDe(g); assert.deepEqual(r.flat(), g.consolas); assert.ok(r.every((f) => f.length && f.length <= 4)); }
 });
 test("qué se gana con cada juego terminado", () => {
   const que = (n, total) => ganados({ n: n - 1, total: total - 1 }, { n, total }).map((g) => g.adorno?.id || g.que);

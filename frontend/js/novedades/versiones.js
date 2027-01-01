@@ -26,6 +26,10 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.23", nombre: "De a una", fecha: "2027-01-01", cambios: [
+    { icono: "vitrina", titulo: "Una vitrina a la vez", texto: "Nintendo de sobremesa, Nintendo portátil, PlayStation, y Retro y Modernos. Se pasan con las flechas o por su nombre, y todo se ve más grande. Al volver, sigue la última que miraste." },
+    { icono: "reproducir", titulo: "Reproducir siempre suena", texto: "Aunque no haya nada puesto y estés en otra área, el botón retoma el último disco que escuchaste, desde la canción que venía. También con Espacio y desde la barra de tareas." },
+  ] },
   { version: "0.11.22", nombre: "La libreta", fecha: "2027-01-01", cambios: [
     { icono: "libreta", titulo: "Una libreta que cuida tu mascota", texto: "Tócala y elige «Libreta»: se abre una hoja al costado, para anotar sobre la página que estás viendo. Sigue abierta aunque cambies de sección." },
     { icono: "listo", titulo: "Tacha lo resuelto", texto: "Marca una nota y pasa al final, tachada. Un clic en su texto la edita." },

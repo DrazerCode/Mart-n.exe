@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { elegirDisco } from "./continuar.js";
+import { desdeDonde, elegirDisco } from "./continuar.js";
 
 const discos = [
   { id: 1, artista: "Los Prisioneros", genero: "Rock", canciones: 10 },
@@ -10,6 +10,12 @@ const discos = [
   { id: 5, artista: "Vacío", genero: "Rock", canciones: 0 },
 ];
 const ultima = { discoId: 1, artista: "Los Prisioneros", genero: "Rock" };
+
+test("al retomar un disco, sigue la que venía", () => {
+  const disco = [{ id: 7 }, { id: 8 }, { id: 9 }];
+  assert.deepEqual([7, 8, 9, 50].map((id) => desdeDonde(disco, id)), [1, 2, 2, 0]);
+  assert.equal(desdeDonde([], 7), 0);
+});
 
 test("prefiere mismo género y otro artista", () => {
   assert.equal(elegirDisco(discos, ultima, new Set(), () => 0).id, 3);
