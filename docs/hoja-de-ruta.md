@@ -1,7 +1,7 @@
 # Hoja de ruta
 
 Dónde va Martín.exe y qué sigue. El detalle técnico de lo ya hecho está en [README.md](README.md).
-Se actualiza al cerrar cada etapa. Última revisión: 28-12-2026, versión 0.11.1.
+Se actualiza al cerrar cada etapa. Última revisión: 31-12-2026, versión 0.11.20.
 
 ## Música
 
@@ -121,6 +121,17 @@ De la revisión de mascotas y logros; a Martin le parecieron bien las observacio
 5. **La joven usa accesorios**, al menos los de cabeza.
 6. **Premios dobles**: 1.000 canciones y 10 horas de ensayo dan accesorio y logro a la vez.
 
+### Pedidos nuevos (31-12-2026)
+
+Lo que Martin pidió al ordenar ideas. Falta definir cómo se ve cada uno y en qué orden van.
+
+- **Lomos llamativos en Físicos**: sus juegos propios se deben ver y guardar con lomos vistosos, ojalá parecidos a los originales.
+  Eligió dos ideas (01-01-2027): la franja y el color típicos de cada consola, automáticos para todos, y la imagen real del lomo, opcional por juego.
+- **Libreta** (0.11.22, hecha): la custodia la mascota, con notas libres y sin atarlas a un disco o juego. Es sobre todo para ir anotando cosas de la app (01-01-2027).
+  Martin la eligió en una hoja al costado, y no en el globo ni como pestaña de su rincón (01-01-2027).
+- **Revisar el orden de la Vitrina**: tiene muchos más juegos y teme que se vea atiborrada. Su idea, por confirmar: varias vitrinas, agrupadas en
+  Nintendo de sobremesa, Nintendo portátil y Sony.
+
 ### Marcas y listas de YouTube
 
 Decisiones de Martin (28-12-2026):
@@ -202,7 +213,12 @@ Decisiones de Martin (26-12-2026):
      en su mayoría como quedó, aunque lo ve perfectible (31-12-2026). Con 5, el accesorio de la consola; con 10, una edición especial; y seis adornos sumando todas.
   5. **RetroAchievements** (0.11.20, hecha; falta que Martin la pruebe con su cuenta): los logros de RetroArch en la ficha de cada juego, y que un juego terminado ahí cuente solo. Lo pidió Martin (31-12-2026). No sirve para 3DS, y para GameCube y Wii el núcleo Dolphin de RetroArch no figura como compatible.
      - Las descripciones se traducen con DeepL solo al pulsar «Traducir», para cuidar los caracteres del mes. La mascota avisa cuando se renuevan, y traducir da un logro (Martin, 31-12-2026).
-  6. Inicio del área, con «seguir jugando» y lo más jugado.
+  6. **Retro y Modernos** (0.11.21, hecha): una distinción para los desbloqueables y los logros, que pidió Martin (31-12-2026). Aprobó:
+     - Manda la consola y no el año del juego: es retro si salió hasta 2005. Partió en 2010, pero prefirió Wii y PS3 (2006) en Modernos. Quedan 11 retro y 9 modernas.
+     - Tres adornos por época, según sus juegos terminados. Retro: tele de tubo (10), máquina arcade (25) y estante de cartuchos (50). Modernos: audífonos con luces (5), tele plana (12) y silla gamer (25). Los de antes siguen contando el total.
+     - Tres medallas de tres niveles: «Vieja escuela» (5, 20 y 50 retro terminados), «Nueva generación» (3, 10 y 25 modernos) y «Dos épocas» (1, 3 y 5 consolas ganadas de cada una).
+     - Un filtro Retro / Modernos en Catálogo y Físicos. La Vitrina sigue ordenada por marca.
+  7. Inicio del área, con «seguir jugando» y lo más jugado.
   - Más adelante, propuesta para jugar en TV, celular o iPad: lo retro con un emulador web; lo pesado, emulado en el PC y transmitido (Sunshine + Moonlight).
 - **Biblioteca**: libros, cómics, manga y documentos. Integrará la app de traducción de EPUB que Martin ya tiene.
 - **Cartelera**: series y películas.

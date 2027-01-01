@@ -101,7 +101,8 @@ Las fotos y carátulas de referencia **no se suben** al repositorio, que es púb
 ## Una interacción o un aviso nuevo
 
 - **Responde siempre a algo real**: un toque, una canción, una tarea, un logro. Se ve al instante, con un gesto corto. Un gesto manda sobre la música, y la música sobre el sueño.
-- **Según dónde esté Martin (M)**: al tocarla ofrece tres opciones, distintas en un disco, en Ensayo o en el resto.
+- **Según dónde esté Martin (M)**: al tocarla ofrece tres opciones, distintas en un disco, en Ensayo o en el resto. Debajo va siempre su
+  libreta (M, 01-01-2027).
 - **Habla poco**: un aviso cada media hora como mucho, y cada tipo descansa sus días. Si se ignora, descansa más (M). Todo aviso dice algo útil y trae un botón que lo resuelve.
 - **No molesta**: callada en Karaoke y en el modo escenario (M), con una ventana abierta o silenciada. No tapa lo que se está usando.
 - **Sus palabras** son cortas, cercanas y en español. Nunca reta ni culpa por no haber entrado.

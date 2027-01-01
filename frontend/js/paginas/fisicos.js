@@ -7,12 +7,13 @@ import { cuantos, numero, plano, texto } from "../formato.js";
 import { iconos } from "../iconos.js";
 import { colorDeCaja, partirTitulo } from "../videojuegos/catalogo.js";
 import { elegirFisico } from "../videojuegos/elegir-fisico.js";
+import { EPOCAS, epocaDe } from "../videojuegos/epocas.js";
 import { leerFecha, mostrarFecha } from "../videojuegos/fechas.js";
 import { ESTADOS, altoLomo, conAvance, elegir, formaCaja, pie, porConsola, tituloLomo } from "../videojuegos/fisicos.js";
 import { conPremio } from "../videojuegos/premio.js";
 import { consolaDe, htmlConsola, mover } from "../videojuegos/vitrina.js";
 
-const memoria = { elegido: 0, busqueda: "", estado: "", consola: "" }; // mientras la app está abierta
+const memoria = { elegido: 0, busqueda: "", estado: "", consola: "", epoca: "" }; // mientras la app está abierta
 const S = "videojuegos.Servicio.";
 
 export const paginaFisicos = () => `
@@ -68,15 +69,19 @@ export function activarFisicos(raiz) {
     $("resumen").textContent = [cuantos(fisicos.length, "juego", "juegos"), listos && cuantos(listos, "terminado", "terminados")].filter(Boolean).join(" · ");
     // Un filtro que se quedó sin juegos no puede dejar el mueble vacío.
     for (const x of ["estado", "consola"]) if (memoria[x] && !fisicos.some((f) => f[x] === memoria[x])) memoria[x] = "";
+    if (memoria.epoca && !hayDosEpocas()) memoria.epoca = "";
     pintarChips();
     pintarMueble();
     pintarFicha();
   }
+  const deEpoca = (epoca) => fisicos.filter((f) => epocaDe(f.consola) === epoca).length;
+  const hayDosEpocas = () => Object.keys(EPOCAS).every(deEpoca);
   function pintarChips() {
     const chip = (tipo, valor, nombre, n) => `<button class="chip ${memoria[tipo] === valor ? "encendido" : ""}" aria-pressed="${memoria[tipo] === valor}" data-tipo="${tipo}" data-valor="${valor}">${nombre} <span class="apagado">${numero(n)}</span></button>`;
     const consolas = porConsola(fisicos);
     $("chips").innerHTML = [
       ...Object.entries(ESTADOS).map(([id, nombre]) => [id, nombre, fisicos.filter((f) => f.estado === id).length]).filter(([, , n]) => n).map((x) => chip("estado", ...x)),
+      ...(hayDosEpocas() ? Object.entries(EPOCAS).map(([id, nombre]) => chip("epoca", id, nombre, deEpoca(id))) : []),
       ...(consolas.length > 1 ? consolas.map((c) => chip("consola", c.id, c.nombre, c.juegos.length)) : []),
     ].join("");
     $("chips").querySelectorAll("button").forEach((b) => {
@@ -119,7 +124,7 @@ export function activarFisicos(raiz) {
   async function agregar() {
     const r = await elegirFisico();
     if (!r) return;
-    Object.assign(memoria, { busqueda: "", estado: "", consola: "" });
+    Object.assign(memoria, { busqueda: "", estado: "", consola: "", epoca: "" });
     if (!salio) $("buscar").value = "";
     await guardar({ id: 0, estado: "sin", avance: 0, edicion: "", desde: "", horas: 0, terminado: "", portada: "", agregado: 0, notas: [], ...r });
     traerPortadas();

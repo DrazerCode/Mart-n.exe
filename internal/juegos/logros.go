@@ -104,7 +104,7 @@ func pedirLogros(ctx context.Context, metodo, usuario, clave string, mas url.Val
 	if err != nil {
 		return errors.New("dirección de RetroAchievements inválida") // el error trae la dirección, y ella la clave
 	}
-	p.Header.Set("User-Agent", "catalogo-de-juegos/1.0")
+	p.Header.Set("User-Agent", programa)
 	r, err := cliente.Do(p)
 	if err != nil {
 		var e *url.Error

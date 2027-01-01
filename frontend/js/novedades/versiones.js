@@ -26,6 +26,17 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.22", nombre: "La libreta", fecha: "2027-01-01", cambios: [
+    { icono: "libreta", titulo: "Una libreta que cuida tu mascota", texto: "Tócala y elige «Libreta»: se abre una hoja al costado, para anotar sobre la página que estás viendo. Sigue abierta aunque cambies de sección." },
+    { icono: "listo", titulo: "Tacha lo resuelto", texto: "Marca una nota y pasa al final, tachada. Un clic en su texto la edita." },
+    { icono: "copiar", titulo: "Copia las pendientes", texto: "Un botón copia todo lo que falta, una nota por línea, para pegarlo donde quieras." },
+  ] },
+  { version: "0.11.21", nombre: "Retro y Modernos", fecha: "2027-01-01", cambios: [
+    { icono: "vitrina", titulo: "Una repisa para cada época", texto: "Tus juegos retro ganan una tele de tubo, una máquina arcade y un estante de cartuchos. Los modernos, unos audífonos con luces, una tele plana y una silla gamer. Es retro toda consola que salió hasta 2005." },
+    { icono: "trofeo", titulo: "Tres logros nuevos", texto: "«Vieja escuela», «Nueva generación» y «Dos épocas», con tres niveles cada uno. Están en los logros de tu mascota." },
+    { icono: "filtro", titulo: "Filtro por época", texto: "En el Catálogo, dentro de Filtros. En Físicos aparece cuando tienes juegos de las dos épocas." },
+    { icono: "listo", titulo: "Las insignias se ven", texto: "Los logros de RetroAchievements aparecían sin su ícono." },
+  ] },
   { version: "0.11.20", nombre: "Con logros", fecha: "2026-12-31", cambios: [
     { icono: "trofeo", titulo: "Tus logros de RetroAchievements", texto: "La ficha de cada juego dice cuántos llevas, y al pulsarla se ven todos, con su insignia y el día en que los ganaste. Tu cuenta se pone en Ajustes, y la clave queda solo en este PC." },
     { icono: "traducir", titulo: "Traducidos al español", texto: "«Traducir» pasa las descripciones con tu clave de DeepL, una sola vez por juego. La mascota avisa cuando se renuevan los caracteres del mes, y traducir juegos da un logro nuevo." },

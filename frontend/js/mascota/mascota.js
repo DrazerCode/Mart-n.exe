@@ -6,7 +6,7 @@
 //
 // Qué hace: respira, se duerme si no pasa nada, baila según el género de lo que suena
 // (animaciones.js), avisa cosas útiles (avisos.js y fuentes.js) y ofrece tres opciones al
-// tocarla (menu.js). Acompaña las tareas de fondo con su avance (tareas.js). En Karaoke, en el modo escenario y con una ventana abierta no habla.
+// tocarla (menu.js), más su libreta (libreta.js). Acompaña las tareas de fondo con su avance (tareas.js). En Karaoke, en el modo escenario y con una ventana abierta no habla.
 //
 // La casita abre su rincón (paginas/mascota.js). Estando ahí, aquí no se ve: está allá.
 // Gasta lo mínimo: un solo reloj cambia el cuadro (dibujo.js) y se apaga con la ventana minimizada.
@@ -21,6 +21,7 @@ import { animacionDe } from "./animaciones.js";
 import { MEMORIA_VACIA, anotarDicho, anotarHecho, anotarIgnorado, anotarVisto, frecuenciaDe, anotarFrecuencia, sumarEnsayo, tiposAhora } from "./avisos.js";
 import { FUENTES } from "./fuentes.js";
 import { opcionesDe } from "./menu.js";
+import { alternarLibreta } from "./libreta.js";
 import { COMIDAS, SECRETAS, nombreForma } from "./catalogo.js";
 import { Dibujo, cambiar } from "./dibujo.js";
 import { hayLogro, mostrarLogro, mostrarMedallas, mostrarSecreta } from "./logro.js";
@@ -99,6 +100,7 @@ export async function montarMascota(lugar) {
 
   escuchar("musica:agregar-fin", (r) => { if (!r.pausa && !r.problema) gesticular("celebra", 2600); });
   window.addEventListener("favoritas", () => gesticular("carino", 2200));
+  window.addEventListener("nota", () => gesticular("celebra", 1800));
   window.addEventListener("ensayo", (e) => alEnsayar(e.detail));
   window.addEventListener("hashchange", alCambiarPagina);
   alCambiarPagina();
@@ -331,6 +333,7 @@ function abrirMenu(ave) {
   gesticular("carino", 1500);
   const responder = (texto, g) => mostrar({ texto, gesto: g }, DURA_FRASE);
   const opciones = opcionesDe(responder).map((o) => ({ ...o, accion: (d) => Promise.resolve(o.accion(d)).catch(() => {}) }));
+  opciones.push("-", { texto: "Libreta", icono: iconos.libreta, accion: alternarLibreta }); // siempre, esté donde esté
   const r = ave.getBoundingClientRect();
   menuEn({ x: r.left, y: r.top }, opciones);
   // El menú se abre hacia abajo: se sube para que no tape a la mascota.

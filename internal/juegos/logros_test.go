@@ -237,7 +237,14 @@ func TestCuentaDeRetroArch(t *testing.T) {
 
 func TestInsignia(t *testing.T) {
 	pedidas := 0
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { pedidas++; w.Write([]byte("png")) }))
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		pedidas++
+		if r.UserAgent() != programa { // el de verdad rechaza a quien no se presenta
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		w.Write([]byte("png"))
+	}))
 	antes := servidorInsignias
 	servidorInsignias = srv.URL + "/"
 	t.Cleanup(func() { servidorInsignias = antes; srv.Close() })

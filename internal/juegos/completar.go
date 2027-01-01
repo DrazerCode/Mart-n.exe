@@ -45,11 +45,15 @@ var cliente = &http.Client{Timeout: 60 * time.Second}
 
 var errNoExiste = errors.New("no existe en el servidor")
 
+// programa es como se presenta la app. Sin eso, el servidor de insignias de RetroAchievements responde 403.
+const programa = "catalogo-de-juegos/1.0"
+
 func bajar(ctx context.Context, direccion string) ([]byte, error) {
 	p, err := http.NewRequestWithContext(ctx, http.MethodGet, direccion, nil)
 	if err != nil {
 		return nil, err
 	}
+	p.Header.Set("User-Agent", programa)
 	r, err := cliente.Do(p)
 	if err != nil {
 		return nil, err

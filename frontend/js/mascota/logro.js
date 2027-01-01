@@ -10,6 +10,7 @@ import { etapaDe, vestir } from "./reglas.js";
 import { aspecto, hacer, vida } from "./vida.js";
 import { abrirAlbum, abrirPestana } from "../paginas/mascota.js";
 import { verConsola } from "../paginas/vitrina.js";
+import { EPOCAS } from "../videojuegos/epocas.js";
 import { META, META_ACCESORIO, META_ESPECIAL, accesorioDe, htmlAccesorio, htmlConsola, htmlSuelta } from "../videojuegos/vitrina.js";
 
 const DURA = 8_000;
@@ -85,7 +86,7 @@ const PREMIOS = {
   consola: ({ id, nombre }) => ({ dibujo: htmlConsola(id, "chica"), titulo: "Consola para tu vitrina", nombre, texto: cuantos(META, "juego terminado", "juegos terminados") }),
   accesorio: ({ id, nombre }) => ({ dibujo: htmlAccesorio(id, true), titulo: "Accesorio para tu vitrina", nombre: accesorioDe(id).nombre, texto: `${nombre}, ${cuantos(META_ACCESORIO, "juego terminado", "juegos terminados")}` }),
   especial: ({ id, nombre }) => ({ dibujo: htmlConsola(id, "chica", META_ESPECIAL), titulo: "Edición especial", nombre, texto: cuantos(META_ESPECIAL, "juego terminado", "juegos terminados") }),
-  adorno: (_, a) => ({ dibujo: htmlSuelta(a), titulo: "Adorno para tu vitrina", nombre: a.nombre, texto: `${cuantos(a.meta, "juego terminado", "juegos terminados")} en total` }),
+  adorno: (_, a) => ({ dibujo: htmlSuelta(a), titulo: "Adorno para tu vitrina", nombre: a.nombre, texto: a.epoca ? `${a.meta} juegos terminados, ${EPOCAS[a.epoca]}` : `${cuantos(a.meta, "juego terminado", "juegos terminados")} en total` }),
 };
 export function mostrarPremios(consola, [uno, ...otros]) {
   if (!uno) return;

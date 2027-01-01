@@ -1,5 +1,6 @@
 // catalogo.js: lo que el Catálogo de Videojuegos calcula sin pantalla (con pruebas).
 import { plano, duracionLarga } from "../formato.js";
+import { EPOCAS, epocaDe } from "./epocas.js";
 
 // Las consolas (los id y el orden son los de internal/juegos/consolas.go): su nombre y la forma
 // de sus cajas, ancho / alto.
@@ -46,6 +47,7 @@ export const FILTROS = {
   consola: { nombre: "Consola", dato: (j) => j.consola, etiqueta: nombreConsola, valores: true, chips: true },
   favoritos: { nombre: "Favoritos", pasa: (j) => j.favorito, chips: true },
   sinJugar: { nombre: "Sin jugar", pasa: (j) => !j.veces, chips: true },
+  epoca: { nombre: "Época", dato: (j) => epocaDe(j.consola), etiqueta: (v) => EPOCAS[v], valores: true },
   genero: { nombre: "Género", dato: (j) => j.genero, valores: true },
   decada: { nombre: "Década", dato: (j) => Math.floor(j.anio / 10) * 10, etiqueta: (v) => `${v}s`, valores: true },
   anio: { nombre: "Año", dato: (j) => j.anio, valores: true },

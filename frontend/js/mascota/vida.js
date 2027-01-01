@@ -13,6 +13,7 @@ import { reproductor } from "../motor-audio/reproductor.js";
 import { diaDe } from "../ensayo/tiempo.js";
 import { NOMBRES } from "./catalogo.js";
 import { conGenero } from "./genero-artista.js";
+import { ganadasDe, terminadosDe } from "../videojuegos/vitrina.js";
 import {
   REGLAS, anotarArreglo, arreglosEntre, compararHabitos, completar, elegirForma, ensayar, estadoNuevo, formaDe,
   oir, pasarDia, premiar, revisarLogros, sumarDias, vaACrecer,
@@ -129,8 +130,14 @@ export async function revisarDia() {
 // ---------- Logros ----------
 
 export async function metas() {
-  const [m, t] = await Promise.all([llamar(`${MUSICA}MetasMascota`), llamar("videojuegos.Servicio.Traducciones").catch(() => null)]);
-  return { ...m, traducidos: t?.hechas || 0, generos: await conGenero(m.generos) };
+  const [m, t, v] = await Promise.all([
+    llamar(`${MUSICA}MetasMascota`),
+    llamar("videojuegos.Servicio.Traducciones").catch(() => null),
+    llamar("videojuegos.Servicio.Vitrina").catch(() => null),
+  ]);
+  const r = v || [];
+  return { ...m, traducidos: t?.hechas || 0, retro: terminadosDe(r, "retro"), modernos: terminadosDe(r, "moderna"),
+    epocas: Math.min(ganadasDe(r, "retro"), ganadasDe(r, "moderna")), generos: await conGenero(m.generos) };
 }
 let mirando = false;
 export async function mirarLogros() {

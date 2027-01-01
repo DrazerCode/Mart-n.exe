@@ -1853,7 +1853,7 @@ Todo está en `frontend/js/mascota/`, sin cambios en Go ni en la base de datos:
   por cada vez que se ignora, hasta 16 veces. Ignorar es cerrarlo o dejarlo pasar estando en el PC.
 - **`fuentes.js`**: de dónde sale cada aviso y qué hace su botón. Se pregunta de a una, y solo por las que podrían hablar
   ahora. «Ensayo largo» y «Carpeta de entrada» no están aquí: se dicen cuando pasan (`contar`).
-- **`menu.js`**: las tres opciones al tocarla, distintas en un disco, en Ensayo y en el resto.
+- **`menu.js`**: las tres opciones al tocarla, distintas en un disco, en Ensayo y en el resto. La cuarta, su libreta, la agrega `mascota.js`.
 - **No habla** en Karaoke, en el modo escenario, con una ventana abierta ni silenciada; ahí la carpeta de entrada usa el aviso corto de siempre.
 - **Se guarda** en `localStorage mascota`: si está callada, cuándo se dijo e ignoró cada tipo, y cuánto quiere Martin de cada uno.
 - **Costo**: un solo reloj cambia el cuadro (de 2 a 11 veces por segundo) y se apaga con la ventana minimizada. No es una
@@ -1900,6 +1900,18 @@ Se abre con la casita que está junto a la mascota (`#/mascota`, `paginas/mascot
 - **Filtros** (0.11.9, `filtros.js`): Accesorios por estado y por `tema` (cada accesorio nuevo lleva el suyo: `porBanda`, `porGenero` y `porAnime` ya lo
   ponen); Logros por estado. Lo elegido queda en `localStorage`, «mascota.filtros».
 - **Una marca dice el género** si la canción no lo trae y la marca tiene baile («Anime»): `generoSegun` (`sin-genero.js`).
+
+### La libreta (0.11.22)
+
+Notas libres, para ir anotando cosas de la app. Se abre tocando a la mascota, en una hoja al costado de la página (`#libreta`, en `index.html`).
+
+- **`libreta.js`**: la hoja. No se cierra al hacer clic fuera ni al cambiar de página, porque sirve para anotar sobre lo que se está viendo: se
+  cierra con su botón, con Esc o desde el mismo menú. Lo escrito a medias se conserva mientras la app está abierta. En una ventana angosta
+  (1180 px o menos) va encima de la página.
+- **`notas.js`**: la fecha corta y el texto que se copia, con pruebas.
+- **Teclado**: Intro anota, Mayús + Intro baja de línea y F6 pasa por ella (`ZONAS`, en `teclado/foco.js`).
+- **Se guarda** en la tabla `libreta` (migración 22, `internal/biblioteca/libreta.go`). Tachar una guarda cuándo se resolvió; borrar pregunta antes.
+- Al anotar avisa con el evento `nota`, y la mascota lo celebra. No da comida.
 
 ### Adornos del rincón (0.11.17)
 
@@ -2032,6 +2044,12 @@ el total de terminados. Los dibujos salen de `maquetas/videojuegos/decoraciones.
 línea en `vitrina.js`; una edición especial es solo una tabla de colores que se cambian. `conPremio` compara antes y después de terminar un
 juego, y los avisos salen de a uno.
 
+**Retro y Modernos** (0.11.21, `js/videojuegos/epocas.js`): es retro la consola que salió hasta 2005, sin mirar el año del juego. Ahí se
+decide, y de ahí salen el filtro «Época» del Catálogo, los de Físicos (solo si hay juegos de las dos), los `ADORNOS_EPOCA` y los logros «Vieja
+escuela», «Nueva generación» y «Dos épocas» de la mascota (`LOGROS`, con lo que junta `metas()` en `vida.js`). Estos adornos van en una repisa
+propia, al final, porque en las otras no queda espacio; por ganar se ven tenues, con cuánto falta. Una consola moderna nueva se suma a
+`MODERNAS`: una prueba la compara con su año de salida.
+
 **Las consolas que no se emulan** (Switch, PlayStation 2 a 5, Vita, Wii U) están en `SoloFisicas`, dentro de
 `consolas.go`. Si algún día se emulan, pasan a `Consolas`.
 
@@ -2065,7 +2083,8 @@ queda en `juegos.db` y no vuelve a la interfaz. Va en la dirección de cada cons
 **Terminado solo** (`aplicarTerminados`): si allá figura como terminado o completado, se marca aquí con esa fecha. Se hace una sola vez por juego
 (`aplicado`): si Martin lo desmarca, queda desmarcado, y una fecha puesta por él no se cambia. Si llegan más de tres juegos de una vez, se dice cuántos y no se celebra uno por uno.
 
-Las insignias se bajan al verlas y quedan en `juegos/insignias`. Sin conexión se muestran los logros de la última vez.
+Las insignias se bajan al verlas y quedan en `juegos/insignias`. Su servidor rechaza (403) a quien no dice qué programa es: por eso `bajar`
+manda siempre `programa` como `User-Agent` (hasta la 0.11.20 no lo hacía, y los logros salían sin ícono). Sin conexión se muestran los logros de la última vez.
 
 **Traducir** (`TraducirLogros`) usa DeepL con la misma clave de las letras, solo al pulsar el botón. Van las descripciones; los títulos quedan
 como los muestra RetroArch. Cada texto se guarda en `traducciones`, así que no se paga dos veces. `internal/videojuegos` no conoce la clave:

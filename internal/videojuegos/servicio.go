@@ -408,7 +408,7 @@ func (s *Servicio) PonerCuentaDeLogros(usuario, clave string) (juegos.Cuenta, er
 		return c.Cuenta(), err
 	}
 	if err := c.PonerCuenta(s.cerrando, usuario, clave); errors.Is(err, juegos.ErrCuenta) {
-		return juegos.Cuenta{}, errors.New("RetroAchievements no aceptó ese usuario o esa clave.")
+		return juegos.Cuenta{}, errors.New("RetroAchievements no aceptó ese usuario o esa clave. Va la clave web, no la contraseña.")
 	} else if err != nil {
 		return juegos.Cuenta{}, errors.New("No se pudo probar la cuenta: revisa la conexión.")
 	}

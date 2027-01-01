@@ -2,6 +2,8 @@
 //
 // Una consola se gana al terminar META juegos suyos, en archivo o físicos. Lo jugado y terminado
 // lo junta internal/juegos/vitrina.go. Los dibujos salen de maquetas/videojuegos/consolas.py.
+import { epocaDe } from "./epocas.js";
+
 export const META = 3;
 // Con más terminados en la misma consola: su accesorio al lado, y una edición especial (otros colores).
 export const META_ACCESORIO = 5, META_ESPECIAL = 10;
@@ -61,28 +63,49 @@ export const ADORNOS = [
   { id: "trofeo", nombre: "El trofeo", meta: 100, ancho: 18, alto: 25, repisa: 1, x: 79 },
 ];
 
+// Los de cada época se ganan solo con los terminados de sus consolas, y van en su propia repisa.
+export const ADORNOS_EPOCA = [
+  { id: "tele", nombre: "Tele de tubo", meta: 10, ancho: 38, alto: 35, epoca: "retro" },
+  { id: "arcade", nombre: "Máquina arcade", meta: 25, ancho: 24, alto: 36, epoca: "retro" },
+  { id: "cartuchos", nombre: "Estante de cartuchos", meta: 50, ancho: 42, alto: 35, epoca: "retro" },
+  { id: "audifonos", nombre: "Audífonos con luces", meta: 5, ancho: 24, alto: 30, epoca: "moderna" },
+  { id: "teleplana", nombre: "Tele plana", meta: 12, ancho: 50, alto: 33, epoca: "moderna" },
+  { id: "silla", nombre: "Silla gamer", meta: 25, ancho: 26, alto: 36, epoca: "moderna" },
+];
+
 const VACIA = { terminados: [], jugados: 0, total: 0, segundos: 0, primera: 0, ultima: 0 };
 // repisas: lo que devuelve Vitrina() de Go. Una consola sin nada no viene.
 export const repisaDe = (repisas, id) => repisas.find((r) => r.consola === id) || { consola: id, ...VACIA };
 export const ganada = (repisas, id) => repisaDe(repisas, id).terminados.length >= META;
 export const cuantasGanadas = (repisas) => TODAS.filter((c) => ganada(repisas, c.id)).length;
 
-export const totalTerminados = (repisas) => TODAS.reduce((n, c) => n + repisaDe(repisas, c.id).terminados.length, 0);
+const sumarTerminados = (repisas, consolas) => consolas.reduce((n, c) => n + repisaDe(repisas, c.id).terminados.length, 0);
+export const totalTerminados = (repisas) => sumarTerminados(repisas, TODAS);
+const deEpoca = (epoca) => TODAS.filter((c) => epocaDe(c.id) === epoca);
+export const terminadosDe = (repisas, epoca) => sumarTerminados(repisas, deEpoca(epoca));
+export const ganadasDe = (repisas, epoca) => deEpoca(epoca).filter((c) => ganada(repisas, c.id)).length;
+// Todo lo que hace falta para saber qué se gana con una consola.
+export const cuentaDe = (repisas, id) => ({ n: repisaDe(repisas, id).terminados.length, total: totalTerminados(repisas), epoca: epocaDe(id), deEpoca: terminadosDe(repisas, epocaDe(id)) });
 
-// Qué se gana al pasar de «antes» a «ahora», cada uno { n, total }: los terminados de esa consola y de todas.
+// Qué se gana al pasar de «antes» a «ahora», cada uno { n, total, epoca, deEpoca }:
+// los terminados de esa consola, de todas y de las de su época.
 export const ganados = (antes, ahora) => [
   ...[[META, "consola"], [META_ACCESORIO, "accesorio"], [META_ESPECIAL, "especial"]].filter(([m]) => antes.n < m && ahora.n >= m).map(([, que]) => ({ que })),
   ...ADORNOS.filter((a) => antes.total < a.meta && ahora.total >= a.meta).map((adorno) => ({ que: "adorno", adorno })),
+  ...ADORNOS_EPOCA.filter((a) => a.epoca === ahora.epoca && antes.deEpoca < a.meta && ahora.deEpoca >= a.meta).map((adorno) => ({ que: "adorno", adorno })),
 ];
 
 // Lo mismo entre dos vitrinas, cuando se terminaron juegos de una o más consolas. El total avanza de
 // consola en consola: así un adorno sale una sola vez.
 export function premiosDe(antes, ahora, consolas) {
   let total = totalTerminados(antes);
+  const suma = { retro: terminadosDe(antes, "retro"), moderna: terminadosDe(antes, "moderna") };
   return [...new Set(consolas)].filter(consolaDe).map((id) => {
-    const de = { n: repisaDe(antes, id).terminados.length, total }, a = repisaDe(ahora, id).terminados.length;
-    total += a - de.n;
-    return { id, ganados: ganados(de, { n: a, total }) };
+    const epoca = epocaDe(id), n = repisaDe(ahora, id).terminados.length;
+    const de = { n: repisaDe(antes, id).terminados.length, total, epoca, deEpoca: suma[epoca] };
+    total += n - de.n;
+    suma[epoca] += n - de.n;
+    return { id, ganados: ganados(de, { n, total, epoca, deEpoca: suma[epoca] }) };
   }).filter((p) => p.ganados.length);
 }
 
