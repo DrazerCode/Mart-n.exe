@@ -200,13 +200,9 @@ export function activarInicioArea(raiz, area) {
   }
 
   // Seguir escuchando: el disco de la última canción, desde la que venía después.
-  $("seguir").onclick = async () => {
-    if (!datos?.ultimoDisco) return;
-    const disco = (await llamar("musica.Servicio.Discos").catch(() => [])).find((d) => d.id === datos.ultimoDisco);
-    if (!disco) return;
-    const lista = await cancionesDe(disco);
-    const i = lista.findIndex((c) => c.id === datos.ultimaCancion);
-    tocarDisco(disco, i < 0 || i + 1 >= lista.length ? Math.max(i, 0) : i + 1);
+  $("seguir").onclick = () => {
+    if (reproductor.aleatorio) reproductor.alternarAleatorio();
+    reproductor.retomar();
   };
 
   $("aleatorio").onclick = async () => {

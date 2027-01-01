@@ -4,7 +4,7 @@ import { texto } from "../formato.js";
 
 const GRUPOS = [
   ["Lo que suena", [
-    ["Espacio", "Reproducir o pausar"],
+    ["Espacio", "Reproducir o pausar; si no hay nada, lo último que escuchaste"],
     ["Mayús + ← →", "Retroceder o adelantar 5 s"],
     ["Ctrl + ← →", "Canción anterior o siguiente"],
     ["Ctrl + ↑ ↓", "Volumen"],

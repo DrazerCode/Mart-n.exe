@@ -36,7 +36,7 @@ const zonaDe = (el) => el.closest(ZONAS.join(","));
 // incluyen: a ellos se entra con → desde su fila.
 function navegables(raiz) {
   return [...raiz.querySelectorAll(`${CONTROLES}, ${FILAS}, ${TARJETAS}`)]
-    .filter((el) => esClicable(el) && seVe(el) && !el.closest(".vacia .br-centro") && (filaDe(el) ?? el) === el);
+    .filter((el) => esClicable(el) && seVe(el) && !el.closest(".vacia .br-centro :not(.br-play, .br-play *, .br-controles)") && (filaDe(el) ?? el) === el);
 }
 
 export function enfocar(el, opciones) {
@@ -136,7 +136,7 @@ export function cambiarZona(paso) {
   const i = zonas.indexOf(zonaDe(document.activeElement));
   const z = zonas[(i + paso + zonas.length) % zonas.length];
   if (z.id === "barra-lateral") return enfocar(z.querySelector(".seccion.actual, .area.actual") || navegables(z)[0]);
-  if (z.id === "barra-reproduccion") return enfocar(z.classList.contains("vacia") ? navegables(z).at(-1) : z.querySelector("#br-play"));
+  if (z.id === "barra-reproduccion") return enfocar(z.querySelector("#br-play"));
   return enfocarInicio(z);
 }
 

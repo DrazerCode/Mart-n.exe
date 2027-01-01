@@ -12,6 +12,7 @@
 // - recuerda volumen, aleatorio y repetir entre sesiones (localStorage);
 // - «Seguir sonando»: si la cola se acaba, agrega solo otro disco (continuar.js) para que
 //   la música no pare (se apaga en Sonido › Transiciones; localStorage «rep.continuar»);
+// - si no hay nada en la cola, reproducir retoma lo último que se escuchó (retomar);
 // - decide la transición hacia la siguiente (crossfade / sin pausas, ver transiciones.js)
 //   y la nivelación de volumen de cada canción (nivelacion.js).
 //
@@ -23,10 +24,13 @@ import { Cola } from "./cola.js";
 import { Motor } from "./motor.js";
 import { leerAjustes, transicionEntre } from "./transiciones.js";
 import { gananciaPara, leerModo } from "./nivelacion.js";
-import { elegirDisco } from "./continuar.js";
+import { desdeDonde, elegirDisco } from "./continuar.js";
 import { llamar, anotarError } from "../go.js";
 
 export const urlPortada = (c, lado = 300) => (c?.portada ? `/medios/portada/${c.portada}/${lado}` : null);
+
+// Las canciones de un disco, con lo que el reproductor necesita saber de él.
+const deDisco = (canciones, d) => canciones.map((c) => ({ ...c, discoId: d.id, disco: d.titulo, portada: d.portada, color: d.color, genero: d.genero }));
 
 class Reproductor extends EventTarget {
   constructor() {
@@ -49,6 +53,7 @@ class Reproductor extends EventTarget {
     this.continuar = localStorage.getItem("rep.continuar") !== "0"; // «Seguir sonando» (de fábrica, sí)
     this.discosSolos = [];   // discos que agregó «Seguir sonando» (para no repetirlos pronto)
     this.buscandoDisco = null;
+    this.retomando = null;
     this.enFlac = new Set(JSON.parse(localStorage.getItem("sonido.flac.canciones") || "[]")); // ids que suenan en FLAC
 
     this.motor.addEventListener("tiempo", (e) => {
@@ -82,7 +87,28 @@ class Reproductor extends EventTarget {
   get repetir() { return this.cola.repetir; }
 
   reproducir(canciones, inicio = 0) { this.#pasar(this.cola.reemplazar(canciones, inicio)); }
-  alternar() { return this.motor.alternar(); }
+  alternar() { return this.cola.vacia && !this.motor.sonando ? this.retomar() : this.motor.alternar(); }
+
+  // Retomar: el disco de la última canción escuchada, desde la que venía después. Si nunca se ha
+  // escuchado nada (o ese disco ya no está), cualquier canción. Devuelve si empezó algo.
+  retomar() {
+    this.retomando ||= this.#retomar().catch(() => false).finally(() => { this.retomando = null; });
+    return this.retomando;
+  }
+  async #retomar() {
+    const antes = this.actual;
+    const [{ ultimaCancion, ultimoDisco }, discos] = await Promise.all([llamar("musica.Servicio.Inicio"), llamar("musica.Servicio.Discos")]);
+    const d = ultimoDisco && discos.find((x) => x.id === ultimoDisco);
+    let canciones = d ? deDisco(await llamar("musica.Servicio.Canciones", d.id), d) : [];
+    let inicio = desdeDonde(canciones, ultimaCancion);
+    if (!canciones.length) {
+      canciones = await llamar("musica.Servicio.TodasLasCanciones");
+      inicio = Math.floor(Math.random() * canciones.length);
+    }
+    if (!canciones.length || this.actual !== antes) return false; // mientras tanto se eligió otra cosa
+    this.reproducir(canciones, inicio);
+    return true;
+  }
   quitarVoz(si) { this.motor.quitarVoz(si); }
   // Muestra de 30 s (Descubridor): suena donde suena todo; la canción queda en pausa.
   tocarMuestra(url) { return this.motor.tocarMuestra(`/medios/muestra?u=${encodeURIComponent(url)}`); }
@@ -257,9 +283,7 @@ class Reproductor extends EventTarget {
         const canciones = await llamar("musica.Servicio.Canciones", d.id);
         if (!canciones.length || this.cola.verSiguiente() || !this.continuar) return false; // algo cambió mientras tanto
         this.discosSolos = [...this.discosSolos, d.id].slice(-30);
-        this.cola.agregarAlFinal(canciones.map((c) => ({
-          ...c, discoId: d.id, disco: d.titulo, portada: d.portada, color: d.color, genero: d.genero,
-        })));
+        this.cola.agregarAlFinal(deDisco(canciones, d));
         this.#colaCambio();
         return true;
       } catch {
@@ -300,7 +324,7 @@ class Reproductor extends EventTarget {
   #teclasMultimedia() {
     if (!("mediaSession" in navigator)) return;
     const s = navigator.mediaSession;
-    s.setActionHandler("play", () => this.motor.reproducir());
+    s.setActionHandler("play", () => (this.cola.vacia ? this.retomar() : this.motor.reproducir()));
     s.setActionHandler("pause", () => this.motor.pausar());
     s.setActionHandler("previoustrack", () => this.anterior());
     s.setActionHandler("nexttrack", () => this.siguiente());

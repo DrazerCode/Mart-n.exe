@@ -9,9 +9,9 @@ import { gesticular } from "./mascota.js";
 import { etapaDe, vestir } from "./reglas.js";
 import { aspecto, hacer, vida } from "./vida.js";
 import { abrirAlbum, abrirPestana } from "../paginas/mascota.js";
-import { verConsola } from "../paginas/vitrina.js";
+import { verConsola, verVitrina } from "../paginas/vitrina.js";
 import { EPOCAS } from "../videojuegos/epocas.js";
-import { META, META_ACCESORIO, META_ESPECIAL, accesorioDe, htmlAccesorio, htmlConsola, htmlSuelta } from "../videojuegos/vitrina.js";
+import { META, META_ACCESORIO, META_ESPECIAL, accesorioDe, htmlAccesorio, htmlConsola, htmlSuelta, vitrinaDelAdorno } from "../videojuegos/vitrina.js";
 
 const DURA = 8_000;
 let caja = null, reloj = 0, alCerrar = () => {};
@@ -92,5 +92,5 @@ export function mostrarPremios(consola, [uno, ...otros]) {
   if (!uno) return;
   const p = PREMIOS[uno.que](consola, uno.adorno);
   if (hayLogro()) return avisar(`${p.titulo}: ${p.nombre}`); // hay otro logro a la vista
-  mostrar({ ...p, boton: "Ver", accion: () => { if (uno.que !== "adorno") verConsola(consola.id); ir("#/videojuegos/vitrina"); } }, () => mostrarPremios(consola, otros));
+  mostrar({ ...p, boton: "Ver", accion: () => { if (uno.que === "adorno") verVitrina(vitrinaDelAdorno(uno.adorno)); else verConsola(consola.id); ir("#/videojuegos/vitrina"); } }, () => mostrarPremios(consola, otros));
 }

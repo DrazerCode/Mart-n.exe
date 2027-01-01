@@ -97,7 +97,7 @@ func mensaje(nombre string) uint32 {
 	return uint32(r)
 }
 
-// Poner dice qué se ve: Pausa o Reproducir, y si hay algo en la cola.
+// Poner dice qué se ve: Pausa o Reproducir, y si hay algo en la cola. Reproducir sirve siempre: sin nada, retoma lo último.
 func (b *Barra) Poner(sonando, hay bool) {
 	b.mu.Lock()
 	b.sonando, b.hay = sonando, hay
@@ -150,7 +150,7 @@ func (b *Barra) poner(hwnd uintptr, funcion int) {
 	if sonando {
 		medio, texto = "pausa", "Pausa"
 	}
-	botones := [3]boton{b.boton(1, Anterior, "Anterior", hay), b.boton(2, medio, texto, hay), b.boton(3, Siguiente, "Siguiente", hay)}
+	botones := [3]boton{b.boton(1, Anterior, "Anterior", hay), b.boton(2, medio, texto, true), b.boton(3, Siguiente, "Siguiente", hay)}
 	if r := b.com.llamar(funcion, hwnd, uintptr(len(botones)), uintptr(unsafe.Pointer(&botones[0]))); r != 0 {
 		log.Printf("barra de tareas: no se pudieron poner los botones (%#x)", r)
 	}

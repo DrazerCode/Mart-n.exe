@@ -172,7 +172,8 @@ h2.titulo-pagina { font-family: var(--fuente-titulos); font-weight: 700; font-si
 .br-progreso .deslizador { flex: 1; }
 .br-derecha { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 .br-volumen { width: 110px; }
-#barra-reproduccion.vacia .br-centro { opacity: .45; pointer-events: none; }
+/* Sin nada en la cola, solo sirve reproducir: retoma lo último que se escuchó. */
+#barra-reproduccion.vacia :is(.br-progreso, .br-controles > :not(.br-play)) { opacity: .45; pointer-events: none; }
 
 /* ---------- Panel de la cola ---------- */
 #panel-cola {
