@@ -126,7 +126,8 @@ De la revisión de mascotas y logros; a Martin le parecieron bien las observacio
 Lo que Martin pidió al ordenar ideas. Falta definir cómo se ve cada uno y en qué orden van.
 
 - **Lomos llamativos en Físicos**: sus juegos propios se deben ver y guardar con lomos vistosos, ojalá parecidos a los originales.
-- **Notas**: una función pequeña, que surja de la interacción con la mascota.
+  Eligió dos ideas (01-01-2027): la franja y el color típicos de cada consola, automáticos para todos, y la imagen real del lomo, opcional por juego.
+- **Notas**: una libreta que custodia la mascota, de notas libres y sin atarlas a un disco o juego. Es sobre todo para ir anotando cosas de la app (01-01-2027).
 - **Revisar el orden de la Vitrina**: tiene muchos más juegos y teme que se vea atiborrada. Su idea, por confirmar: varias vitrinas, agrupadas en
   Nintendo de sobremesa, Nintendo portátil y Sony.
 
