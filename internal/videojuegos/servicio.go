@@ -270,6 +270,21 @@ func (s *Servicio) ElegirImagen(id int64) (bool, error) {
 	return true, nil
 }
 
+// PonerLomo guarda el lomo real de un juego físico, o lo quita si no vienen datos.
+func (s *Servicio) PonerLomo(id int64, datos []byte, proporcion float64) error {
+	c, err := s.catalogo()
+	if err != nil {
+		return err
+	}
+	switch err := c.PonerLomo(id, datos, proporcion); {
+	case errors.Is(err, juegos.ErrNoEsLomo):
+		return errors.New("Eso no parece un lomo. Sirve el lomo solo o la carátula completa extendida.")
+	case err != nil:
+		return errors.New("No se pudo usar esa imagen.")
+	}
+	return nil
+}
+
 // completar busca portadas y datos en segundo plano. Si ya hay una búsqueda, dará otra vuelta.
 func (s *Servicio) completar(c *juegos.Catalogo) {
 	s.mu.Lock()

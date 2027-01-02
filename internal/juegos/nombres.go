@@ -96,6 +96,8 @@ func leerOficial(base string) Nombre {
 	if reEsp.MatchString(t) {
 		n.Espanol, t = true, reEsp.ReplaceAllString(t, "")
 	}
+	// El servidor de portadas no puede usar «&» en sus archivos.
+	t = strings.ReplaceAll(t, " _ ", " & ")
 	if t == "" { // todo eran etiquetas: mejor el nombre tal cual
 		t = base
 	}
