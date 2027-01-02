@@ -26,6 +26,12 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.24", nombre: "De lomo", fecha: "2027-01-02", cambios: [
+    { icono: "cartucho", titulo: "Lomos como los de verdad", texto: "Tus juegos físicos tienen el alto y el grosor de su caja, la franja de su consola arriba y los colores de su saga. Todos están a la misma escala." },
+    { icono: "nuevo", titulo: "Pon el lomo real", texto: "En la ficha, el botón del cartucho recibe una imagen pegada con Ctrl + V, arrastrada o elegida. Si es la carátula completa, saca la franja del lomo sola." },
+    { icono: "vitrina", titulo: "Un mueble a la vez", texto: "Nintendo de sobremesa, Nintendo portátil y PlayStation, con cuántos juegos hay en cada uno. Cada consola tiene su repisa, y el buscador mira en todos." },
+    { icono: "editar", titulo: "Cambiar el nombre", texto: "Con clic derecho sobre un lomo, sin tener que decir de nuevo qué juego es." },
+  ] },
   { version: "0.11.23", nombre: "De a una", fecha: "2027-01-01", cambios: [
     { icono: "vitrina", titulo: "Una vitrina a la vez", texto: "Nintendo de sobremesa, Nintendo portátil, PlayStation, y Retro y Modernos. Se pasan con las flechas o por su nombre, y todo se ve más grande. Al volver, sigue la última que miraste." },
     { icono: "reproducir", titulo: "Reproducir siempre suena", texto: "Aunque no haya nada puesto y estés en otra área, el botón retoma el último disco que escuchaste, desde la canción que venía. También con Espacio y desde la barra de tareas." },

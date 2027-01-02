@@ -125,13 +125,59 @@ De la revisión de mascotas y logros; a Martin le parecieron bien las observacio
 
 Lo que Martin pidió al ordenar ideas. Falta definir cómo se ve cada uno y en qué orden van.
 
-- **Lomos llamativos en Físicos**: sus juegos propios se deben ver y guardar con lomos vistosos, ojalá parecidos a los originales.
+- **Lomos llamativos en Físicos** (0.11.24, hecho): sus juegos propios se deben ver y guardar con lomos vistosos, ojalá parecidos a los originales.
   Eligió dos ideas (01-01-2027): la franja y el color típicos de cada consola, automáticos para todos, y la imagen real del lomo, opcional por juego.
+  De tres estilos eligió «como la caja», y lo quiere lo más idéntico posible al lomo real (01-01-2027).
+  Falta: que lleguen solos desde internet (ver «Los lomos» en `docs/README.md`).
 - **Libreta** (0.11.22, hecha): la custodia la mascota, con notas libres y sin atarlas a un disco o juego. Es sobre todo para ir anotando cosas de la app (01-01-2027).
   Martin la eligió en una hoja al costado, y no en el globo ni como pestaña de su rincón (01-01-2027).
 - **Una vitrina a la vez** (0.11.23, hecha): Nintendo de sobremesa, Nintendo portátil, PlayStation, y Retro y Modernos. Se pasan fácilmente, y así se ven
   más grandes y ordenadas (01-01-2027).
 - **Reproducir siempre suena** (0.11.23, hecho): con el reproductor vacío, por ejemplo al partir en Videojuegos, el botón igual pone música (01-01-2027).
+
+### Pedidos de la libreta (02-01-2027)
+
+Lo que Martin anotó en la libreta de la mascota, agrupado. Falta definir el orden y cómo se ve cada uno.
+
+**Por corregir**
+- El aleatorio repite siempre al mismo artista.
+- Con la libreta abierta se montan los botones de volumen y de repetir.
+
+**Colección de videojuegos**
+- Físicos y Vitrina podrían ir dentro del Catálogo.
+- Anotar también las consolas que tiene, con sus accesorios y lo que les falta, a la vista para no olvidarlo; y los juegos digitales.
+- Marcas para un juego o una consola: «de viaje» (no está en casa) y «solo el cartucho».
+- Tomar los lomos y reacomodarlos; ordenarlos solos por nombre, género o tiempo jugado.
+- Rediseñar los filtros de Físicos y ver fácil cuántos juegos hay. Lo segundo está hecho (0.11.24), igual que cambiar el nombre de un juego.
+- Los adornos de Retro y Modernos no ameritan una vitrina propia: mejor que sirvan para decorar las otras.
+- Puntuar juegos, y sumar capturas a la bitácora.
+
+**Inicio de Videojuegos**
+- Juegos recomendados según los géneros que juega, o un descubridor como el de Música.
+- Lista de deseos, con aviso de ofertas de Nintendo eShop y PlayStation si se puede.
+
+**RetroArch**
+- Una sola carpeta de juegos, y probar al menos uno por consola.
+- Revisar que los núcleos queden en sus mejores opciones.
+- Conectar el control fácil y llegar a configurar todo desde la app.
+
+**Ensayo**
+- Puntuar los acordes generados, dejar algunos por revisar y marcar favoritos.
+- Que los acordes se desplacen de forma continua con la canción.
+
+**Música**
+- Listas de canciones por revisar, por ejemplo una que llegó censurada.
+- Revisar los discos.
+
+**Libreta**
+- Negrita, cursiva, subrayado y quizás un título por nota.
+
+**Mascota**
+- Ver qué bailes faltan, y si lo nuevo de la app merece algún logro, accesorio, adorno o baile.
+- Sus bandas favoritas para accesorios, logros y bailes: Red Hot Chili Peppers, Pink Floyd y Angels & Airwaves.
+
+**General**
+- Revisar `main`: corroborar el código y ver lo pendiente.
 
 ### Marcas y listas de YouTube
 

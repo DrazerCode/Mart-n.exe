@@ -173,6 +173,10 @@ var migraciones = []string{
 	// 5: lo que dicen los logros, en español (0.11.20). Un texto corregido allá es otro, y se traduce de nuevo.
 	`CREATE TABLE traducciones (original TEXT PRIMARY KEY, texto TEXT NOT NULL); -- vacío: no hacía falta
 	ALTER TABLE ra_juegos ADD COLUMN traducido INTEGER NOT NULL DEFAULT 0;`,
+	// 6: el lomo real de un juego físico (0.11.24). Ver lomos.go.
+	`ALTER TABLE fisicos ADD COLUMN lomo TEXT NOT NULL DEFAULT '';        -- huella; vacío: se dibuja
+	-- El servidor de portadas escribe «_» donde va «&».
+	UPDATE fisicos SET titulo = replace(titulo, ' _ ', ' & ') WHERE caja <> '';`,
 }
 
 func (c *Catalogo) migrar() error {

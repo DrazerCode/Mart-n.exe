@@ -26,6 +26,7 @@ type Fisico struct {
 	Titulo    string `json:"titulo"`
 	Caja      string `json:"caja"` // el nombre de su portada en el servidor ("" = no hay o es propia)
 	Portada   string `json:"portada"`
+	Lomo      string `json:"lomo"`   // huella del lomo real ("" = se dibuja)
 	Estado    string `json:"estado"` // sin | jugando | pausa | terminado
 	Avance    int    `json:"avance"` // 0 a 100
 	Edicion   string `json:"edicion"`
@@ -69,7 +70,7 @@ func hoy() string { return time.Now().Format("2006-01-02") }
 
 // Fisicos devuelve los de la repisa, con su bitácora.
 func (c *Catalogo) Fisicos() ([]Fisico, error) {
-	filas, err := c.bd.Query(`SELECT id, consola, titulo, caja, portada, estado, avance, edicion, desde, horas, terminado, agregado
+	filas, err := c.bd.Query(`SELECT id, consola, titulo, caja, portada, lomo, estado, avance, edicion, desde, horas, terminado, agregado
 		FROM fisicos ORDER BY id`)
 	if err != nil {
 		return nil, err
@@ -78,7 +79,7 @@ func (c *Catalogo) Fisicos() ([]Fisico, error) {
 	lista, donde := []Fisico{}, map[int64]int{}
 	for filas.Next() {
 		f := Fisico{Notas: []Nota{}}
-		if err := filas.Scan(&f.ID, &f.Consola, &f.Titulo, &f.Caja, &f.Portada, &f.Estado, &f.Avance, &f.Edicion, &f.Desde, &f.Horas, &f.Terminado, &f.Agregado); err != nil {
+		if err := filas.Scan(&f.ID, &f.Consola, &f.Titulo, &f.Caja, &f.Portada, &f.Lomo, &f.Estado, &f.Avance, &f.Edicion, &f.Desde, &f.Horas, &f.Terminado, &f.Agregado); err != nil {
 			return nil, err
 		}
 		donde[f.ID] = len(lista)
@@ -138,6 +139,7 @@ func (c *Catalogo) GuardarFisico(f Fisico) (int64, error) {
 	}
 	// Si ahora es otra caja (u otra consola), la portada de antes ya no sirve.
 	_, err := c.bd.Exec(`UPDATE fisicos SET portada = CASE WHEN caja = ?2 AND consola = ?1 THEN portada ELSE '' END,
+		lomo = CASE WHEN consola = ?1 THEN lomo ELSE '' END,
 		consola = ?1, caja = ?2, titulo = ?3, estado = ?4, avance = ?5, edicion = ?6, desde = ?7, horas = ?8, terminado = ?9 WHERE id = ?10`,
 		f.Consola, f.Caja, f.Titulo, f.Estado, f.Avance, f.Edicion, f.Desde, f.Horas, f.Terminado, f.ID)
 	return f.ID, err

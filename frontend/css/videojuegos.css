@@ -151,31 +151,46 @@ dialog.ventana .vc-escena .vc-falta { color: #F2CC7A; font-weight: 600; }
 .vt-mini img { display: block; width: 100%; height: 100%; object-fit: cover; }
 @media (max-width: 860px) { .vc-escena .consola-pixel.grande { --p: 5px; } .vc-datos { grid-template-columns: repeat(3, 1fr); } }
 
-/* Físicos: un mueble de repisas. Cada cosa mide lo que una repisa (--repisa), y las tablas son el
-   fondo, que se repite: así los lomos pasan a la de abajo cuando no caben. */
-.mueble {
-  --tabla: 24px; --hueco: 226px; --repisa: calc(var(--hueco) + var(--tabla)); --p: 3px;
-  display: flex; flex-wrap: wrap; align-content: flex-start; padding: 0 16px; min-height: calc(3 * var(--repisa) + 20px);
-  border: 10px solid #573A25; outline: 3px solid #3A2718; outline-offset: -3px;
+/* Físicos: un mueble con una repisa por consola. Cada repisa mide lo que sus cajas (--hueco), y las
+   tablas son el fondo, que se repite: así los lomos pasan a la de abajo cuando no caben. */
+.muebles { min-width: 0; }
+.muebles .pestanas { margin-bottom: 12px; }
+.mueble { --tabla: 24px; --p: 3px; min-height: 420px; border: 10px solid #573A25; outline: 3px solid #3A2718; outline-offset: -3px; background: #231A13; }
+.mueble .vacio { margin: 0; padding: 120px 20px; text-align: center; color: #D8C19A; }
+.mueble-fila {
+  --repisa: calc(var(--hueco) + var(--tabla));
+  display: flex; flex-wrap: wrap; align-content: flex-start; padding: 0 16px;
   background: repeating-linear-gradient(#231A13 0, #33261B var(--hueco), #A47C54 var(--hueco), #A47C54 calc(var(--hueco) + 4px), #8A6240 calc(var(--hueco) + 4px), #8A6240 var(--repisa));
 }
-.mueble .vacio { margin: 90px auto 0; color: #D8C19A; }
 .mueble-consola, .lomo { margin-bottom: var(--tabla); }
-.mueble-consola { height: var(--hueco); display: flex; align-items: flex-end; padding: 0 6px 0 10px; }
-.mueble-consola:first-child { padding-left: 0; }
+.mueble-consola { position: relative; height: var(--hueco); display: flex; align-items: flex-end; padding-right: 16px; }
+.mueble-consola small { position: absolute; left: 0; top: calc(100% + 4px); line-height: 20px; font-size: 12px; white-space: nowrap; color: #F4E5C5; }
+.mueble-consola b { font-weight: 600; }
+
+/* Un lomo: el plástico de la caja alrededor, la franja de la consola y el título de arriba hacia abajo. */
 .lomo {
-  position: relative; width: 46px; height: var(--alto); margin-top: calc(var(--hueco) - var(--alto)); margin-right: 3px; padding: 10px 0 16px; border: 0;
-  border-radius: 3px 3px 1px 1px; display: grid; place-items: center; color: #fff; cursor: pointer; transition: transform .12s;
-  background: linear-gradient(90deg, rgb(255 255 255 / .16) 3px, transparent 3px calc(100% - 3px), rgb(0 0 0 / .2) calc(100% - 3px)), var(--caja);
+  position: relative; flex: none; display: flex; flex-direction: column; width: var(--ancho); height: var(--alto); margin-top: calc(var(--hueco) - var(--alto)); margin-right: 2px; padding: 0; border: 0;
+  border-radius: 2px 2px 1px 1px; overflow: hidden; color: var(--tinta, #fff); background: var(--caja); cursor: pointer; transition: transform .12s;
 }
-.lomo span { max-height: 100%; max-width: 40px; overflow: hidden; writing-mode: vertical-rl; transform: rotate(180deg); font: 600 13.5px/1.15 var(--fuente-titulos); text-align: center; }
-.lomo.largo span { font-size: 12px; line-height: 1.08; }
-.lomo::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: linear-gradient(90deg, var(--luz, #DAA339) var(--pie), rgb(0 0 0 / .5) var(--pie)); }
+.lomo.con-corte { background: linear-gradient(rgb(0 0 0 / .5), rgb(0 0 0 / .5)), var(--corte) 50% 40% / auto 130%, var(--caja); }
+.lomo i { flex: none; height: 20%; display: grid; place-items: center; writing-mode: vertical-rl; font: 700 min(calc(var(--ancho) * .5), 15px)/1 var(--fuente-titulos); white-space: nowrap; color: var(--tinta-franja); background: var(--franja); border-bottom: 1px solid rgb(255 255 255 / .55); }
+.lomo span { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; align-self: center; padding: 10px 0 14px; writing-mode: vertical-rl; text-align: center; white-space: nowrap; font: 700 var(--letra)/1.08 var(--fuente-titulos); }
+.lomo span.dos { white-space: normal; text-wrap: balance; }
+.lomo img { display: block; width: 100%; height: 100%; object-fit: fill; }
+.lomo::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgb(255 255 255 / .28) 1px, transparent 3px calc(100% - 3px), rgb(0 0 0 / .35)); }
+.lomo.con-avance::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; height: 5px; background: linear-gradient(90deg, var(--luz, #DAA339) var(--pie), rgb(0 0 0 / .6) var(--pie)); }
 .lomo.terminado { --luz: #A3B77B; }
 .lomo.pausa { --luz: #C9C4B4; }
 .lomo:hover { transform: translateY(-6px); }
 .lomo[aria-pressed="true"] { transform: translateY(-12px); outline: 3px solid #D9A6DC; }
 .lomo:focus-visible { outline: 3px solid #F4E5C5; }
+
+/* La ventanita para poner el lomo real (videojuegos/elegir-lomo.js) */
+.pegar-lomo { display: grid; place-items: center; gap: 10px; min-height: 150px; margin: 14px 0; padding: 18px; border: 2px dashed var(--line); border-radius: 12px; text-align: center; }
+.pegar-lomo.encima { border-color: var(--acc); background: var(--soft); }
+.pegar-lomo p { margin: 0; }
+.pegar-lomo + [role="alert"] { margin: 0 0 12px; font-size: 13px; }
+.pegar-lomo + [role="alert"]:empty { display: none; }
 
 .ff-estados { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .ff-estados button { min-height: 34px; border: 1px solid var(--line); border-radius: 9px; background: transparent; color: var(--tx); font: inherit; font-size: 13px; cursor: pointer; }
