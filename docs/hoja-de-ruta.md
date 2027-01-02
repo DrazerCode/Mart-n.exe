@@ -127,6 +127,7 @@ Lo que Martin pidió al ordenar ideas. Falta definir cómo se ve cada uno y en q
 
 - **Lomos llamativos en Físicos**: sus juegos propios se deben ver y guardar con lomos vistosos, ojalá parecidos a los originales.
   Eligió dos ideas (01-01-2027): la franja y el color típicos de cada consola, automáticos para todos, y la imagen real del lomo, opcional por juego.
+  De tres estilos eligió «como la caja», y lo quiere lo más idéntico posible al lomo real (01-01-2027).
 - **Libreta** (0.11.22, hecha): la custodia la mascota, con notas libres y sin atarlas a un disco o juego. Es sobre todo para ir anotando cosas de la app (01-01-2027).
   Martin la eligió en una hoja al costado, y no en el globo ni como pestaña de su rincón (01-01-2027).
 - **Una vitrina a la vez** (0.11.23, hecha): Nintendo de sobremesa, Nintendo portátil, PlayStation, y Retro y Modernos. Se pasan fácilmente, y así se ven
