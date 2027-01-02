@@ -9,12 +9,15 @@ import { colorDeCaja, partirTitulo } from "../videojuegos/catalogo.js";
 import { elegirFisico } from "../videojuegos/elegir-fisico.js";
 import { EPOCAS, epocaDe } from "../videojuegos/epocas.js";
 import { leerFecha, mostrarFecha } from "../videojuegos/fechas.js";
-import { ESTADOS, altoLomo, conAvance, elegir, formaCaja, pie, porConsola, tituloLomo } from "../videojuegos/fisicos.js";
+import { ESTADOS, altoLomo, anchoLomo, conAvance, delMueble, elegir, formaCaja, franjaDe, letraLomo, mueblesDe, pie, porConsola, tituloLomo } from "../videojuegos/fisicos.js";
+import { elegirLomo } from "../videojuegos/elegir-lomo.js";
+import { colorDeSaga } from "../videojuegos/sagas.js";
 import { conPremio } from "../videojuegos/premio.js";
-import { consolaDe, htmlConsola, mover } from "../videojuegos/vitrina.js";
+import { consolaDe, htmlConsola, mover, vitrinaDe } from "../videojuegos/vitrina.js";
 
 const memoria = { elegido: 0, busqueda: "", estado: "", consola: "", epoca: "" }; // mientras la app está abierta
 const S = "videojuegos.Servicio.";
+const CLAVE = "fisicos.mueble"; // se vuelve al último que se miró
 
 export const paginaFisicos = () => `
   <div class="juegos">
@@ -27,14 +30,24 @@ export const paginaFisicos = () => `
       <div class="chips" id="chips"></div>
     </div>
     <div class="estante" id="estante" hidden>
-      <div class="mueble" id="mueble"></div>
+      <div class="muebles">
+        <div class="pestanas vt-pestanas" role="tablist" id="muebles"></div>
+        <div class="mueble" id="mueble" role="tabpanel"></div>
+      </div>
       <aside class="panel ficha-juego ficha-fisico" id="ficha" aria-label="Juego elegido"></aside>
     </div>
   </div>`;
 
-const lomo = (f) => `
-  <button class="lomo ${f.titulo.length > altoLomo(f.consola) / 5 ? "largo" : ""} ${f.estado}" data-fisico="${f.id}" title="${texto(f.titulo)}"
-    style="--caja:${colorDeCaja(f.titulo)};--alto:${altoLomo(f.consola)}px;--pie:${pie(f)}%"><span>${texto(tituloLomo(f.titulo))}</span></button>`;
+// Con su lomo real, es esa imagen. Sin él se dibuja: la franja de su consola, y debajo el color de
+// su saga, un corte de su portada o un color propio.
+function lomo(f) {
+  const medidas = `--alto:${altoLomo(f.consola)}px;--ancho:${anchoLomo(f.consola)}px;--pie:${pie(f)}%`;
+  const abre = (clase, estilo) => `<button class="lomo ${clase} ${f.estado} ${pie(f) ? "con-avance" : ""}" data-fisico="${f.id}" title="${texto(f.titulo)}" aria-label="${texto(f.titulo)}" style="${medidas}${estilo}">`;
+  if (f.lomo) return `${abre("real", "")}<img src="/juegos/portada/${f.lomo}" alt="" draggable="false"></button>`;
+  const saga = colorDeSaga(f.titulo), franja = franjaDe(f.consola), titulo = tituloLomo(f.titulo, f.consola), letra = letraLomo(titulo, f.consola);
+  const fondo = saga ? `;--caja:${saga.fondo};--tinta:${saga.tinta}` : `;--caja:${colorDeCaja(f.titulo)}${f.portada ? `;--corte:url(/juegos/portada/${f.portada})` : ""}`;
+  return `${abre(!saga && f.portada ? "con-corte" : "", `${fondo};--franja:${franja.fondo};--tinta-franja:${franja.tinta};--letra:${letra.px}px`)}<i>${franja.dice}</i><span class="${letra.lineas > 1 ? "dos" : ""}">${texto(titulo)}</span></button>`;
+}
 
 function caja(f) {
   const estilo = `--caja:${colorDeCaja(f.titulo)}`;
@@ -49,7 +62,7 @@ const diaNota = (n) => {
 
 export function activarFisicos(raiz) {
   const $ = (id) => raiz.querySelector("#" + id);
-  let salio = false, fisicos = [];
+  let salio = false, fisicos = [], mueble = localStorage.getItem(CLAVE) || "";
   const elegido = () => fisicos.find((f) => f.id === memoria.elegido);
 
   async function cargar() {
@@ -68,19 +81,44 @@ export function activarFisicos(raiz) {
     const listos = fisicos.filter((f) => f.estado === "terminado").length;
     $("resumen").textContent = [cuantos(fisicos.length, "juego", "juegos"), listos && cuantos(listos, "terminado", "terminados")].filter(Boolean).join(" · ");
     // Un filtro que se quedó sin juegos no puede dejar el mueble vacío.
-    for (const x of ["estado", "consola"]) if (memoria[x] && !fisicos.some((f) => f[x] === memoria[x])) memoria[x] = "";
-    if (memoria.epoca && !hayDosEpocas()) memoria.epoca = "";
-    pintarChips();
-    pintarMueble();
-    pintarFicha();
+    const hayMuebles = mueblesDe(fisicos);
+    if (!hayMuebles.some((m) => m.id === mueble)) mueble = hayMuebles[0]?.id || "";
+    revisarFiltros();
+    pintarTodo();
   }
-  const deEpoca = (epoca) => fisicos.filter((f) => epocaDe(f.consola) === epoca).length;
+  const pintarTodo = () => { pintarMuebles(); pintarChips(); pintarMueble(); pintarFicha(); };
+  function revisarFiltros() {
+    for (const x of ["estado", "consola"]) if (memoria[x] && !enMueble().some((f) => f[x] === memoria[x])) memoria[x] = "";
+    if (memoria.epoca && !hayDosEpocas()) memoria.epoca = "";
+  }
+  // Se ve un mueble a la vez; al buscar, se busca en todos.
+  const buscando = () => Boolean(plano(memoria.busqueda).trim());
+  const enMueble = () => (buscando() ? fisicos : delMueble(fisicos, mueble));
+  function irAlMueble(id) {
+    mueble = id;
+    localStorage.setItem(CLAVE, id);
+  }
+  function pintarMuebles() {
+    const vista = buscando() ? elegir(fisicos, { busqueda: memoria.busqueda }) : fisicos;
+    $("muebles").innerHTML = mueblesDe(fisicos).map((m) => `<button role="tab" data-mueble="${m.id}" aria-selected="${!buscando() && m.id === mueble}">${m.nombre} <span class="apagado">${numero(delMueble(vista, m.id).length)}</span></button>`).join("");
+    $("muebles").querySelectorAll("button").forEach((b) => {
+      b.onclick = () => {
+        irAlMueble(b.dataset.mueble);
+        memoria.busqueda = $("buscar").value = "";
+        memoria.consola = ""; // las consolas son otras
+        revisarFiltros();
+        pintarTodo();
+        raiz.querySelector(`[data-mueble="${mueble}"]`).focus({ preventScroll: true }); // se volvieron a dibujar
+      };
+    });
+  }
+  const deEpoca = (epoca) => enMueble().filter((f) => epocaDe(f.consola) === epoca).length;
   const hayDosEpocas = () => Object.keys(EPOCAS).every(deEpoca);
   function pintarChips() {
     const chip = (tipo, valor, nombre, n) => `<button class="chip ${memoria[tipo] === valor ? "encendido" : ""}" aria-pressed="${memoria[tipo] === valor}" data-tipo="${tipo}" data-valor="${valor}">${nombre} <span class="apagado">${numero(n)}</span></button>`;
-    const consolas = porConsola(fisicos);
+    const aqui = enMueble(), consolas = porConsola(aqui);
     $("chips").innerHTML = [
-      ...Object.entries(ESTADOS).map(([id, nombre]) => [id, nombre, fisicos.filter((f) => f.estado === id).length]).filter(([, , n]) => n).map((x) => chip("estado", ...x)),
+      ...Object.entries(ESTADOS).map(([id, nombre]) => [id, nombre, aqui.filter((f) => f.estado === id).length]).filter(([, , n]) => n).map((x) => chip("estado", ...x)),
       ...(hayDosEpocas() ? Object.entries(EPOCAS).map(([id, nombre]) => chip("epoca", id, nombre, deEpoca(id))) : []),
       ...(consolas.length > 1 ? consolas.map((c) => chip("consola", c.id, c.nombre, c.juegos.length)) : []),
     ].join("");
@@ -89,9 +127,10 @@ export function activarFisicos(raiz) {
     });
   }
   function pintarMueble() {
-    const vista = elegir(fisicos, memoria), grupos = porConsola(vista);
+    const vista = elegir(enMueble(), memoria), grupos = porConsola(vista);
     if (!vista.some((f) => f.id === memoria.elegido)) memoria.elegido = grupos[0]?.juegos[0].id || 0;
-    $("mueble").innerHTML = grupos.map((c) => `<span class="mueble-consola" title="${c.nombre}">${htmlConsola(c.id)}</span>${c.juegos.map(lomo).join("")}`).join("") || `<p class="apagado vacio">Nada por aquí</p>`;
+    $("mueble").innerHTML = grupos.map((c) => `
+      <section class="mueble-fila" style="--hueco:${altoLomo(c.id) + 26}px" aria-label="${c.nombre}"><span class="mueble-consola">${htmlConsola(c.id)}<small><b>${c.nombre}</b> ${cuantos(c.juegos.length, "juego", "juegos")}</small></span>${c.juegos.map(lomo).join("")}</section>`).join("") || `<p class="apagado vacio">Nada por aquí</p>`;
     marcar();
   }
   const marcar = () => raiz.querySelectorAll("[data-fisico]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.fisico) === memoria.elegido)));
@@ -105,7 +144,9 @@ export function activarFisicos(raiz) {
     menuContextual(e, [
       ...Object.entries(ESTADOS).map(([id, nombre]) => ({ texto: nombre, icono: "", marca: f.estado === id, accion: () => guardar({ ...f, estado: id }) })), "-",
       { texto: "Anotar en la bitácora", icono: iconos.editar, accion: () => anotar(f) },
+      { texto: "Cambiar nombre", icono: iconos.editar, accion: () => renombrar(f) },
       { texto: "¿Qué juego es?", icono: iconos.buscar, accion: () => corregir(f) },
+      { texto: f.lomo ? "Cambiar lomo" : "Poner su lomo real", icono: iconos.cartucho, accion: () => ponerLomo(f) },
       { texto: "Elegir portada", icono: iconos.carpeta, accion: () => ponerImagen(f) },
       { texto: "Quitar", icono: iconos.borrar, peligro: true, accion: () => quitar(f) },
     ]);
@@ -126,7 +167,8 @@ export function activarFisicos(raiz) {
     if (!r) return;
     Object.assign(memoria, { busqueda: "", estado: "", consola: "", epoca: "" });
     if (!salio) $("buscar").value = "";
-    await guardar({ id: 0, estado: "sin", avance: 0, edicion: "", desde: "", horas: 0, terminado: "", portada: "", agregado: 0, notas: [], ...r });
+    irAlMueble(vitrinaDe(r.consola)); // que se vea llegar
+    await guardar({ id: 0, estado: "sin", avance: 0, edicion: "", desde: "", horas: 0, terminado: "", portada: "", lomo: "", agregado: 0, notas: [], ...r });
     traerPortadas();
   }
   async function corregir(f) {
@@ -138,6 +180,11 @@ export function activarFisicos(raiz) {
   async function ponerImagen(f) {
     try { if (await llamar(S + "ElegirImagen", f.id) && !salio) cargar(); }
     catch (e) { avisar(e?.message || String(e)); }
+  }
+  async function ponerLomo(f) { if (await elegirLomo(f) && !salio) cargar(); }
+  async function renombrar(f) {
+    const titulo = await pedirTexto({ titulo: "Cambiar nombre", valor: f.titulo, largo: 120 });
+    if (titulo && titulo !== f.titulo) await guardar({ ...f, titulo });
   }
   async function quitar(f) {
     const notas = f.notas.length ? `Se borra también su bitácora, con ${cuantos(f.notas.length, "nota", "notas")}.` : "";
@@ -184,6 +231,7 @@ export function activarFisicos(raiz) {
       </div>
       <div class="ficha-pie ff-pie">
         <button class="boton-redondo" id="corregir" title="¿Qué juego es?" aria-label="¿Qué juego es?">${iconos.editar}</button>
+        <button class="boton-redondo" id="lomo" title="Su lomo real" aria-label="Su lomo real">${iconos.cartucho}</button>
         <button class="boton-redondo" id="imagen" title="Elegir portada" aria-label="Elegir portada">${iconos.carpeta}</button>
         <span class="espacio"></span>
         <button class="boton-redondo" id="quitar" title="Quitar" aria-label="Quitar">${iconos.borrar}</button>
@@ -210,6 +258,7 @@ export function activarFisicos(raiz) {
     $("anotar").onclick = () => anotar(f);
     $("corregir").onclick = () => corregir(f);
     $("imagen").onclick = () => ponerImagen(f);
+    $("lomo").onclick = () => ponerLomo(f);
     $("quitar").onclick = () => quitar(f);
   }
 
@@ -217,7 +266,8 @@ export function activarFisicos(raiz) {
   $("buscar").value = memoria.busqueda;
   $("buscar").oninput = (e) => {
     if (plano(memoria.busqueda) === plano(memoria.busqueda = e.target.value)) return;
-    pintarMueble(); pintarFicha();
+    revisarFiltros();
+    pintarTodo();
   };
   const soltar = mover($("mueble"));
   cargar().then(traerPortadas);

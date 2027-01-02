@@ -4,7 +4,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { ADORNOS, ADORNOS_EPOCA, META, TODAS, VITRINA, accesorioDe, cuantasGanadas, cuentaDe, ganada, ganadasDe, ganados, pasar, premiosDe, repisaDe, repisasDe, siguiente, terminadosDe, totalTerminados, VITRINAS, vitrinaDe, vitrinaDelAdorno } from "./vitrina.js";
 import { EPOCAS, epocaDe } from "./epocas.js";
 import { leerFecha, mostrarFecha } from "./fechas.js";
-import { altoLomo, conAvance, elegir, formaCaja, pie, porConsola, tituloLomo } from "./fisicos.js";
+import { altoLomo, anchoLomo, conAvance, delMueble, elegir, formaCaja, formaLomo, franjaDe, letraLomo, mueblesDe, pie, porConsola, tituloLomo } from "./fisicos.js";
+import { colorDeSaga } from "./sagas.js";
 import { nombreConsola } from "./catalogo.js";
 
 const juegos = (n) => Array.from({ length: n }, (_, i) => ({ titulo: `J${i}` }));
@@ -24,7 +25,8 @@ test("cada consola tiene su dibujo, su nombre de siempre y existe en Go", () => 
     assert.ok(existsSync(new URL(`../../img/consolas/${c.id}.png`, import.meta.url)), c.id);
     assert.ok(go.includes(`{ID: "${c.id}", Nombre: "${c.nombre}"`), c.id);
     assert.ok([c.id, c.nombre].includes(nombreConsola(c.id)), c.id);
-    assert.ok(altoLomo(c.id) <= 200 && formaCaja(c.id) > 0, c.id);
+    assert.ok(altoLomo(c.id) <= 400 && formaCaja(c.id) > 0 && franjaDe(c.id).dice, c.id);
+    assert.ok(formaLomo(c.id) > 0.05 && formaLomo(c.id) <= 0.28, c.id); // hasta ahí Go lo toma por un lomo (lomos.go)
   }
 });
 test("cada decoración tiene su dibujo, con las medidas que dice la app", () => {
@@ -100,9 +102,29 @@ test("mover el avance empieza un juego, y terminarlo no lo borra", () => {
   assert.equal(LISTA[1].avance, 80);
 });
 test("en el lomo, lo más propio del nombre", () => {
-  assert.equal(tituloLomo("The Legend of Zelda: Breath of the Wild"), "Zelda: Breath of the Wild");
-  assert.equal(tituloLomo("Castlevania: Order of Ecclesia"), "Castlevania: Order of Ecclesia");
-  assert.equal(tituloLomo("Hollow Knight"), "Hollow Knight");
+  assert.equal(tituloLomo("The Legend of Zelda: Breath of the Wild", "switch"), "Zelda: Breath of the Wild");
+  assert.equal(tituloLomo("Castlevania: Order of Ecclesia", "nds"), "Castlevania: Order of Ecclesia");
+  assert.equal(tituloLomo("Hollow Knight", "switch"), "Hollow Knight");
+  const torna = "Xenoblade Chronicles 2: Torna The Golden Country"; // que no se confunda con el juego base
+  assert.equal(tituloLomo(torna, "switch"), torna);
+  assert.equal(tituloLomo(`${torna} Limited Collector's Edition with Steelbook`, "switch"), "Xenoblade Chronicles 2");
+});
+test("la letra del lomo cabe en su caja", () => {
+  for (const { id } of TODAS) for (const t of ["Ico", "Hollow Knight", "Castlevania: Order of Ecclesia", "Xenoblade Chronicles 2: Torna The Golden Country"]) {
+    const { px, lineas } = letraLomo(tituloLomo(t, id), id);
+    assert.ok(px >= 8 && px * lineas * 1.08 <= anchoLomo(id), `${id} ${t} ${px} × ${lineas}`);
+  }
+  assert.ok(letraLomo("Ico", "ps4").px > letraLomo("Castlevania: Order of Ecclesia", "ps4").px);
+});
+test("el color de una saga: manda lo más específico", () => {
+  assert.notDeepEqual(colorDeSaga("Mario Kart 8"), colorDeSaga("Super Mario World"));
+  assert.deepEqual(colorDeSaga("Pokémon Azul"), colorDeSaga("Pokemon Azul"));
+  assert.equal(colorDeSaga("Ico"), null);
+});
+test("un mueble por grupo, solo los que tienen juegos", () => {
+  const l = [{ consola: "ps4" }, { consola: "vita" }, { consola: "nds" }];
+  assert.deepEqual(mueblesDe(l).map((m) => [m.id, m.n]), [["portatiles", 1], ["playstation", 2]]);
+  assert.equal(delMueble(l, "playstation").length, 2);
 });
 test("lo que se gana cuando llegan terminados de varias consolas", () => {
   const r = (snes, psx, md = 0) => [{ consola: "snes", terminados: juegos(snes) }, { consola: "psx", terminados: juegos(psx) }, { consola: "md", terminados: juegos(md) }];

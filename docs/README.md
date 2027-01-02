@@ -335,7 +335,8 @@ llamada, `musica.Servicio.Inicio` (`internal/biblioteca/inicio.go`):
   es el de la canción; «Sin disco» y «Artista desconocido» no compiten. Si el período actual aún no tiene nada, se ve el anterior.
 - **El recital** (0.11.25, `js/presentacion/`): «Ver mi semestre» y «Ver mi 2026», en ese bloque. `Presentacion`, en `presentacion.go`, da los datos;
   `guion.js` decide las pantallas y el baile de cada una (lo que sonó una sola vez no da para un número uno); `recital.js` las muestra, con las
-  medidas en `--u`; `afiche.js` dibuja el afiche en un lienzo y `GuardarAfiche` lo escribe. La canción suena con `tocarMuestra`, así que no cuenta
+  medidas en `--u`; `afiche.js` dibuja el afiche en un lienzo; `GuardarAfiche` lo escribe, y compartir (panel de
+  Windows) y copiar los hace la ventana, solo si el equipo puede. La canción suena con `tocarMuestra`, así que no cuenta
   como escucha. El aviso de la mascota es la fuente `resumen` (`fuentes.js`).
 - **Las más ensayadas:** debajo, 5 canciones del Cancionero con más ensayo en 30 días; un clic la abre.
 
@@ -2030,9 +2031,12 @@ se combinan, y cada valor dice cuántos juegos quedarían con los demás filtros
 | Archivo | Qué hace |
 | --- | --- |
 | `internal/juegos/fisicos.go` | Los juegos físicos y su bitácora (tablas `fisicos` y `notas`), y sus portadas |
+| `internal/juegos/lomos.go` | El lomo real de un juego físico: enderezarlo, o sacarlo de la carátula completa |
 | `internal/juegos/vitrina.go` | Marcar un juego como terminado, y juntar lo de cada consola |
 | `js/videojuegos/vitrina.js` | Las 20 consolas con sus datos, cuántos juegos piden (`META`) y el reloj que mueve los dibujos |
-| `js/videojuegos/fisicos.js`, `fechas.js` | Lo que se calcula sin pantalla: orden de la repisa, alto de los lomos, fechas a medias |
+| `js/videojuegos/fisicos.js`, `fechas.js` | Lo que se calcula sin pantalla: orden de la repisa, medidas y letra de los lomos, los muebles, fechas a medias |
+| `js/videojuegos/sagas.js` | Los colores del lomo dibujado, por saga |
+| `js/videojuegos/elegir-lomo.js` | La ventanita para pegar, arrastrar o elegir el lomo real |
 | `js/videojuegos/premio.js` | Avisar cuando una consola entra a la Vitrina |
 | `js/paginas/vitrina.js`, `js/paginas/fisicos.js` | Las dos páginas |
 | `maquetas/videojuegos/consolas.py` | Los dibujos: escribe las hojas de `frontend/img/consolas` |
@@ -2064,13 +2068,23 @@ vitrina propia, la última; por ganar se ven tenues, con cuánto falta. Una cons
 `consolas.go`. Si algún día se emulan, pasan a `Consolas`.
 
 **Una consola nueva en la Vitrina**: su función en `consolas.py`, su línea en `VITRINA`, su accesorio y su edición
-especial, su medida de lomo en `MEDIDAS` (`fisicos.js`) y, si no se emula, en `SoloFisicas`. Una prueba revisa que no falte nada.
+especial, su caja en `CAJAS` (`fisicos.js`) y, si no se emula, en `SoloFisicas`. Una prueba revisa que no falte nada.
 
 **Portadas de los físicos**: salen del mismo servidor que las del Catálogo. De Switch, Switch 2 y PlayStation 5 ahí no hay:
 se escribe el título y se puede elegir una imagen, que se copia. Agregar un juego no espera a internet; la portada llega después.
 
-**El mueble** es un fondo que se repite con el alto de una repisa. Los lomos son elementos en fila que pasan a la de
-abajo cuando no caben, sin calcular nada en JavaScript.
+**El mueble** (0.11.24): se ve uno por grupo de `VITRINA`, y el último queda en `localStorage`, `fisicos.mueble`. Al buscar se mira en todos.
+Cada consola es una `.mueble-fila`, con un fondo que se repite con el alto de sus cajas (`--hueco`). Los lomos son elementos en fila que pasan a la
+repisa de abajo cuando no caben, sin calcular nada en JavaScript.
+
+**Los lomos** (0.11.24): `CAJAS` tiene el alto y el grosor de cada caja en milímetros, y `PX_MM` los pasa a pantalla, todos a la misma escala.
+- **Real**: la columna `lomo` guarda la huella de una imagen, que queda con las portadas y solo en el PC. `sacarLomo` acepta el lomo derecho, acostado (lo
+  gira) o la carátula completa, de la que corta la franja del medio. Un frente lo rechaza.
+- **Dibujado**, si no hay: la franja de la consola y, debajo, el color de su saga (`SAGAS`, manda la primera que calza), un corte de su portada o un
+  color que sale del nombre. `letraLomo` elige la letra más grande que cabe, en una o dos líneas.
+
+La app no baja lomos sola. LaunchBox los tiene, pero su `robots.txt` no permite que un programa use su buscador ni baje su base. ScreenScraper tiene una
+API con lomos (`box-2D-side`), y pide credenciales de desarrollador.
 
 ### Logros de RetroAchievements (0.11.20)
 

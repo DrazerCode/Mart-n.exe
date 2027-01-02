@@ -56,8 +56,10 @@
 .recital[data-pantalla="afiche"] .rt-pantalla { height: calc(600 * var(--u)); padding: 0; overflow: visible; background: none; border: 0; justify-content: center; cursor: default; }
 .rt-afiche { flex: none; width: calc(480 * var(--u)); height: calc(600 * var(--u)); background: #A74D39; box-shadow: 0 calc(20 * var(--u)) calc(50 * var(--u)) rgb(0 0 0 / .5); }
 .rt-afiche canvas { display: block; width: 100%; height: 100%; }
-.rt-guardar { display: inline-flex; align-items: center; gap: 8px; flex: none; background: #4C5E2B; color: #FFFBF0; border-color: #6B7D42; }
-.rt-guardar svg { width: 18px; height: 18px; }
+.rt-botones { display: flex; flex-direction: column; flex: none; gap: 10px; min-width: 150px; }
+.rt-botones .boton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: rgb(20 17 12 / .55); color: #F4E5C5; border-color: rgb(244 229 197 / .3); }
+.rt-botones .boton:first-child { background: #4C5E2B; color: #FFFBF0; border-color: #6B7D42; }
+.rt-botones svg { width: 18px; height: 18px; }
 .recital[data-pantalla="afiche"] .rt-publico { z-index: -1; }
 @media (prefers-reduced-motion: reduce) { .recital * { animation: none !important; } .rt-avance .va b { transform: none; } }
 .recital ~ .aviso, body:has(> .recital) .aviso { z-index: 210; } /* «Afiche guardado» */

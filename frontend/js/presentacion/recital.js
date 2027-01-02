@@ -10,7 +10,7 @@ import { iconos } from "../iconos.js";
 import { reproductor, urlPortada } from "../motor-audio/reproductor.js";
 import { Dibujo } from "../mascota/dibujo.js";
 import { aspecto as aspectoDeElla, vida } from "../mascota/vida.js";
-import { dibujarAfiche, guardarAfiche } from "./afiche.js";
+import { archivoDe, compartirAfiche, copiarAfiche, dibujarAfiche, guardarAfiche, sePuede } from "./afiche.js";
 import { guionDe } from "./guion.js";
 
 const DURA = { artistas: 11000, cancion: 18000, afiche: 0 }, NORMAL = 7500; // ms; 0 = se queda
@@ -96,7 +96,7 @@ export async function abrirRecital(p) {
     caja.dataset.pantalla = g.id;
     caja.style.setProperty("--luz", g.color || "#DAA339");
     dibujo.poner(g.baile);
-    pantalla.innerHTML = g.id === "afiche" ? `<div class="rt-afiche"></div><button class="boton rt-guardar">${iconos.descargar}Guardar afiche</button>` : PANTALLA[g.id](d, que, g);
+    pantalla.innerHTML = g.id === "afiche" ? `<div class="rt-afiche"></div><div class="rt-botones"></div>` : PANTALLA[g.id](d, que, g);
     if (g.id === "afiche") ponerAfiche(); else encajar();
     caja.querySelectorAll(".rt-avance i").forEach((b, k) => {
       b.className = k < i ? "hecha" : k === i ? "va" : "";
@@ -117,11 +117,17 @@ export async function abrirRecital(p) {
     lienzo.setAttribute("role", "img");
     lienzo.setAttribute("aria-label", "Afiche");
     $(".rt-afiche").replaceChildren(lienzo);
-    $(".rt-guardar").onclick = async (e) => {
-      e.stopPropagation();
-      const ruta = await guardarAfiche(lienzo, anual ? titulo : `${titulo}, ${p.nombre}`).catch(() => { avisar("No se pudo guardar el afiche"); return ""; });
-      if (ruta) avisar("Afiche guardado");
-    };
+    // El archivo se prepara antes del clic: el panel de Windows solo se abre justo después de uno.
+    const nombre = anual ? titulo : `${titulo}, ${p.nombre}`, archivo = await archivoDe(lienzo, nombre).catch(() => null);
+    if (guion[en].id !== "afiche" || !caja.isConnected) return;
+    const puede = archivo ? sePuede(archivo) : {};
+    const botones = [
+      ["guardar", "Guardar afiche", iconos.descargar, async () => { if (await guardarAfiche(lienzo, nombre)) avisar("Afiche guardado"); }, "No se pudo guardar el afiche"],
+      puede.compartir && ["compartir", "Compartir", iconos.compartir, () => compartirAfiche(archivo, nombre), "No se pudo compartir el afiche"],
+      puede.copiar && ["copiar", "Copiar", iconos.copiar, async () => { await copiarAfiche(archivo); avisar("Afiche copiado"); }, "No se pudo copiar el afiche"],
+    ].filter(Boolean);
+    $(".rt-botones").innerHTML = botones.map(([id, n, icono]) => `<button class="boton" data-afiche="${id}">${icono}${n}</button>`).join("");
+    for (const [id, , , hacer, fallo] of botones) $(`[data-afiche="${id}"]`).onclick = (e) => { e.stopPropagation(); hacer().catch(() => avisar(fallo)); };
   }
 
   function teclas(e) {
@@ -149,7 +155,7 @@ export async function abrirRecital(p) {
 
   caja.onclick = (e) => {
     const b = e.target.closest("button");
-    if (!b) return e.target.closest(".rt-afiche") ? undefined : mostrar(en + 1);
+    if (!b) return e.target.closest(".rt-afiche, .rt-botones") ? undefined : mostrar(en + 1);
     if (b.matches(".rt-cerrar")) cerrar();
     else if (b.matches(".rt-antes")) mostrar(en - 1);
     else if (b.matches(".rt-despues")) mostrar(en + 1);

@@ -165,18 +165,22 @@ func (c *Catalogo) traerPortada(ctx context.Context, consola Consola, caja strin
 }
 
 func (c *Catalogo) guardarPortada(huella string, img image.Image) error {
+	return c.guardarImagen(huella, img, ladoPortada)
+}
+
+func (c *Catalogo) guardarImagen(huella string, img image.Image, lado int) error {
 	var salida bytes.Buffer
-	if err := jpeg.Encode(&salida, achicar(img), &jpeg.Options{Quality: 88}); err != nil {
+	if err := jpeg.Encode(&salida, achicar(img, lado), &jpeg.Options{Quality: 88}); err != nil {
 		return err
 	}
 	return guardarArchivo(c.RutaPortada(huella), salida.Bytes())
 }
 
-// achicar deja el lado más largo en ladoPortada, sobre blanco si la imagen es transparente.
-func achicar(img image.Image) image.Image {
+// achicar deja el lado más largo en «lado», sobre blanco si la imagen es transparente.
+func achicar(img image.Image, lado int) image.Image {
 	an, al := img.Bounds().Dx(), img.Bounds().Dy()
-	if mayor := max(an, al); mayor > ladoPortada {
-		an, al = max(1, an*ladoPortada/mayor), max(1, al*ladoPortada/mayor)
+	if mayor := max(an, al); mayor > lado {
+		an, al = max(1, an*lado/mayor), max(1, al*lado/mayor)
 	}
 	r := image.NewRGBA(image.Rect(0, 0, an, al))
 	draw.Draw(r, r.Bounds(), image.White, image.Point{}, draw.Src)

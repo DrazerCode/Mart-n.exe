@@ -69,5 +69,18 @@ export async function dibujarAfiche({ titulo, periodo, d, aspecto, baile }) {
   return lienzo;
 }
 
+// El afiche como archivo PNG, para compartirlo o copiarlo.
+export const archivoDe = (lienzo, nombre) => new Promise((si, no) => lienzo.toBlob((b) => (b ? si(new File([b], `${nombre}.png`, { type: "image/png" })) : no(new Error("sin imagen"))), "image/png"));
+
+// Qué permite este equipo: el panel de compartir es de Windows y en Linux puede faltar.
+export const sePuede = (archivo) => ({
+  compartir: Boolean(navigator.canShare?.({ files: [archivo] })),
+  copiar: Boolean(navigator.clipboard?.write && globalThis.ClipboardItem),
+});
+
+// Abre el panel de Windows. Cerrarlo sin elegir no es un error.
+export const compartirAfiche = (archivo, titulo) => navigator.share({ files: [archivo], title: titulo }).catch((e) => { if (e.name !== "AbortError") throw e; });
+export const copiarAfiche = (archivo) => navigator.clipboard.write([new ClipboardItem({ "image/png": archivo })]);
+
 // Devuelve dónde quedó, o "" si Martin canceló.
 export const guardarAfiche = (lienzo, nombre) => llamar("musica.Servicio.GuardarAfiche", nombre, lienzo.toDataURL("image/png").split(",")[1]);

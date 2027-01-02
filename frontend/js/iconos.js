@@ -69,6 +69,7 @@ export const iconos = {
   carpeta: svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
   arriba: svg('<path d="M6 15l6-6 6 6"/>'),
   mas: svg('<path d="M12 5v14M5 12h14"/>'),
+  compartir: svg('<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.7l7.4-4.3M8.3 13.3l7.4 4.3"/>'),
   copiar: svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'),
   libreta: svg('<path d="M6 3h13v18H6z"/><path d="M4 7h4M4 12h4M4 17h4M11 8h5M11 12h5"/>'),
   editar: svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>'),
