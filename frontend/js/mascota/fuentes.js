@@ -9,6 +9,8 @@ import { paraReproducir } from "../coleccion/canciones.js";
 import { esFavorita, marcarFavoritas } from "../favoritos.js";
 import { verPorTraducir } from "../paginas/catalogo.js";
 import { cupoDeepL, haceCuanto } from "./avisos.js";
+import { recienTerminado } from "../coleccion/periodos.js";
+import { abrirRecital } from "../presentacion/recital.js";
 
 const MUSICA = "musica.Servicio.";
 const CUPO = "deepl.cupo", CADA_CUPO = 6 * 3600_000; // cada cuánto se le pregunta a DeepL
@@ -22,7 +24,19 @@ export async function tocarDisco(disco) {
 export const discoOlvidado = async (vuelta = 0) =>
   ((await llamar(`${MUSICA}Descubrir`, vuelta)).redescubre || [])[0] || null;
 
+const RESUMEN = "presentacion.avisada", MINIMO_RESUMEN = 30; // escuchas: con menos no hay mucho que contar
+
 export const FUENTES = {
+  // En enero, el año que terminó; en julio, el semestre. Se ofrece una sola vez.
+  async resumen() {
+    const p = recienTerminado();
+    if (!p || localStorage.getItem(RESUMEN) === p.nombre) return null;
+    if ((await llamar(`${MUSICA}LoMasEscuchado`, p.desde, p.hasta)).escuchas < MINIMO_RESUMEN) return null;
+    return {
+      texto: p.tipo === "anio" ? `Tu ${p.nombre} en música está listo.` : "Tu semestre en música está listo.", boton: "Ver", gesto: "celebra",
+      alDecir: () => localStorage.setItem(RESUMEN, p.nombre), hacer: () => abrirRecital(p),
+    };
+  },
   async descubridor() {
     const n = (await llamar(`${MUSICA}MusicaNueva`)).hoy?.filter((d) => !d.estado && !d.tengo).length;
     return n ? { texto: `Hoy hay ${cuantos(n, "canción nueva", "canciones nuevas")} para ti.`, boton: "Ver", hacer: () => ir("#/musica/descubridor") } : null;

@@ -26,6 +26,10 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.25", nombre: "El recital", fecha: "2027-01-02", cambios: [
+    { icono: "reproducir", titulo: "Tu año y tu semestre, en vivo", texto: "Tu mascota sube al escenario y cuenta tus horas de música, tu artista, tu disco, tu género y tu canción número uno, cada uno con su baile. Está en «Lo más escuchado», en Semestre y Año." },
+    { icono: "descargar", titulo: "Un afiche de recuerdo", texto: "Al final, para guardarlo como imagen." },
+  ] },
   { version: "0.11.23", nombre: "De a una", fecha: "2027-01-01", cambios: [
     { icono: "vitrina", titulo: "Una vitrina a la vez", texto: "Nintendo de sobremesa, Nintendo portátil, PlayStation, y Retro y Modernos. Se pasan con las flechas o por su nombre, y todo se ve más grande. Al volver, sigue la última que miraste." },
     { icono: "reproducir", titulo: "Reproducir siempre suena", texto: "Aunque no haya nada puesto y estés en otra área, el botón retoma el último disco que escuchaste, desde la canción que venía. También con Espacio y desde la barra de tareas." },
