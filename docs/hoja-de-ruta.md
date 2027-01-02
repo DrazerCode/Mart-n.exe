@@ -107,7 +107,8 @@ Lo que Martin anotó al usar la app. Orden: arreglos, logros, bailes y lo más e
 5. **Artistas favoritos** (0.11.12, hecho): Bersuit Vergarabat y The Smashing Pumpkins, cada uno con su accesorio.
 6. **Lo más escuchado** en el Inicio (0.11.14, hecho): canciones, artistas y discos lado a lado, por mes, semestre y año de calendario (Martin eligió
    verlos los tres a la vez, 31-12-2026).
-   **La presentación** del semestre y del año (pendiente): se abre desde ese bloque.
+   **La presentación** del semestre y del año (0.11.25, hecho): se abre desde ese bloque. Martin eligió el recital de su mascota y cerrar con un
+   afiche que se guarda, se comparte o se copia (02-01-2027); no se sube a ninguna parte. La mascota la ofrece una vez, en enero y en julio.
 
 ### Mejoras de las mascotas (31-12-2026)
 

@@ -26,6 +26,10 @@ export const ETAPAS = [
 ];
 
 export const VERSIONES = [
+  { version: "0.11.25", nombre: "El recital", fecha: "2027-01-02", cambios: [
+    { icono: "reproducir", titulo: "Tu año y tu semestre, en vivo", texto: "Tu mascota sube al escenario y cuenta tus horas de música, tu artista, tu disco, tu género y tu canción número uno, cada uno con su baile. Está en «Lo más escuchado», en Semestre y Año." },
+    { icono: "descargar", titulo: "Un afiche de recuerdo", texto: "Al final, para guardarlo como imagen, compartirlo desde el panel de Windows o copiarlo y pegarlo en un chat." },
+  ] },
   { version: "0.11.24", nombre: "De lomo", fecha: "2027-01-02", cambios: [
     { icono: "cartucho", titulo: "Lomos como los de verdad", texto: "Tus juegos físicos tienen el alto y el grosor de su caja, la franja de su consola arriba y los colores de su saga. Todos están a la misma escala." },
     { icono: "nuevo", titulo: "Pon el lomo real", texto: "En la ficha, el botón del cartucho recibe una imagen pegada con Ctrl + V, arrastrada o elegida. Si es la carátula completa, saca la franja del lomo sola." },

@@ -3,6 +3,12 @@ const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "
 export const PERIODOS = { mes: "Mes", semestre: "Semestre", anio: "Año" };
 const LARGO = { mes: 1, semestre: 6, anio: 12 }; // meses
 
+// El período que acaba de terminar y da para una presentación: el año en enero y el semestre en julio. Si no, null.
+export function recienTerminado(ahora = new Date()) {
+  const tipo = { 0: "anio", 6: "semestre" }[ahora.getMonth()];
+  return tipo ? { tipo, ...periodo(tipo, 1, ahora) } : null;
+}
+
 // atras: 0 es el actual, 1 el anterior… Devuelve { desde, hasta, nombre }, en segundos Unix; hasta no entra.
 export function periodo(tipo, atras = 0, ahora = new Date()) {
   const n = LARGO[tipo], parte = Math.floor(ahora.getMonth() / n) * n - atras * n;

@@ -333,6 +333,11 @@ llamada, `musica.Servicio.Inicio` (`internal/biblioteca/inicio.go`):
 - **Lo más escuchado** (0.11.14, `coleccion/lo-mas-escuchado.js`): 5 canciones, 5 artistas y 5 discos por mes, semestre o año de calendario
   (`coleccion/periodos.js` calcula las fechas y `LoMasEscuchado`, en `mas_escuchado.go`, cuenta). Los empates los gana lo más reciente. El artista
   es el de la canción; «Sin disco» y «Artista desconocido» no compiten. Si el período actual aún no tiene nada, se ve el anterior.
+- **El recital** (0.11.25, `js/presentacion/`): «Ver mi semestre» y «Ver mi 2026», en ese bloque. `Presentacion`, en `presentacion.go`, da los datos;
+  `guion.js` decide las pantallas y el baile de cada una (lo que sonó una sola vez no da para un número uno); `recital.js` las muestra, con las
+  medidas en `--u`; `afiche.js` dibuja el afiche en un lienzo; `GuardarAfiche` lo escribe, y compartir (panel de
+  Windows) y copiar los hace la ventana, solo si el equipo puede. La canción suena con `tocarMuestra`, así que no cuenta
+  como escucha. El aviso de la mascota es la fuente `resumen` (`fuentes.js`).
 - **Las más ensayadas:** debajo, 5 canciones del Cancionero con más ensayo en 30 días; un clic la abre.
 
 En la barra lateral, un clic en «Música» desde cualquier sección lleva directo a este inicio

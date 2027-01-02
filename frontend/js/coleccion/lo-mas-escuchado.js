@@ -9,6 +9,7 @@ import { htmlCorazon } from "../favoritos.js";
 import { ir } from "../rutas.js";
 import { reproductor } from "../motor-audio/reproductor.js";
 import { opcionesDeListas } from "./agregar-a-lista.js";
+import { abrirRecital } from "../presentacion/recital.js";
 import { PERIODOS, periodo } from "./periodos.js";
 import { opcionKaraoke } from "./preparar-karaoke.js";
 
@@ -20,6 +21,7 @@ export const htmlLoMasEscuchado = () => `
       <span class="top-nombre" role="status"></span>
       <button class="boton-redondo" data-mover="-1" title="Período siguiente">${iconos.flecha}</button>
       <span class="rc-opciones" role="group" aria-label="Período">${Object.entries(PERIODOS).map(([id, n]) => `<button data-periodo="${id}">${n}</button>`).join("")}</span>
+      <button class="boton chico top-ver" hidden></button>
     </div>
     <div class="top-columnas"></div>
   </section>`;
@@ -60,6 +62,9 @@ export function activarLoMasEscuchado(raiz) {
     bloque.querySelector('[data-mover="1"]').disabled = datos.primera >= datos.desde;
     bloque.querySelector('[data-mover="-1"]').disabled = !atras;
     bloque.querySelectorAll("[data-periodo]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.periodo === tipo)));
+    const ver = bloque.querySelector(".top-ver");
+    ver.hidden = tipo === "mes" || !datos.escuchas;
+    ver.textContent = tipo === "anio" ? `Ver mi ${datos.nombre}` : "Ver mi semestre";
     const { canciones, artistas, discos } = datos, sonando = reproductor.actual?.id;
     const columna = (nombre, id, filas) => (filas.length ? `<div><h3>${nombre}</h3><div class="lista-top" data-lista="${id}">${filas.join("")}</div></div>` : "");
     const html = datos.escuchas
@@ -87,6 +92,7 @@ export function activarLoMasEscuchado(raiz) {
     filas("discos", (f, i) => { f.onclick = () => ir(`#/musica/coleccion/${discos[i].id}`); });
   }
 
+  bloque.querySelector(".top-ver").onclick = () => abrirRecital({ ...datos, tipo });
   bloque.querySelectorAll("[data-periodo]").forEach((b) => {
     b.onclick = () => { tipo = b.dataset.periodo; localStorage.setItem("inicio.periodo", tipo); elegido = false; cargar(); };
   });

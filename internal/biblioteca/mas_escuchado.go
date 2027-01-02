@@ -29,6 +29,7 @@ type DiscoTop struct {
 	Artista string `json:"artista"`
 	Portada string `json:"portada"`
 	Color   string `json:"color"`
+	Genero  string `json:"genero"`
 	Veces   int    `json:"veces"`
 	ultima  int64
 }
@@ -49,7 +50,7 @@ func (b *Biblioteca) LoMasEscuchado(desde, hasta int64) (MasEscuchado, error) {
 		return r, err
 	}
 	// Una fila por artista y disco, de la que más sonó a la que menos: de aquí salen los dos.
-	filas, err := b.bd.Query(`SELECT c.artista, d.id, d.titulo, a.nombre, d.portada, d.color, count(*) n, max(e.fecha) f
+	filas, err := b.bd.Query(`SELECT c.artista, d.id, d.titulo, a.nombre, d.portada, d.color, d.genero, count(*) n, max(e.fecha) f
 		FROM escuchas e JOIN canciones c ON c.id = e.cancion_id JOIN discos d ON d.id = c.disco_id JOIN artistas a ON a.id = d.artista_id
 		WHERE e.fecha >= ? AND e.fecha < ? GROUP BY c.artista, d.id ORDER BY n DESC, f DESC`, desde, hasta)
 	if err != nil {
@@ -60,7 +61,7 @@ func (b *Biblioteca) LoMasEscuchado(desde, hasta int64) (MasEscuchado, error) {
 	for filas.Next() {
 		var artista string
 		var d DiscoTop
-		if err := filas.Scan(&artista, &d.ID, &d.Titulo, &d.Artista, &d.Portada, &d.Color, &d.Veces, &d.ultima); err != nil {
+		if err := filas.Scan(&artista, &d.ID, &d.Titulo, &d.Artista, &d.Portada, &d.Color, &d.Genero, &d.Veces, &d.ultima); err != nil {
 			return r, err
 		}
 		r.Escuchas += d.Veces

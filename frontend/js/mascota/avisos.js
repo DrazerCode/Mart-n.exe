@@ -11,7 +11,7 @@ const DIA = 24 * 3600_000;
 const MAX_DOBLES = 4;
 
 // tipo → días que descansa después de decirlo
-export const DESCANSO = { descubridor: 1, favorita: 1, olvidado: 2, revisar: 3, pendientes: 3, letras: 7, traducir: 1 };
+export const DESCANSO = { descubridor: 1, favorita: 1, olvidado: 2, revisar: 3, pendientes: 3, letras: 7, traducir: 1, resumen: 1 };
 
 export const MEMORIA_VACIA = { ultimo: 0, callado: false, tipos: {} };
 const de = (m, tipo) => m.tipos?.[tipo] || { fecha: 0, ignorados: 0 };

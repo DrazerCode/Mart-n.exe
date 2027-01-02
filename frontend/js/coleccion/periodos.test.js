@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { periodo } from "./periodos.js";
+import { periodo, recienTerminado } from "./periodos.js";
 
 const seg = (a, m, d = 1) => new Date(a, m - 1, d) / 1000;
 
@@ -18,4 +18,10 @@ test("hacia atrás cruza el año, y un período empieza donde termina el otro", 
   assert.equal(periodo("semestre", 1, enero).nombre, "Julio a diciembre 2026");
   assert.equal(periodo("semestre", 2, enero).nombre, "Enero a junio 2026");
   for (const t of ["mes", "semestre", "anio"]) for (let k = 0; k < 15; k++) assert.equal(periodo(t, k + 1, enero).hasta, periodo(t, k, enero).desde);
+});
+
+test("lo que acaba de terminar: el año en enero y el semestre en julio", () => {
+  assert.equal(recienTerminado(new Date(2027, 0, 2)).nombre, "2026");
+  assert.equal(recienTerminado(new Date(2027, 6, 31)).nombre, "Enero a junio 2027");
+  for (const mes of [1, 5, 7, 11]) assert.equal(recienTerminado(new Date(2027, mes, 1)), null);
 });
